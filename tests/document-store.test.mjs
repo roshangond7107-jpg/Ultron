@@ -90,3 +90,24 @@ test("re-extraction preserves reading position and bookmarks", async () => {
   assert.equal((await store.getBookmarks("reader")).length, 1);
   assert.equal((await store.getChunks("reader"))[0].pageStart, 1);
 });
+
+test("creates a local sync-ready document record before extraction", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
+  const record = await store.ensure({ id: "pending", name: "Pending.pdf" });
+  assert.equal(record.schemaVersion, 3);
+  assert.equal(record.complete, false);
+  assert.equal(record.pageCount, 0);
+  assert.deepEqual(await store.getBookmarks("pending"), []);
+});
+
+test("reading position and bookmark records survive document re-extraction", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB(), now: () => 700 });
+  await store.ensure({ id: "sync", name: "Sync.pdf", pageCount: 9 });
+  await store.setReadingPosition("sync", 6);
+  await store.addBookmark("sync", 8, "Exam revision");
+  await store.save({ id: "sync", name: "Sync.pdf", text: "extracted again", pageCount: 9, pagesExtracted: 9, pages: [{ pageNumber: 1, text: "Updated text" }] });
+  const record = await store.get("sync");
+  assert.equal(record.readingPosition.page, 6);
+  assert.equal((await store.getBookmarks("sync"))[0].label, "Exam revision");
+  assert.equal(record.schemaVersion, 3);
+});
