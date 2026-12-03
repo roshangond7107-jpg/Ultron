@@ -4,10 +4,10 @@ import { filterAuditEntries, toAuditCsv } from "./activity-history.js";
 const $ = id => document.getElementById(id);
 function makeButton(label, cls, action){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",action);return b;}
 const backdrop=document.createElement("div");backdrop.id="drawerBackdrop";
-const drawer=document.createElement("aside");drawer.id="dashboardDrawer";drawer.setAttribute("aria-label","ORACLE workspace panels");drawer.setAttribute("aria-hidden","true");
+const drawer=document.createElement("aside");drawer.id="dashboardDrawer";drawer.setAttribute("aria-label","ORACLE workspace panels");drawer.setAttribute("aria-hidden","true");drawer.setAttribute("role","dialog");drawer.setAttribute("aria-modal","true");drawer.inert=true;
 drawer.innerHTML='<div class="drawer-head"><span class="drawer-title">ORACLE WORKSPACE</span><button class="drawer-close" type="button" aria-label="Close panel">✕</button></div><div class="drawer-tabs" role="tablist"><button class="drawer-tab" data-tab="systems" aria-selected="true">Live Systems</button><button class="drawer-tab" data-tab="study" aria-selected="false">Study Hub</button><button class="drawer-tab" data-tab="memory" aria-selected="false">Memory</button><button class="drawer-tab" data-tab="activity" aria-selected="false">Activity</button><button class="drawer-tab" data-tab="settings" aria-selected="false">Settings</button><button class="drawer-tab" data-tab="diagnostics" aria-selected="false">Diagnostics</button><button class="drawer-tab" data-tab="privacy" aria-selected="false">Privacy</button></div><section class="drawer-section active" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device and runtime status. No AI API required.</p><div id="systemsMount"></div></div></section><section class="drawer-section" data-section="study"><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: priority tasks, revision, exams, flashcards, analytics and PDF progress.</p><div id="studyMount"></div></div></section><section class="drawer-section" data-section="memory"><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section><section class="drawer-section" data-section="activity"><div class="drawer-card"><h3>ACTIVITY HISTORY</h3><p>Read-only local audit events. Only entries available from this device are shown.</p><div id="activityMount"></div></div></section><section class="drawer-section" data-section="settings"><div class="drawer-card"><h3>VOICE & DISPLAY</h3><p>Voice language and reply language controls.</p><div id="settingsMount"></div><button class="drawer-action" data-command="enable notifications">Enable notifications</button><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section><section class="drawer-section" data-section="diagnostics"><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div><button class="drawer-action" id="runDiagnostics">Run diagnostics</button></div></section><section class="drawer-section" data-section="privacy"><div class="drawer-card"><h3>PRIVACY & PERMISSIONS</h3><p>Study data is stored in this browser on this device. No cloud sync is enabled. Permissions are requested only after an explicit action.</p><div id="privacyMount"></div><button class="drawer-action" data-command="enable notifications">Request notification permission</button><button class="drawer-action" data-command="back up my data">Export legacy assistant data</button></div></section>';
 
-document.body.append(backdrop,drawer);
+drawer.querySelector(".drawer-title").id="workspaceDrawerTitle";drawer.setAttribute("aria-labelledby","workspaceDrawerTitle");backdrop.setAttribute("aria-hidden","true");document.body.append(backdrop,drawer);
 const networkBanner = document.createElement("div");
 networkBanner.id = "networkStatusBanner";
 networkBanner.className = "network-status-banner";
@@ -31,10 +31,70 @@ window.addEventListener("ultron:network-mode-change", refreshNetworkBanner);
 document.addEventListener("visibilitychange", refreshNetworkBanner);
 refreshNetworkBanner();
 
-const toggle=makeButton("PANELS","dashboard-toggle",()=>setOpen(true));toggle.id="dashboardToggle";toggle.setAttribute("aria-expanded","false");$("modeToggle").insertAdjacentElement("beforebegin",toggle);
-function setOpen(open){drawer.classList.toggle("open",open);backdrop.classList.toggle("open",open);drawer.setAttribute("aria-hidden",String(!open));toggle.setAttribute("aria-expanded",String(open));if(open)drawer.querySelector(".drawer-close").focus();else toggle.focus();}
-drawer.querySelector(".drawer-close").addEventListener("click",()=>setOpen(false));backdrop.addEventListener("click",()=>setOpen(false));document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawer.classList.contains("open"))setOpen(false)});
-drawer.querySelectorAll("[data-tab]").forEach(tab=>tab.addEventListener("click",()=>{drawer.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x===tab)));drawer.querySelectorAll("[data-section]").forEach(x=>x.classList.toggle("active",x.dataset.section===tab.dataset.tab));}));
+const toggle=makeButton("PANELS","dashboard-toggle",()=>setOpen(true));
+toggle.id="dashboardToggle";
+toggle.setAttribute("aria-expanded","false");
+toggle.setAttribute("aria-controls","dashboardDrawer");
+$("modeToggle").insertAdjacentElement("beforebegin",toggle);
+
+const tabs=Array.from(drawer.querySelectorAll("[data-tab]"));
+function activateTab(tab, focus=false){
+  for(const item of tabs){
+    const active=item===tab;
+    item.setAttribute("role","tab");
+    item.setAttribute("aria-selected",String(active));
+    item.setAttribute("tabindex",active?"0":"-1");
+    const panel=drawer.querySelector('[data-section="'+item.dataset.tab+'"]');
+    if(panel){
+      panel.id="workspace-panel-"+item.dataset.tab;
+      item.id="workspace-tab-"+item.dataset.tab;
+      item.setAttribute("aria-controls",panel.id);
+      panel.setAttribute("role","tabpanel");
+      panel.setAttribute("aria-labelledby",item.id);
+      panel.setAttribute("aria-hidden",String(!active));
+      panel.inert=!active;
+      panel.classList.toggle("active",active);
+    }
+  }
+  if(focus)tab.focus();
+}
+tabs.forEach((tab,index)=>{
+  tab.addEventListener("click",()=>activateTab(tab));
+  tab.addEventListener("keydown",event=>{
+    let next=index;
+    if(event.key==="ArrowRight"||event.key==="ArrowDown")next=(index+1)%tabs.length;
+    else if(event.key==="ArrowLeft"||event.key==="ArrowUp")next=(index-1+tabs.length)%tabs.length;
+    else if(event.key==="Home")next=0;
+    else if(event.key==="End")next=tabs.length-1;
+    else return;
+    event.preventDefault();
+    activateTab(tabs[next],true);
+  });
+});
+activateTab(tabs.find(tab=>tab.getAttribute("aria-selected")==="true")||tabs[0]);
+
+function setOpen(open){
+  drawer.classList.toggle("open",open);
+  backdrop.classList.toggle("open",open);
+  drawer.setAttribute("aria-hidden",String(!open));
+  drawer.inert=!open;
+  toggle.setAttribute("aria-expanded",String(open));
+  if(open)drawer.querySelector(".drawer-close").focus();
+  else toggle.focus();
+}
+drawer.querySelector(".drawer-close").addEventListener("click",()=>setOpen(false));
+backdrop.addEventListener("click",()=>setOpen(false));
+document.addEventListener("keydown",event=>{
+  if(!drawer.classList.contains("open"))return;
+  if(event.key==="Escape"){setOpen(false);return;}
+  if(event.key!=="Tab")return;
+  const focusable=Array.from(drawer.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])'))
+    .filter(node=>node.getClientRects().length>0&&!node.closest("[aria-hidden=\"true\"]"));
+  if(!focusable.length)return;
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+});
 function mountExisting(){const telemetry=$("ultron-telemetry");if(telemetry&&!$("systemsMount").contains(telemetry))$("systemsMount").append(telemetry);const memory=document.querySelector(".memory-dashboard");if(memory&&!$("memoryMount").contains(memory))$("memoryMount").append(memory);const controls=telemetry?.querySelector(".telemetry-controls");if(controls){const diagnostics=controls.querySelector("button:last-of-type");if(diagnostics&&!$("diagnosticsMount").contains(diagnostics))$("diagnosticsMount").append(diagnostics);const provider=controls.querySelector("[data-ai-provider-status]");if(provider&&!$("systemsMount").contains(provider))$("systemsMount").append(provider);const memoryButton=controls.querySelector("button");if(memoryButton&&!$("memoryMount").contains(memoryButton))$("memoryMount").append(memoryButton);}}
 new MutationObserver(mountExisting).observe(document.body,{childList:true,subtree:true});mountExisting();
 const voice=$("voiceLanguage"),response=$("responseLanguage");if(voice)$("settingsMount").append(voice.parentElement);if(response)$("settingsMount").append(response.parentElement);
