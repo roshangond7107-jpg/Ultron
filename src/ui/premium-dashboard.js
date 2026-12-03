@@ -16,6 +16,8 @@ const prefsKey="oracle_reply_preferences";let prefs={humour:"off",responseLength
 const prefWrap=document.createElement("div");prefWrap.style.cssText="display:grid;gap:8px;margin-top:10px";
 function prefSelect(label,key,options){const l=document.createElement("label");l.textContent=label;const s=document.createElement("select");s.setAttribute("aria-label",label);s.style.cssText="display:block;width:100%;padding:8px;margin-top:4px;background:#170d0f;color:#fff;border:1px solid #713039;border-radius:8px";for(const [v,t] of options){const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o)}s.value=prefs[key];s.addEventListener("change",()=>{prefs[key]=s.value;try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{}});l.append(s);prefWrap.append(l)}
 prefSelect("Humour level","humour",[["off","Off"],["low","Low"],["high","High"]]);prefSelect("Reply length","responseLength",[["short","Short"],["balanced","Balanced"],["detailed","Detailed"]]);$("settingsMount").append(prefWrap);
+const networkButton=makeButton("NETWORK MODE: "+(window.ULTRON?.getNetworkMode?.()||"auto").toUpperCase(),"drawer-action",()=>{const next=window.ULTRON.getNetworkMode()==="offline"?"auto":"offline";window.ULTRON.setNetworkMode(next);networkButton.textContent="NETWORK MODE: "+next.toUpperCase();});$("settingsMount").append(networkButton);
+
 
 function command(value){const input=$("t"),form=$("f");if(!input||!form)return;input.value=value;form.requestSubmit();setOpen(false);}
 drawer.querySelectorAll("[data-command]").forEach(b=>b.addEventListener("click",()=>command(b.dataset.command)));
