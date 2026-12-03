@@ -96,8 +96,8 @@ test("permission center lists remembered decisions and revokes one exact scope",
   const pending=prompt.request({tool:"files.read",scope:"folder-A"});
   const dialog=env.body.children[0]; checkbox(dialog).checked=true; select(dialog).value="always";
   button(dialog,"Approve").listeners.click(); await pending;
-  assert.deepEqual(prompt.list(),[{tool:"files.read",scope:"always",decision:"approve",updatedAt:prompt.list()[0].updatedAt}]);
-  assert.equal(prompt.revoke("files.read","always"),true);
+  assert.deepEqual(prompt.list(),[{tool:"files.read",scope:"folder-A",rememberScope:"always",decision:"approve",updatedAt:prompt.list()[0].updatedAt}]);
+  assert.equal(prompt.revoke("files.read","folder-A"),true);
   assert.deepEqual(prompt.list(),[]);
 });
 
@@ -106,9 +106,9 @@ test("permission center can list and revoke a session-only decision", async () =
   const pending=prompt.request({tool:"camera.capture",scope:"one-frame"});
   const dialog=env.body.children[0]; checkbox(dialog).checked=true; select(dialog).value="session";
   button(dialog,"Deny").listeners.click(); await pending;
-  assert.deepEqual(prompt.list().map(({tool,scope,decision})=>({tool,scope,decision})),[
-    {tool:"camera.capture",scope:"session",decision:"deny"}
+  assert.deepEqual(prompt.list().map(({tool,scope,rememberScope,decision})=>({tool,scope,rememberScope,decision})),[
+    {tool:"camera.capture",scope:"one-frame",rememberScope:"session",decision:"deny"}
   ]);
-  assert.equal(prompt.revoke("camera.capture","session"),true);
+  assert.equal(prompt.revoke("camera.capture","one-frame"),true);
   assert.deepEqual(prompt.list(),[]);
 });
