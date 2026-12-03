@@ -1,0 +1,53 @@
+# ORACLE Windows Helper
+
+A small, local-only Windows helper for explicitly approved desktop actions. It is being built in small, reviewable stages. The first stage is only the safe HTTP foundation; it does not launch programs or access personal files.
+
+## Safety defaults
+
+- Binds to IPv4 loopback only: `127.0.0.1`.
+- Has no outbound network client and uses only Node.js built-in modules.
+- `GET /health` is the only route in this foundation stage.
+- Configuration is validated before the server starts.
+- Local configuration, pairing tokens and logs are ignored by Git.
+
+## Folder map
+
+```text
+agents/windows/
+├── README.md
+├── .gitignore
+├── config.example.json
+└── src/
+    ├── server.js       # Local HTTP server and health route
+    ├── config.js       # Safe defaults and config validation/loading
+    ├── actions/        # Future allow-listed desktop actions
+    ├── security/       # Future authentication and path checks
+    └── util/           # Shared response and utility helpers
+```
+
+## Requirements
+
+Node.js 20 or newer. No npm installation is needed.
+
+## Start the foundation
+
+1. Copy `config.example.json` to `config.json`.
+2. From the repository root, run:
+
+   ```powershell
+   node agents/windows/src/server.js
+   ```
+
+3. Open `http://127.0.0.1:4317/health`.
+
+The server prints a short startup message. It must never be exposed on your Wi-Fi/LAN. Do not change the bind address; later stages will keep this restriction enforced in code.
+
+## Tests
+
+Run the focused tests from the repository root:
+
+```powershell
+node --test tests/agent-windows-*.test.mjs
+```
+
+The Windows-only behavior will be covered by a separate manual checklist in a later stage.
