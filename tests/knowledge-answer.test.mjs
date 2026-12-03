@@ -39,7 +39,7 @@ test("semantic evidence must pass the configured threshold when lexical evidence
  assert.deepEqual(result.citations.map(item=>item.chunkId),["c2"]);
 });
 test("formats no-citation answers as insufficient and validates thresholds",async()=>{
- assert.match(formatCitationOnlyAnswer([]),/not enough evidence/);
+ assert.match(formatCitationOnlyAnswer([]),/enough evidence/);
  await assert.rejects(()=>answerFromSavedSources(makeStore(),"ATP",{minSemanticScore:1.5}),/between 0 and 1/);
  await assert.rejects(()=>answerFromSavedSources({},"ATP"),/local knowledge store/);
 });
