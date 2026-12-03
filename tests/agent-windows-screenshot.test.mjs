@@ -26,7 +26,7 @@ function fakeSpawner(calls) {
   return (executable, args, options) => {
     calls.push({ executable, args, options });
     const child = new EventEmitter();
-    queueMicrotask(() => child.emit("spawn"));
+    queueMicrotask(() => { child.emit("spawn"); child.emit("close", 0); });
     return child;
   };
 }
@@ -91,4 +91,8 @@ test("screenshot is registered through the central dispatcher and remains approv
   await assert.rejects(dispatcher.dispatch("takeScreenshot", { approved: false }), { code: "NOT_ALLOWED" });
   const result = await dispatcher.dispatch("takeScreenshot", { approved: true, dryRun: true });
   assert.equal(result.dryRun, true);
+});
+
+test("screenshot configuration rejects a zero count limit", () => {
+  assert.throws(() => createScreenshotAction({ maxCount: 0 }), /positive integer/);
 });
