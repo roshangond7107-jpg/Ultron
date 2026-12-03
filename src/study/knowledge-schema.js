@@ -5,6 +5,7 @@ export const KNOWLEDGE_COLLECTION_TYPES=Object.freeze(["study","reference","proj
 const text=(value,max=5000)=>String(value??"").trim().slice(0,max);
 const timestamp=value=>{const number=Number(value);return Number.isFinite(number)&&number>0?number:Date.now();};
 const uniqueTags=values=>[...new Set((Array.isArray(values)?values:[]).map(value=>text(value,40)).filter(Boolean))].slice(0,30);
+const safeMetadata=value=>{if(!value||typeof value!=="object"||Array.isArray(value))return{};let serialized;try{serialized=JSON.stringify(value);}catch{throw new TypeError("Source metadata must be JSON-serializable.");}if(!serialized||serialized.length>10000)throw new RangeError("Source metadata must be 10,000 characters or smaller.");return JSON.parse(serialized);};
 export function createKnowledgeId(prefix="knowledge"){return prefix+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);}
 export function normalizeKnowledgeSource(input,{now=()=>Date.now()}={}){
  if(!input||typeof input!=="object")throw new TypeError("A knowledge source object is required.");
@@ -14,7 +15,7 @@ export function normalizeKnowledgeSource(input,{now=()=>Date.now()}={}){
  if(!["local-file","study-record","user-link"].includes(origin))throw new TypeError("Unsupported source origin.");
  let uri=null;if(sourceType==="link"){if(origin!=="user-link")throw new TypeError("Link sources must use the user-link origin.");try{const parsed=new URL(String(input.uri||""));if(!["http:","https:"].includes(parsed.protocol))throw new Error();uri=parsed.href;}catch{throw new TypeError("Link sources require a valid HTTP or HTTPS URL.");}}
  const createdAt=timestamp(input.createdAt||now()),updatedAt=timestamp(input.updatedAt||createdAt);
- return{id:text(input.id,120)||createKnowledgeId("source"),sourceType,origin,title,uri,documentId:text(input.documentId,160)||null,collectionId:text(input.collectionId,120)||null,tags:uniqueTags(input.tags),metadata:input.metadata&&typeof input.metadata==="object"?{...input.metadata}:{},createdAt,updatedAt};
+ return{id:text(input.id,120)||createKnowledgeId("source"),sourceType,origin,title,uri,documentId:text(input.documentId,160)||null,collectionId:text(input.collectionId,120)||null,tags:uniqueTags(input.tags),metadata:safeMetadata(input.metadata),createdAt,updatedAt};
 }
 function normalizeEvidence(value){
  if(!Array.isArray(value))return[];
