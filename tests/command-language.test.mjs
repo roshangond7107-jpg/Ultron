@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 const page=await readFile(new URL("../index.html",import.meta.url),"utf8");
 const worker=await readFile(new URL("../sw.js",import.meta.url),"utf8");
 const dashboard=await readFile(new URL("../src/ui/premium-dashboard.js",import.meta.url),"utf8");
+const runtime=await readFile(new URL("../src/runtime/boot.js",import.meta.url),"utf8");
 test("Hindi and Hinglish command aliases are included in the command normalizer",()=>{
  for(const phrase of ["नोट","टास्क","टाइमर","मुझे याद दिलाना","note likho","tasks dikhao","timer lagao"])assert.ok(page.includes(phrase),"missing alias: "+phrase);
  assert.match(page,/function natural\(c\)/);
@@ -19,6 +20,6 @@ test("speech and contextual follow-up controls are present",()=>{assert.match(pa
 
 test("study hub exposes planner, revision and flashcard review controls",()=>{assert.match(dashboard,/CREATE EXAM STUDY PLAN/);assert.match(dashboard,/SCHEDULE 1 \/ 3 \/ 7 DAY REVISION/);assert.match(dashboard,/REVIEW NEXT FLASHCARD/);});
 
-test("stay-offline mode control and network lookup guard are present",()=>{assert.match(page,/setNetworkMode/);assert.match(page,/oracle_stay_offline/);assert.match(page,/Stay offline is enabled/);});
+test("stay-offline mode control and network lookup guard are present",()=>{assert.match(runtime,/setNetworkMode/);assert.match(runtime,/oracle_stay_offline/);assert.match(page,/Stay offline is enabled/);});
 
 test("Study Hub exposes task completion, note, exam, mistake, lesson and local PDF controls",()=>{for(const label of ["ADD NOTE","ADD EXAM DATE","ADD MISTAKE","CREATE LESSON","PDF LIBRARY","SAVE PAGE BOOKMARK"])assert.ok(dashboard.includes(label),label+" missing");assert.match(dashboard,/api\.tasks\.complete/);});
