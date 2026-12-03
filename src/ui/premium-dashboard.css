@@ -184,3 +184,8 @@ body{font-size:calc(15px * var(--oracle-font-scale,1))}
 .wake-phrase-settings label{display:flex;align-items:center;gap:8px;min-width:0;color:#e8d5d7;font-size:12px}
 .wake-phrase-settings input[type="text"]{width:100%;min-width:0;padding:8px;border:1px solid #713039;border-radius:7px;background:#10090a;color:#fff}
 .wake-phrase-settings small{color:#c7adaf;font-size:11px;line-height:1.45}
+
+/* B-027: one-message language override */
+.message-language-control{display:flex;align-items:center;gap:6px;flex:0 1 180px;min-width:0;color:#c7adaf;font-size:11px}
+.message-language-control select{width:100%;min-width:0;padding:7px;border:1px solid #713039;border-radius:7px;background:#10090a;color:#fff}
+@media(max-width:520px){.message-language-control{flex-basis:100%}}
