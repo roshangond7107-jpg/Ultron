@@ -149,3 +149,8 @@ body{font-size:calc(15px * var(--oracle-font-scale,1))}
   #modeToggle{margin-right:0}
   .oracle-onboarding-card{padding:14px}
 }
+
+/* B-016: settings-only backup controls */
+.settings-backup{display:grid;gap:6px;margin-top:12px;padding:10px;border:1px solid #482126;border-radius:10px;background:#10090a}
+.settings-backup p{margin:4px 0;color:#c7adaf;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.settings-backup button{width:100%;margin:0}
