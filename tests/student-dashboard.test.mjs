@@ -34,9 +34,18 @@ test("premium dashboard has responsive red theme and reduced-motion support", ()
 });
 
 test("service worker caches new dashboard assets", () => {
-  assert.match(worker, /oracle-v10/);
+  assert.match(worker, /oracle-v11/);
   assert.match(worker, /premium-dashboard\.css/);
   assert.match(worker, /premium-dashboard\.js/);
+});
+
+test("390px and laptop layouts have overflow-safe responsive rules", () => {
+  assert.match(styles, /@media\(max-width:420px\)/);
+  assert.match(styles, /overflow-x:clip/);
+  assert.match(styles, /min-width:0/);
+  assert.match(styles, /@media\(min-width:1024px\)/);
+  assert.match(styles, /1120px/);
+  assert.match(styles, /100dvh/);
 });
 
 test("index.html ends at its single document closing tag (no duplicated raw code)", () => {
