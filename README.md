@@ -9,7 +9,7 @@ Both modes share the same local data and command engine. Switching modes changes
 
 ## Current capabilities
 
-- Text commands and browser speech recognition/synthesis where supported.
+- Text commands and browser speech recognition/synthesis where supported, with selectable English (India) and Hindi (India) voice language.
 - Local notes, tasks, timetable, study questions, saved links, routines and reminders.
 - Local conversation history (last 100 user/assistant messages).
 - Read-only searchable dashboard for existing saved information on this device.
