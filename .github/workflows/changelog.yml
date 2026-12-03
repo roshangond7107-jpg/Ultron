@@ -1,0 +1,27 @@
+name: Update changelog after merge
+on:
+  pull_request:
+    types: [closed]
+    branches: ["main"]
+
+concurrency:
+  group: changelog-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  changelog:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Add merged pull request entry
+        run: node scripts/update-changelog.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
