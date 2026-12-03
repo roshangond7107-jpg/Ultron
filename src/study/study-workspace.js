@@ -16,7 +16,35 @@ export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Da
  const timetable=Object.freeze({list:()=>list("timetable"),add:(t,start,end=null)=>{const at=time(start);if(at===null)throw TypeError("Valid class time required.");return add("timetable",{title:title(t),startsAt:at,endsAt:time(end)});},update:(id,p={})=>update("timetable",id,{...(p.title!==undefined?{title:title(p.title)}:{}),...(p.startsAt!==undefined?{startsAt:time(p.startsAt)}:{}),...(p.endsAt!==undefined?{endsAt:time(p.endsAt)}:{})}),remove:id=>remove("timetable",id),next:()=>list("timetable").filter(x=>x.startsAt>=now()).sort((a,b)=>a.startsAt-b.startsAt)[0]||null});
  const reminders=Object.freeze({list:()=>list("reminders"),add:(t,at,repeat="none")=>{const n=time(at);if(n===null)throw TypeError("Valid reminder time required.");return add("reminders",{title:title(t),at:n,repeat:["daily","weekly"].includes(repeat)?repeat:"none",snoozedUntil:null});},update:(id,p={})=>update("reminders",id,{...(p.title!==undefined?{title:title(p.title)}:{}),...(p.at!==undefined?{at:time(p.at),notifiedAt:null,snoozedUntil:null}:{}),...(p.repeat?{repeat:["daily","weekly"].includes(p.repeat)?p.repeat:"none",notifiedAt:null}:{})}),snooze:(id,m=10)=>update("reminders",id,{notifiedAt:null,snoozedUntil:now()+Math.max(1,Math.min(1440,Number(m)||10))*60000}),due:()=>list("reminders").filter(x=>!x.notifiedAt&&(x.snoozedUntil||x.at)<=now()),markNotified:id=>{const x=list("reminders").find(v=>v.id===id);if(!x)return null;const interval=x.repeat==="daily"?86400000:x.repeat==="weekly"?7*86400000:0;return update("reminders",id,{notifiedAt:interval?null:now(),snoozedUntil:null,...(interval?{at:Math.max(now(),x.at)+interval}:{})});},remove:id=>remove("reminders",id)});
  const exams=Object.freeze({list:()=>list("exams"),add:(t,d)=>{const n=time(d);if(n===null)throw TypeError("Valid exam date required.");return add("exams",{title:title(t),date:n});},countdown:id=>{const x=list("exams").find(v=>v.id===id);return x?Math.ceil((x.date-now())/86400000):null},remove:id=>remove("exams",id)});
- const flashcards=Object.freeze({list:()=>list("flashcards"),add:(f,b,topic="General")=>add("flashcards",{front:title(f),back:title(b),topic:clean(topic)||"General",dueAt:now(),intervalDays:0,reviews:0}),review:(id,q)=>{const x=list("flashcards").find(v=>v.id===id);if(!x)return null;const n=Math.max(0,Math.min(5,Number(q)||0)),d=n<3?1:x.intervalDays===0?1:x.intervalDays===1?3:x.intervalDays*2;return update("flashcards",id,{intervalDays:d,dueAt:now()+d*86400000,reviews:x.reviews+1,lastQuality:n})},due:()=>list("flashcards").filter(x=>x.dueAt<=now()),remove:id=>remove("flashcards",id)});
+ const migrateFlashcard=card=>{
+  const easeFactor=Number.isFinite(card.easeFactor)?Math.max(1.3,card.easeFactor):2.5;
+  const repetitions=Number.isInteger(card.repetitions)?Math.max(0,card.repetitions):Math.min(2,Math.max(0,Number(card.reviews)||0));
+  return {...card,easeFactor,repetitions,algorithmVersion:2};
+ };
+ const flashcards=Object.freeze({
+  list:()=>{
+   const cards=read("flashcards");
+   let changed=false;
+   const migrated=cards.map(card=>{
+    if(Number.isFinite(card.easeFactor)&&Number.isInteger(card.repetitions)&&card.algorithmVersion===2)return card;
+    changed=true;return migrateFlashcard(card);
+   });
+   if(changed)write("flashcards",migrated);
+   return copy(migrated);
+  },
+  add:(f,b,topic="General")=>add("flashcards",{front:title(f),back:title(b),topic:clean(topic)||"General",dueAt:now(),intervalDays:0,reviews:0,easeFactor:2.5,repetitions:0,algorithmVersion:2}),
+  review:(id,q)=>{
+   const x=flashcards.list().find(v=>v.id===id);if(!x)return null;
+   const raw=Number(q),quality=Number.isFinite(raw)?Math.max(0,Math.min(5,Math.round(raw))):0;
+   const delta=5-quality;
+   const easeFactor=Math.max(1.3,x.easeFactor+(0.1-delta*(0.08+delta*0.02)));
+   const repetitions=quality<3?0:x.repetitions+1;
+   const intervalDays=quality<3?1:repetitions===1?1:repetitions===2?6:Math.max(1,Math.round(x.intervalDays*easeFactor));
+   return update("flashcards",id,{easeFactor,repetitions,intervalDays,dueAt:now()+intervalDays*86400000,reviews:(x.reviews||0)+1,lastQuality:quality,algorithmVersion:2});
+  },
+  due:()=>flashcards.list().filter(x=>x.dueAt<=now()),
+  remove:id=>remove("flashcards",id)
+ });
  const mistakes=Object.freeze({list:()=>list("mistakes"),add:(q,a,topic="General")=>add("mistakes",{question:title(q),correctAnswer:clean(a),topic:clean(topic)||"General",reviewed:false}),markReviewed:id=>update("mistakes",id,{reviewed:true,lastReviewedAt:now()}),remove:id=>remove("mistakes",id)});
  const lessons=Object.freeze({list:()=>list("lessons"),add:(t,c="")=>add("lessons",{title:title(t),content:clean(c),parts:[]}),update:(id,p={})=>update("lessons",id,{...(p.title!==undefined?{title:title(p.title)}:{}),...(p.content!==undefined?{content:clean(p.content)}:{})}),remove:id=>remove("lessons",id)});
  const quiz=Object.freeze({record:(topic,score,total)=>{const s=Number(score),n=Number(total);if(!Number.isFinite(s)||!Number.isFinite(n)||n<=0||s<0||s>n)throw TypeError("Invalid quiz score.");return add("quizResults",{topic:title(topic),score:s,total:n,percent:Math.round(s/n*100)})},history:()=>list("quizResults")});
