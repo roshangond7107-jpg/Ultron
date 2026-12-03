@@ -1,4 +1,4 @@
-const C = 'oracle-v40';
+const C = 'oracle-v41';
 self.addEventListener('message', e => {
   if (!e.data || e.data.type !== 'ORACLE_NETWORK_MODE') return;
   e.waitUntil(caches.open('oracle-settings').then(async c => {
@@ -7,7 +7,7 @@ self.addEventListener('message', e => {
     else await c.delete(key);
   }));
 });
-self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./','index.html','manifest.json','icon-192.png','icon-512.png','src/runtime/boot.js','src/study/study-workspace.js','src/runtime/device-capabilities.js','src/runtime/diagnostics.js','src/ai/identity-profiles.js','src/ai/conversation-engine.js','src/agents/agent-orchestrator.js','src/memory/memory-store.js','src/memory/conversation-store.js','src/memory/context-retrieval.js','src/tools/tool-registry.js','src/ui/futuristic.css','src/ui/memory-dashboard.js','src/ui/premium-dashboard.css','src/ui/premium-dashboard.js','src/app/main.js','src/app/legacy-store.js','src/app/mode-manager.js','src/app/safe-calculator.js','src/app/permission-prompt.js','src/app/permission-prompt.css','src/app/voice-profile.js','src/ui/activity-history.js','src/ui/network-status.js','src/ui/onboarding.js','src/ui/display-preferences.js'])).then(() => self.skipWaiting())));
+self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./','index.html','manifest.json','icon-192.png','icon-512.png','src/runtime/boot.js','src/study/study-workspace.js','src/runtime/device-capabilities.js','src/runtime/diagnostics.js','src/ai/identity-profiles.js','src/ai/conversation-engine.js','src/agents/agent-orchestrator.js','src/memory/memory-store.js','src/memory/conversation-store.js','src/memory/context-retrieval.js','src/tools/tool-registry.js','src/ui/futuristic.css','src/ui/memory-dashboard.js','src/ui/premium-dashboard.css','src/ui/premium-dashboard.js','src/app/main.js','src/app/legacy-store.js','src/app/mode-manager.js','src/app/safe-calculator.js','src/app/permission-prompt.js','src/app/permission-prompt.css','src/app/voice-profile.js','src/ui/activity-history.js','src/ui/network-status.js','src/ui/onboarding.js','src/ui/display-preferences.js','src/ui/settings-backup.js'])).then(() => self.skipWaiting())));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
