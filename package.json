@@ -7,11 +7,16 @@
     "test": "node --test",
     "start": "node server/index.js",
     "vendor:pdfjs": "node scripts/copy-pdfjs.mjs",
-    "postinstall": "node scripts/copy-pdfjs.mjs"
+    "postinstall": "node scripts/copy-pdfjs.mjs && node scripts/copy-ocr-assets.mjs",
+    "vendor:ocr": "node scripts/copy-ocr-assets.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "4.10.38",
-    "jszip": "3.10.1"
+    "jszip": "3.10.1",
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/hin": "1.0.0"
   },
   "devDependencies": {
     "@xmldom/xmldom": "0.8.11"
