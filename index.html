@@ -41,6 +41,7 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 :focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 </style>
 <link rel="stylesheet" href="src/ui/futuristic.css">
+<link rel="stylesheet" href="src/ui/premium-dashboard.css">
 <header><h1 id="identity">ORACLE</h1><button type="button" id="modeToggle" aria-label="Switch assistant mode">MODE: ORACLE</button><span id="clock"></span></header>
 <div class="stage">
 <button type="button" id="mic" aria-label="Start or stop listening"><i></i><i></i><i></i></button>
@@ -122,13 +123,14 @@ function add(text, mine, url){
   $('log').scrollTop = $('log').scrollHeight;
 }
 function say(text, url){
+  $('mic').dataset.state = 'speaking';
   if (capture){ capture.push(text); if (url) add(text, false, url); return; }
   add(text, false, url);
   if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = voiceLanguage.get();
   speaking = true;
-  u.onend = u.onerror = () => speaking = false;
+  u.onend = u.onerror = () => { speaking = false; $('mic').dataset.state = listening ? 'listening' : 'idle'; };
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
@@ -556,6 +558,7 @@ Pending reminders: ${e.length}.`);
   if ((m = c.match(/^(?:directions|navigate) to (.+)$/i))) return openUrl('Directions to ' + m[1], 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(m[1]));
   const assistantRuntime = window.ULTRON;
   if (assistantRuntime?.ai?.status().configured) {
+    $('mic').dataset.state = 'thinking';
     say('Processing with ' + modeManager.get() + '…');
     const history = assistantRuntime.conversation.list();
     // The current user message was just persisted by handle(); don't send it twice.
@@ -583,7 +586,7 @@ $('modeToggle').onclick = () => {
 modeManager.render();
 
 const status = t => $('status').textContent = t;
-const lit = on => { $('mic').classList.toggle('on', on); status(on ? 'Listening…' : 'Tap the core to speak'); };
+const lit = on => { $('mic').classList.toggle('on', on); $('mic').dataset.state = on ? 'listening' : 'idle'; status(on ? 'Listening…' : 'Tap the core to speak'); };
 function heard(text){
   text = text.trim();
   if (!text || ($('hands').checked && speaking)) return false;
@@ -680,5 +683,6 @@ window.addEventListener("ultron:ready", () => {
 }, { once: true });
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
+<script type="module" src="src/ui/premium-dashboard.js"></script>
 <script type="module" src="src/runtime/boot.js"></script>
 </html>
