@@ -4,6 +4,10 @@ import { createToolRegistry } from "../tools/tool-registry.js";
 import { detectCapabilities, captureCameraFrame, requestNotificationPermission } from "./device-capabilities.js";
 import { getIdentityProfile } from "../ai/identity-profiles.js";
 import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
+import { createConversationEngine } from "../ai/conversation-engine.js";
+import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
+import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
+import { runDiagnostics } from "./diagnostics.js";
 
 /**
  * Lightweight runtime bridge. It does not replace the legacy UI or command
@@ -12,6 +16,9 @@ import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
 const memory = createMemoryStore({ namespace: "ultron" });
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
 const tools = createToolRegistry();
+const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
+const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
+const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
 
 tools.register("runtime.capabilities", () => detectCapabilities(), "Read available browser capabilities without requesting permissions.");
 tools.register("device.camera-frame", () => captureCameraFrame(), "Capture one camera frame after an explicit user action.");
@@ -60,6 +67,7 @@ function mountTelemetry() {
     new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ["data-assistant-mode"] });
   }
   mountMemoryDashboard();
+  mountRuntimeControls(panel);
 }
 
 if (typeof window !== "undefined") {
