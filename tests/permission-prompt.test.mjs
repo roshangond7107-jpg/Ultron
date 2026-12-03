@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createPermissionPrompt } from "../src/app/permission-prompt.js";
+
+class FakeNode {
+  constructor(tag) { this.tagName=tag; this.children=[]; this.listeners={}; this.attributes={}; this.dataset={}; this.value=""; this.checked=false; this.disabled=false; this.removed=false; }
+  append(...nodes) { this.children.push(...nodes); }
+  appendChild(node) { this.children.push(node); return node; }
+  setAttribute(key,value) { this.attributes[key]=value; }
+  addEventListener(type,fn) { this.listeners[type]=fn; }
+  remove() { this.removed=true; }
+  showModal() { this.open=true; }
+  close() { this.open=false; this.listeners.close?.(); }
+  focus() {}
+  find(predicate) { if(predicate(this)) return this; for(const child of this.children){const found=child.find?.(predicate);if(found)return found;} return null; }
+}
+function setup() {
+  const data=new Map();
+  const storage={getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value)};
+  const body=new FakeNode("body");
+  const documentRef={body,createElement:tag=>new FakeNode(tag)};
+  return {storage,body,documentRef};
+}
+const button = (dialog, label) => dialog.find(node => node.tagName==="button" && node.textContent===label);
+const checkbox = dialog => dialog.find(node => node.tagName==="input");
+const select = dialog => dialog.find(node => node.tagName==="select");
+
+test("permission request can be approved once without saving a grant", async () => {
+  const env=setup(); const prompt=createPermissionPrompt(env);
+  const pending=prompt.request({tool:"files.read",description:"Read the selected file",scope:"selected-file"});
+  const dialog=env.body.children[0];
+  button(dialog,"Approve").listeners.click();
+  assert.deepEqual(await pending,{approved:true,remembered:false,scope:"single-action"});
+  assert.equal(env.storage.getItem("oracle:permission-decisions:v1"),undefined);
+});
+
+test("denial can be remembered for this session and blocks repeated prompts", async () => {
+  const env=setup(); const prompt=createPermissionPrompt(env);
+  const pending=prompt.request({tool:"camera.capture",scope:"one-frame"});
+  const dialog=env.body.children[0]; checkbox(dialog).checked=true; select(dialog).value="session";
+  button(dialog,"Deny").listeners.click();
+  assert.deepEqual(await pending,{approved:false,remembered:true,scope:"session"});
+  const second=await prompt.request({tool:"camera.capture",scope:"one-frame"});
+  assert.deepEqual(second,{approved:false,remembered:true,scope:"session"});
+  assert.equal(env.body.children.length,1);
+});
+
+test("remembered approval is limited to the exact tool and scope and can be revoked", async () => {
+  const env=setup(); const prompt=createPermissionPrompt(env);
+  const pending=prompt.request({tool:"files.read",scope:"folder-A"});
+  const dialog=env.body.children[0]; checkbox(dialog).checked=true; select(dialog).value="always";
+  button(dialog,"Approve").listeners.click();
+  assert.deepEqual(await pending,{approved:true,remembered:true,scope:"always"});
+  assert.equal((await prompt.request({tool:"files.read",scope:"folder-A"})).approved,true);
+  const differentScope=prompt.request({tool:"files.read",scope:"folder-B"});
+  assert.equal(env.body.children.length,2);
+  button(env.body.children[1],"Deny").listeners.click();
+  await differentScope;
+  prompt.clear("files.read");
+  const afterRevoke=prompt.request({tool:"files.read",scope:"folder-A"});
+  assert.equal(env.body.children.length,2);
+  button(env.body.children[1],"Deny").listeners.click();
+  await afterRevoke;
+});
+
+test("invalid tool requests fail closed and destroy dismisses pending prompts", async () => {
+  const env=setup(); const prompt=createPermissionPrompt(env);
+  await assert.rejects(prompt.request({tool:""}),TypeError);
+  const pending=prompt.request({tool:"browser.open"});
+  prompt.destroy();
+  assert.equal((await pending).approved,false);
+  assert.equal((await prompt.request({tool:"browser.open"})).approved,false);
+});
