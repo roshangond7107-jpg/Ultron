@@ -1,6 +1,6 @@
 # Current local API contract
 
-This documents `server/index.js` as it exists on `main` at the start of the platform lane. Routes that require authentication, audit access or task execution will be added by later tasks and must update this document.
+This documents the current server routes and in-process runtime security APIs. New routes or runtime interfaces must update this document.
 
 ## Shared behavior
 
@@ -85,3 +85,12 @@ The server sends one system message derived from the selected mode, language and
 ## Static content
 
 `GET` and `HEAD` serve files beneath the repository root. The root URL serves `index.html`. Hidden paths, `.env` files, `.git` metadata and `node_modules` are not served. Static responses include `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`.
+
+## In-process emergency lock
+
+The runtime object exposes `emergencyLock()` and `isEmergencyLocked()`, intended to be available as `window.ULTRON.emergencyLock()` and `window.ULTRON.isEmergencyLocked()` after `src/runtime/boot.js` initializes. These methods make no network request. On the A-011 local browser check, the main page rendered without console errors, but `window.ULTRON` was undefined despite the module URL returning HTTP 200 with a JavaScript content type. Live browser availability remains unresolved until the runtime initialization issue is diagnosed.
+
+- `emergencyLock()` permanently locks the current runtime's tool registry, hides tools from `listTools()`, rejects new registrations and invocations, and revokes every active session handle. It returns `{ "locked": true, "revokedSessions": 1 }` for the runtime session (or the number of active handles in an injected registry). The implementation and Node behavior tests pass; browser reachability is still pending the initialization diagnosis above.
+- Repeated calls are idempotent. `isEmergencyLocked()` reports the current runtime's lock state. There is no unlock API in this task.
+- The lock and session registry are in memory. Reloading the page starts a new runtime and clears this lock; durable cross-reload locking requires a later storage/session policy.
+- After revocation, `runTool()` rejects and `ai.ask()` returns `{ "ok": false, "code": "session-revoked", ... }` without invoking a provider.

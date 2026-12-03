@@ -15,11 +15,13 @@ Append one row for every completed task. Keep request rows open until the owner 
 | S-10 | `a/S-shared-phase0` | Root `.gitignore` excludes `.env`, `.env.*` (except `.env.example`) and `node_modules/`; added `.oracle-local/`. Added a `main` branch rule requiring a pull request and the successful GitHub Actions `test` check, applied to administrators without bypass. Force pushes and deletions are disabled. PR #21 produced the fresh successful check. | Confirm the rule and CI requirement in GitHub settings before the next merge. |
 | S-11 | `a/S-shared-phase0` | Added `docs/API-CONTRACT.md` from the current server implementation. | ChatGPT-B: review the contract before connecting UI changes. |
 | A-005 | `a/A-005-audit-api` | Added read-only `GET /api/audit`, restricted to loopback socket peers. Reads `.oracle-local/audit.jsonl` with a 1 MiB cap, returns an empty list when absent, and fails closed on invalid UTF-8/JSONL. Eight focused behavior tests pass. | From another device, verify the route cannot be reached when the server is bound to loopback; if bound to a LAN address, confirm non-local peers receive HTTP 403. |
+| A-011 | `a/A-011-emergency-lock` | Added a one-call runtime emergency lock. It blocks tool registration and invocation, revokes all active runtime sessions, blocks AI asks for the revoked session, and is idempotent. Three focused tests and all 78 repository tests pass; `git diff --check` passes. The app page renders without console errors, but `window.ULTRON` is undefined in the browser even though the runtime script is present and served with JavaScript content type. The lock is in-memory and resets on page reload. | ChatGPT-B: diagnose why `src/runtime/boot.js` does not expose `window.ULTRON` in the local browser, then wire a visible emergency-lock control and show the locked state. Confirm reload behavior with the owner; durable cross-reload lock behavior is not implemented. |
 
 ## Requests to ChatGPT-B
 
 - **Open — PR #17 review:** security-core/offline-gate PR includes edits to `index.html`. Please review its visible UI and service-worker behavior before the platform lane merges it.
 - **Open — API contract review:** review `docs/API-CONTRACT.md` before wiring additional UI calls to these routes.
+- **Open — A-011 runtime/UI integration:** diagnose why the browser leaves `window.ULTRON` undefined despite loading the runtime script URL, then wire a visible control to `window.ULTRON.emergencyLock()` and show the locked state. Confirm reload behavior with the owner; durable cross-reload locking is not implemented.
 
 ## PR triage decisions
 
@@ -28,3 +30,4 @@ Append one row for every completed task. Keep request rows open until the owner 
 - **PR #9:** rebase/resolve its merge conflict without force-pushing; keep it unmerged until GitHub reports it mergeable and CI remains green.
 - **PR #17:** hold for ChatGPT-B review of `index.html`; its latest CI passed and it loaded locally with the offline indicator visible.
 - **PR #21:** merged shared Phase 0 documentation and ignore updates after CI and local app-load checks passed.
+- **PR #22:** merged the localhost-only audit route after its required CI job passed and the local browser loaded the application without console errors.
