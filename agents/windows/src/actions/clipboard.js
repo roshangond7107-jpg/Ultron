@@ -2,6 +2,8 @@ import { spawn as nodeSpawn } from "node:child_process";
 import { ActionError } from "./action-error.js";
 import { minimalWindowsEnvironment } from "../util/windows-env.js";
 
+export const MAX_CLIPBOARD_TEXT_LENGTH = 4096;
+
 export const CLIPBOARD_ACTION_METADATA = Object.freeze({
   clipboardRead: Object.freeze({ approvalRequired: true, enabled: false }),
   clipboardWrite: Object.freeze({ approvalRequired: true, enabled: true }),
@@ -65,7 +67,7 @@ export function createClipboardActions({
   spawner = nodeSpawn,
   powershellPath = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
   timeoutMs = 5000,
-  maxLength = 4096
+  maxLength = MAX_CLIPBOARD_TEXT_LENGTH
 } = {}) {
   async function clipboardRead({ approved = false } = {}) {
     if (approved !== true) throw new ActionError("NOT_ALLOWED", "Clipboard access requires explicit approval.");
