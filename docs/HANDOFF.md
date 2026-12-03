@@ -26,4 +26,4 @@ Append one row for every completed task. Keep request rows open until the owner 
 - **PR #7, #8, #10–#16:** retain as a staged merge chain. Their latest CI runs succeeded; merge in dependency order only after the `main` CI requirement and app-load checks are verified.
 - **PR #9:** rebase/resolve its merge conflict without force-pushing; keep it unmerged until GitHub reports it mergeable and CI remains green.
 - **PR #17:** hold for ChatGPT-B review of `index.html`; its latest CI passed and it loaded locally with the offline indicator visible.
-- **PR #21:** draft shared Phase 0 documentation and ignore updates; latest CI passed. Keep open until the app-load check is complete and review is finished.
+- **PR #21:** draft shared Phase 0 documentation and ignore updates; CI passed and the local Chrome app-load smoke check showed the main screen without an error page. Keep open until review is finished.
