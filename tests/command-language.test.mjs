@@ -9,8 +9,10 @@ test("Hindi and Hinglish command aliases are included in the command normalizer"
  assert.match(page,/function natural\(c\)/);
 });
 test("study workspace is exposed, cached and visible in the dashboard",()=>{
- assert.match(worker,/oracle-v14/);
+ assert.match(worker,/oracle-v15/);
  assert.match(worker,/src\/study\/study-workspace\.js/);
  assert.match(dashboard,/Study Hub/);
  assert.match(dashboard,/api\.tasks\.add/);
 });
+
+test("speech and contextual follow-up controls are present",()=>{assert.match(page,/id="stopSpeaking"/);assert.match(page,/id="speechRate"/);assert.match(page,/delete that/);assert.match(page,/change it to/);});
