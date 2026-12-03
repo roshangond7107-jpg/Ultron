@@ -2,6 +2,7 @@ import { createMemoryStore } from "../memory/memory-store.js";
 import { createConversationStore } from "../memory/conversation-store.js";
 import { createToolRegistry } from "../tools/tool-registry.js";
 import { detectCapabilities, captureCameraFrame, requestNotificationPermission } from "./device-capabilities.js";
+import { getIdentityProfile } from "../ai/identity-profiles.js";
 
 /**
  * Lightweight runtime bridge. It does not replace the legacy UI or command
@@ -17,6 +18,7 @@ tools.register("device.notification-permission", () => requestNotificationPermis
 
 const runtime = Object.freeze({
   version: "0.4.0",
+  getIdentityProfile() { return getIdentityProfile(this.getMode()); },
   getMode() {
     try { return localStorage.getItem("oracle_mode") === "ULTRON" ? "ULTRON" : "ORACLE"; }
     catch { return "ORACLE"; }
