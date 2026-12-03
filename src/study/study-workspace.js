@@ -59,7 +59,22 @@ export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Da
   },
   remove:id=>remove("flashcards",id)
  });
- const mistakes=Object.freeze({list:()=>list("mistakes"),add:(q,a,topic="General")=>add("mistakes",{question:title(q),correctAnswer:clean(a),topic:clean(topic)||"General",reviewed:false}),markReviewed:id=>update("mistakes",id,{reviewed:true,lastReviewedAt:now()}),remove:id=>remove("mistakes",id)});
+ const mistakes=Object.freeze({
+  list:()=>list("mistakes"),
+  add:(q,a,topic="General")=>add("mistakes",{question:title(q),correctAnswer:clean(a),topic:clean(topic)||"General",reviewed:false}),
+  markReviewed:id=>update("mistakes",id,{reviewed:true,lastReviewedAt:now()}),
+  relatedFlashcards:id=>{
+   const mistake=list("mistakes").find(item=>item.id===id);if(!mistake)return[];
+   return flashcards.list().filter(card=>card.sourceMistakeId===id||card.topic.toLowerCase()===mistake.topic.toLowerCase());
+  },
+  createFlashcard:id=>{
+   const mistake=list("mistakes").find(item=>item.id===id);if(!mistake)return null;
+   const existing=flashcards.list().find(card=>card.sourceMistakeId===id);
+   if(existing)return existing;
+   return add("flashcards",{front:mistake.question,back:mistake.correctAnswer||"Review this concept and add the correct answer.",topic:mistake.topic,dueAt:now(),intervalDays:0,reviews:0,easeFactor:2.5,repetitions:0,algorithmVersion:2,sourceMistakeId:id});
+  },
+  remove:id=>remove("mistakes",id)
+ });
  const lessons=Object.freeze({list:()=>list("lessons"),add:(t,c="")=>add("lessons",{title:title(t),content:clean(c),parts:[]}),update:(id,p={})=>update("lessons",id,{...(p.title!==undefined?{title:title(p.title)}:{}),...(p.content!==undefined?{content:clean(p.content)}:{})}),remove:id=>remove("lessons",id)});
  const quiz=Object.freeze({record:(topic,score,total)=>{const s=Number(score),n=Number(total);if(!Number.isFinite(s)||!Number.isFinite(n)||n<=0||s<0||s>n)throw TypeError("Invalid quiz score.");return add("quizResults",{topic:title(topic),score:s,total:n,percent:Math.round(s/n*100)})},history:()=>list("quizResults")});
  const sessions=Object.freeze({start:(subject,at=now())=>add("studySessions",{subject:title(subject),startedAt:time(at),endedAt:null}),stop:id=>{const x=list("studySessions").find(v=>v.id===id);return x?update("studySessions",id,{endedAt:now(),durationMinutes:Math.max(0,Math.round((now()-x.startedAt)/60000))}):null},list:()=>list("studySessions")});
