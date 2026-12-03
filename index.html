@@ -45,7 +45,7 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 <link rel="stylesheet" href="src/app/permission-prompt.css">
 <header><h1 id="identity">ORACLE</h1><button type="button" id="modeToggle" aria-label="Switch assistant mode">MODE: ORACLE</button><span id="clock"></span></header>
 <div class="stage">
-<button type="button" id="mic" aria-label="Start or stop listening"><i></i><i></i><i></i></button>
+<div class="voice-actions"><button type="button" id="mic" aria-label="Start or stop listening"><i></i><i></i><i></i></button><button type="button" id="voiceHelpButton" class="btn" aria-haspopup="dialog" aria-controls="voiceHelpDialog">Voice commands</button></div>
 <div id="status" role="status" aria-live="polite">Tap the core to speak</div>
 <label><input type="checkbox" id="hands"> Conversation mode (optional; keeps listening while enabled)</label>
 <fieldset class="wake-phrase-settings">
@@ -84,6 +84,16 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 <div id="chips"></div>
 <div id="log" aria-live="polite"></div>
 <form id="f"><label class="message-language-control" for="messageLanguageOverride">This reply in<select id="messageLanguageOverride" aria-label="Language for this message"><option value="auto">Default / detect</option><option value="en">English</option><option value="hi">Hindi</option><option value="hinglish">Hinglish</option></select></label><input type="text" id="t" aria-label="Command" placeholder="Say or type: help" autocomplete="off"><button class="btn">Send</button></form>
+<dialog id="voiceHelpDialog" class="voice-help-dialog" aria-labelledby="voiceHelpTitle">
+  <div class="voice-help-content">
+    <div class="voice-help-heading"><h2 id="voiceHelpTitle">VOICE COMMAND GUIDE</h2><button type="button" id="voiceHelpClose" class="btn" aria-label="Close voice command guide">Close</button></div>
+    <p>Tap the core to start voice input. You can also type any command. Review recognized speech before using it.</p>
+    <section><h3>Notes and tasks</h3><ul><li>“note likho biology chapter”</li><li>“tasks dikhao”</li><li>“task add karo revise biology”</li></ul></section>
+    <section><h3>Study and reminders</h3><ul><li>“timer lagao 25 minutes”</li><li>“mujhe yaad dilana tomorrow's class”</li><li>“test me” or “quiz me”</li><li>“study start Biology” / “study stop”</li></ul></section>
+    <section><h3>Search and modes</h3><ul><li>“look up cell structure”</li><li>“launch study hub”</li><li>“switch to Ultron mode”</li><li>“switch to Oracle mode”</li></ul></section>
+    <p class="voice-help-note">Some commands need a saved item or supported browser feature. ORACLE asks for confirmation before sensitive actions.</p>
+  </div>
+</dialog>
 <script type="module" src="src/app/main.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
 <script type="module" src="src/ui/premium-dashboard.js"></script>
