@@ -25,7 +25,7 @@ const GLOSSARY=[
 ];
 const REWRITES=[
  [/\bin order to\b/gi,"to"],[/\bdue to\b/gi,"because of"],[/\bas a result of\b/gi,"because of"],
- [/\bis responsible for\b/gi,"helps cause"],[/\bplays a role in\b/gi,"helps with"],
+ [/\bis responsible for producing\b/gi,"helps make"],[/\bis responsible for\b/gi,"helps with"],[/\bplays a role in\b/gi,"helps with"],
  [/\ba large number of\b/gi,"many"],[/\bis characterized by\b/gi,"has"],
  [/\bwith the help of\b/gi,"using"],[/\btherefore\b/gi,"so"],[/\bhowever\b/gi,"but"],
  [/\bapproximately\b/gi,"about"],[/\butilize\b/gi,"use"],[/\bcommence\b/gi,"start"],
