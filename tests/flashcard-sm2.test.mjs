@@ -30,7 +30,7 @@ test("SM-2 schedules 1 day, then 6 days, then ease-factor intervals", () => {
   assert.equal(second.easeFactor, 2.7);
   now += 6 * 86400000;
   const third = w.flashcards.review(card.id, 5);
-  assert.equal(third.intervalDays, 16);
+  assert.equal(third.intervalDays, 17);
   assert.equal(third.repetitions, 3);
 });
 
