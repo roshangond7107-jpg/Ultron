@@ -37,10 +37,12 @@ export function normalizeKnowledgeItem(input,{now=()=>Date.now()}={}){
  const createdAt=timestamp(input.createdAt||now()),updatedAt=timestamp(input.updatedAt||createdAt);
  return{id:text(input.id,120)||createKnowledgeId("item"),sourceId,collectionId:text(input.collectionId,120)||null,type,truthState,text:content,confidence,evidence,verification:{method,verifiedAt:truthState==="verified"?verifiedAt:null,note:text(verification.note,500)||null},tags:uniqueTags(input.tags),createdAt,updatedAt};
 }
+const COLLECTION_PRINCIPALS=["assistant","search","exporter","backup"],COLLECTION_CAPABILITIES=["read","search","write","export"];
+function normalizeCollectionPermissions(value){const result={};for(const principal of COLLECTION_PRINCIPALS){const incoming=value&&typeof value==="object"?value[principal]:null;result[principal]={};for(const capability of COLLECTION_CAPABILITIES)result[principal][capability]=incoming?.[capability]===true;}return result;}
 export function normalizeKnowledgeCollection(input,{now=()=>Date.now()}={}){
  if(!input||typeof input!=="object")throw new TypeError("A knowledge collection object is required.");
  const name=text(input.name,100),type=text(input.type||"study",30);if(!name)throw new TypeError("A collection name is required.");if(!KNOWLEDGE_COLLECTION_TYPES.includes(type))throw new TypeError("Unsupported collection type.");
- const createdAt=timestamp(input.createdAt||now());return{id:text(input.id,120)||createKnowledgeId("collection"),name,type,description:text(input.description,500),tags:uniqueTags(input.tags),createdAt,updatedAt:timestamp(input.updatedAt||createdAt)};
+ const createdAt=timestamp(input.createdAt||now());return{id:text(input.id,120)||createKnowledgeId("collection"),name,type,description:text(input.description,500),tags:uniqueTags(input.tags),permissions:normalizeCollectionPermissions(input.permissions),createdAt,updatedAt:timestamp(input.updatedAt||createdAt)};
 }
 
 export function normalizeKnowledgeChunk(input,{now=()=>Date.now()}={}){
