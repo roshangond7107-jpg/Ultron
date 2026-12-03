@@ -1,0 +1,9 @@
+# Local configuration and runtime credentials
+config.json
+pairing-token
+pairing-token.*
+*.token
+
+# Runtime output
+logs/
+*.log
