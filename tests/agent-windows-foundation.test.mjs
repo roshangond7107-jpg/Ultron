@@ -26,7 +26,7 @@ test("server refuses to bind to any non-loopback host", () => {
 });
 
 test("health route returns status and version only", async () => {
-  const server = createAgentServer({ version: "test-version" });
+  const server = createAgentServer({ version: "test-version", token: "a".repeat(64) });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   try {
     const response = await fetch(`http://127.0.0.1:${server.address().port}/health`);
