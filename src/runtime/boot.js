@@ -54,7 +54,10 @@ function mountTelemetry() {
     new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ["data-assistant-mode"] });
   }
 }
-\nif (typeof window !== "undefined") {\n  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountTelemetry, { once: true });\n  else mountTelemetry();
+
+if (typeof window !== "undefined") {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountTelemetry, { once: true });
+  else mountTelemetry();
   Object.defineProperty(window, "ULTRON", { value: runtime, configurable: false, writable: false });
   window.dispatchEvent(new CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
 }
