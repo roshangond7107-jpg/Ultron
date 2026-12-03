@@ -10,7 +10,6 @@ if not exist approval-levels.json (
   if errorlevel 1 exit /b 1
 )
 if not exist apps.json echo []>apps.json
-if not exist approved-folders.json echo []>approved-folders.json
 echo Local configuration files created.
 echo Edit apps.json and approved-folders.json with paths you approve.
 echo Keep approval levels set to ask. Clipboard reading is disabled.
