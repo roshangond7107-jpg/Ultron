@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeTextContent, readTextDocument } from "../src/study/text-reader.js";
+test("normalizes BOM and Windows/macOS line endings without altering content",()=>{assert.equal(normalizeTextContent("\uFEFFFirst\r\nSecond\rThird"),"First\nSecond\nThird");});
+test("reads TXT and Markdown as plain text with line and character counts",async()=>{const file={name:"notes.MD",size:18,text:async()=>"## Biology\r\nCell"};const result=await readTextDocument(file);assert.equal(result.fileType,"md");assert.equal(result.text,"## Biology\nCell");assert.equal(result.lineCount,2);assert.equal(result.characterCount,result.text.length);});
+test("supports TXT and the long Markdown extension",async()=>{const file={name:"readme.markdown",size:4,text:async()=>"Text"};assert.equal((await readTextDocument(file)).fileType,"md");});
+test("rejects unsupported, empty, binary and oversized files",async()=>{await assert.rejects(()=>readTextDocument({name:"photo.png",size:1,text:async()=>"x"}),/Only .txt and .md/);await assert.rejects(()=>readTextDocument({name:"empty.txt",size:0,text:async()=>"  "}),/empty/);await assert.rejects(()=>readTextDocument({name:"binary.txt",size:1,text:async()=>"a\0b"}),/binary/);await assert.rejects(()=>readTextDocument({name:"large.md",size:100,text:async()=>"x"},{maxBytes:10}),/10 MB/);});
+test("rejects invalid input and non-string content",async()=>{assert.throws(()=>normalizeTextContent(null),/must be a string/);await assert.rejects(()=>readTextDocument({name:"bad.txt",size:0,text:async()=>42}),/must be a string/);});
