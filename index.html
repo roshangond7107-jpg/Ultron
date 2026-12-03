@@ -16,6 +16,7 @@ body{background:radial-gradient(circle at 50% 22%,#230507,var(--bg) 65%);backgro
 header{display:flex;justify-content:space-between;align-items:center;padding-block:12px;border-bottom:1px solid var(--line)}
 h1{margin:0;font:600 18px ui-monospace,monospace;letter-spacing:.5em;color:var(--glow);text-shadow:0 0 12px var(--glow)}
 #clock{font:13px ui-monospace,monospace;color:var(--dim);font-variant-numeric:tabular-nums}
+#modeToggle{margin-left:auto;margin-right:12px;padding:6px 9px;background:var(--panel);color:var(--glow);border:1px solid var(--line);border-radius:4px;font:600 11px ui-monospace,monospace;letter-spacing:.08em;cursor:pointer}
 .stage{display:flex;flex-direction:column;align-items:center;gap:6px;padding-block:14px}
 #mic{position:relative;width:150px;height:150px;border-radius:50%;border:0;background:none;padding:0;cursor:pointer}
 #mic i{position:absolute;border-radius:50%;inset:0;border:2px dashed var(--line);animation:spin 24s linear infinite}
@@ -39,7 +40,7 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 #chips button{flex:none;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font:12px ui-monospace,monospace;cursor:pointer}
 :focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 </style>
-<header><h1>ORACLE</h1><span id="clock"></span></header>
+<header><h1 id="identity">ORACLE</h1><button type="button" id="modeToggle" aria-label="Switch assistant mode">MODE: ORACLE</button><span id="clock"></span></header>
 <div class="stage">
 <button type="button" id="mic" aria-label="Start or stop listening"><i></i><i></i><i></i></button>
 <div id="status">Tap the core to speak</div>
@@ -51,10 +52,44 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 <script>
 const $ = id => document.getElementById(id);
 const store = {
-  get(k){ try { return JSON.parse(localStorage.getItem('oracle_'+k)) || []; } catch(e){ return this.mem[k] || []; } },
+  get(k){
+    try {
+      const raw = localStorage.getItem('oracle_' + k);
+      if (raw === null) return Object.prototype.hasOwnProperty.call(this.mem, k) ? this.mem[k] : [];
+      const value = JSON.parse(raw);
+      return value === null || value === undefined ? [] : value;
+    } catch(e) {
+      return Object.prototype.hasOwnProperty.call(this.mem, k) ? this.mem[k] : [];
+    }
+  },
   set(k,v){ this.mem[k]=v; try { localStorage.setItem('oracle_'+k, JSON.stringify(v)); } catch(e){} },
   mem:{}
 };
+
+// Shared mode manager: identity changes, but existing data, commands and tools stay shared.
+const modeManager = (() => {
+  const KEY = 'oracle_mode';
+  const valid = value => value === 'ULTRON' ? 'ULTRON' : 'ORACLE';
+  let active = 'ORACLE';
+  try { active = valid(localStorage.getItem(KEY)); } catch(e) {}
+  function render(){
+    $('identity').textContent = active;
+    $('modeToggle').textContent = 'MODE: ' + active;
+    $('modeToggle').setAttribute('aria-label', 'Switch assistant mode. Current mode: ' + active);
+    $('modeToggle').setAttribute('aria-pressed', String(active === 'ULTRON'));
+    document.title = active + ' Assistant';
+    document.documentElement.dataset.assistantMode = active.toLowerCase();
+  }
+  function set(mode){
+    active = valid(mode);
+    try { localStorage.setItem(KEY, active); } catch(e) {}
+    render();
+    return active;
+  }
+  function toggle(){ return set(active === 'ORACLE' ? 'ULTRON' : 'ORACLE'); }
+  function get(){ return active; }
+  return {get, set, toggle, render};
+})();
 const sites = {chatgpt:'https://chatgpt.com',youtube:'https://www.youtube.com',google:'https://www.google.com',gmail:'https://mail.google.com',whatsapp:'https://web.whatsapp.com',maps:'https://maps.google.com',instagram:'https://www.instagram.com',github:'https://github.com',wikipedia:'https://www.wikipedia.org'};
 let nested = false, capture = null, speaking = false, pending = null, quiz = null, watch = 0;
 
@@ -157,7 +192,7 @@ function answer(text){
   if (quiz.i < quiz.list.length) return say(`${result}\nQuestion ${quiz.i+1} of ${quiz.list.length}: ${quiz.list[quiz.i].q}`);
   say(`${result}\nQuiz over. You scored ${quiz.score} out of ${quiz.list.length}.`); quiz = null;
 }
-const HELP = `TIME
+const HELP = `MODES\nswitch to Ultron mode / switch to Oracle mode\nwhich mode are you in\n\nTIME
 what time is it / what is the date
 set a timer for 5 minutes
 remind me to drink water in 10 minutes
@@ -257,12 +292,85 @@ function greeting(){
   const h = new Date().getHours(), n = store.get('name')[0], t = store.get('tasks').length, e = store.get('events').length;
   return `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}${n ? ', ' + n : ''}. You have ${t} task${t === 1 ? '' : 's'} and ${e} pending reminder${e === 1 ? '' : 's'}.\nToday: ${timetableFor(days[new Date().getDay()])}\nTap the core and talk, or type "help".`;
 }
+
+// Safe arithmetic parser: supports numbers, parentheses and + - * / only.
+// No eval/Function, property access, identifiers, exponentiation or code execution.
+function safeCalculate(source){
+  if (typeof source !== 'string' || source.length > 160) throw new Error('Invalid expression');
+  const s = source.replace(/\s+/g, '');
+  let i = 0, operations = 0;
+  const fail = () => { throw new Error('Invalid expression'); };
+  const number = () => {
+    const start = i;
+    let dots = 0;
+    while (i < s.length && /[\d.]/.test(s[i])) {
+      if (s[i] === '.') dots++;
+      if (dots > 1) fail();
+      i++;
+    }
+    if (start === i || s.slice(start, i) === '.') fail();
+    const n = Number(s.slice(start, i));
+    if (!Number.isFinite(n)) fail();
+    return n;
+  };
+  const factor = () => {
+    if (++operations > 200) fail();
+    if (s[i] === '+') { i++; return factor(); }
+    if (s[i] === '-') { i++; return -factor(); }
+    if (s[i] === '(') {
+      i++;
+      const v = expression();
+      if (s[i++] !== ')') fail();
+      return v;
+    }
+    return number();
+  };
+  const term = () => {
+    let v = factor();
+    while (s[i] === '*' || s[i] === '/') {
+      const op = s[i++];
+      const rhs = factor();
+      if (op === '/' && rhs === 0) fail();
+      v = op === '*' ? v * rhs : v / rhs;
+      if (!Number.isFinite(v)) fail();
+    }
+    return v;
+  };
+  const expression = () => {
+    let v = term();
+    while (s[i] === '+' || s[i] === '-') {
+      const op = s[i++];
+      const rhs = term();
+      v = op === '+' ? v + rhs : v - rhs;
+      if (!Number.isFinite(v)) fail();
+    }
+    return v;
+  };
+  if (!s) fail();
+  const result = expression();
+  if (i !== s.length || !Number.isFinite(result)) fail();
+  return result;
+}
+
 function run(raw){
   let c = raw.trim().replace(/^(hey |ok |okay )?oracle\b[,\s]*/i,'').replace(/\ba\.m\.?/gi,'am').replace(/\bp\.m\.?/gi,'pm').replace(/[.?!]+$/,'')
     .replace(/^(note|take a note|add note|add task|add question|add class),\s*/i,'$1 ');
   let l = c.toLowerCase();
   let m;
   if (!l) return say('Yes?');
+  if (/^(switch to |activate |enable )?ultron( mode)?$/.test(l) || l === 'switch to ultron mode'){
+    if (modeManager.get() === 'ULTRON') return say('ULTRON mode is already active.');
+    modeManager.set('ULTRON');
+    return say('ULTRON mode activated. Advanced identity active; your conversation, saved data and commands remain shared.');
+  }
+  if (/^(switch to |activate |enable )?oracle( mode)?$/.test(l) || l === 'switch back to oracle'){
+    if (modeManager.get() === 'ORACLE') return say('ORACLE mode is already active.');
+    modeManager.set('ORACLE');
+    return say('ORACLE mode activated. Your conversation, saved data and commands remain shared.');
+  }
+  if (/^(which mode am i in|which mode are you in|show available modes|available modes)$/.test(l)){
+    return say('Current mode: ' + modeManager.get() + '. Available modes: ORACLE and ULTRON. Say switch to Ultron mode or switch to Oracle mode.');
+  }
   if (pending){
     const action = pending; pending = null;
     if (/^yes\b/.test(l)) return action();
@@ -381,8 +489,10 @@ function run(raw){
   if ((m = l.match(/^(?:calculate|what is) (.+)$/))){
     const e = m[1].replace(/plus/g,'+').replace(/minus/g,'-').replace(/times|multiplied by|into|x|×/g,'*').replace(/divided by|÷/g,'/');
     if (/\d/.test(e) && /^[\d\s.+\-*/()]+$/.test(e) && !e.includes('**')){
-      try { const r = Function('return (' + e + ')')(); return say(Number.isFinite(r) ? 'The answer is ' + +r.toFixed(6) : 'I cannot calculate that.'); }
-      catch(err){ return say('I could not read that sum.'); }
+      try {
+        const r = safeCalculate(e);
+        return say('The answer is ' + +r.toFixed(6));
+      } catch(err) { return say('I could not read that sum. Check the expression and try again.'); }
     }
   }
   if (l === 'flip a coin') return say(Math.random() < .5 ? 'Heads.' : 'Tails.');
@@ -416,6 +526,11 @@ function run(raw){
 const chatgpt = q => 'https://chatgpt.com/?q=' + encodeURIComponent(q);
 function handle(text){ add(text, true); run(text); }
 $('f').onsubmit = e => { e.preventDefault(); const v = $('t').value; $('t').value=''; if (v.trim()) handle(v); };
+$('modeToggle').onclick = () => {
+  const next = modeManager.toggle();
+  say(next + ' mode activated. Your conversation, saved data and commands remain shared.');
+};
+modeManager.render();
 
 const status = t => $('status').textContent = t;
 const lit = on => { $('mic').classList.toggle('on', on); status(on ? 'Listening…' : 'Tap the core to speak'); };
