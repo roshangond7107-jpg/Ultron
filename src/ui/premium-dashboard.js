@@ -30,7 +30,7 @@ window.addEventListener("ultron:ready",mountExisting);
 let focusTimerId=null,focusDeadline=0,focusPhase="focus",focusRemaining=25*60000;
 function renderFocusTimer(node){const left=Math.max(0,Math.ceil((focusDeadline-Date.now())/1000));node.textContent=(focusPhase==="focus"?"FOCUS ":"BREAK ")+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");if(left===0&&focusTimerId){if(focusPhase==="focus"){focusPhase="break";focusRemaining=5*60000;focusDeadline=Date.now()+focusRemaining;node.textContent="BREAK 05:00";}else{clearInterval(focusTimerId);focusTimerId=null;node.textContent="SESSION COMPLETE";}}}
 function mountPrivacy(){
- const node=$("privacyMount");if(!node||node.dataset.ready)return;node.dataset.ready="true";
+ const node=$("privacyMount");if(!node)return;node.replaceChildren();
  const rows=[["Storage","Local browser storage"],["Cloud sync","Disabled"],["Notifications",("Notification" in window?Notification.permission:"unsupported")],["Camera","Not requested automatically"],["Network mode",window.ULTRON?.getNetworkMode?.()||"auto"]];
  for(const [k,v] of rows){const p=document.createElement("p");p.textContent=k+": "+v;node.append(p);}
  const clearNote=document.createElement("p");clearNote.textContent="To remove saved data, use the app's own clear commands or browser site-data settings. Export a backup before restoring or clearing.";node.append(clearNote);
