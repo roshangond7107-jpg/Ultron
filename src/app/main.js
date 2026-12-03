@@ -11,7 +11,8 @@ const $ = id => document.getElementById(id);
 const store = createLegacyStore();
 const KEYS = LEGACY_KEYS;
 let voiceProfiles = null;
-const modeManager = createModeManager({ identity: $("identity"), button: $("modeToggle"), onChange: mode => voiceProfiles?.apply(mode) });
+let refreshVoicePicker = () => {};
+const modeManager = createModeManager({ identity: $("identity"), button: $("modeToggle"), onChange: mode => { voiceProfiles?.apply(mode); refreshVoicePicker(); } });
 // UI-only permission prompt API; the runtime must enforce the returned decision.
 const permissionPrompt = createPermissionPrompt();
 if (typeof window !== "undefined") {
@@ -34,9 +35,34 @@ voiceProfiles = createVoiceProfileManager({
   getMode: () => modeManager.get(),
   languageControl: $("voiceLanguage"),
   rateControl: $("speechRate"),
+  voiceControl: $("voicePicker"),
   statusControl: $("voiceProfileStatus")
 });
 voiceProfiles.apply(modeManager.get());
+refreshVoicePicker = () => {
+  const control = $("voicePicker");
+  if (!control) return;
+  const savedURI = voiceProfiles.get().voiceURI;
+  const voices = "speechSynthesis" in window ? speechSynthesis.getVoices() : [];
+  control.replaceChildren();
+  const automatic = document.createElement("option");
+  automatic.value = "";
+  automatic.textContent = "Automatic";
+  control.append(automatic);
+  for (const voice of voices) {
+    const option = document.createElement("option");
+    option.value = voice.voiceURI;
+    option.textContent = voice.name + " (" + voice.lang + ")";
+    control.append(option);
+  }
+  control.disabled = voices.length === 0;
+  control.value = savedURI && voices.some(voice => voice.voiceURI === savedURI) ? savedURI : "";
+};
+if ("speechSynthesis" in window) {
+  if (typeof speechSynthesis.addEventListener === "function") speechSynthesis.addEventListener("voiceschanged", refreshVoicePicker);
+  else speechSynthesis.onvoiceschanged = refreshVoicePicker;
+}
+refreshVoicePicker();
 const voiceLanguage = { get: () => voiceProfiles.get().language };
 
 let activeReplyLanguage = "en";
@@ -98,6 +124,8 @@ function say(text, url){
   if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = voiceLanguage.get();
+  const selectedVoiceURI = voiceProfiles?.get?.().voiceURI;
+  if (selectedVoiceURI) u.voice = speechSynthesis.getVoices().find(voice => voice.voiceURI === selectedVoiceURI) || null;
   const rateControl = $("speechRate");
   u.rate = rateControl ? Math.max(0.7, Math.min(1.3, Number(rateControl.value) || 1)) : 1;
   speaking = true;
