@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DOMParser } from "@xmldom/xmldom";
+import { extractDocxText } from "../src/study/docx-reader.js";
+const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+test("extracts paragraphs and text split across formatted runs",()=>{const xml='<w:document '+NS+'><w:body><w:p><w:r><w:t>ORACLE </w:t></w:r><w:r><w:b/><w:t>Study Hub</w:t></w:r></w:p><w:p><w:r><w:t>Second paragraph.</w:t></w:r></w:p></w:body></w:document>';assert.equal(extractDocxText(xml,{DOMParserImpl:DOMParser}),"ORACLE Study Hub\nSecond paragraph.");});
+test("preserves tabs, explicit line breaks and table-cell paragraphs",()=>{const xml='<w:document '+NS+'><w:body><w:p><w:r><w:t>A</w:t><w:tab/><w:t>B</w:t><w:br/><w:t>C</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Table value</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>';assert.equal(extractDocxText(xml,{DOMParserImpl:DOMParser}),"A\tB\nC\nTable value");});
+test("decodes XML entities and ignores empty paragraphs",()=>{const xml='<w:document '+NS+'><w:body><w:p/><w:p><w:r><w:t>Tom &amp; Jerry</w:t></w:r></w:p></w:body></w:document>';assert.equal(extractDocxText(xml,{DOMParserImpl:DOMParser}),"Tom & Jerry");});
+test("rejects empty, malformed and non-Word XML",()=>{assert.throws(()=>extractDocxText(""),/empty/);assert.throws(()=>extractDocxText("<broken>",{DOMParserImpl:DOMParser}),/malformed/);assert.throws(()=>extractDocxText("<root/>",{DOMParserImpl:DOMParser}),/valid Word/);});
+test("reports when an XML parser is unavailable",()=>{assert.throws(()=>extractDocxText("<x/>",{DOMParserImpl:null}),/parser is unavailable/);});
