@@ -19,6 +19,15 @@ try{
  await page.locator("#dashboardToggle").waitFor({state:"visible",timeout:10000});
  await page.locator("#dashboardToggle").click();
  assert.equal(await page.locator("#dashboardDrawer").getAttribute("aria-hidden"),"false");
+ await page.locator('[data-tab="study"]').click();
+ const taskTitle="Playwright study task";
+ await page.locator('#studyMount input[aria-label="New study task"]').fill(taskTitle);
+ await page.locator('#studyMount select[aria-label="Task priority"]').selectOption("high");
+ await page.locator('#studyMount button').filter({hasText:"ADD TASK"}).click();
+ await page.waitForFunction(title=>window.ULTRON?.study?.tasks?.list?.().some(task=>task.title===title&&!task.done),taskTitle);
+ await page.locator("#studyMount li").filter({hasText:taskTitle}).getByRole("button",{name:"DONE"}).click();
+ await page.waitForFunction(title=>window.ULTRON?.study?.tasks?.list?.().some(task=>task.title===title&&task.done),taskTitle);
+
  await page.locator("#dashboardDrawer .drawer-close").click();
  assert.equal(await page.locator("#dashboardDrawer").getAttribute("aria-hidden"),"true");
  await page.locator("#t").fill("help");
