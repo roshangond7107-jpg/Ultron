@@ -306,10 +306,11 @@ export function installGracefulShutdown(server, processObject = process) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   startAgent().then(server => {
+    installGracefulShutdown(server);
     const address = server.address();
     process.stdout.write(`Windows helper listening at http://127.0.0.1:${address.port}\n`);
   }).catch(error => {
     process.stderr.write(`Windows helper failed to start: ${error.message}\n`);
-    process.exitCode = 1;
+    process.exitCode = error.exitCode || EXIT_CODES.SERVER_ERROR;
   });
 }
