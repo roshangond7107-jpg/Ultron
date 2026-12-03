@@ -1,4 +1,4 @@
-function safeName(value){return String(value||"").replace(/[\\r\\n\\[\\]]/g," ").replace(/\\s+/g," ").trim();}
+function safeName(value){return String(value||"").replaceAll("\r"," ").replaceAll("\n"," ").replaceAll("["," ").replaceAll("]"," ").split(" ").filter(Boolean).join(" ");}
 function pageList(chunk){const source=Array.isArray(chunk?.pageNumbers)?chunk.pageNumbers:[chunk?.pageStart,chunk?.pageEnd].filter(Number.isFinite);return[...new Set(source.map(Number).filter(n=>Number.isSafeInteger(n)&&n>0))].sort((a,b)=>a-b);}
 function pageLabel(pages){if(pages.length===1)return"p. "+pages[0];const contiguous=pages.every((page,index)=>index===0||page===pages[index-1]+1);return contiguous?"pp. "+pages[0]+"–"+pages[pages.length-1]:"pp. "+pages.join(", ");}
 export function createDocumentCitation(chunk,document){
