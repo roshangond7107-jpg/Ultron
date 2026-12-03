@@ -64,7 +64,7 @@ Status meanings: **Partial** = a useful subset exists, but material requirements
 ## Validation and release gates
 
 - No new application code was changed in this documentation consolidation.
-- No fresh `npm test` run was performed in this connector-only review.
+- Fresh GitHub Actions PR validation completed successfully: `npm test` passed on PR #18, run `47131401044`, commit `566230f91d359427c9ce3b0a3e0630115546f861`.
 - No real browser session was available for visual, accessibility, voice, offline or device checks.
 - The existing workflow's push trigger is not aligned with the new B-branch naming convention; see [BACKLOG.md](BACKLOG.md) and [HANDOFF.md](HANDOFF.md).
 - Do not merge until required tests pass, the app is verified to load, and the owner confirms the last-good commit.

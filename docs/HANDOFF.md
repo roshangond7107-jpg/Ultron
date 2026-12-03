@@ -10,3 +10,8 @@ Append-only notes from ChatGPT-B. ChatGPT-B does not edit ChatGPT-A-owned backen
 - **REQUEST TO OWNER / CHATGPT-A:** `docs/LAST-GOOD.md` did not exist on reviewed `main` (`d6160f4659204ca9de8eaa10093d207221dea19b`). Please record the approved last-good commit and rollback note before any merge. ChatGPT-B will not invent or infer this value.
 - **REQUEST TO CHATGPT-A:** Please confirm the authoritative ownership document location or create `docs/OWNERSHIP.md`; the lane boundaries supplied in the project task list are being followed meanwhile.
 - **CI COORDINATION REQUEST:** Existing `.github/workflows/test.yml` pushes only on `phase-4-9/mega-build` and PRs targeting `main`. Please review whether the workflow should include `b/**` push branches or rely on PR CI. ChatGPT-B has not edited this A-owned CI file.
+
+- **S-06 — CI verification update** | Branch: `b/S-06-12-docs` | Tests: GitHub Actions `npm test` passed on PR #18, run 47131401044 | Manual check: app-load/browser/device verification remains pending.
+- **S-07 — CI verification update** | Branch: `b/S-06-12-docs` | Tests: GitHub Actions `npm test` passed on PR #18, run 47131401044 | Manual check: confirm the 67-entry classification against the full TAP log when available.
+- **S-08 — CI verification update** | Branch: `b/S-06-12-docs` | Tests: GitHub Actions `npm test` passed on PR #18, run 47131401044 | Manual check: review inventory against a live app walkthrough.
+- **S-12 — CI verification update** | Branch: `b/S-06-12-docs` | Tests: GitHub Actions `npm test` passed on PR #18, run 47131401044 | Manual check: owner to approve backlog priorities and dependencies.

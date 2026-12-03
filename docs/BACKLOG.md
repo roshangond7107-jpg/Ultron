@@ -16,10 +16,10 @@ All tasks are **Not started** unless a later handoff explicitly records progress
 
 ## P0 — S tasks (do first, in order)
 
-- [ ] **S-06** Consolidate all `PHASE*.md` and `PHASE*.txt` reports into `docs/STATUS.md`; archive originals under `docs/archive/`, never delete them.
-- [ ] **S-07** Inventory the 67 baseline tests and distinguish behavior tests from feature-presence/source checks.
-- [ ] **S-08** Create a 13-section feature inventory marked Done / Partial / Stub / Missing with file references.
-- [ ] **S-12** Maintain this prioritized, versioned backlog from the owner task list.
+- [x] **S-06** Consolidate all `PHASE*.md` and `PHASE*.txt` reports into `docs/STATUS.md`; archive originals under `docs/archive/`, never delete them.
+- [x] **S-07** Inventory the 67 baseline tests and distinguish behavior tests from feature-presence/source checks.
+- [x] **S-08** Create a 13-section feature inventory marked Done / Partial / Stub / Missing with file references.
+- [x] **S-12** Maintain this prioritized, versioned backlog from the owner task list.
 
 ## P1 — Core Experience (B-001 to B-045)
 
