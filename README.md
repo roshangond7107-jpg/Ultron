@@ -28,9 +28,9 @@ Both modes share the same local data and command engine. Switching modes changes
 - Explicit allow-listed runtime tools with approval-gated multi-step agent execution.
 - Provider-neutral AI conversation engine with bounded history, cancellation/timeout handling and mode-specific instructions; no provider is enabled by default.
 - Opt-in, bounded retrieval of matching local memory for configured AI providers.
-- Strictly read-only runtime diagnostics and service-worker cache v19.
+- Strictly read-only runtime diagnostics and service-worker cache v20.
 - Responsive premium black-and-red dashboard, slide-out Live Systems / Memory / Settings / Diagnostics panels, and student quick actions.
-- Responsive offline dashboard assets precached by service-worker cache v19.
+- Responsive offline dashboard assets precached by service-worker cache v20.
 
 ## Run locally (Windows 11)
 
