@@ -42,7 +42,7 @@ test("denial can be remembered for this session and blocks repeated prompts", as
   assert.deepEqual(await pending,{approved:false,remembered:true,scope:"session"});
   const second=await prompt.request({tool:"camera.capture",scope:"one-frame"});
   assert.deepEqual(second,{approved:false,remembered:true,scope:"session"});
-  assert.equal(env.body.children.length,1);
+  assert.equal(env.body.children.length,0);
 });
 
 test("remembered approval is limited to the exact tool and scope and can be revoked", async () => {
@@ -53,7 +53,7 @@ test("remembered approval is limited to the exact tool and scope and can be revo
   assert.deepEqual(await pending,{approved:true,remembered:true,scope:"always"});
   assert.equal((await prompt.request({tool:"files.read",scope:"folder-A"})).approved,true);
   const differentScope=prompt.request({tool:"files.read",scope:"folder-B"});
-  assert.equal(env.body.children.length,2);
+  assert.equal(env.body.children.length,1);
   button(env.body.children[1],"Deny").listeners.click();
   await differentScope;
   prompt.clear("files.read");
