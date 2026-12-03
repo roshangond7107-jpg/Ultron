@@ -40,7 +40,7 @@ test("automatic reply language defaults to Auto and exposes all language choices
   assert.match(page, /option value="en">English/);
   assert.match(page, /option value="hi">Hindi/);
   assert.match(page, /option value="hinglish">Hinglish/);
-  assert.match(app, /setActiveFromInput\(text\)/);
+  assert.match(app, /setActiveFromInput\(text, override\)/);
   assert.match(app, /language: responseLanguage\.current\(\)/);
 });
 
