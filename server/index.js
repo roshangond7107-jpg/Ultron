@@ -84,6 +84,10 @@ export function createAppServer({ env = process.env, fetchImpl = globalThis.fetc
 
       const messages = Array.isArray(input.messages) ? input.messages : [];
       const language = Object.prototype.hasOwnProperty.call(LANGUAGE_INSTRUCTIONS, input.language) ? input.language : "en";
+      const preferences = input.preferences && typeof input.preferences === "object" ? input.preferences : {};
+      const humour = ["off","low","high"].includes(preferences.humour) ? preferences.humour : "off";
+      const responseLength = ["short","balanced","detailed"].includes(preferences.responseLength) ? preferences.responseLength : "balanced";
+      const preferenceInstruction = " Response length: " + responseLength + ". Humour level: " + humour + ". Follow these preferences without sacrificing accuracy or safety.";
       if (!["ORACLE", "ULTRON"].includes(input.mode) ||
           !messages.length || messages.length > 14 ||
           messages.some(m => !m || !["user", "assistant"].includes(m.role) ||
@@ -100,7 +104,7 @@ export function createAppServer({ env = process.env, fetchImpl = globalThis.fetc
           headers: { "authorization": "Bearer " + config.key, "content-type": "application/json" },
           body: JSON.stringify({
             model: config.model,
-            messages: [{ role: "system", content: PROFILES[input.mode] + " " + LANGUAGE_INSTRUCTIONS[language] }, ...messages],
+            messages: [{ role: "system", content: PROFILES[input.mode] + " " + LANGUAGE_INSTRUCTIONS[language] + preferenceInstruction }, ...messages],
             temperature: input.mode === "ULTRON" ? 0.35 : 0.65
           }),
           signal: controller.signal
