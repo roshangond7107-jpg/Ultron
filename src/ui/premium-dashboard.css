@@ -162,3 +162,10 @@ body{font-size:calc(15px * var(--oracle-font-scale,1))}
 .permission-center-item p{margin:0;color:#c7adaf;font-size:11px}
 .permission-center-item time{color:#a98185;font-size:10px}
 .permission-center-item button{margin:2px 0 0}
+
+/* B-020: notification preferences */
+.notification-preferences{display:grid;gap:8px;margin-top:12px;padding:10px;border:1px solid #482126;border-radius:10px;background:#10090a}
+.notification-preferences h4{margin:0;color:#ff858b;font:10px ui-monospace,monospace;letter-spacing:.1em}
+.notification-preferences p{margin:0;color:#c7adaf;font-size:11px;line-height:1.45}
+.notification-preference-row{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e8d5d7;font-size:12px}
+.notification-preference-row input{width:18px;height:18px;flex:none;accent-color:#ef3945}
