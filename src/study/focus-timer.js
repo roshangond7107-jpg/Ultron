@@ -31,5 +31,9 @@ function mountFocusTimer(){
  duration.addEventListener("change",()=>{if(running)return;remaining=Number(duration.value)*60000;clock.textContent=String(Number(duration.value)).padStart(2,"0")+":00";startButton.dataset.fresh="true";});
  controls.append(startButton,resetButton);panel.append(heading,subject,duration,clock,controls,status,statsNode,history);mount.append(panel);refreshStats();
 }
-const observer=new MutationObserver(mountFocusTimer);observer.observe(document.body,{childList:true,subtree:true});
-window.addEventListener("ultron:ready",mountFocusTimer);setTimeout(mountFocusTimer,0);
+if(typeof window!=="undefined"&&typeof MutationObserver!=="undefined"){
+ const observer=new MutationObserver(mountFocusTimer);
+ if(document.body)observer.observe(document.body,{childList:true,subtree:true});
+ window.addEventListener("ultron:ready",mountFocusTimer);
+ setTimeout(mountFocusTimer,0);
+}
