@@ -47,9 +47,19 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 <button type="button" id="mic" aria-label="Start or stop listening"><i></i><i></i><i></i></button>
 <div id="status">Tap the core to speak</div>
 <label><input type="checkbox" id="hands"> Conversation mode (keeps listening)</label>
+<label for="responseLanguage">Reply language
+<select id="responseLanguage" aria-label="Reply language">
+<option value="auto">Auto (recommended)</option>
+<option value="en">English</option>
+<option value="hi">Hindi</option>
+<option value="hinglish">Hinglish</option>
+</select>
+</label>
 <label for="voiceLanguage">Voice language
 <select id="voiceLanguage" aria-label="Voice language"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi (India)</option></select>
 </label>
+<label>Speech speed <select id="speechRate" aria-label="Speech speed"><option value="0.85">Slow</option><option value="1" selected>Normal</option><option value="1.15">Fast</option></select></label>
+<button type="button" id="stopSpeaking" class="btn" style="padding:7px 12px;min-height:36px">Stop speaking</button>
 </div>
 <div id="chips"></div>
 <div id="log" aria-live="polite"></div>
@@ -125,6 +135,49 @@ const voiceLanguage = (() => {
   return { get: () => value };
 })();
 
+let activeReplyLanguage = "en";
+const responseLanguage = (() => {
+  let value = "auto";
+  try {
+    const saved = localStorage.getItem("oracle_response_language");
+    if (["auto", "hinglish", "hi", "en"].includes(saved)) value = saved;
+  } catch {}
+  const control = $("responseLanguage");
+  if (control) {
+    control.value = value;
+    control.addEventListener("change", () => {
+      value = ["auto", "hinglish", "hi", "en"].includes(control.value) ? control.value : "auto";
+      try { localStorage.setItem("oracle_response_language", value); } catch {}
+    });
+  }
+  function detect(input) {
+    const value = String(input || "");
+    if (/[\u0900-\u097F]/.test(value)) return "hi";
+    if (/\b(kya|kaise|hai|hain|mujhe|mera|meri|kr|karo|karna|btao|batao|nahi|nahin|haan|achha|theek|kyu|kyun|tum|aap|abhi|kuch|kro|ka|ki|ko|se|mein|mai)\b/i.test(value)) return "hinglish";
+    return "en";
+  }
+  return {
+    get: () => value,
+    resolve: input => value === "auto" ? detect(input) : value,
+    setActiveFromInput: input => { activeReplyLanguage = value === "auto" ? detect(input) : value; },
+    current: () => activeReplyLanguage
+  };
+})();
+function localizeReply(value) {
+  if (typeof value !== "string" || activeReplyLanguage === "en") return value;
+  const phrases = {
+    "That is not one of my commands. You can ask ChatGPT, or say help.": activeReplyLanguage === "hi" ? "यह कमांड अभी समझ नहीं आई। 'Help' बोलें या लिखें।" : "Yeh command abhi mujhe samajh nahi aayi. 'Help' bolo ya likho.",
+    "Note saved.": activeReplyLanguage === "hi" ? "नोट सेव हो गया है।" : "Note save ho gaya.",
+    "Task added.": activeReplyLanguage === "hi" ? "टास्क जोड़ दिया गया है।" : "Task add ho gaya.",
+    "Question saved.": activeReplyLanguage === "hi" ? "सवाल सेव हो गया है।" : "Question save ho gaya.",
+    "No notes yet.": activeReplyLanguage === "hi" ? "अभी कोई नोट्स सेव नहीं हैं।" : "Abhi koi notes saved nahi hain.",
+    "No tasks yet.": activeReplyLanguage === "hi" ? "अभी कोई टास्क नहीं है।" : "Abhi koi tasks nahi hain.",
+    "I could not read that sum. Check the expression and try again.": activeReplyLanguage === "hi" ? "गणना समझ नहीं आई। एक्सप्रेशन जाँचकर फिर कोशिश करें।" : "Calculation samajh nahi aayi. Expression check karke dobara try karo.",
+    "The AI request could not be completed.": activeReplyLanguage === "hi" ? "AI अनुरोध पूरा नहीं हो पाया। फिर कोशिश करें।" : "AI request complete nahi ho paayi. Dobara try karo."
+  };
+  return Object.entries(phrases).reduce((output, [english, translated]) => output.replaceAll(english, translated), value);
+}
+
 function add(text, mine, url){
   const d = document.createElement('div');
   d.className = 'm' + (mine ? ' me' : '');
@@ -134,12 +187,15 @@ function add(text, mine, url){
   $('log').scrollTop = $('log').scrollHeight;
 }
 function say(text, url){
+  text = localizeReply(text);
   $('mic').dataset.state = 'speaking';
   if (capture){ capture.push(text); if (url) add(text, false, url); return; }
   add(text, false, url);
   if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = voiceLanguage.get();
+  const rateControl = $("speechRate");
+  u.rate = rateControl ? Math.max(0.7, Math.min(1.3, Number(rateControl.value) || 1)) : 1;
   speaking = true;
   u.onend = u.onerror = () => { speaking = false; $('mic').dataset.state = listening ? 'listening' : 'idle'; };
   speechSynthesis.cancel();
@@ -150,10 +206,11 @@ const days = ['sunday','monday','tuesday','wednesday','thursday','friday','satur
 const clockText = d => d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
 const dateText = d => d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const numbered = a => a.map((x,i)=>`${i+1}. ${x}`).join('\n');
-const push = (k,v) => store.set(k, [...store.get(k), v]);
+let lastCommandContext = null;
+const push = (k,v) => { const a=store.get(k);a.push(v);store.set(k,a);lastCommandContext={key:k,item:v,fingerprint:JSON.stringify(v),at:Date.now()};return v; };
 const plain = t => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s.+-]/gu,'').replace(/\.+$/,'').replace(/\s+/g,' ').trim();
 const unitMs = u => u.startsWith('sec') ? 1000 : u.startsWith('min') ? 60000 : 3600000;
-function schedule(at, msg, daily){ push('events', {at, msg, daily: !!daily}); }
+function schedule(at, msg, daily){ const item={at,msg,daily:!!daily};push('events',item);return item; }
 function nextAt(hour, min, half){
   let h = +hour; const m = +(min || 0);
   if (m > 59 || (half ? h < 1 || h > 12 : h > 23)) return null;
@@ -291,6 +348,7 @@ const conversions = {
   'celsius>fahrenheit':v=>v*9/5+32,'fahrenheit>celsius':v=>(v-32)*5/9,'cm>inches':v=>v/2.54,'inches>cm':v=>v*2.54
 };
 async function lookup(topic){
+  if (localStorage.getItem("oracle_stay_offline") === "true") return say("Stay offline is enabled. Web lookup is paused until you switch Network Mode to Auto.");
   const page = 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(topic);
   add('Looking up ' + topic + '…');
   try {
@@ -304,7 +362,28 @@ async function lookup(topic){
 let follow = null;
 function askFor(question, next){ follow = next; say(question); }
 function natural(c){
-  let t = c.replace(/^((please|can you|could you|would you|will you|i want you to|i need you to|kindly)[,\s]+)+/i,'').replace(/^what's\b/i,'what is').replace(/[,\s]+please$/i,'');
+  let t = String(c || '').trim().replace(/^((please|can you|could you|would you|will you|i want you to|i need you to|kindly)[,\s]+)+/i,'').replace(/^what's\b/i,'what is').replace(/[,\s]+please$/i,'');
+  const aliases = [
+    [/^नोट (?:बनाओ|लिखो)\s+(.+)$/u,'note $1'],
+    [/^(?:मेरे )?नोट्स (?:दिखाओ|पढ़ो)$/u,'read notes'],
+    [/^(?:मेरे )?टास्क (?:दिखाओ|बताओ)$/u,'my tasks'],
+    [/^टास्क जोड़ो\s+(.+)$/u,'add task $1'],
+    [/^टाइमर (?:लगाओ|चलाओ)\s+(.+)$/u,'set a timer for $1'],
+    [/^मुझे याद दिलाना\s+(.+)$/u,'remind me $1'],
+    [/^(?:मदद|सहायता)$/u,'help'],
+    [/^(?:ऑरैकल|ओरेकल) मोड$/u,'oracle mode'],
+    [/^अल्ट्रॉन मोड$/u,'ultron mode'],
+    [/^(?:note likho|note banao)\s+(.+)$/i,'note $1'],
+    [/^(?:notes dikhao|mere notes dikhao)$/i,'read notes'],
+    [/^(?:tasks dikhao|mere tasks dikhao)$/i,'my tasks'],
+    [/^(?:task add karo|mera task add karo)\s+(.+)$/i,'add task $1'],
+    [/^(?:timer lagao|timer chalao)\s+(.+)$/i,'set a timer for $1'],
+    [/^mujhe yaad dilana\s+(.+)$/i,'remind me $1'],
+    [/^(?:madad|help karo)$/i,'help'],
+    [/^oracle mode$/i,'oracle mode'],
+    [/^ultron mode$/i,'ultron mode']
+  ];
+  for (const [pattern,replacement] of aliases) if(pattern.test(t)) return t.replace(pattern,replacement).trim();
   const rules = [
     [/^(?:add|put) (.+?) (?:to|on|in) (?:my )?(?:tasks?|to.?do)(?: list)?$/i, 'add task $1'],
     [/^(?:i (?:have|need) to) (.+)$/i, 'add task $1'],
@@ -322,7 +401,22 @@ function natural(c){
   return t;
 }
 function followUp(c){
-  const t = c.toLowerCase();
+  const t = c.toLowerCase().trim();
+  if (/^(delete that|remove that|undo that)$/.test(t)) {
+    if (!lastCommandContext) return say("I do not have a recent item to remove.");
+    const ctx=lastCommandContext, arr=store.get(ctx.key), index=arr.findIndex(x=>JSON.stringify(x)===ctx.fingerprint);
+    if(index<0)return say("That recent item is no longer available.");
+    return confirmThen("Delete the most recently added "+ctx.key.slice(0,-1)+"? Say yes or no.",()=>{const current=store.get(ctx.key);const at=current.findIndex(x=>JSON.stringify(x)===ctx.fingerprint);if(at<0)return say("The item is no longer available.");current.splice(at,1);store.set(ctx.key,current);lastCommandContext=null;say("Deleted.");});
+  }
+  if (/^(?:change it to|move it to|reschedule it to) (.+)$/.test(t)) {
+    if(lastCommandContext?.key!=="events")return say("The latest saved item is not a reminder.");
+    const m=t.match(/^(?:change it to|move it to|reschedule it to) (.+)$/),x=m[1].replace(/a\.m\.?/g,"am").replace(/p\.m\.?/g,"pm").match(/^(?:at )?(\d{1,2})(?:[:. ](\d{2}))? ?(am|pm)?$/);
+    if(!x)return say("Please give a time such as 6 pm.");
+    const at=nextAt(x[1],x[2],x[3])?.getTime();if(!at)return say("I could not understand that time.");
+    const arr=store.get("events"),i=arr.findIndex(v=>JSON.stringify(v)===lastCommandContext.fingerprint);
+    if(i<0)return say("That reminder is no longer available.");
+    arr[i]={...arr[i],at};store.set("events",arr);lastCommandContext={key:"events",item:arr[i],fingerprint:JSON.stringify(arr[i]),at:Date.now()};return say("Reminder rescheduled to "+clockText(new Date(at))+".");
+  }
   if (/^(remind me|set a reminder|add a reminder)$/.test(t)) return askFor('What should I remind you about?', what =>
     askFor('When? Say in 10 minutes, or at 6 pm.', function when(w){
       const x = w.toLowerCase().replace(/a\.m\.?/g,'am').replace(/p\.m\.?/g,'pm');
@@ -664,7 +758,9 @@ Pending reminders: ${e.length}.`);
     if (history.length && history[history.length - 1].role === "user") history.pop();
     assistantRuntime.ai.ask(c, {
       history,
-      context: assistantRuntime.memoryContext.retrieve(c)
+      context: assistantRuntime.memoryContext.retrieve(c),
+      language: responseLanguage.current(),
+      preferences: (()=>{try{return JSON.parse(localStorage.getItem("oracle_reply_preferences")||"{}")}catch{return{}}})()
     }).then(result => {
       if (result.ok) say(result.text);
       else say(result.text || "The AI request could not be completed.");
@@ -674,13 +770,14 @@ Pending reminders: ${e.length}.`);
   say('That is not one of my commands. You can ask ChatGPT, or say help.', chatgpt(c));
 }
 const chatgpt = q => 'https://chatgpt.com/?q=' + encodeURIComponent(q);
-function handle(text){ add(text, true); run(text); }
+function handle(text){ add(text, true); responseLanguage.setActiveFromInput(text); run(text); }
 $('f').onsubmit = e => { e.preventDefault(); const v = $('t').value; $('t').value=''; if (v.trim()) handle(v); };
 $('modeToggle').onclick = () => {
   const next = modeManager.toggle();
   say(next + ' mode activated. Your conversation, saved data and commands remain shared.');
 };
 modeManager.render();
+$("stopSpeaking")?.addEventListener("click",()=>{if("speechSynthesis" in window)speechSynthesis.cancel();speaking=false;$("mic").dataset.state=listening?"listening":"idle";status("Speech stopped.");});
 
 const status = t => $('status').textContent = t;
 const lit = on => { $('mic').classList.toggle('on', on); $('mic').dataset.state = on ? 'listening' : 'idle'; status(on ? 'Listening…' : 'Tap the core to speak'); };

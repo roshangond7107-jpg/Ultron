@@ -8,6 +8,7 @@ import { createConversationEngine } from "../ai/conversation-engine.js";
 import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
 import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
+import { createStudyWorkspace } from "../study/study-workspace.js";
 
 const memory = createMemoryStore({ namespace: "ultron" });
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
@@ -15,13 +16,17 @@ const tools = createToolRegistry();
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
+const studyWorkspace = createStudyWorkspace();
 
 tools.register("runtime.capabilities", () => detectCapabilities(), "Read browser capabilities without requesting permissions.");
 tools.register("device.camera-frame", () => captureCameraFrame(), "Capture one camera frame after an explicit user action.");
 tools.register("device.notification-permission", () => requestNotificationPermission(), "Request notification permission after an explicit user action.");
 
 const runtime = Object.freeze({
-  version: "0.5.0",
+  version: "0.8.0",
+  getNetworkMode() { try { return localStorage.getItem("oracle_stay_offline") === "true" ? "offline" : "auto"; } catch { return "auto"; } },
+  setNetworkMode(mode) { const offline = mode === "offline"; try { localStorage.setItem("oracle_stay_offline", String(offline)); } catch {} applyServiceWorkerNetworkMode(offline); if (offline) ai.clearProvider(); else connectSameOriginAI(); updateProviderStatus(); return offline ? "offline" : "auto"; },
+  study: studyWorkspace,
   getIdentityProfile() { return getIdentityProfile(this.getMode()); },
   getMode() {
     try { return localStorage.getItem("oracle_mode") === "ULTRON" ? "ULTRON" : "ORACLE"; }
@@ -57,8 +62,14 @@ const runtime = Object.freeze({
   })
 });
 
+function applyServiceWorkerNetworkMode(offline) {
+  if (!("serviceWorker" in navigator)) return;
+  const message={type:"ORACLE_NETWORK_MODE",offline:!!offline};
+  navigator.serviceWorker.controller?.postMessage(message);
+  navigator.serviceWorker.ready.then(registration=>registration.active?.postMessage(message)).catch(()=>{});
+}
 async function connectSameOriginAI() {
-  if (typeof fetch !== "function") return false;
+  if (runtime.getNetworkMode() === "offline" || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
   try {
     const health = await fetch("/api/health", { headers: { accept: "application/json" } });
     if (!health.ok || !(await health.json()).aiConfigured) return false;
@@ -66,7 +77,7 @@ async function connectSameOriginAI() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ mode: request.mode, messages: request.messages }),
+        body: JSON.stringify({ mode: request.mode, language: request.language, preferences: request.preferences, messages: request.messages }),
         signal: request.signal
       });
       if (!response.ok) throw new Error("AI gateway request failed");
@@ -126,7 +137,7 @@ function mountTelemetry() {
   panel.id = "ultron-telemetry";
   panel.className = "telemetry";
   panel.setAttribute("aria-label", "Assistant system status");
-  panel.innerHTML = '<div class="telemetry-head"><span>LIVE SYSTEMS</span><span class="telemetry-live"><i></i> ONLINE</span></div><div class="telemetry-grid"><div class="telemetry-card"><small>IDENTITY</small><strong data-telemetry="mode">ORACLE</strong></div><div class="telemetry-card"><small>RUNTIME</small><strong>v0.5.0</strong></div><div class="telemetry-card"><small>DEVICE APIs</small><strong data-telemetry="apis">SCANNING</strong></div><div class="telemetry-card"><small>MEMORY</small><strong>LOCAL</strong></div></div>';
+  panel.innerHTML = '<div class="telemetry-head"><span>LIVE SYSTEMS</span><span class="telemetry-live"><i></i> ONLINE</span></div><div class="telemetry-grid"><div class="telemetry-card"><small>IDENTITY</small><strong data-telemetry="mode">ORACLE</strong></div><div class="telemetry-card"><small>RUNTIME</small><strong>v0.8.0</strong></div><div class="telemetry-card"><small>DEVICE APIs</small><strong data-telemetry="apis">SCANNING</strong></div><div class="telemetry-card"><small>MEMORY</small><strong>LOCAL</strong></div></div>';
   const chips = document.getElementById("chips");
   if (chips?.parentNode) chips.parentNode.insertBefore(panel, chips);
   const mode = panel.querySelector('[data-telemetry="mode"]');
@@ -153,6 +164,7 @@ if (typeof window !== "undefined") {
   else mountTelemetry();
   Object.defineProperty(window, "ULTRON", { value: runtime, configurable: false, writable: false });
   window.dispatchEvent(new CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
+  applyServiceWorkerNetworkMode(runtime.getNetworkMode() === "offline");
 }
 
 export { runtime, connectSameOriginAI };

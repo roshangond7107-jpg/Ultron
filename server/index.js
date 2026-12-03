@@ -8,6 +8,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const LANGUAGE_INSTRUCTIONS = {
+  hinglish: "Reply in natural conversational Hinglish (Roman Hindi mixed with familiar English words). Keep the language consistent and easy to understand.",
+  hi: "Reply in natural, clear Hindi using Devanagari script. Keep technical terms in English only when that is clearer.",
+  en: "Reply in clear, natural English."
+};
 const PROFILES = {
   ORACLE: "You are ORACLE, the default assistant identity. Be calm, clear, conversational and helpful. Explain at an appropriate level.",
   ULTRON: "You are ULTRON, the advanced operating identity. Be focused, concise, strategic and execution-oriented. Never claim an action succeeded until verified."
@@ -78,6 +83,11 @@ export function createAppServer({ env = process.env, fetchImpl = globalThis.fetc
       catch (error) { return send(res, error.status || 400, { error: error.message }); }
 
       const messages = Array.isArray(input.messages) ? input.messages : [];
+      const language = Object.prototype.hasOwnProperty.call(LANGUAGE_INSTRUCTIONS, input.language) ? input.language : "en";
+      const preferences = input.preferences && typeof input.preferences === "object" ? input.preferences : {};
+      const humour = ["off","low","high"].includes(preferences.humour) ? preferences.humour : "off";
+      const responseLength = ["short","balanced","detailed"].includes(preferences.responseLength) ? preferences.responseLength : "balanced";
+      const preferenceInstruction = " Response length: " + responseLength + ". Humour level: " + humour + ". Follow these preferences without sacrificing accuracy or safety.";
       if (!["ORACLE", "ULTRON"].includes(input.mode) ||
           !messages.length || messages.length > 14 ||
           messages.some(m => !m || !["user", "assistant"].includes(m.role) ||
@@ -94,7 +104,7 @@ export function createAppServer({ env = process.env, fetchImpl = globalThis.fetc
           headers: { "authorization": "Bearer " + config.key, "content-type": "application/json" },
           body: JSON.stringify({
             model: config.model,
-            messages: [{ role: "system", content: PROFILES[input.mode] }, ...messages],
+            messages: [{ role: "system", content: PROFILES[input.mode] + " " + LANGUAGE_INSTRUCTIONS[language] + preferenceInstruction }, ...messages],
             temperature: input.mode === "ULTRON" ? 0.35 : 0.65
           }),
           signal: controller.signal

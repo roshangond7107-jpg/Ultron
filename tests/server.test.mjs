@@ -96,3 +96,5 @@ test("static server never exposes environment files or hidden repository metadat
     assert.equal(gitMetadata.status, 404);
   });
 });
+
+test("gateway applies validated response preferences to its server-owned system prompt",async()=>{let prompt;const env={AI_BASE_URL:"https://example-provider.test/v1/",AI_API_KEY:"test-only",AI_MODEL:"test-model"};const fetchImpl=async(url,options)=>{prompt=JSON.parse(options.body).messages[0].content;return new Response(JSON.stringify({choices:[{message:{content:"ok"}}]}),{status:200})};await withServer({env,fetchImpl},async base=>{const response=await fetch(base+"/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode:"ORACLE",language:"en",preferences:{humour:"low",responseLength:"short"},messages:[{role:"user",content:"test"}]})});assert.equal(response.status,200);assert.match(prompt,/Humour level: low/);assert.match(prompt,/Response length: short/);});});

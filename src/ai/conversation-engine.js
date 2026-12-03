@@ -25,7 +25,7 @@ export function createConversationEngine({
     providerId = "none";
   }
 
-  async function ask(input, { history = [], context = "", signal } = {}) {
+  async function ask(input, { history = [], context = "", signal, language = "en", preferences = {} } = {}) {
     if (typeof input !== "string" || !input.trim() || input.length > maxInputChars) {
       return { ok: false, code: "invalid-input", text: "Please send a non-empty message within the supported length." };
     }
@@ -39,6 +39,7 @@ export function createConversationEngine({
       .slice(-maxHistory)
       .map(item => ({ role: item.role, content: item.content.slice(0, 2000) }));
     const boundedContext = typeof context === "string" ? context.slice(0, 4000) : "";
+    const safePreferences = { humour: ["off","low","high"].includes(preferences?.humour) ? preferences.humour : "off", responseLength: ["short","balanced","detailed"].includes(preferences?.responseLength) ? preferences.responseLength : "balanced" };
     if (boundedContext) {
       messages.push({
         role: "user",
@@ -65,6 +66,8 @@ export function createConversationEngine({
           providerId,
           mode: profile.id || "ORACLE",
           systemInstruction: String(profile.systemInstruction || ""),
+          language,
+          preferences: safePreferences,
           messages,
           signal: controller.signal
         })),

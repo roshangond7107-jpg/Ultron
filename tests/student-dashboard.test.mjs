@@ -33,10 +33,28 @@ test("premium dashboard has responsive red theme and reduced-motion support", ()
   assert.match(dashboard, /Diagnostics/);
 });
 
+test("automatic reply language defaults to Auto and exposes all language choices", () => {
+  assert.match(page, /option value="auto">Auto \(recommended\)/);
+  assert.match(page, /option value="en">English/);
+  assert.match(page, /option value="hi">Hindi/);
+  assert.match(page, /option value="hinglish">Hinglish/);
+  assert.match(page, /setActiveFromInput\(text\)/);
+  assert.match(page, /language: responseLanguage\.current\(\)/);
+});
+
 test("service worker caches new dashboard assets", () => {
-  assert.match(worker, /oracle-v10/);
+  assert.match(worker, /oracle-v31/);
   assert.match(worker, /premium-dashboard\.css/);
   assert.match(worker, /premium-dashboard\.js/);
+});
+
+test("390px and laptop layouts have overflow-safe responsive rules", () => {
+  assert.match(styles, /@media\(max-width:420px\)/);
+  assert.match(styles, /overflow-x:clip/);
+  assert.match(styles, /min-width:0/);
+  assert.match(styles, /@media\(min-width:1024px\)/);
+  assert.match(styles, /1120px/);
+  assert.match(styles, /100dvh/);
 });
 
 test("index.html ends at its single document closing tag (no duplicated raw code)", () => {
