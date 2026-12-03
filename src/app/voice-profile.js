@@ -1,14 +1,15 @@
 const STORAGE_KEY = "oracle_voice_profiles";
 const LEGACY_LANGUAGE_KEY = "oracle_voice_language";
 const MODES = ["ORACLE", "ULTRON"];
-const DEFAULT_PROFILE = Object.freeze({ language: "en-IN", rate: 1 });
+const DEFAULT_PROFILE = Object.freeze({ language: "en-IN", rate: 1, voiceURI: "" });
 const VALID_LANGUAGES = new Set(["en-IN", "hi-IN"]);
 const VALID_RATES = new Set([0.85, 1, 1.15]);
 
 export function normalizeVoiceProfile(value) {
   const language = VALID_LANGUAGES.has(value?.language) ? value.language : DEFAULT_PROFILE.language;
   const rate = Number(value?.rate);
-  return { language, rate: VALID_RATES.has(rate) ? rate : DEFAULT_PROFILE.rate };
+  const voiceURI = typeof value?.voiceURI === "string" && value.voiceURI.length <= 256 ? value.voiceURI : "";
+  return { language, rate: VALID_RATES.has(rate) ? rate : DEFAULT_PROFILE.rate, voiceURI };
 }
 
 export function createVoiceProfileManager({
@@ -16,6 +17,7 @@ export function createVoiceProfileManager({
   getStorage = () => globalThis.localStorage,
   languageControl = null,
   rateControl = null,
+  voiceControl = null,
   statusControl = null
 } = {}) {
   const storage = () => {
@@ -51,6 +53,7 @@ export function createVoiceProfileManager({
     const profile = getProfile(active);
     if (languageControl) languageControl.value = profile.language;
     if (rateControl) rateControl.value = String(profile.rate);
+    if (voiceControl) voiceControl.value = profile.voiceURI;
     if (statusControl) statusControl.textContent = `Voice profile: ${active} · ${profile.language === "hi-IN" ? "Hindi" : "English"} · ${profile.rate}×`;
     return profile;
   };
@@ -63,11 +66,13 @@ export function createVoiceProfileManager({
   };
   const updateFromControls = () => setProfile(getMode(), {
     language: languageControl?.value,
-    rate: Number(rateControl?.value)
+    rate: Number(rateControl?.value),
+    voiceURI: voiceControl?.value || ""
   });
 
   languageControl?.addEventListener("change", updateFromControls);
   rateControl?.addEventListener("change", updateFromControls);
+  voiceControl?.addEventListener("change", updateFromControls);
   persist();
 
   return Object.freeze({
