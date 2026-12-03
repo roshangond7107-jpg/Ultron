@@ -43,3 +43,36 @@ export function normalizeKnowledgeCollection(input,{now=()=>Date.now()}={}){
  const name=text(input.name,100),type=text(input.type||"study",30);if(!name)throw new TypeError("A collection name is required.");if(!KNOWLEDGE_COLLECTION_TYPES.includes(type))throw new TypeError("Unsupported collection type.");
  const createdAt=timestamp(input.createdAt||now());return{id:text(input.id,120)||createKnowledgeId("collection"),name,type,description:text(input.description,500),tags:uniqueTags(input.tags),createdAt,updatedAt:timestamp(input.updatedAt||createdAt)};
 }
+
+export function normalizeKnowledgeChunk(input,{now=()=>Date.now()}={}){
+ if(!input||typeof input!=="object")throw new TypeError("A knowledge chunk object is required.");
+ const sourceId=text(input.sourceId,120),content=text(input.text,4000),chunkIndex=Number(input.chunkIndex),startOffset=Number(input.startOffset),endOffset=Number(input.endOffset);
+ if(!sourceId)throw new TypeError("Knowledge chunks require a source ID.");
+ if(!content)throw new TypeError("Knowledge chunk text is required.");
+ if(!Number.isInteger(chunkIndex)||chunkIndex<0)throw new TypeError("Chunk index must be a non-negative integer.");
+ if(Number.isFinite(startOffset)&&startOffset<0||Number.isFinite(endOffset)&&endOffset<0)throw new TypeError("Chunk offsets cannot be negative.");
+ if(Number.isFinite(startOffset)&&Number.isFinite(endOffset)&&endOffset<startOffset)throw new TypeError("Chunk end offset cannot precede its start offset.");
+ const page=Number(input.pageNumber),slide=Number(input.slideNumber),createdAt=timestamp(input.createdAt||now());
+ return{id:text(input.id,240)||sourceId+"-chunk-"+chunkIndex,sourceId,chunkIndex,text:content,startOffset:Number.isFinite(startOffset)?startOffset:null,endOffset:Number.isFinite(endOffset)?endOffset:null,pageNumber:Number.isInteger(page)&&page>0?page:null,slideNumber:Number.isInteger(slide)&&slide>0?slide:null,sectionName:text(input.sectionName,120)||null,createdAt,updatedAt:timestamp(input.updatedAt||createdAt)};
+}
+export function normalizeKnowledgeEmbedding(input,{now=()=>Date.now()}={}){
+ if(!input||typeof input!=="object")throw new TypeError("A knowledge embedding object is required.");
+ const modelId=text(input.modelId,120),chunkId=text(input.chunkId,240),quantization=text(input.quantization||"float32",20),values=ArrayBuffer.isView(input.vector)&&!(input.vector instanceof DataView)?Array.from(input.vector):Array.isArray(input.vector)?input.vector.slice():[];
+ if(!modelId||!chunkId)throw new TypeError("Embeddings require model and chunk IDs.");
+ if(!["float32","int8"].includes(quantization))throw new TypeError("Embedding quantization must be float32 or int8.");
+ const dimensions=Number(input.dimensions)||values.length;
+ if(!Number.isInteger(dimensions)||dimensions<1||dimensions>4096||values.length!==dimensions)throw new TypeError("Embedding dimensions do not match the vector.");
+ if(values.some(value=>!Number.isFinite(Number(value))))throw new TypeError("Embedding vectors must contain only finite numbers.");
+ let vector,scale=Number(input.scale??1);
+ if(quantization==="int8"){
+  if(values.some(value=>!Number.isInteger(Number(value))||Number(value)<-128||Number(value)>127))throw new TypeError("Int8 embeddings must contain integers from -128 to 127.");
+  if(!Number.isFinite(scale)||scale<=0)throw new TypeError("Int8 embedding scale must be positive.");
+  vector=new Int8Array(values);
+ }else{
+  vector=new Float32Array(values);
+  if(Array.from(vector).some(value=>!Number.isFinite(value)))throw new TypeError("Float32 embedding values exceed the supported range.");
+  scale=1;
+ }
+ const createdAt=timestamp(input.createdAt||now());
+ return{id:modelId+"::"+chunkId,modelId,chunkId,dimensions,quantization,scale,vector,createdAt,updatedAt:timestamp(input.updatedAt||createdAt)};
+}
