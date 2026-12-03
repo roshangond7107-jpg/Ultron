@@ -818,7 +818,7 @@ Pending reminders: ${e.length}.`);
   if ((m = l.match(/^delete routine (\d+)$/))){
     const r = store.get('routines'), x = r[m[1]-1];
     if (!x) return say('There is no routine with that number.');
-    r.splice(m[1]-1, 1); store.set('routines', r); return say('Deleted routine ' + x.name + '.');
+    return confirmThen('Delete routine ' + x.name + '?', () => { r.splice(m[1]-1, 1); store.set('routines', r); say('Deleted routine ' + x.name + '.'); });
   }
   const routine = store.get('routines').find(r => r.name === plain(l.replace(/^(run|start) /,'')));
   if (routine && !nested){
