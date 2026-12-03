@@ -9,3 +9,6 @@ logs/
 *.log
 
 approval-levels.json
+
+apps.json
+approved-folders.json
