@@ -28,7 +28,7 @@ function validRequest(input) {
  */
 export function createPermissionPrompt({
   documentRef = globalThis.document,
-  storage = globalThis.localStorage
+  storage = (() => { try { return globalThis.localStorage; } catch { return null; } })()
 } = {}) {
   const sessionDecisions = new Map();
   const pending = new Set();
