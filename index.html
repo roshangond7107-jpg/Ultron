@@ -83,7 +83,7 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 </section>
 <div id="chips"></div>
 <div id="log" aria-live="polite"></div>
-<form id="f"><input type="text" id="t" aria-label="Command" placeholder="Say or type: help" autocomplete="off"><button class="btn">Send</button></form>
+<form id="f"><label class="message-language-control" for="messageLanguageOverride">This reply in<select id="messageLanguageOverride" aria-label="Language for this message"><option value="auto">Default / detect</option><option value="en">English</option><option value="hi">Hindi</option><option value="hinglish">Hinglish</option></select></label><input type="text" id="t" aria-label="Command" placeholder="Say or type: help" autocomplete="off"><button class="btn">Send</button></form>
 <script type="module" src="src/app/main.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
 <script type="module" src="src/ui/premium-dashboard.js"></script>
