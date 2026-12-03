@@ -10,6 +10,10 @@
     "postinstall": "node scripts/copy-pdfjs.mjs"
   },
   "dependencies": {
-    "pdfjs-dist": "4.10.38"
+    "pdfjs-dist": "4.10.38",
+    "jszip": "3.10.1"
+  },
+  "devDependencies": {
+    "@xmldom/xmldom": "0.8.11"
   }
 }
