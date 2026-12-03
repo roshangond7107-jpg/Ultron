@@ -26,7 +26,7 @@ test("runs a deterministic lexical evaluation and reports ranking metrics",()=>{
  const report=evaluateKnowledgeRetrieval();
  assert.equal(report.queryCount,50);
  assert.equal(report.limit,5);
- assert.equal(report.metrics.hitAtK,1);
+ assert.equal(report.metrics.hitAtK,1, "Unresolved queries: "+report.unresolvedQueryIds.join(", "));
  assert.equal(report.metrics.recallAtK,1);
  assert.ok(report.metrics.hitAt1>=.9);
  assert.ok(report.metrics.meanReciprocalRank>=.9);
