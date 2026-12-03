@@ -18,3 +18,5 @@ test("study workspace is exposed, cached and visible in the dashboard",()=>{
 test("speech and contextual follow-up controls are present",()=>{assert.match(page,/id="stopSpeaking"/);assert.match(page,/id="speechRate"/);assert.match(page,/delete that/);assert.match(page,/change it to/);});
 
 test("study hub exposes planner, revision and flashcard review controls",()=>{assert.match(dashboard,/CREATE EXAM STUDY PLAN/);assert.match(dashboard,/SCHEDULE 1 \/ 3 \/ 7 DAY REVISION/);assert.match(dashboard,/REVIEW NEXT FLASHCARD/);});
+
+test("stay-offline mode control and network lookup guard are present",()=>{assert.match(page,/setNetworkMode/);assert.match(page,/oracle_stay_offline/);assert.match(page,/Stay offline is enabled/);});
