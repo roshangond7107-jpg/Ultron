@@ -69,7 +69,7 @@ async function connectSameOriginAI() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ mode: request.mode, language: request.language, messages: request.messages }),
+        body: JSON.stringify({ mode: request.mode, language: request.language, preferences: request.preferences, messages: request.messages }),
         signal: request.signal
       });
       if (!response.ok) throw new Error("AI gateway request failed");
