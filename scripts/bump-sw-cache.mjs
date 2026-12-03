@@ -22,4 +22,3 @@ if(check){
  await writeFile(path,result.content,"utf8");
  process.stdout.write("Updated service-worker cache name to "+result.cacheName+"\n");
 }else process.stdout.write("Service-worker cache is already current: "+result.cacheName+"\n");
-}
