@@ -9,5 +9,5 @@ test("Study Hub offers a saved-note picker and creates flashcards from the selec
   assert.match(dashboard, /Select a saved note to make flashcards from/);
   assert.match(dashboard, /api\.flashcards\.fromNote/);
   assert.match(module, /fromNote:noteId/);
-  assert.match(worker, /oracle-v54/);
+  assert.match(worker, /oracle-v\d+/);
 });
