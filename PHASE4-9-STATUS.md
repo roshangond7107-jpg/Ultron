@@ -10,7 +10,7 @@
 - Added Node's built-in test runner configuration and capability tests.
 - Updated the service-worker cache to `oracle-v4` and included the new runtime modules.
 
-## Not implemented / not claimed
+## UI upgrades added\n\n- Added a responsive futuristic HUD theme with glass panels, grid atmosphere, animated reactor core styling, mobile layouts, and reduced-motion support.\n- Added live system telemetry for active identity, runtime version, browser API availability, and local-memory status.\n- ORACLE uses cyan accents; ULTRON mode switches to violet accents while preserving the shared layout and functionality.\n- Added a GitHub Actions workflow to run the Node test suite on pushes to this branch and pull requests targeting main.\n\n## Not implemented / not claimed
 
 - No cloud memory sync, login/authentication, autonomous background agents, or guaranteed always-on listening.
 - No AI provider/API key integration. No paid service is enabled or required by this foundation.
