@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createLegacyStore } from "../src/app/legacy-store.js";
 import { createModeManager } from "../src/app/mode-manager.js";
 
@@ -38,4 +39,11 @@ test("mode manager persists mode and updates the existing accessible UI contract
   assert.equal(identity.textContent, "ULTRON");
   assert.equal(documentRef.title, "ULTRON Assistant");
   assert.equal(documentRef.documentElement.dataset.assistantMode, "ultron");
+});
+
+test("service worker precaches all extracted app modules", async () => {
+  const worker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  for (const asset of ["src/app/main.js", "src/app/legacy-store.js", "src/app/mode-manager.js", "src/app/safe-calculator.js"]) {
+    assert.ok(worker.includes(asset), `missing offline app module: ${asset}`);
+  }
 });
