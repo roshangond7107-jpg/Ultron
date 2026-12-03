@@ -181,6 +181,7 @@ const notificationHeading=document.createElement("h4");
 notificationHeading.textContent="NOTIFICATION PREFERENCES";
 const notificationHelp=document.createElement("p");
 notificationHelp.textContent="These switches control reminder alerts only. They do not request browser permission.";
+notificationWrap.append(notificationHeading,notificationHelp);
 const notificationPrefs=readNotificationPreferences();
 function notificationToggle(label,key){
   const row=document.createElement("label");
@@ -192,7 +193,6 @@ function notificationToggle(label,key){
 }
 notificationToggle("Show browser notifications for reminders","reminders");
 notificationToggle("Use device vibration for reminder alerts","vibration");
-notificationWrap.append(notificationHeading,notificationHelp);
 $("settingsMount").append(notificationWrap);
 
 
