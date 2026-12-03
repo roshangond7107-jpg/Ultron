@@ -2,7 +2,8 @@ export function createModeManager({
   getStorage = () => globalThis.localStorage,
   identity,
   button,
-  documentRef = globalThis.document
+  documentRef = globalThis.document,
+  onChange = () => {}
 } = {}) {
   const KEY = "oracle_mode";
   const valid = value => value === "ULTRON" ? "ULTRON" : "ORACLE";
@@ -16,6 +17,7 @@ export function createModeManager({
     button.setAttribute("aria-pressed", String(active === "ULTRON"));
     documentRef.title = active + " Assistant";
     documentRef.documentElement.dataset.assistantMode = active.toLowerCase();
+    onChange(active);
   }
   function set(mode) {
     active = valid(mode);
