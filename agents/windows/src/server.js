@@ -76,7 +76,10 @@ export function createAgentServer({
     catch { request.resume(); return jsonResponse(response, { status: 400, ok: false, code: "BAD_REQUEST", message: "Request path is invalid." }); }
 
     if (request.method === "GET" && pathname === "/health") {
-      request.resume();
+      const healthBody = await readRequestBody(request, maxRequestBytes, false);
+      if (!healthBody.ok) {
+        return jsonResponse(response, { status: 413, ok: false, code: "REQUEST_TOO_LARGE", message: "Request body exceeds the allowed size." });
+      }
       return jsonResponse(response, {
         status: 200,
         ok: true,
