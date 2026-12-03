@@ -9,10 +9,15 @@ import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
 import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { createStudyWorkspace } from "../study/study-workspace.js";
+import { createSessionRegistry } from "../security/session-registry.js";
+import { createEmergencyLock } from "../security/emergency-lock.js";
 
 const memory = createMemoryStore({ namespace: "ultron" });
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
 const tools = createToolRegistry();
+const sessions = createSessionRegistry();
+const runtimeSession = sessions.open();
+const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
@@ -43,11 +48,18 @@ const runtime = Object.freeze({
     clear: () => conversation.clear()
   }),
   listTools: () => tools.list(),
-  runTool: (name, input) => tools.invoke(name, input),
+  runTool: async (name, input) => {
+    if (!sessions.isActive(runtimeSession)) throw new Error("Runtime session revoked by the emergency lock.");
+    return await tools.invoke(name, input);
+  },
+  emergencyLock: () => emergencyLock.engage(),
+  isEmergencyLocked: () => emergencyLock.isLocked(),
   capabilities: () => detectCapabilities(),
   diagnostics: () => runDiagnostics(),
   ai: Object.freeze({
-    ask: (input, options) => ai.ask(input, options),
+    ask: (input, options) => sessions.isActive(runtimeSession)
+      ? ai.ask(input, options)
+      : Promise.resolve({ ok: false, code: "session-revoked", text: "This runtime session has been revoked by the emergency lock." }),
     status: () => ai.status()
   }),
   memoryContext: Object.freeze({
