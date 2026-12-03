@@ -23,7 +23,7 @@ tools.register("device.camera-frame", () => captureCameraFrame(), "Capture one c
 tools.register("device.notification-permission", () => requestNotificationPermission(), "Request notification permission after an explicit user action.");
 
 const runtime = Object.freeze({
-  version: "0.7.0",
+  version: "0.8.0",
   getNetworkMode() { try { return localStorage.getItem("oracle_stay_offline") === "true" ? "offline" : "auto"; } catch { return "auto"; } },
   setNetworkMode(mode) { const offline = mode === "offline"; try { localStorage.setItem("oracle_stay_offline", String(offline)); } catch {} applyServiceWorkerNetworkMode(offline); if (offline) ai.clearProvider(); else connectSameOriginAI(); updateProviderStatus(); return offline ? "offline" : "auto"; },
   study: studyWorkspace,
@@ -137,7 +137,7 @@ function mountTelemetry() {
   panel.id = "ultron-telemetry";
   panel.className = "telemetry";
   panel.setAttribute("aria-label", "Assistant system status");
-  panel.innerHTML = '<div class="telemetry-head"><span>LIVE SYSTEMS</span><span class="telemetry-live"><i></i> ONLINE</span></div><div class="telemetry-grid"><div class="telemetry-card"><small>IDENTITY</small><strong data-telemetry="mode">ORACLE</strong></div><div class="telemetry-card"><small>RUNTIME</small><strong>v0.5.0</strong></div><div class="telemetry-card"><small>DEVICE APIs</small><strong data-telemetry="apis">SCANNING</strong></div><div class="telemetry-card"><small>MEMORY</small><strong>LOCAL</strong></div></div>';
+  panel.innerHTML = '<div class="telemetry-head"><span>LIVE SYSTEMS</span><span class="telemetry-live"><i></i> ONLINE</span></div><div class="telemetry-grid"><div class="telemetry-card"><small>IDENTITY</small><strong data-telemetry="mode">ORACLE</strong></div><div class="telemetry-card"><small>RUNTIME</small><strong>v0.8.0</strong></div><div class="telemetry-card"><small>DEVICE APIs</small><strong data-telemetry="apis">SCANNING</strong></div><div class="telemetry-card"><small>MEMORY</small><strong>LOCAL</strong></div></div>';
   const chips = document.getElementById("chips");
   if (chips?.parentNode) chips.parentNode.insertBefore(panel, chips);
   const mode = panel.querySelector('[data-telemetry="mode"]');
