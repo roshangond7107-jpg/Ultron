@@ -45,9 +45,10 @@ export function normalizeKnowledgeCollection(input,{now=()=>Date.now()}={}){
 
 export function normalizeKnowledgeChunk(input,{now=()=>Date.now()}={}){
  if(!input||typeof input!=="object")throw new TypeError("A knowledge chunk object is required.");
- const sourceId=text(input.sourceId,120),content=text(input.text,4000),chunkIndex=Number(input.chunkIndex),startOffset=Number(input.startOffset),endOffset=Number(input.endOffset);
+ const sourceId=text(input.sourceId,120),rawContent=String(input.text??"").trim(),content=rawContent,chunkIndex=Number(input.chunkIndex),startOffset=Number(input.startOffset),endOffset=Number(input.endOffset);
  if(!sourceId)throw new TypeError("Knowledge chunks require a source ID.");
  if(!content)throw new TypeError("Knowledge chunk text is required.");
+ if(content.length>4000)throw new RangeError("Knowledge chunk text exceeds 4000 characters.");
  if(!Number.isInteger(chunkIndex)||chunkIndex<0)throw new TypeError("Chunk index must be a non-negative integer.");
  if(Number.isFinite(startOffset)&&Number.isFinite(endOffset)&&endOffset<startOffset)throw new TypeError("Chunk end offset cannot precede its start offset.");
  const page=Number(input.pageNumber),slide=Number(input.slideNumber),createdAt=timestamp(input.createdAt||now());
