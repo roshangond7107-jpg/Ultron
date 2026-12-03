@@ -7,3 +7,22 @@ test("lists metadata without loading extracted text and sorts newest first",asyn
 test("updates an existing document while preserving its original creation time",async()=>{let now=100;const store=createDocumentStore({indexedDB:fakeIndexedDB(),now:()=>now});await store.save({id:"x",name:"First.pdf",text:"old"});now=200;await store.save({id:"x",name:"Updated.pdf",text:"new"});const item=await store.get("x");assert.equal(item.name,"Updated.pdf");assert.equal(item.text,"new");assert.equal(item.createdAt,100);assert.equal(item.updatedAt,200);});
 test("removes saved text and reports missing records",async()=>{const store=createDocumentStore({indexedDB:fakeIndexedDB()});await store.save({id:"x",name:"X.pdf",text:"private extracted text"});assert.equal(await store.remove("x"),true);assert.equal(await store.get("x"),null);assert.equal(await store.remove("missing"),false);});
 test("validates records and fails clearly when IndexedDB is unavailable",async()=>{const store=createDocumentStore({indexedDB:null});await assert.rejects(()=>store.save({id:"",name:"",text:""}),/id, name and extracted text/);await assert.rejects(()=>store.list(),/IndexedDB is unavailable/);});
+
+test("persists page-referenced chunks beside the extracted text", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB(), now: () => 500 });
+  const pages = [
+    { pageNumber: 4, text: "Cell structure and function." },
+    { pageNumber: 5, text: "Mitochondria produce ATP." }
+  ];
+  const saved = await store.save({
+    id: "study-pdf", name: "Biology.pdf", text: "[Page 4] ...",
+    pages, pageCount: 5, pagesExtracted: 2
+  });
+  assert.equal(saved.chunkCount, 2);
+  const chunks = await store.getChunks("study-pdf");
+  assert.equal(chunks.length, 2);
+  assert.equal(chunks[0].pageStart, 4);
+  assert.equal(chunks[1].pageStart, 5);
+  assert.deepEqual(chunks[0].pageNumbers, [4]);
+  assert.equal((await store.list())[0].chunkCount, 2);
+});
