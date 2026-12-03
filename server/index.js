@@ -113,6 +113,11 @@ export function createAppServer({ env = process.env, fetchImpl = globalThis.fetc
     let pathname;
     try { pathname = decodeURIComponent(url.pathname); } catch { return send(res, 400, { error: "Invalid path." }); }
     const relative = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
+    const segments = relative.split(/[\\/]+/);
+    // Never expose environment files, VCS metadata, or installed dependencies through static hosting.
+    if (segments.some(segment => segment.startsWith(".") || segment === "node_modules")) {
+      return send(res, 404, { error: "Not found." });
+    }
     const target = path.resolve(staticRoot, relative);
     if (!target.startsWith(path.resolve(staticRoot) + path.sep) && target !== path.resolve(staticRoot, "index.html")) {
       return send(res, 403, { error: "Path rejected." });
