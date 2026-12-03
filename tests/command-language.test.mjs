@@ -12,7 +12,7 @@ test("Hindi and Hinglish command aliases are included in the command normalizer"
 });
 test("study workspace is exposed, cached and visible in the dashboard",()=>{
  assert.match(worker,/oracle-v32/);
- assert.match(worker,/src\/study\/study-workspace\.js/);
+ assert.match(worker,/src\/study\/study-workspace\.js/);assert.match(worker,/src\/app\/main\.js/);
  assert.match(dashboard,/Study Hub/);
  assert.match(dashboard,/api\.tasks\.add/);
 });
