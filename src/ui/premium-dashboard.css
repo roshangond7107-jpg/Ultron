@@ -49,3 +49,9 @@ html[data-assistant-mode="ultron"] #mic i:nth-child(3){background:radial-gradien
 @media(min-width:760px){body{padding-top:16px}.stage{padding-block:8px}.stage label{display:inline-block}#log{min-height:260px}}
 @media(max-width:480px){body{padding:8px;gap:7px}header{padding:8px 10px;min-height:52px}h1{font-size:16px;letter-spacing:.14em}#clock{display:none}#modeToggle,.dashboard-toggle{min-height:42px;padding:8px 10px}#log{min-height:180px;padding:10px}.m{max-width:94%}form{gap:7px}.btn{padding-inline:14px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Assistant core states */
+#mic[data-state="thinking"] i:nth-child(2){animation-duration:1.1s;animation-direction:normal;border-top-color:#fff;border-bottom-color:#ff424d}
+#mic[data-state="speaking"] i:nth-child(3){animation:pulse 1.35s ease-in-out infinite;box-shadow:0 0 34px #ff4b55,inset 0 0 24px #fff}
+#mic[data-state="listening"] i:nth-child(2){animation-duration:1s}
+#mic[data-state="idle"] i:nth-child(2){animation-duration:6s}
