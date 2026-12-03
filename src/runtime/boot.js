@@ -23,7 +23,9 @@ tools.register("device.camera-frame", () => captureCameraFrame(), "Capture one c
 tools.register("device.notification-permission", () => requestNotificationPermission(), "Request notification permission after an explicit user action.");
 
 const runtime = Object.freeze({
-  version: "0.6.0",
+  version: "0.7.0",
+  getNetworkMode() { try { return localStorage.getItem("oracle_stay_offline") === "true" ? "offline" : "auto"; } catch { return "auto"; } },
+  setNetworkMode(mode) { const offline = mode === "offline"; try { localStorage.setItem("oracle_stay_offline", String(offline)); } catch {} if (offline) ai.clearProvider(); else connectSameOriginAI(); updateProviderStatus(); return offline ? "offline" : "auto"; },
   study: studyWorkspace,
   getIdentityProfile() { return getIdentityProfile(this.getMode()); },
   getMode() {
@@ -61,7 +63,7 @@ const runtime = Object.freeze({
 });
 
 async function connectSameOriginAI() {
-  if (typeof fetch !== "function") return false;
+  if (runtime.getNetworkMode() === "offline" || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
   try {
     const health = await fetch("/api/health", { headers: { accept: "application/json" } });
     if (!health.ok || !(await health.json()).aiConfigured) return false;
