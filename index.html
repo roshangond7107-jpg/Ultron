@@ -407,105 +407,33 @@ function run(raw){
     if (/^no\b/.test(l)) return say('Okay, kept.');
   }
   if (lessonSession && l !== 'stop lesson') {
-    const part = lessonSession.lesson.parts[lessonSession.index];
+    const partIndex = lessonSession.repeating ? lessonSession.queue[lessonSession.repeatIndex] : lessonSession.index;
+    const part = lessonSession.lesson.parts[partIndex];
     const correct = plain(c) === plain(part.answer);
-    if (correct) lessonSession.score++;
-    else lessonSession.weak.push(lessonSession.index);
+    if (correct && !lessonSession.repeating) lessonSession.score++;
+    if (!correct && !lessonSession.repeating) lessonSession.weak.push(partIndex);
+    const askPart = index => {
+      const p = lessonSession.lesson.parts[index];
+      return 'Part ' + (index+1) + ': ' + p.content + '\nQuestion: ' + p.question;
+    };
+    if (lessonSession.repeating) {
+      lessonSession.repeatIndex++;
+      if (lessonSession.repeatIndex < lessonSession.queue.length) return say((correct ? 'Correct. ' : 'Answer: ' + part.answer + '. ') + askPart(lessonSession.queue[lessonSession.repeatIndex]));
+      const result = 'Lesson complete. First-round score: ' + lessonSession.score + '/' + lessonSession.lesson.parts.length + '. Weak parts repeated: ' + lessonSession.queue.length + '.';
+      lessonSession = null;
+      return say((correct ? 'Correct. ' : 'Answer: ' + part.answer + '. ') + result);
+    }
     lessonSession.index++;
-    if (lessonSession.index < lessonSession.lesson.parts.length) {
-      const next = lessonSession.lesson.parts[lessonSession.index];
-      return say((correct ? 'Correct. ' : 'Not quite. Answer: ' + part.answer + '. ') + 'Part ' + (lessonSession.index+1) + ': ' + next.content + '\\nQuestion: ' + next.question);
+    if (lessonSession.index < lessonSession.lesson.parts.length) return say((correct ? 'Correct. ' : 'Answer: ' + part.answer + '. ') + askPart(lessonSession.index));
+    if (lessonSession.weak.length) {
+      lessonSession.repeating = true; lessonSession.repeatIndex = 0; lessonSession.queue = [...lessonSession.weak];
+      return say('First-round score: ' + lessonSession.score + '/' + lessonSession.lesson.parts.length + '. Repeating weak parts. ' + askPart(lessonSession.queue[0]));
     }
-    if (lessonSession.weak.length && !lessonSession.repeating) {
-      lessonSession.repeating = true;
-      lessonSession.queue = [...lessonSession.weak];
-      lessonSession.index = 0;
-      const retry = lessonSession.lesson.parts[lessonSession.queue[0]];
-      return say('First round: ' + lessonSession.score + ' out of ' + lessonSession.lesson.parts.length + '. Let us repeat the weak parts. ' + retry.content + '\\nQuestion: ' + retry.question);
-    }
-    const result = 'Lesson complete. First-round score: ' + lessonSession.score + '/' + lessonSession.lesson.parts.length + '. Weak parts repeated: ' + lessonSession.weak.length + '.';
     lessonSession = null;
-    return say(result);
+    return say((correct ? 'Correct. ' : 'Answer: ' + part.answer + '. ') + 'Lesson complete. All parts correct.');
   }
   if (l === 'stop lesson' && lessonSession) { lessonSession = null; return say('Lesson stopped. Your saved lesson is safe.'); }
 
-  if ((m = c.match(/^save contact (.+?) (\\+?[\\d ()-]{10,18})$/i))) {
-    const name = m[1].trim(), digits = m[2].replace(/\\D/g,'');
-    if (![10,11,12,13].includes(digits.length)) return say('Please enter a valid 10 to 13 digit phone number.');
-    const number = digits.length === 10 ? '+91' + digits : '+' + digits;
-    const contacts = store.get('contacts'), existing = contacts.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
-    if (existing >= 0) return confirmThen('Replace the saved number for ' + name + '?', () => { contacts[existing] = {name,number}; store.set('contacts',contacts); say('Contact updated.'); });
-    contacts.push({name,number}); store.set('contacts',contacts); return say('Contact saved on this device.');
-  }
-  if (l === 'my contacts') { const a=store.get('contacts'); return say(a.length ? numbered(a.map(x=>x.name+' · '+x.number)) : 'No contacts saved yet.'); }
-  if ((m = l.match(/^delete contact (\\d+)$/))) {
-    const a=store.get('contacts'), n=+m[1], item=a[n-1];
-    if (!item) return say('No contact at that number.');
-    return confirmThen('Delete contact ' + item.name + '?', () => { a.splice(n-1,1); store.set('contacts',a); say('Contact deleted.'); });
-  }
-  if ((m = c.match(/^call (.+)$/i))) {
-    const x=store.get('contacts').find(v=>v.name.toLowerCase()===m[1].toLowerCase());
-    if (!x) return say('Contact not found. Save it first.');
-    return confirmThen('Open the phone app to call '+x.name+'? You will place the call yourself.',()=>openUrl('Opening phone app for '+x.name,'tel:'+x.number));
-  }
-  if ((m = c.match(/^message (\\S+) (.+)$/i)) || (m = c.match(/^whatsapp (\\S+) (.+)$/i))) {
-    const via = l.startsWith('whatsapp ') ? 'whatsapp' : 'message';
-    const x=store.get('contacts').find(v=>v.name.toLowerCase()===m[1].toLowerCase());
-    if (!x) return say('Contact not found. Save it first.');
-    const body=m[2], url=via==='whatsapp' ? 'https://wa.me/'+x.number.replace(/\\D/g,'')+'?text='+encodeURIComponent(body) : 'sms:'+x.number+'?body='+encodeURIComponent(body);
-    return confirmThen('Open '+via+' for '+x.name+' with this text? You will review and send it yourself.',()=>openUrl('Opening '+via+' for '+x.name,url));
-  }
-  if ((m = c.match(/^add to calendar (.+?) (today|tomorrow) at (\\d{1,2})(?::(\\d{2}))? ?(am|pm)?$/i))) {
-    const d=new Date(); if(m[2].toLowerCase()==='tomorrow') d.setDate(d.getDate()+1);
-    let h=+m[3], minute=+(m[4]||0), half=(m[5]||'').toLowerCase();
-    if(minute>59 || (half && (h<1||h>12)) || (!half&&h>23)) return say('Please give a valid time.');
-    if(half) h=h%12+(half==='pm'?12:0);
-    d.setHours(h,minute,0,0); const end=new Date(d.getTime()+60*60*1000);
-    const stamp=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,'0')+String(x.getDate()).padStart(2,'0')+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';
-    const url='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(m[1])+'&dates='+stamp(d)+'/'+stamp(end);
-    return openUrl('Calendar event link ready. Review and save it in Google Calendar.',url);
-  }
-  if (l === 'enable notifications') {
-    if (!('Notification' in window)) return say('Notifications are not supported in this browser.');
-    return Notification.requestPermission().then(p=>say(p==='granted'?'Notifications enabled.':'Notification permission was not granted.'));
-  }
-  if (l === 'keep screen on') {
-    if (!navigator.wakeLock?.request) return say('Screen wake lock is not supported here.');
-    return navigator.wakeLock.request('screen').then(lock=>{wakeLock=lock;lock.addEventListener('release',()=>{wakeLock=null;});say('Screen will stay awake while this page is active.');}).catch(()=>say('Could not keep the screen awake.'));
-  }
-  if (l === 'allow screen off') { if (wakeLock) wakeLock.release().catch(()=>{}); wakeLock=null; return say('Screen wake lock released.'); }
-  if ((m = c.match(/^create lesson (.+)$/i))) {
-    const title=m[1].trim(), a=store.get('lessons');
-    if(a.some(x=>x.title.toLowerCase()===title.toLowerCase())) return say('A lesson with that title already exists.');
-    a.push({title,parts:[],createdAt:Date.now()});store.set('lessons',a);return say('Lesson created. Add parts using: add lesson part '+title+' | explanation | question your question | answer correct answer');
-  }
-  if ((m = c.match(/^add lesson part (.+?) \\| (.+?) \\| question (.+?) \\| answer (.+)$/i))) {
-    const a=store.get('lessons'), x=a.find(v=>v.title.toLowerCase()===m[1].toLowerCase());
-    if(!x)return say('Lesson not found. Create it first.');
-    x.parts.push({content:m[2].trim(),question:m[3].trim(),answer:m[4].trim()});store.set('lessons',a);return say('Lesson part saved.');
-  }
-  if (l === 'my lessons') {const a=store.get('lessons');return say(a.length?numbered(a.map(x=>x.title+' ('+x.parts.length+' parts)')):'No lessons saved yet.');}
-  if ((m=c.match(/^start lesson (.+)$/i))) {
-    const x=store.get('lessons').find(v=>v.title.toLowerCase()===m[1].toLowerCase());
-    if(!x||!x.parts.length)return say('Lesson not found or it has no parts yet.');
-    lessonSession={lesson:x,index:0,score:0,weak:[],repeating:false,queue:[]};
-    const p=x.parts[0];return say('Starting '+x.title+'. Part 1: '+p.content+'\\nQuestion: '+p.question);
-  }
-  if ((m=c.match(/^study start (.+)$/i))) {
-    if(studyStarted)return say('A study session is already running.');
-    studyStarted={subject:m[1].trim(),startedAt:Date.now()};return say('Study session started: '+studyStarted.subject+'.');
-  }
-  if (l === 'study stop') {
-    if(!studyStarted)return say('No study session is running.');
-    const all=store.get('studySessions');all.push({...studyStarted,endedAt:Date.now(),minutes:Math.max(1,Math.round((Date.now()-studyStarted.startedAt)/60000))});store.set('studySessions',all);studyStarted=null;return say('Study session saved.');
-  }
-  if (l === 'study summary') {
-    const all=store.get('studySessions'), today=new Date().toDateString(), week=Date.now()-7*86400000;
-    const day=all.filter(x=>new Date(x.endedAt).toDateString()===today).reduce((n,x)=>n+x.minutes,0);
-    const wk=all.filter(x=>x.endedAt>=week).reduce((n,x)=>n+x.minutes,0);
-    const subjects={};all.forEach(x=>subjects[x.subject]=(subjects[x.subject]||0)+x.minutes);
-    return say('Study today: '+day+' min. Last 7 days: '+wk+' min.\\n'+Object.entries(subjects).map(([k,v])=>k+': '+v+' min').join('\\n'));
-  }
   if (l === 'stop listening'){ $('hands').checked = false; if (voice && listening) voice.stop(); return say('Okay, I have stopped listening.'); }
   if (follow){
     const next = follow; follow = null;
