@@ -11,7 +11,7 @@ const assetContents={};
 for(const asset of extractPrecacheAssets(source)){
  const relativePath=asset==="."||asset==="./"?"index.html":asset.replace(/^\.\//,"");
  const absolute=resolve(root,relativePath),fromRoot=relative(root,absolute);
- if(isAbsolute(fromRoot)||fromRoot===".."||fromRoot.startsWith(".."+(process.platform==="win32"?"\\":" /")))throw new TypeError("Precache path escapes the repository: "+asset);
+ if(isAbsolute(fromRoot)||fromRoot.startsWith(".."))throw new TypeError("Precache path escapes the repository: "+asset);
  assetContents[asset]=await readFile(absolute);
 }
 const result=updateServiceWorkerCache(source,{assetContents});
