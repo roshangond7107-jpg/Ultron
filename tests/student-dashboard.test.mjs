@@ -55,5 +55,5 @@ test("backup and restore round-trip study records without relying on source file
  assert.equal(target.restore(backup),true);
  assert.equal(target.tasks.list()[0].title,"Prepare mock test");
  assert.equal(target.notes.list()[0].body,"Review inheritance patterns");
- assert.equal(target.restore({version:1,collections:{tasks:{}}})!==true,false);
+ assert.throws(()=>target.restore({version:1,collections:{tasks:{}}}),/Invalid backup collection/);
 });
