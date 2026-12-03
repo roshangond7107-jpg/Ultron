@@ -24,7 +24,7 @@ All tasks are **Not started** unless a later handoff explicitly records progress
 ## P1 — Core Experience (B-001 to B-045)
 
 ### UI / UX
-- [ ] **B-001** Audit `index.html` size/structure and propose a safe module-splitting plan.
+- [x] **B-001** Audit `index.html` size/structure and propose a safe module-splitting plan.
 - [ ] **B-002** Split `index.html` into ES modules without changing behavior.
 - [ ] **B-003** Permission prompt with approve, deny and remembered scope.
 - [ ] **B-004** Device connection status panel (**needs A-091**).

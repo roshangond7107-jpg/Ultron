@@ -15,3 +15,5 @@ Append-only notes from ChatGPT-B. ChatGPT-B does not edit ChatGPT-A-owned backen
 - **S-07 — CI verification update** | Branch: `b/S-06-12-docs` | Tests: GitHub Actions `npm test` passed on PR #18, run 47131401044 | Manual check: confirm the 67-entry classification against the full TAP log when available.
 - **S-08 — CI verification update** | Branch: `b/S-06-12-docs` | Tests: GitHub Actions `npm test` passed on PR #18, run 47131401044 | Manual check: review inventory against a live app walkthrough.
 - **S-12 — CI verification update** | Branch: `b/S-06-12-docs` | Tests: GitHub Actions `npm test` passed on PR #18, run 47131401044 | Manual check: owner to approve backlog priorities and dependencies.
+
+- **B-001 — index audit and module-split plan** | Branch: `b/B-001-index-audit` | Tests: GitHub Actions `npm test` passed on PR #19, run 47132017328 | Manual check: owner to review the proposed extraction sequence before B-002 changes application code.
