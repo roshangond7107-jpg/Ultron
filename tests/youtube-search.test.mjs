@@ -22,3 +22,15 @@ test("adds selected results without duplicates or mutation",()=>{
  assert.throws(()=>addSelectedYouTubeVideo(first,{url:"https://youtube.com/watch?v=abcdefghijk"}),/already selected/);
  let many=[];for(let i=0;i<20;i++)many=addSelectedYouTubeVideo(many,{url:"https://youtube.com/watch?v=video"+String(i).padStart(6,"0")});assert.equal(many.length,20);assert.throws(()=>addSelectedYouTubeVideo(many,{url:"https://youtube.com/watch?v=video999999"}),/up to 20/);
 });
+
+test("accepts common official Shorts, embed and live video links",()=>{
+ assert.equal(parseYouTubeVideoUrl("https://www.youtube.com/shorts/abcdefghijk").id,"abcdefghijk");
+ assert.equal(parseYouTubeVideoUrl("https://www.youtube.com/embed/abcdefghijk").id,"abcdefghijk");
+ assert.equal(parseYouTubeVideoUrl("https://www.youtube.com/live/abcdefghijk").id,"abcdefghijk");
+});
+test("rejects deceptive or noncanonical YouTube URLs",()=>{
+ assert.throws(()=>parseYouTubeVideoUrl("https://youtube.com.evil.example/watch?v=abcdefghijk"),/Only youtube.com/);
+ assert.throws(()=>parseYouTubeVideoUrl("https://youtube.com:8443/watch?v=abcdefghijk"),/custom ports/);
+ assert.throws(()=>parseYouTubeVideoUrl("https://user:pass@youtube.com/watch?v=abcdefghijk"),/credentials/);
+ assert.throws(()=>parseYouTubeVideoUrl("https://youtube.com/shorts/abcdefghijk/extra"),/valid YouTube video ID/);
+});
