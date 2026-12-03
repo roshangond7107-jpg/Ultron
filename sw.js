@@ -1,4 +1,4 @@
-const C = 'oracle-v31';
+const C = 'oracle-53d1ae67c41d';
 self.addEventListener('message', e => {
   if (!e.data || e.data.type !== 'ORACLE_NETWORK_MODE') return;
   e.waitUntil(caches.open('oracle-settings').then(async c => {
