@@ -94,3 +94,16 @@ html[data-assistant-mode="ultron"] #mic i:nth-child(3){background:radial-gradien
 .network-status-banner{margin:8px 0 2px;padding:7px 10px;border:1px solid #3b654e;border-radius:9px;background:#0d1b14;color:#b8e6c9;font:10px ui-monospace,monospace;letter-spacing:.04em;overflow-wrap:anywhere}
 .network-status-banner[data-state="offline"]{border-color:#713039;background:#1c0e11;color:#ffb8bf}
 .network-status-banner[data-state="restricted"]{border-color:#78602f;background:#1d180d;color:#f0d89e}
+
+/* B-011: first-run beginner walkthrough */
+.oracle-onboarding{width:min(480px,calc(100% - 24px));max-width:480px;padding:0;border:1px solid #713039;border-radius:16px;background:#10090a;color:#ffe9e9;box-shadow:0 18px 60px #000b}
+.oracle-onboarding::backdrop{background:#000b;backdrop-filter:blur(3px)}
+.oracle-onboarding-card{padding:20px}
+.oracle-onboarding-kicker{margin:0 0 8px;color:#ff858b;font:10px ui-monospace,monospace;letter-spacing:.16em}
+.oracle-onboarding h2{margin:0 0 10px;font-size:20px;color:#ffe9e9}
+.oracle-onboarding-copy{min-height:76px;margin:0;color:#d8c3c5;font-size:14px;line-height:1.6}
+.oracle-onboarding-progress{margin:14px 0 4px;color:#b98e92;font-size:11px}
+.oracle-onboarding-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px}
+.oracle-onboarding-actions button{min-height:40px;padding:8px 12px;border:1px solid #713039;border-radius:9px;background:#1c1012;color:#f8dfe1}
+.oracle-onboarding-actions .primary{background:#ef3945;color:#160608;border-color:#ef3945;font-weight:700}
+.oracle-onboarding-actions button:disabled{opacity:.45}
