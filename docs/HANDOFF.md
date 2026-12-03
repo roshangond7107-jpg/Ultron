@@ -14,6 +14,7 @@ Append one row for every completed task. Keep request rows open until the owner 
 | S-09 | `a/S-shared-phase0` | Current main has `server/index.js` with static hosting plus `/api/health` and `/api/chat`; tests are in `tests/server.test.mjs`. `agents/windows/src` currently contains only `actions/action-error.js` and `util/windows-env.js`; the full helper remains in PRs #7–#16. | Review the Windows-helper PR chain before integrating it. |
 | S-10 | `a/S-shared-phase0` | Root `.gitignore` excludes `.env`, `.env.*` (except `.env.example`) and `node_modules/`; added `.oracle-local/`. Added a `main` branch rule requiring a pull request and the successful GitHub Actions `test` check, applied to administrators without bypass. Force pushes and deletions are disabled. PR #21 produced the fresh successful check. | Confirm the rule and CI requirement in GitHub settings before the next merge. |
 | S-11 | `a/S-shared-phase0` | Added `docs/API-CONTRACT.md` from the current server implementation. | ChatGPT-B: review the contract before connecting UI changes. |
+| A-005 | `a/A-005-audit-api` | Added read-only `GET /api/audit`, restricted to loopback socket peers. Reads `.oracle-local/audit.jsonl` with a 1 MiB cap, returns an empty list when absent, and fails closed on invalid UTF-8/JSONL. Eight focused behavior tests pass. | From another device, verify the route cannot be reached when the server is bound to loopback; if bound to a LAN address, confirm non-local peers receive HTTP 403. |
 
 ## Requests to ChatGPT-B
 
@@ -26,4 +27,4 @@ Append one row for every completed task. Keep request rows open until the owner 
 - **PR #7, #8, #10–#16:** retain as a staged merge chain. Their latest CI runs succeeded; merge in dependency order only after the `main` CI requirement and app-load checks are verified.
 - **PR #9:** rebase/resolve its merge conflict without force-pushing; keep it unmerged until GitHub reports it mergeable and CI remains green.
 - **PR #17:** hold for ChatGPT-B review of `index.html`; its latest CI passed and it loaded locally with the offline indicator visible.
-- **PR #21:** draft shared Phase 0 documentation and ignore updates; CI passed and the local Chrome app-load smoke check showed the main screen without an error page. Keep open until review is finished.
+- **PR #21:** merged shared Phase 0 documentation and ignore updates after CI and local app-load checks passed.
