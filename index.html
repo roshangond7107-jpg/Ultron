@@ -177,8 +177,7 @@ function openUrl(msg, url){ say(msg, url); }
 const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const clockText = d => d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
 const dateText = d => d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-const numbered = a => a.map((x,i)=>`${i+1}. ${x}`).join('
-');
+const numbered = a => a.map((x,i)=>`${i+1}. ${x}`).join('\n');
 const push = (k,v) => store.set(k, [...store.get(k), v]);
 const plain = t => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s.+-]/gu,'').replace(/\.+$/,'').replace(/\s+/g,' ').trim();
 const unitMs = u => u.startsWith('sec') ? 1000 : u.startsWith('min') ? 60000 : 3600000;
@@ -225,8 +224,7 @@ function due(){
     return {...e, at: d.getTime()};
   });
   store.set('events', [...all.filter(e => e.at > now), ...again]);
-  say(ready.map(e => e.msg).join('
-'));
+  say(ready.map(e => e.msg).join('\n'));
   if (navigator.vibrate) navigator.vibrate(500);
 }
 function confirmThen(question, action){ pending = action; say(question + ' Say yes or no.'); }
@@ -311,8 +309,7 @@ async function lookup(topic){
     if (!r.ok) throw 0;
     const x = Object.values((await r.json()).query?.pages || {})[0];
     if (!x || !x.extract) return say('I found nothing on Wikipedia for ' + topic + '.', page);
-    say(x.title + ', from Wikipedia:
-' + x.extract, x.fullurl);
+    say(x.title + ', from Wikipedia:\n' + x.extract, x.fullurl);
   } catch (e) { say('I cannot fetch it from this copy of Oracle or this connection. Open Wikipedia instead.', page); }
 }
 let follow = null;
@@ -490,8 +487,7 @@ Pending reminders: ${e.length}.`);
   if (routine && !nested){
     nested = true; const out = [], outer = capture; capture = out;
     try { routine.steps.forEach(run); } finally { capture = outer; nested = false; }
-    return say(out.join('
-'));
+    return say(out.join('\n'));
   }
   if (/^(back ?up|export)( my)?( data)?$/.test(l)) return backup();
   if (/^(restore|import)( my)?( data| backup)?$/.test(l)) return restore();
