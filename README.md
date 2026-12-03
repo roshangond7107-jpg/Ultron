@@ -20,7 +20,7 @@ Features described in open pull requests or roadmap documents are not necessaril
 
 ## Quick start
 
-<badge color="success">Windows 11</badge>
+**Windows 11**
 
 **Requirements:** Node.js 20 LTS or newer and a modern browser.
 
@@ -58,7 +58,7 @@ For a local setup, configure environment variables only in your private terminal
 ## Privacy and local data
 
 - Study and assistant data is stored in the current browser profile on this device. Clearing site data or changing browser profiles can remove or hide it.
-- The optional server writes local audit data under `.oracle-local/`; that directory is ignored by Git.
+- The optional server can write local audit data under `.oracle-local/`; that directory is ignored by Git.
 - No account, cloud sync or cross-device synchronisation is enabled in the current main-branch baseline.
 - Camera, microphone, notification and other browser permissions should be requested only after an explicit user action. Browser speech recognition may process audio through the browser or its configured provider; check the browser's own privacy behavior before enabling it.
 - External destinations such as calendar, search, phone or messaging apps require their own app/browser support and may require an internet connection.
