@@ -1,5 +1,6 @@
 import { spawn as nodeSpawn } from "node:child_process";
 import { ActionError } from "./action-error.js";
+import { minimalWindowsEnvironment } from "../util/windows-env.js";
 
 export const CLIPBOARD_ACTION_METADATA = Object.freeze({
   clipboardRead: Object.freeze({ approvalRequired: true, enabled: false }),
@@ -78,7 +79,7 @@ export function createClipboardActions({
     if (text.length > maxLength) throw new ActionError("BLOCKED", `Clipboard text exceeds the ${maxLength}-character limit.`);
     if (looksLikeSecret(text)) throw new ActionError("BLOCKED", "Text resembles a code, credential or payment detail and will not be copied.");
     if (dryRun) return { dryRun: true, action: "clipboardWrite", length: text.length };
-    const env = { ...process.env, ORACLE_CLIPBOARD_TEXT: text };
+    const env = minimalWindowsEnvironment(process.env, { ORACLE_CLIPBOARD_TEXT: text });
     await runFixedPowerShell(spawner, powershellPath, POWERSHELL_CLIPBOARD_WRITE_SCRIPT, env, timeoutMs);
     return { written: true };
   }
@@ -86,7 +87,7 @@ export function createClipboardActions({
   async function clipboardClear({ approved = false, dryRun = false } = {}) {
     if (approved !== true) throw new ActionError("NOT_ALLOWED", "Clipboard clearing requires explicit approval.");
     if (dryRun) return { dryRun: true, action: "clipboardClear" };
-    await runFixedPowerShell(spawner, powershellPath, POWERSHELL_CLIPBOARD_CLEAR_SCRIPT, process.env, timeoutMs);
+    await runFixedPowerShell(spawner, powershellPath, POWERSHELL_CLIPBOARD_CLEAR_SCRIPT, minimalWindowsEnvironment(), timeoutMs);
     return { cleared: true };
   }
 
