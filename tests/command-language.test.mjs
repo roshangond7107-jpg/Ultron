@@ -10,7 +10,7 @@ test("Hindi and Hinglish command aliases are included in the command normalizer"
  assert.match(page,/function natural\(c\)/);
 });
 test("study workspace is exposed, cached and visible in the dashboard",()=>{
- assert.match(worker,/oracle-v29/);
+ assert.match(worker,/oracle-v30/);
  assert.match(worker,/src\/study\/study-workspace\.js/);
  assert.match(dashboard,/Study Hub/);
  assert.match(dashboard,/api\.tasks\.add/);
@@ -35,3 +35,5 @@ test("Study Hub exposes lesson editing and mistake review controls",()=>{assert.
 test("service worker persists and enforces Stay Offline for same-origin cached assets",async()=>{const worker=await readFile(new URL("../sw.js",import.meta.url),"utf8");assert.match(worker,/ORACLE_NETWORK_MODE/);assert.match(worker,/oracle-settings/);assert.match(worker,/Offline mode: this resource is not cached/);});
 
 test("PDF viewer provides local pasted-text search and speech controls",()=>{for(const label of ["SEARCH PDF TEXT","READ PASTED TEXT ALOUD","STOP PDF SPEECH"])assert.ok(dashboard.includes(label),label+" missing");});
+
+test("PDF.js extraction is lazy and bounded for local PDFs",()=>{assert.match(dashboard,/pdf\.min\.mjs/);assert.match(dashboard,/Math\.min\(currentPdfDoc\.numPages,500\)/);assert.match(dashboard,/EXTRACT PDF TEXT/);});
