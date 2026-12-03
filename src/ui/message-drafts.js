@@ -22,11 +22,12 @@ export function normalizeMessageDrafts(input){
 }
 export function readMessageDrafts(storage=globalThis.localStorage){
  try{const raw=storage.getItem(MESSAGE_DRAFTS_KEY);if(!raw)return[];return normalizeMessageDrafts(JSON.parse(raw));}
- catch(error){if(error instanceof TypeError||error instanceof RangeError)return[];throw error;}
+ catch(error){if(error instanceof TypeError||error instanceof RangeError||error instanceof SyntaxError)return[];throw error;}
 }
 export function saveMessageDraft(storage,drafts,input,{now=Date.now()}={}){
  const current=normalizeMessageDrafts(drafts);
- const draft=normalizeDraft({...input,createdAt:input?.createdAt||now,updatedAt:now},{now});
+ const existing=current.find(item=>item.id===String(input?.id||""));
+ const draft=normalizeDraft({...input,createdAt:input?.createdAt||existing?.createdAt||now,updatedAt:now},{now});
  const index=current.findIndex(item=>item.id===draft.id);
  const next=index<0?[draft,...current]:current.map(item=>item.id===draft.id?draft:item);
  if(next.length>MAX_MESSAGE_DRAFTS)next.length=MAX_MESSAGE_DRAFTS;
