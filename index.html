@@ -557,10 +557,17 @@ Pending reminders: ${e.length}.`);
   const assistantRuntime = window.ULTRON;
   if (assistantRuntime?.ai?.status().configured) {
     say('Processing with ' + modeManager.get() + '…');
+    const history = assistantRuntime.conversation.list();
+    // The current user message was just persisted by handle(); don't send it twice.
+    if (history.length && history[history.length - 1].role === "user" &&
+        history[history.length - 1].content === c) history.pop();
     assistantRuntime.ai.ask(c, {
-      history: assistantRuntime.conversation.list(),
+      history,
       context: assistantRuntime.memoryContext.retrieve(c)
-    }).then(result => say(result.text)).catch(() => say('The AI request could not be completed. Please try again.'));
+    }).then(result => {
+      if (result.ok) say(result.text);
+      else say(result.text || "The AI request could not be completed.");
+    }).catch(() => say("The AI request could not be completed. Please try again."));
     return;
   }
   say('That is not one of my commands. You can ask ChatGPT, or say help.', chatgpt(c));
