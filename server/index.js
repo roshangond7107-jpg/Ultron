@@ -1,0 +1,141 @@
+/**
+ * Same-origin API gateway for an OpenAI-compatible chat endpoint.
+ * Secrets stay in server environment variables; never put them in browser code.
+ */
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PROFILES = {
+  ORACLE: "You are ORACLE, the default assistant identity. Be calm, clear, conversational and helpful. Explain at an appropriate level.",
+  ULTRON: "You are ULTRON, the advanced operating identity. Be focused, concise, strategic and execution-oriented. Never claim an action succeeded until verified."
+};
+const MIME = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml",
+  ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8"
+};
+
+function send(res, status, body) {
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+  });
+  res.end(JSON.stringify(body));
+}
+
+async function readJson(req, limit = 16000) {
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (Buffer.byteLength(body) > limit) throw Object.assign(new Error("Request too large"), { status: 413 });
+  }
+  try { return JSON.parse(body || "{}"); }
+  catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
+}
+
+function safeProviderConfig(env) {
+  if (!env.AI_API_KEY || !env.AI_BASE_URL || !env.AI_MODEL) return null;
+  let base;
+  try { base = new URL(env.AI_BASE_URL); } catch { return null; }
+  if (base.protocol !== "https:" || base.username || base.password) return null;
+  if (!base.pathname.endsWith("/")) base.pathname += "/";
+  return { endpoint: new URL("chat/completions", base).toString(), key: env.AI_API_KEY, model: env.AI_MODEL };
+}
+
+export function createAppServer({ env = process.env, fetchImpl = globalThis.fetch, staticRoot = ROOT } = {}) {
+  const limits = new Map();
+  const server = http.createServer(async (req, res) => {
+    res.setHeader("x-content-type-options", "nosniff");
+    res.setHeader("referrer-policy", "no-referrer");
+    res.setHeader("x-frame-options", "DENY");
+    const origin = req.headers.origin;
+    const host = req.headers.host;
+    if (origin) {
+      try {
+        if (new URL(origin).host !== host) return send(res, 403, { error: "Cross-origin request rejected." });
+      } catch { return send(res, 403, { error: "Invalid request origin." }); }
+    }
+
+    const url = new URL(req.url || "/", "http://localhost");
+    if (url.pathname === "/api/health" && req.method === "GET") {
+      return send(res, 200, { ok: true, aiConfigured: Boolean(safeProviderConfig(env)) });
+    }
+    if (url.pathname === "/api/chat") {
+      if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
+      const ip = req.socket.remoteAddress || "unknown";
+      const now = Date.now();
+      const recent = (limits.get(ip) || []).filter(time => now - time < 60000);
+      if (recent.length >= 12) return send(res, 429, { error: "Rate limit reached. Try again shortly." });
+      recent.push(now);
+      limits.set(ip, recent);
+      let input;
+      try { input = await readJson(req); }
+      catch (error) { return send(res, error.status || 400, { error: error.message }); }
+
+      const messages = Array.isArray(input.messages) ? input.messages : [];
+      if (!["ORACLE", "ULTRON"].includes(input.mode) ||
+          !messages.length || messages.length > 13 ||
+          messages.some(m => !m || !["user", "assistant"].includes(m.role) ||
+            typeof m.content !== "string" || !m.content.trim() || m.content.length > 4000)) {
+        return send(res, 400, { error: "Invalid chat request." });
+      }
+      const config = safeProviderConfig(env);
+      if (!config) return send(res, 503, { error: "AI provider is not configured on the server." });
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30000);
+      try {
+        const upstream = await fetchImpl(config.endpoint, {
+          method: "POST",
+          headers: { "authorization": "Bearer " + config.key, "content-type": "application/json" },
+          body: JSON.stringify({
+            model: config.model,
+            messages: [{ role: "system", content: PROFILES[input.mode] }, ...messages],
+            temperature: input.mode === "ULTRON" ? 0.35 : 0.65
+          }),
+          signal: controller.signal
+        });
+        if (!upstream.ok) return send(res, 502, { error: "AI provider request failed." });
+        const data = await upstream.json();
+        const answer = data?.choices?.[0]?.message?.content;
+        if (typeof answer !== "string" || !answer.trim()) return send(res, 502, { error: "AI provider returned an invalid response." });
+        return send(res, 200, { text: answer.trim().slice(0, 12000) });
+      } catch {
+        return send(res, 502, { error: "AI provider is temporarily unavailable." });
+      } finally { clearTimeout(timer); }
+    }
+
+    if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "Method not allowed." });
+    let pathname;
+    try { pathname = decodeURIComponent(url.pathname); } catch { return send(res, 400, { error: "Invalid path." }); }
+    const relative = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
+    const target = path.resolve(staticRoot, relative);
+    if (!target.startsWith(path.resolve(staticRoot) + path.sep) && target !== path.resolve(staticRoot, "index.html")) {
+      return send(res, 403, { error: "Path rejected." });
+    }
+    try {
+      const stat = await fs.promises.stat(target);
+      if (!stat.isFile()) throw new Error("Not a file");
+      res.writeHead(200, {
+        "content-type": MIME[path.extname(target)] || "application/octet-stream",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "x-frame-options": "DENY"
+      });
+      if (req.method === "HEAD") return res.end();
+      fs.createReadStream(target).pipe(res);
+    } catch { send(res, 404, { error: "Not found." }); }
+  });
+  return server;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const server = createAppServer();
+  const port = Number(process.env.PORT || 3000);
+  const host = process.env.HOST || "0.0.0.0";
+  server.listen(port, host, () => process.stdout.write("ORACLE / ULTRON server listening on " + host + ":" + port + "\n"));
+}
