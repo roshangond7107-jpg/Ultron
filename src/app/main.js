@@ -1,3 +1,4 @@
+import { readNotificationPreferences } from "./notification-preferences.js";
 import { createLegacyStore, LEGACY_KEYS } from "./legacy-store.js";
 import { createModeManager } from "./mode-manager.js";
 import { safeCalculate } from "./safe-calculator.js";
@@ -158,8 +159,9 @@ function due(){
   });
   store.set('events', [...all.filter(e => e.at > now), ...again]);
   say(ready.map(e => e.msg).join('\n'));
-  if ('Notification' in window && Notification.permission === 'granted') ready.forEach(e => { try { new Notification('ORACLE reminder', {body:e.msg}); } catch(err){} });
-  if (navigator.vibrate) navigator.vibrate(500);
+  const notificationPrefs = readNotificationPreferences();
+  if (notificationPrefs.reminders && 'Notification' in window && Notification.permission === 'granted') ready.forEach(e => { try { new Notification('ORACLE reminder', {body:e.msg}); } catch(err){} });
+  if (notificationPrefs.vibration && navigator.vibrate) navigator.vibrate(500);
 }
 function confirmThen(question, action){ pending = action; say(question + ' Say yes or no.'); }
 function removeAt(key, n, done){
