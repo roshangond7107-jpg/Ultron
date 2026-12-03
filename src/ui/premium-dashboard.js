@@ -1,3 +1,4 @@
+import { createSettingsBackup, validateSettingsBackup, applySettingsBackup } from "./settings-backup.js";
 import { createDisplayPreferences } from "./display-preferences.js";
 import { createOnboarding } from "./onboarding.js";
 import { getNetworkStatus } from "./network-status.js";
@@ -125,7 +126,51 @@ for(const [value,label] of [["small","Small"],["normal","Normal"],["large","Larg
 sizeLabel.append(sizeSelect);
 displayWrap.append(themeLabel,sizeLabel);
 $("settingsMount").append(displayWrap);
+
 const displayPreferences=createDisplayPreferences({themeControl:themeSelect,fontControl:sizeSelect});
+const settingsBackupWrap=document.createElement("div");
+settingsBackupWrap.className="settings-backup";
+const settingsBackupHelp=document.createElement("p");
+settingsBackupHelp.textContent="Export or import mode, voice, language and display preferences only. Study data and secrets are excluded.";
+const settingsBackupStatus=document.createElement("p");
+settingsBackupStatus.className="activity-status";
+settingsBackupStatus.setAttribute("role","status");
+settingsBackupStatus.setAttribute("aria-live","polite");
+const exportSettingsButton=makeButton("EXPORT SETTINGS","drawer-action",()=>{
+  try{
+    const backup=createSettingsBackup(localStorage);
+    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;link.download="oracle-settings-"+new Date().toISOString().slice(0,10)+".json";link.hidden=true;
+    document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    settingsBackupStatus.textContent="Settings backup exported. Study data was not included.";
+  }catch(error){settingsBackupStatus.textContent=error?.message||"Settings could not be exported.";}
+});
+const importSettingsButton=makeButton("IMPORT SETTINGS","drawer-action",()=>settingsFile.click());
+const settingsFile=document.createElement("input");
+settingsFile.type="file";settingsFile.accept=".json,application/json";settingsFile.hidden=true;
+settingsFile.setAttribute("aria-label","Choose an ORACLE settings backup file");
+settingsFile.addEventListener("change",async()=>{
+  const file=settingsFile.files?.[0];settingsFile.value="";
+  if(!file)return;
+  if(file.size>65536){settingsBackupStatus.textContent="Settings file is too large (maximum 64 KB).";return;}
+  try{
+    const payload=JSON.parse(await file.text());
+    const checked=validateSettingsBackup(payload);
+    if(!checked.ok){settingsBackupStatus.textContent=checked.error;return;}
+    const keys=Object.keys(checked.settings);
+    if(!window.confirm("Import "+keys.length+" settings? This changes preferences only; Study Hub data and saved notes are not replaced. The app will reload to apply them."))return;
+    const result=applySettingsBackup(localStorage,payload);
+    if(!result.ok){settingsBackupStatus.textContent=result.error;return;}
+    settingsBackupStatus.textContent="Settings imported. Reloading to apply preferences…";
+    location.reload();
+  }catch(error){settingsBackupStatus.textContent=error?.message||"That settings backup could not be read.";}
+});
+settingsBackupWrap.append(settingsBackupHelp,exportSettingsButton,importSettingsButton,settingsFile,settingsBackupStatus);
+$("settingsMount").append(settingsBackupWrap);
+
 
 const networkButton=makeButton("NETWORK MODE: "+(window.ULTRON?.getNetworkMode?.()||"auto").toUpperCase(),"drawer-action",()=>{const next=window.ULTRON.getNetworkMode()==="offline"?"auto":"offline";window.ULTRON.setNetworkMode(next);networkButton.textContent="NETWORK MODE: "+next.toUpperCase();refreshNetworkBanner();});$("settingsMount").append(networkButton);
 
