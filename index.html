@@ -625,7 +625,7 @@ window.addEventListener("ultron:ready", () => {
   const originalAdd = add;
   add = function(text, mine, url) {
     const node = originalAdd(text, mine, url);
-    if (!url && typeof text === "string" && text.trim()) {
+    if (typeof text === "string" && text.trim()) {
       api.append(mine ? "user" : "assistant", text);
     }
     return node;
