@@ -155,3 +155,14 @@ test("rejects OCR page updates for missing PDFs, invalid pages and empty recogni
   await assert.rejects(() => store.appendOcrPage("pdf", 3, "text"), /between 1/);
   await assert.rejects(() => store.appendOcrPage("pdf", 1, "  "), /readable text/);
 });
+
+test("stores OCR quality metrics with image and page-level recognition records", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB(), now: () => 1200 });
+  const quality = { score: 88, label: "High", characterCount: 24, wordCount: 4, warnings: [] };
+  await store.save({ id: "ocr-image", name: "Image OCR", fileType: "ocr-image", text: "Recognized image text", ocrQuality: quality });
+  assert.equal((await store.get("ocr-image")).ocrQuality.score, 88);
+  await store.save({ id: "ocr-pdf", name: "Scan.pdf", fileType: "pdf", text: "", pageCount: 2 });
+  await store.appendOcrPage("ocr-pdf", 1, "Recognized page text", 88, quality);
+  assert.equal((await store.get("ocr-pdf")).ocrQuality.label, "High");
+  assert.equal((await store.getOcrPages("ocr-pdf"))[0].quality.characterCount, 24);
+});
