@@ -1,4 +1,5 @@
 import { createMemoryStore } from "../memory/memory-store.js";
+import { createConversationStore } from "../memory/conversation-store.js";
 import { createToolRegistry } from "../tools/tool-registry.js";
 import { detectCapabilities, captureCameraFrame, requestNotificationPermission } from "./device-capabilities.js";
 
@@ -7,6 +8,7 @@ import { detectCapabilities, captureCameraFrame, requestNotificationPermission }
  * engine. Permissions are never requested during startup.
  */
 const memory = createMemoryStore({ namespace: "ultron" });
+const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
 const tools = createToolRegistry();
 
 tools.register("runtime.capabilities", () => detectCapabilities(), "Read available browser capabilities without requesting permissions.");
@@ -24,6 +26,7 @@ const runtime = Object.freeze({
     set: (key, value) => memory.set(key, value),
     remove: key => memory.remove(key)
   }),
+  conversation: Object.freeze({ list: () => conversation.list(), append: (role, content) => conversation.append(role, content), clear: () => conversation.clear() }),
   listTools: () => tools.list(),
   runTool: (name, input) => tools.invoke(name, input),
   capabilities: () => detectCapabilities()
