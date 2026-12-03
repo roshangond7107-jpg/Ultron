@@ -1,4 +1,4 @@
-const C = 'oracle-v6';
+const C = 'oracle-v7';
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./','index.html','manifest.json','icon-192.png','icon-512.png','src/runtime/boot.js','src/runtime/device-capabilities.js','src/ai/identity-profiles.js','src/memory/memory-store.js','src/memory/conversation-store.js','src/tools/tool-registry.js','src/ui/futuristic.css','src/ui/memory-dashboard.js'])).then(() => self.skipWaiting())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
