@@ -43,7 +43,7 @@ test("automatic reply language defaults to Auto and exposes all language choices
 });
 
 test("service worker caches new dashboard assets", () => {
-  assert.match(worker, /oracle-v27/);
+  assert.match(worker, /oracle-v28/);
   assert.match(worker, /premium-dashboard\.css/);
   assert.match(worker, /premium-dashboard\.js/);
 });
