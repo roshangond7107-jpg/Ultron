@@ -89,3 +89,8 @@ html[data-assistant-mode="ultron"] #mic i:nth-child(3){background:radial-gradien
 .activity-result{padding:2px 6px;border-radius:999px;background:#2b2526;color:#ddd;font-size:10px}
 .activity-result-allowed{background:#173329;color:#a6ebc8}
 .activity-result-blocked,.activity-result-error{background:#3b1b20;color:#ffb1b8}
+
+/* B-010: live browser connectivity and assistant network-mode banner */
+.network-status-banner{margin:8px 0 2px;padding:7px 10px;border:1px solid #3b654e;border-radius:9px;background:#0d1b14;color:#b8e6c9;font:10px ui-monospace,monospace;letter-spacing:.04em;overflow-wrap:anywhere}
+.network-status-banner[data-state="offline"]{border-color:#713039;background:#1c0e11;color:#ffb8bf}
+.network-status-banner[data-state="restricted"]{border-color:#78602f;background:#1d180d;color:#f0d89e}
