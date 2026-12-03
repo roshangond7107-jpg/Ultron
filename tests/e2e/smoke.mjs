@@ -19,13 +19,33 @@ try{
  await page.locator("#dashboardToggle").waitFor({state:"visible",timeout:10000});
  await page.locator("#dashboardToggle").click();
  assert.equal(await page.locator("#dashboardDrawer").getAttribute("aria-hidden"),"false");
- await page.locator("#dashboardDrawer .drawer-close").click();
+ await page.locator('[data-tab="study"]').click();
+ await page.locator('#studyMount input[aria-label="New study task"]').waitFor({state:"visible",timeout:10000});
+ const taskName="Playwright smoke task "+Date.now();
+ await page.locator('#studyMount input[aria-label="New study task"]').fill(taskName);
+ await page.locator('#studyMount select[aria-label="Task priority"]').selectOption("high");
+ await page.locator('#studyMount button').filter({hasText:"ADD TASK"}).click();
+ await page.waitForFunction(name=>window.ULTRON?.study?.tasks?.list?.().some(task=>task.title===name),taskName);
+ assert.equal(await page.evaluate(name=>window.ULTRON.study.tasks.list().find(task=>task.title===name)?.priority,taskName),"high");
+ await page.locator('[data-tab="settings"]').click();
+ await page.locator("#responseLanguage").selectOption("hinglish");
+ await page.locator("#voiceLanguage").selectOption("hi-IN");
+ assert.equal(await page.locator("#responseLanguage").inputValue(),"hinglish");
+ assert.equal(await page.locator("#voiceLanguage").inputValue(),"hi-IN");
+ await page.locator(".drawer-close").click();
  assert.equal(await page.locator("#dashboardDrawer").getAttribute("aria-hidden"),"true");
  await page.locator("#t").fill("help");
- await page.locator("#f button[type=submit], #f button").click();
+ await page.locator("#f button").click();
  await page.waitForFunction(()=>Array.from(document.querySelectorAll("#log .m.me")).some(node=>node.textContent.trim()==="help"));
+ await page.waitForFunction(()=>Array.from(document.querySelectorAll("#log .m:not(.me)")).length>0);
+ await page.setViewportSize({width:390,height:844});
+ const overflow=await page.evaluate(()=>({document:document.documentElement.scrollWidth,body:document.body.scrollWidth,viewport:window.innerWidth}));
+ assert.ok(overflow.document<=overflow.viewport&&overflow.body<=overflow.viewport,"390px viewport must not overflow horizontally: "+JSON.stringify(overflow));
+ await page.reload({waitUntil:"networkidle"});
+ await page.waitForFunction(name=>window.ULTRON?.study?.tasks?.list?.().some(task=>task.title===name),taskName);
+ assert.equal(await page.evaluate(name=>window.ULTRON.study.tasks.list().find(task=>task.title===name)?.priority,taskName),"high");
  assert.equal(pageErrors.length,0,"page should not emit uncaught JavaScript errors: "+pageErrors.join("; "));
- process.stdout.write("Playwright smoke passed: load, mode toggle, panels, typed command and no uncaught page errors.\n");
+ process.stdout.write("Playwright behavior passed: mode, panels, Study Hub task persistence, language controls, command submission and 390px overflow.\n");
 }finally{
  await browser.close();
 }
