@@ -10,7 +10,7 @@ test("Hindi and Hinglish command aliases are included in the command normalizer"
  assert.match(page,/function natural\(c\)/);
 });
 test("study workspace is exposed, cached and visible in the dashboard",()=>{
- assert.match(worker,/oracle-v23/);
+ assert.match(worker,/oracle-v24/);
  assert.match(worker,/src\/study\/study-workspace\.js/);
  assert.match(dashboard,/Study Hub/);
  assert.match(dashboard,/api\.tasks\.add/);
@@ -25,3 +25,5 @@ test("stay-offline mode control and network lookup guard are present",()=>{asser
 test("Study Hub exposes task completion, note, exam, mistake, lesson and local PDF controls",()=>{for(const label of ["ADD NOTE","ADD EXAM DATE","ADD MISTAKE","CREATE LESSON","PDF LIBRARY","SAVE PAGE BOOKMARK"])assert.ok(dashboard.includes(label),label+" missing");assert.match(dashboard,/api\.tasks\.complete/);});
 
 test("Study Hub includes guided reminder and timetable flows",()=>{assert.match(dashboard,/ADD REMINDER/);assert.match(dashboard,/ADD CLASS/);assert.match(dashboard,/pollStudyReminders/);});
+
+test("privacy screen and focus timer pause/resume are available",()=>{assert.match(dashboard,/PRIVACY & PERMISSIONS/);assert.match(dashboard,/privacyMount/);assert.match(dashboard,/focusRemaining/);});
