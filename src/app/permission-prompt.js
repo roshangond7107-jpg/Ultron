@@ -33,6 +33,7 @@ export function createPermissionPrompt({
   const sessionDecisions = new Map();
   const pending = new Set();
   let destroyed = false;
+  let nextDialogId = 0;
 
   function request(input) {
     if (destroyed) return Promise.resolve({ approved: false, remembered: false, scope: "single-action", reason: "unavailable" });
@@ -50,20 +51,22 @@ export function createPermissionPrompt({
 
     return new Promise(resolve => {
       let result = null;
+      const dialogId = ++nextDialogId;
+      const previousFocus = documentRef.activeElement;
       const dialog = documentRef.createElement("dialog");
       dialog.className = "oracle-permission-dialog";
-      dialog.setAttribute("aria-labelledby", "oracle-permission-title");
-      dialog.setAttribute("aria-describedby", "oracle-permission-description");
+      dialog.setAttribute("aria-labelledby", "oracle-permission-title-" + dialogId);
+      dialog.setAttribute("aria-describedby", "oracle-permission-description-" + dialogId);
       const panel = documentRef.createElement("section");
       panel.className = "oracle-permission-panel";
       const eyebrow = documentRef.createElement("p");
       eyebrow.className = "oracle-permission-eyebrow";
       eyebrow.textContent = "PERMISSION REQUEST";
       const heading = documentRef.createElement("h2");
-      heading.id = "oracle-permission-title";
+      heading.id = "oracle-permission-title-" + dialogId;
       heading.textContent = "Allow this action?";
       const description = documentRef.createElement("p");
-      description.id = "oracle-permission-description";
+      description.id = "oracle-permission-description-" + dialogId;
       description.textContent = requestInfo.description || ("ORACLE wants to use " + requestInfo.tool + ".");
       const detail = documentRef.createElement("p");
       detail.className = "oracle-permission-detail";
@@ -133,6 +136,7 @@ export function createPermissionPrompt({
       dialog.addEventListener("close", () => {
         pending.delete(dialog);
         dialog.remove();
+        previousFocus?.focus?.();
         resolve(result || { approved: false, remembered: false, scope: "single-action", reason: "dismissed" });
       }, { once: true });
 
