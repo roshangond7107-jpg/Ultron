@@ -25,7 +25,7 @@ export function createConversationEngine({
     providerId = "none";
   }
 
-  async function ask(input, { history = [], context = "", signal } = {}) {
+  async function ask(input, { history = [], context = "", signal, language = "en" } = {}) {
     if (typeof input !== "string" || !input.trim() || input.length > maxInputChars) {
       return { ok: false, code: "invalid-input", text: "Please send a non-empty message within the supported length." };
     }
@@ -65,6 +65,7 @@ export function createConversationEngine({
           providerId,
           mode: profile.id || "ORACLE",
           systemInstruction: String(profile.systemInstruction || ""),
+          language,
           messages,
           signal: controller.signal
         })),
