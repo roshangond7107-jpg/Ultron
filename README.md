@@ -11,6 +11,7 @@ Both modes share the same local data and command engine. Switching modes changes
 
 - Study Workspace API and Study Hub: exam topic planner, 1/3/7-day revision scheduling, flashcard review,  priority/due-date tasks, tagged notes, editable timetable, next class, editable/snoozable/repeating reminders, exam countdowns, spaced-repetition flashcards, mistake notebook, lesson records, quiz history, daily/weekly analytics, focus presets, searchable study data and versioned backup/restore.
 - PDF library opens a user-selected local PDF in the browser viewer and stores page/bookmark metadata; the PDF bytes remain a local file and are not copied into browser storage. Full in-app PDF text search and read-aloud are not yet implemented.
+- Privacy and permissions panel shows local storage, cloud-sync, notification, camera and network-mode status. Permissions are not requested automatically.
 - Privacy/data status is local-first. No cloud sync is enabled.
 
 
