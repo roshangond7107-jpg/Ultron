@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { explainParagraphSimply } from "../src/study/simple-explainer.js";
+test("simplifies common academic wording without changing the source text",()=>{const input="Photosynthesis is a process that is responsible for producing glucose. It occurs in order to store energy.";const result=explainParagraphSimply(input);assert.equal(result.original,input);assert.match(result.simpleVersion,/helps cause producing glucose/);assert.match(result.simpleVersion,/to store energy/);});
+test("adds plain-language definitions for known biology and chemistry terms",()=>{const result=explainParagraphSimply("Mitochondria produce ATP during cellular respiration.");assert.ok(result.terms.some(item=>item.term==="mitochondria"));assert.ok(result.terms.some(item=>item.term==="ATP"));assert.ok(result.terms.some(item=>item.meaning.includes("energy")));});
+test("returns a bounded set of key points and a transparent local-method label",()=>{const result=explainParagraphSimply("First sentence. Second sentence. Third sentence. Fourth sentence. Fifth sentence. Sixth sentence.");assert.equal(result.keyPoints.length,5);assert.equal(result.method,"local-rules");assert.ok(result.notice.includes("rule-based"));});
+test("rejects empty and overlong paragraphs",()=>{assert.throws(()=>explainParagraphSimply("  "),/Select a paragraph/);assert.throws(()=>explainParagraphSimply("x".repeat(3001)),/shorter paragraph/);});
+test("handles text without known glossary terms",()=>{const result=explainParagraphSimply("The sample changes after heating.");assert.deepEqual(result.terms,[]);assert.ok(result.simpleVersion.includes("In simple words"));});
