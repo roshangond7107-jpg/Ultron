@@ -63,3 +63,26 @@ test("chat rejects system-role injection and cross-origin requests", async () =>
     assert.equal(cross.status, 403);
   });
 });
+
+
+test("gateway accepts the bounded history plus memory and current-message envelope", async () => {
+  const env = { AI_BASE_URL: "https://example-provider.test/v1/", AI_API_KEY: "test-only", AI_MODEL: "test-model" };
+  const fetchImpl = async () => new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), { status: 200 });
+  await withServer({ env, fetchImpl }, async base => {
+    const messages = Array.from({ length: 14 }, (_, index) => ({
+      role: index % 2 ? "assistant" : "user", content: "message " + index
+    }));
+    const response = await fetch(base + "/api/chat", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode: "ORACLE", messages })
+    });
+    assert.equal(response.status, 200);
+  });
+});
+
+test("gateway refuses insecure provider URLs", async () => {
+  await withServer({ env: { AI_BASE_URL: "http://example.test/v1/", AI_API_KEY: "x", AI_MODEL: "test" } }, async base => {
+    const response = await fetch(base + "/api/health");
+    assert.equal((await response.json()).aiConfigured, false);
+  });
+});
