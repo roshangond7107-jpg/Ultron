@@ -51,3 +51,17 @@ node --test tests/agent-windows-*.test.mjs
 ```
 
 The Windows-only behavior will be covered by a separate manual checklist in a later stage.
+
+## Pairing and authentication
+
+On first start, the helper creates `agents/windows/pairing-token`. This file is ignored by Git. Treat it like a password: do not share it, paste it into screenshots, or commit it. On Windows, the helper requests owner-only file permissions where Node supports them; verify the file's Windows Security permissions on your machine.
+
+Every route except `GET /health` requires:
+
+```http
+Authorization: Bearer YOUR_LOCAL_PAIRING_TOKEN
+```
+
+The token can be rotated with an authenticated `POST /auth/rotate`. The response contains the replacement token once. Save it safely; the previous token is invalid immediately. Repeated failed attempts cause a temporary lockout. Request bodies are capped at 8 KiB, Host headers must be loopback, and the server sends no CORS permission headers.
+
+The helper has no outbound network client. The local HTTP listener is for loopback requests only.
