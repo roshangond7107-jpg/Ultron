@@ -1,0 +1,160 @@
+import { randomUUID as nodeRandomUUID } from "node:crypto";
+import { basename, win32 } from "node:path";
+
+const LEVELS = new Set(["allow", "ask", "blocked"]);
+const APPROVAL_REQUIRED_ACTIONS = new Set(["takeScreenshot", "clipboardWrite", "clipboardClear"]);
+
+export class ApprovalError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = "ApprovalError";
+    this.code = code;
+  }
+}
+
+export function validateActionLevels(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Action levels must be a JSON object.");
+  const result = {};
+  for (const [action, level] of Object.entries(value)) {
+    if (!/^[a-z][A-Za-z0-9]{0,63}$/.test(action)) throw new Error(`Invalid action name: ${action}.`);
+    if (!LEVELS.has(level)) throw new Error(`Action "${action}" must be allow, ask, or blocked.`);
+    result[action] = level;
+  }
+  return Object.freeze(result);
+}
+
+export function buildReadBack(action, args = {}) {
+  const name = typeof args.path === "string" ? win32.basename(args.path) : "";
+  switch (action) {
+    case "openApp": return `Open approved app ${String(args.id || "selected app").slice(0, 64)}`;
+    case "openFolder": return `Open folder ${name || "selected folder"}`;
+    case "openFile": return `Open file ${name || "selected file"}`;
+    case "listFolder": return `List folder ${name || "selected folder"}`;
+    case "fileInfo": return `View file information for ${name || "selected file"}`;
+    case "takeScreenshot": return "Capture a screenshot of the primary display";
+    case "clipboardWrite": return "Copy approved text to the clipboard";
+    case "clipboardClear": return "Clear the clipboard";
+    case "clipboardRead": return "Read clipboard contents";
+    default: return `Run action ${String(action).slice(0, 64)}`;
+  }
+}
+
+export function createApprovalManager({
+  levels = {},
+  dispatch,
+  ttlMs = 60_000,
+  cancelWindowMs = 3_000,
+  now = Date.now,
+  randomUUID = nodeRandomUUID,
+  delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+} = {}) {
+  const safeLevels = validateActionLevels(levels);
+  if (typeof dispatch !== "function") throw new Error("An action dispatcher is required.");
+  if (!Number.isInteger(ttlMs) || ttlMs < 1000) throw new Error("Approval expiry must be at least 1000 ms.");
+  if (!Number.isInteger(cancelWindowMs) || cancelWindowMs < 0 || cancelWindowMs > 30_000) throw new Error("Cancel window must be between 0 and 30000 ms.");
+
+  const queue = new Map();
+
+  function expirePending() {
+    const time = now();
+    for (const item of queue.values()) {
+      if (item.status === "pending" && item.expiresAt <= time) {
+        item.status = "expired";
+        item.args = null;
+      }
+      if (item.status === "approved-waiting" && item.expiresAt <= time) {
+        item.status = "expired";
+        item.args = null;
+      }
+    }
+  }
+
+  async function submit(action, args = {}) {
+    expirePending();
+    const level = safeLevels[action] || "blocked";
+    if (level === "blocked") throw new ApprovalError("BLOCKED", "This action is blocked by the current action-level policy.");
+    if (level === "allow") {
+      return { executed: true, result: await dispatch(action, args) };
+    }
+
+    let id = randomUUID();
+    while (queue.has(id)) id = randomUUID();
+    const item = {
+      id,
+      action,
+      args: { ...args },
+      level,
+      status: "pending",
+      readBack: buildReadBack(action, args),
+      createdAt: now(),
+      expiresAt: now() + ttlMs,
+      result: null
+    };
+    queue.set(id, item);
+    return { approvalRequired: true, id, action, readBack: item.readBack, expiresAt: item.expiresAt };
+  }
+
+  async function approve(id) {
+    expirePending();
+    const item = queue.get(id);
+    if (!item) throw new ApprovalError("NOT_FOUND", "Approval request was not found.");
+    if (item.level === "blocked") throw new ApprovalError("BLOCKED", "Blocked actions cannot be approved.");
+    if (item.status === "expired") throw new ApprovalError("EXPIRED", "Approval request has expired.");
+    if (item.status !== "pending") throw new ApprovalError("NOT_ALLOWED", "Approval request is no longer pending.");
+
+    item.status = "approved-waiting";
+    item.executeAt = now() + cancelWindowMs;
+    await delay(cancelWindowMs);
+
+    expirePending();
+    if (item.status === "cancelled" || item.status === "denied") return { executed: false, status: item.status };
+    if (item.status === "expired") throw new ApprovalError("EXPIRED", "Approval request expired before execution.");
+    if (item.status !== "approved-waiting") throw new ApprovalError("NOT_ALLOWED", "Approval request is no longer executable.");
+
+    const args = { ...item.args };
+    if (APPROVAL_REQUIRED_ACTIONS.has(item.action)) args.approved = true;
+    item.args = null;
+    item.status = "executing";
+    try {
+      item.result = await dispatch(item.action, args);
+      item.status = "executed";
+      return { executed: true, result: item.result };
+    } catch (error) {
+      item.status = "failed";
+      item.result = { code: error?.code || "NOT_ALLOWED", message: "Approved action failed." };
+      throw error;
+    }
+  }
+
+  function deny(id) {
+    expirePending();
+    const item = queue.get(id);
+    if (!item) throw new ApprovalError("NOT_FOUND", "Approval request was not found.");
+    if (item.status === "pending" || item.status === "approved-waiting") {
+      item.status = item.status === "approved-waiting" ? "cancelled" : "denied";
+      item.args = null;
+      return { ok: true, status: item.status };
+    }
+    throw new ApprovalError("NOT_ALLOWED", "Approval request can no longer be denied or cancelled.");
+  }
+
+  function listPending() {
+    expirePending();
+    return [...queue.values()]
+      .filter(item => item.status === "pending" || item.status === "approved-waiting")
+      .map(({ id, action, status, readBack, expiresAt, executeAt }) => ({ id, action, status, readBack, expiresAt, executeAt: executeAt ?? null }));
+  }
+
+  function counts() {
+    expirePending();
+    const result = { pending: 0, approvedWaiting: 0, executed: 0, denied: 0, cancelled: 0, expired: 0, failed: 0 };
+    for (const item of queue.values()) {
+      if (item.status === "pending") result.pending += 1;
+      else if (item.status === "approved-waiting") result.approvedWaiting += 1;
+      else if (item.status in result) result[item.status === "executed" ? "executed" : item.status] += 1;
+    }
+    return result;
+  }
+
+  return Object.freeze({ submit, approve, deny, listPending, counts, expirePending });
+}
