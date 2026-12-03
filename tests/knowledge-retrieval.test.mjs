@@ -50,7 +50,7 @@ test("supports Hindi and mixed-script search tokens",()=>{
  assert.ok(result.results[0].matchedTerms.includes("माइटोकॉन्ड्रिया"));
 });
 test("retrieves directly from the local knowledge store",async()=>{
- const store={listChunks:async()=>chunks,listEmbeddings:async()=>[]};
+ const store={listAccessibleChunks:async options=>{assert.equal(options.principal,"assistant");assert.equal(options.capability,"search");return chunks;},listEmbeddings:async()=>[]};
  const result=await retrieveFromKnowledgeStore(store,"photosynthesis");
  assert.equal(result.results[0].chunkId,"c2");
 });
@@ -64,3 +64,6 @@ test("validates queries, weights, vector dimensions and bounded results",()=>{
 });
 
 test("dequantizes stored int8 vectors with their recorded scale",()=>{const result=retrieveKnowledgeChunks("ATP",chunks,{queryEmbedding:[1,0],modelId:"q8-model",embeddings:[{modelId:"q8-model",chunkId:"c1",vector:new Int8Array([100,0]),quantization:"int8",scale:.01}]});assert.equal(result.method,"hybrid");assert.equal(result.results.find(item=>item.chunkId==="c1").semanticScore,1);});
+
+test("requires permission-filtered chunk access from the store",async()=>{await assert.rejects(()=>retrieveFromKnowledgeStore({listChunks:async()=>chunks},"ATP"),/collection permission support/);});
+test("passes an explicit principal and capability to the permission filter",async()=>{let received;const store={listAccessibleChunks:async options=>{received=options;return chunks;},listEmbeddings:async()=>[]};await retrieveFromKnowledgeStore(store,"ATP",{principal:"search",capability:"search",sourceId:"s1"});assert.deepEqual(received,{principal:"search",capability:"search",sourceId:"s1"});});

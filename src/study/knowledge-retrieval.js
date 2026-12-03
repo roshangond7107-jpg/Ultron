@@ -66,8 +66,9 @@ export function retrieveKnowledgeChunks(query,chunks,{queryEmbedding=null,embedd
  return{query:text,method:usedSemantic?"hybrid":"lexical",modelId:usedSemantic?modelId:null,totalChunks:chunks.length,results:results.slice(0,boundedLimit(limit))};
 }
 export async function retrieveFromKnowledgeStore(store,query,options={}){
- if(!store||typeof store.listChunks!=="function")throw new TypeError("A knowledge store with chunk support is required.");
- const chunks=await store.listChunks(options.sourceId?{sourceId:options.sourceId}:{});
+ if(!store||typeof store.listAccessibleChunks!=="function")throw new TypeError("A knowledge store with collection permission support is required.");
+ const principal=options.principal||"assistant",capability=options.capability||"search";
+ const chunks=await store.listAccessibleChunks({principal,capability,sourceId:options.sourceId||null});
  let embeddings=[];
  if(options.queryEmbedding!==null&&options.queryEmbedding!==undefined){
   if(!options.modelId)throw new TypeError("A model ID is required when using semantic embeddings.");
