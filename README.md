@@ -21,29 +21,22 @@ Both modes share the same local data and command engine. Switching modes changes
 - Read-only runtime diagnostics and service-worker cache v8.
 - Responsive HUD styling and a service-worker cache for supported offline assets.
 
-## Run locally
+## Run locally (Windows 11)
 
-Use Node.js 20 or newer for the app server and tests:
+1. Install Node.js 20 LTS or newer from the official Node.js website.
+2. Open the project folder in Terminal / PowerShell.
+3. Run:
 
-```sh
+```powershell
 npm test
-```
-
-Start the same-origin web/API server:
-
-```sh
 npm start
 ```
 
-The AI gateway stays disabled until server environment variables are configured. Copy `.env.example` into your hosting provider's private environment settings (do not commit real secrets): `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL`. The configured base URL must use HTTPS and expose an OpenAI-compatible `/chat/completions` endpoint. Never put the API key in browser JavaScript or share it in chat.
+4. Open `http://127.0.0.1:3000` in Chrome or Edge.
 
-Serve the folder over localhost (for example, with Python):
+The server binds to your laptop only by default; it is not exposed to your local network. The AI gateway remains disabled until you deliberately configure server environment variables. For local command, memory, UI and voice testing, no API key is needed. Do not create or share API keys in browser code or chat.
 
-```sh
-python -m http.server 8000
-```
-
-Then open `http://localhost:8000`. Microphone and device APIs vary by browser; production use generally requires HTTPS.
+For a later hosted deployment, set `HOST=0.0.0.0` and configure `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL` privately in the hosting platform's environment settings. The base URL must use HTTPS and expose an OpenAI-compatible `/chat/completions` endpoint. Never commit real secrets.
 
 ## Local data and privacy
 
