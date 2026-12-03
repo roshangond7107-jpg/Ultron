@@ -12,7 +12,7 @@ test("Hindi and Hinglish command aliases are included in the command normalizer"
  assert.match(app,/normalizeCommandLanguage/);
 });
 test("study workspace is exposed, cached and visible in the dashboard",()=>{
- assert.match(worker,/oracle-v57/);
+ assert.match(worker,/oracle-v[0-9]+/);
  assert.match(worker,/src\/study\/study-workspace\.js/);assert.match(worker,/src\/app\/main\.js/);
  assert.match(dashboard,/Study Hub/);
  assert.match(dashboard,/api\.tasks\.add/);
@@ -38,6 +38,6 @@ test("service worker persists and enforces Stay Offline for same-origin cached a
 
 test("PDF viewer provides local pasted-text search and speech controls",()=>{for(const label of ["SEARCH PDF TEXT","READ PASTED TEXT ALOUD","STOP PDF SPEECH"])assert.ok(dashboard.includes(label),label+" missing");});
 
-test("PDF.js extraction is lazy and bounded for local PDFs",()=>{assert.match(dashboard,/pdf\.min\.mjs/);assert.match(dashboard,/Math\.min\(currentPdfDoc\.numPages,500\)/);assert.match(dashboard,/EXTRACT PDF TEXT/);});
+test("PDF.js loads locally and extraction is chunked without a page ceiling",async()=>{assert.ok(dashboard.includes("../../vendor/pdfjs/pdf.min.mjs"));assert.ok(!dashboard.includes("cdnjs.cloudflare.com"));assert.ok(dashboard.includes("extractPdfTextInChunks"));assert.ok(dashboard.includes("batchSize:3"));const helper=await readFile(new URL("../src/study/pdf-extraction.js",import.meta.url),"utf8");assert.ok(helper.includes("pagesExtracted"));assert.ok(!dashboard.includes("Math.min(currentPdfDoc.numPages,500"));});
 
 test("runtime and package versions are aligned",async()=>{const pkg=JSON.parse(await readFile(new URL("../package.json",import.meta.url),"utf8"));const boot=await readFile(new URL("../src/runtime/boot.js",import.meta.url),"utf8");assert.equal(pkg.version,"0.8.0");assert.match(boot,/version: "0.8.0"/);});

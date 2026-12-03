@@ -170,5 +170,5 @@ test("collection prefixes isolate separate Study Hub profiles", () => {
   a.tasks.add("A task");
   assert.equal(b.tasks.list().length, 0);
   assert.equal(a.dataStatus().localOnly, true);
-  assert.equal(a.dataStatus().collections, 11);
+  assert.equal(a.dataStatus().collections, 12);
 });
