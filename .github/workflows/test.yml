@@ -4,6 +4,7 @@ on:
     branches: ["phase-4-9/mega-build"]
   pull_request:
     branches: ["main"]
+  workflow_dispatch:
 
 permissions:
   contents: read
