@@ -4,7 +4,8 @@ import { dirname, resolve } from "node:path";
 
 export const DEFAULT_CONFIG = Object.freeze({
   host: "127.0.0.1",
-  port: 4317
+  port: 4317,
+  screenshotsFolder: null
 });
 
 const CONFIG_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../config.json");
@@ -14,7 +15,7 @@ export function validateConfig(value) {
     throw new Error("Configuration must be a JSON object.");
   }
 
-  const allowedKeys = new Set(["host", "port"]);
+  const allowedKeys = new Set(["host", "port", "screenshotsFolder"]);
   for (const key of Object.keys(value)) {
     if (!allowedKeys.has(key)) {
       throw new Error(`Unknown configuration option: "${key}".`);
@@ -29,6 +30,12 @@ export function validateConfig(value) {
 
   if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535) {
     throw new Error('The "port" setting must be an integer from 1 to 65535.');
+  }
+
+  if (config.screenshotsFolder === "") config.screenshotsFolder = null;
+  if (config.screenshotsFolder !== null) {
+    try { config.screenshotsFolder = normalizeWindowsPath(config.screenshotsFolder); }
+    catch { throw new Error('The "screenshotsFolder" setting must be an absolute local Windows path.'); }
   }
 
   return Object.freeze(config);
