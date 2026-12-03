@@ -758,7 +758,8 @@ Pending reminders: ${e.length}.`);
     assistantRuntime.ai.ask(c, {
       history,
       context: assistantRuntime.memoryContext.retrieve(c),
-      language: responseLanguage.current()
+      language: responseLanguage.current(),
+      preferences: (()=>{try{return JSON.parse(localStorage.getItem("oracle_reply_preferences")||"{}")}catch{return{}}})()
     }).then(result => {
       if (result.ok) say(result.text);
       else say(result.text || "The AI request could not be completed.");
