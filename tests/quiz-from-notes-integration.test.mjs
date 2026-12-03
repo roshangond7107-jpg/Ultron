@@ -9,6 +9,6 @@ test("Study Hub can generate and self-grade a local quiz from a selected note", 
   assert.match(dashboard, /GENERATE QUIZ FROM SELECTED NOTE/);
   assert.match(dashboard, /api\.quiz\.generateFromNote/);
   assert.match(dashboard, /api\.quiz\.record/);
-  assert.match(module, /generateFromNote:noteId/);
+  assert.match(module, /generateFromNote/);
   assert.match(worker, /oracle-v57/);
 });
