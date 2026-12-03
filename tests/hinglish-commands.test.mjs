@@ -40,4 +40,5 @@ function expectedScript(utterance) {
 test("script labels match each utterance's writing system", () => {
   for (const command of fixture.commands) {
     assert.equal(command.script, expectedScript(command.utterance), command.id + ": " + command.utterance);
-  }});
+  }
+});
