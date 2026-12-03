@@ -11,7 +11,7 @@ export function extractPrecacheAssets(source){
  for(const asset of assets){
   let decoded;try{decoded=decodeURIComponent(asset);}catch{throw new TypeError("Invalid encoded precache path: "+asset);}
   const segments=decoded.split("/");
-  if(!asset||asset.startsWith("/")||/^(?:https?:)?\/\//i.test(asset)||asset.includes("\\")||asset.includes("?")||asset.includes("#")||segments.includes("..")||(segments.includes(".")&&asset!=="./")||segments.includes(""))throw new TypeError("Invalid local precache path: "+asset);
+  if(!asset||asset.startsWith("/")||/^(?:https?:)?\/\//i.test(asset)||asset.includes("\\")||asset.includes("?")||asset.includes("#")||(asset!=="./"&&(segments.includes("..")||segments.includes(".")||segments.includes(""))))throw new TypeError("Invalid local precache path: "+asset);
  }
  return assets;
 }
