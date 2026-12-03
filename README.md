@@ -24,15 +24,9 @@ Both modes share the same local data and command engine. Switching modes changes
 ## Run locally (Windows 11)
 
 1. Install Node.js 20 LTS or newer from the official Node.js website.
-2. Open the project folder in Terminal / PowerShell.
-3. Run:
-
-```powershell
-npm test
-npm start
-```
-
-4. Open `http://127.0.0.1:3000` in Chrome or Edge.
+2. Double-click `SETUP-ORACLE.bat` once. It checks Node.js, installs project dependencies and runs automated tests.
+3. Double-click `START-ORACLE.bat` whenever you want to launch the assistant. Keep its terminal window open while using ORACLE.
+4. The launcher opens `http://127.0.0.1:3000` in your browser. Alternatively, use PowerShell commands `npm test` and `npm start` manually.
 
 The server binds to your laptop only by default; it is not exposed to your local network. The AI gateway remains disabled until you deliberately configure server environment variables. For local command, memory, UI and voice testing, no API key is needed. Do not create or share API keys in browser code or chat.
 
