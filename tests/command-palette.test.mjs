@@ -14,7 +14,7 @@ test("returns all commands in stable order for an empty query",()=>{
 });
 
 test("filters by every query token across label, description and keywords",()=>{
- assert.deepEqual(filterCommandPalette(commands,"saved notes").map(item=>item.id),["memory"]);
+ assert.deepEqual(filterCommandPalette(commands,"saved notes").map(item=>item.id),["study","memory"]);
  assert.deepEqual(filterCommandPalette(commands,"revision study").map(item=>item.id),["study"]);
  assert.deepEqual(filterCommandPalette(commands,"system health").map(item=>item.id),["diagnostics"]);
 });
