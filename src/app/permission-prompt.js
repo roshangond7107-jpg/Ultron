@@ -170,7 +170,8 @@ export function createPermissionPrompt({
       if (split <= 0) continue;
       entries.push({
         tool: key.slice(0, split),
-        scope: value.rememberScope === "always" ? "always" : "always",
+        scope: key.slice(split + 2),
+        rememberScope: "always",
         decision: value.decision,
         updatedAt: Number.isFinite(value.updatedAt) ? value.updatedAt : null
       });
@@ -178,7 +179,7 @@ export function createPermissionPrompt({
     for (const [key, decision] of sessionDecisions.entries()) {
       const split = key.indexOf("::");
       if (split <= 0) continue;
-      entries.push({ tool: key.slice(0, split), scope: "session", decision, updatedAt: null });
+      entries.push({ tool: key.slice(0, split), scope: key.slice(split + 2), rememberScope: "session", decision, updatedAt: null });
     }
     return entries.sort((a, b) => a.tool.localeCompare(b.tool) || a.scope.localeCompare(b.scope));
   }
@@ -186,11 +187,14 @@ export function createPermissionPrompt({
   function revoke(tool, scope) {
     const key = String(tool || "").trim() + "::" + String(scope || "");
     if (!tool || !scope) return false;
-    if (scope === "session") return sessionDecisions.delete(key);
+    const sessionRemoved = sessionDecisions.delete(key);
     const all = safeRead(storage);
-    if (!Object.prototype.hasOwnProperty.call(all, key)) return false;
-    delete all[key];
-    return safeWrite(storage, all);
+    const hadPersistent = Object.prototype.hasOwnProperty.call(all, key);
+    if (hadPersistent) {
+      delete all[key];
+      if (!safeWrite(storage, all)) return false;
+    }
+    return sessionRemoved || hadPersistent;
   }
 
   function destroy() {
