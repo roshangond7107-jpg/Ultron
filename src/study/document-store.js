@@ -1,7 +1,7 @@
 import { chunkPdfPages } from "./pdf-chunker.js";
 const DB_NAME="oracle-study-documents",DB_VERSION=2,STORE="documents";
 function copy(value){return value?{...value}:value;}
-function pagesFromLegacyText(text){return String(text||"").split("\\n[Page ").slice(1).map(section=>{const end=section.indexOf("]\\n");const pageNumber=Number(section.slice(0,end));return end>0&&Number.isSafeInteger(pageNumber)&&pageNumber>0?{pageNumber,text:section.slice(end+2)}:null;}).filter(Boolean);}
+function pagesFromLegacyText(text){return String(text||"").split("\n[Page ").slice(1).map(section=>{const end=section.indexOf("]\n");const pageNumber=Number(section.slice(0,end));return end>0&&Number.isSafeInteger(pageNumber)&&pageNumber>0?{pageNumber,text:section.slice(end+2)}:null;}).filter(Boolean);}
 export function createDocumentStore({indexedDB=globalThis.indexedDB,now=()=>Date.now()}={}){
  let databasePromise=null;
  const open=()=>{if(databasePromise)return databasePromise;if(!indexedDB?.open)return Promise.reject(new Error("IndexedDB is unavailable in this browser."));databasePromise=new Promise((resolve,reject)=>{const request=indexedDB.open(DB_NAME,DB_VERSION);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE,{keyPath:"id"});};request.onsuccess=()=>resolve(request.result);request.onerror=()=>{databasePromise=null;reject(request.error||new Error("Could not open the local document database."));};request.onblocked=()=>reject(new Error("The local document database is blocked by another tab."));});return databasePromise;};
