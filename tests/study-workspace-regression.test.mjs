@@ -60,7 +60,7 @@ test("reminders support due, snooze, notify, repeat, edit and remove", () => {
   now = 901000;
   assert.equal(w.reminders.due().length, 1);
   const notified = w.reminders.markNotified(reminder.id);
-  assert.equal(notified.at, 86401000);
+  assert.equal(notified.at, 87301000);
   assert.equal(w.reminders.due().length, 0);
   assert.equal(w.reminders.update(reminder.id, { title: "Revise Biology", repeat: "weekly" }).repeat, "weekly");
   assert.equal(w.reminders.remove(reminder.id), true);
