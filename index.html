@@ -64,6 +64,14 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 <button type="button" id="cancelVoice" class="btn" disabled style="padding:7px 12px;min-height:36px">Cancel voice input</button>
 <button type="button" id="stopSpeaking" class="btn" style="padding:7px 12px;min-height:36px">Stop speaking</button>
 </div>
+<section id="voicePreview" class="voice-preview" hidden aria-label="Voice transcript preview">
+  <h2>VOICE TRANSCRIPT PREVIEW</h2>
+  <p id="voicePreviewText" aria-live="polite"></p>
+  <div class="voice-preview-actions">
+    <button type="button" id="sendVoicePreview" class="btn">Use transcript</button>
+    <button type="button" id="discardVoicePreview" class="btn">Discard</button>
+  </div>
+</section>
 <div id="chips"></div>
 <div id="log" aria-live="polite"></div>
 <form id="f"><input type="text" id="t" aria-label="Command" placeholder="Say or type: help" autocomplete="off"><button class="btn">Send</button></form>
