@@ -37,5 +37,56 @@ test("migrates older extracted text records into page-referenced chunks on read"
   const store = createDocumentStore({ indexedDB: idb });
   const chunks = await store.getChunks("legacy-pdf");
   assert.deepEqual(chunks.map(item => item.pageStart), [3, 4]);
-  assert.equal((await store.get("legacy-pdf")).schemaVersion, 2);
+  assert.equal((await store.get("legacy-pdf")).schemaVersion, 3);
+});
+
+test("stores and updates a sync-ready reading position with revision metadata", async () => {
+  let now = 100;
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB(), now: () => now });
+  await store.save({ id: "reader", name: "Reader.pdf", text: "text", pageCount: 8 });
+  const first = await store.setReadingPosition("reader", 3);
+  now = 200;
+  const second = await store.setReadingPosition("reader", 5);
+  assert.deepEqual(first, { page: 3, updatedAt: 100, revision: 1, syncState: "local" });
+  assert.deepEqual(second, { page: 5, updatedAt: 200, revision: 2, syncState: "local" });
+  assert.equal((await store.getReadingPosition("reader")).page, 5);
+});
+
+test("validates reading positions against the saved document page count", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
+  await store.save({ id: "reader", name: "Reader.pdf", text: "text", pageCount: 4 });
+  await assert.rejects(() => store.setReadingPosition("reader", 0), /between 1/);
+  await assert.rejects(() => store.setReadingPosition("reader", 5), /between 1/);
+  await assert.rejects(() => store.setReadingPosition("missing", 1), /not found/);
+});
+
+test("bookmarks have stable IDs, page metadata and update revisions", async () => {
+  let now = 300;
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB(), now: () => now });
+  await store.save({ id: "reader", name: "Reader.pdf", text: "text", pageCount: 6 });
+  const bookmark = await store.addBookmark("reader", 4, "Important definition");
+  assert.equal(bookmark.page, 4);
+  assert.equal(bookmark.revision, 1);
+  assert.equal(bookmark.syncState, "local");
+  assert.equal((await store.getBookmarks("reader"))[0].label, "Important definition");
+  now = 400;
+  assert.equal(await store.removeBookmark("reader", bookmark.id), true);
+  assert.equal((await store.getBookmarks("reader")).length, 0);
+  const tombstone = (await store.getBookmarks("reader", { includeDeleted: true }))[0];
+  assert.equal(tombstone.deletedAt, 400);
+  assert.equal(tombstone.revision, 2);
+  assert.equal(await store.removeBookmark("reader", bookmark.id), false);
+});
+
+test("re-extraction preserves reading position and bookmarks", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
+  await store.save({ id: "reader", name: "Reader.pdf", text: "old text", pageCount: 5 });
+  await store.setReadingPosition("reader", 2);
+  await store.addBookmark("reader", 3, "Revision point");
+  await store.save({ id: "reader", name: "Reader.pdf", text: "new text", pageCount: 5, pages: [{ pageNumber: 1, text: "new page text" }] });
+  const record = await store.get("reader");
+  assert.equal(record.text, "new text");
+  assert.equal(record.readingPosition.page, 2);
+  assert.equal((await store.getBookmarks("reader")).length, 1);
+  assert.equal((await store.getChunks("reader"))[0].pageStart, 1);
 });
