@@ -20,7 +20,6 @@ function withTimeout(operation, timeoutMs) {
       settled = true;
       reject(new ActionError("TIMEOUT", "The action exceeded its time limit."));
     }, timeoutMs);
-    timer.unref?.();
 
     Promise.resolve().then(operation).then(value => {
       if (settled) return;
