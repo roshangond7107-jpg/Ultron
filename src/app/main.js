@@ -12,6 +12,16 @@ import { createPermissionPrompt } from "./permission-prompt.js";
 import { createVoiceProfileManager } from "./voice-profile.js";
 
 const $ = id => document.getElementById(id);
+$("voiceHelpButton").addEventListener("click", () => {
+  const dialog = $("voiceHelpDialog");
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+});
+$("voiceHelpClose").addEventListener("click", () => {
+  const dialog = $("voiceHelpDialog");
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
+});
 let wakePhraseSettings = readWakePhraseSettings();
 $("wakePhraseEnabled").checked = wakePhraseSettings.enabled;
 $("wakePhraseText").value = wakePhraseSettings.phrase;
