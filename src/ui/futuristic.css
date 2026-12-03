@@ -106,3 +106,19 @@ html[data-assistant-mode="ultron"] #modeToggle{color:#d8c7ff;border-color:#b18cf
 .memory-item{padding:9px 10px;border:1px solid #25485a;border-radius:9px;background:#0a1a27}
 .memory-item small{color:var(--glow);font:9px ui-monospace,monospace;letter-spacing:.08em}
 .memory-item p,.memory-empty{margin:5px 0 0;color:var(--fg);font-size:12px;overflow-wrap:anywhere}
+
+
+/* Voice language selector */
+#voiceLanguage {
+  margin-left: 6px;
+  padding: 5px 8px;
+  color: var(--fg, #eafaff);
+  background: rgba(8, 24, 34, .9);
+  border: 1px solid var(--line, #1d5264);
+  border-radius: 6px;
+  font: 12px ui-monospace, monospace;
+}
+#voiceLanguage:focus-visible {
+  outline: 2px solid var(--accent, #55e5ff);
+  outline-offset: 2px;
+}
