@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 
 test("application ES module is referenced and parses", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /<script type="module" src="src\\/app\\/main\\.js"><\\/script>/);
-  const inlineScripts = [...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+  assert.ok(html.includes('<script type="module" src="src/app/main.js"></script>'));
+  const inlineScripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1].trim()).filter(Boolean);
   assert.ok(inlineScripts.length >= 1, "service-worker registration script should remain");
   for (const [index, source] of inlineScripts.entries()) {
@@ -21,5 +21,5 @@ test("application ES module is referenced and parses", async () => {
 
 test("AI fallback avoids resending the just-persisted user turn after command normalization", async () => {
   const source = await readFile(new URL("../src/app/main.js", import.meta.url), "utf8");
-  assert.match(source, /if \\(history\\.length && history\\[history\\.length - 1\\]\\.role === "user"\\) history\\.pop\\(\\)/);
+  assert.match(source, /if \(history\.length && history\[history\.length - 1\]\.role === "user"\) history\.pop\(\)/);
 });
