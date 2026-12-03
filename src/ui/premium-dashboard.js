@@ -407,6 +407,20 @@ function mountStudyHub(){
  noteChoices.forEach(note=>{const option=document.createElement("option");option.value=note.id;option.textContent=note.title;noteForCards.append(option);});
  noteForCards.style.cssText=input.style.cssText;mount.append(noteForCards);
  const fromNoteBtn=makeButton("MAKE FLASHCARDS FROM SELECTED NOTE","drawer-action",()=>{if(!noteForCards.value)return;const created=api.flashcards.fromNote(noteForCards.value);alert(created.length?"Created "+created.length+" flashcards from the selected note.":"No usable question/answer lines or sufficiently long statements were found in that note.");mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});fromNoteBtn.disabled=noteChoices.length===0;mount.append(fromNoteBtn);
+ const quizFromNoteBtn=makeButton("GENERATE QUIZ FROM SELECTED NOTE","drawer-action",()=>{
+  if(!noteForCards.value)return;
+  const questions=api.quiz.generateFromNote(noteForCards.value);
+  if(!questions.length){alert("No quiz-ready content found in that note. Add Q/A, term-definition lines or factual statements first.");return;}
+  let score=0,asked=0;
+  for(const item of questions){
+   const answer=prompt(item.question+"\\n\\nType your answer, then press OK to reveal the reference answer.");
+   if(answer===null)break;
+   asked++;
+   alert("Reference answer: "+item.answer);
+   if(confirm("Mark this answer correct?"))score++;
+  }
+  if(asked){api.quiz.record(questions[0].topic,score,asked);alert("Quiz saved: "+score+"/"+asked+" ("+Math.round(score/asked*100)+"%).");mount.dataset.ready="";mount.replaceChildren();mountStudyHub();}
+ });quizFromNoteBtn.disabled=noteChoices.length===0;mount.append(quizFromNoteBtn);
  const dueCards=api.flashcards.due();const dueLabel=document.createElement("p");dueLabel.textContent="FLASHCARDS DUE: "+dueCards.length;mount.append(dueLabel);
  if(dueCards.length){const card=dueCards[0];const review=makeButton("REVIEW NEXT FLASHCARD","drawer-action",()=>{const reveal=confirm(card.front+"\\n\\nShow answer?");if(reveal){alert(card.back);const q=Number(prompt("How well did you recall it? Enter 0–5:", "4"));if(Number.isFinite(q))api.flashcards.review(card.id,q);mount.dataset.ready="";mount.replaceChildren();mountStudyHub();}});mount.append(review);}
  const exams=api.exams.list();if(exams.length){const examList=document.createElement("p");examList.textContent="EXAMS: "+exams.map(e=>e.title+" · "+api.exams.countdown(e.id)+" days").join(" | ");mount.append(examList);}
