@@ -3,7 +3,7 @@ export const ONBOARDING_STEPS = Object.freeze([
   Object.freeze({ title: "Talk or type", body: "Use the microphone when your browser supports voice, or type commands in the message box. You can change reply language, voice language and speech speed." }),
   Object.freeze({ title: "Study Hub and Memory", body: "Open PANELS to find Study Hub, saved local information, settings and diagnostics. Your saved data stays in this browser unless you explicitly export it." }),
   Object.freeze({ title: "Review permissions", body: "Sensitive actions should show a clear approval step. Review what an action will do before approving it. You can deny an action instead." }),
-  Object.freeze({ title: "Online and offline", body: "The status banner reports browser connectivity and Stay Offline mode. Local features can continue to work without an internet connection." })
+  Object.freeze({ title: "Online and offline", body: "The status banner reports browser connectivity and Stay Offline mode. Local features can continue to work offline, even when the internet is unavailable." })
 ]);
 
 const COMPLETE_KEY = "oracle_onboarding_completed_v1";
