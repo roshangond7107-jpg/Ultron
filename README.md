@@ -14,7 +14,8 @@ Both modes share the same local data and command engine. Switching modes changes
 - Privacy/data status is local-first. No cloud sync is enabled.
 
 
-- Text commands and browser speech recognition/synthesis where supported, with selectable English (India) and Hindi (India) voice language.
+- Text commands and browser speech recognition/synthesis where supported, with selectable English (India) and Hindi (India) voice language, adjustable speech speed and stop-speaking control.
+- AI reply preferences for humour (off/low/high) and response length (short/balanced/detailed), plus automatic or stay-offline network mode.
 - Local notes, tasks, timetable, study questions, saved links, routines and reminders.
 - Offline contacts with confirmation-gated call, SMS, and WhatsApp handoff; the user reviews and sends/calls themselves.
 - Multi-part lesson builder, question/answer lesson mode, weak-part repetition, and a built-in sample lesson.
@@ -27,9 +28,9 @@ Both modes share the same local data and command engine. Switching modes changes
 - Explicit allow-listed runtime tools with approval-gated multi-step agent execution.
 - Provider-neutral AI conversation engine with bounded history, cancellation/timeout handling and mode-specific instructions; no provider is enabled by default.
 - Opt-in, bounded retrieval of matching local memory for configured AI providers.
-- Strictly read-only runtime diagnostics and service-worker cache v14.
+- Strictly read-only runtime diagnostics and service-worker cache v19.
 - Responsive premium black-and-red dashboard, slide-out Live Systems / Memory / Settings / Diagnostics panels, and student quick actions.
-- Responsive offline dashboard assets precached by service-worker cache v14.
+- Responsive offline dashboard assets precached by service-worker cache v19.
 
 ## Run locally (Windows 11)
 
@@ -54,7 +55,7 @@ The app stores its current notes, tasks, conversation history and other saved it
 - No paid AI service or API key is enabled by default. Provider usage may incur charges depending on the endpoint configured by the operator.
 - Voice, camera, notifications, Bluetooth, USB and serial features depend on browser/device support and user permissions.
 - Camera and notification permissions are not requested automatically at startup.
-- The GitHub Actions test suite covers source syntax and feature-presence checks; real browser/device testing is still required before treating this as a release.
+- The GitHub Actions test suite covers source syntax, unit behavior and feature-presence checks; real browser/device testing is still required before treating this as a release.
 - The app is offline-first and uses no AI API key for the added student features. External links such as Google Calendar, phone, SMS and WhatsApp require their respective apps or internet connection.
 
 ## Development status
