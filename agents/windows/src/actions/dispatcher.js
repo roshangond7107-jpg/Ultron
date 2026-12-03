@@ -1,16 +1,10 @@
 import { spawn as nodeSpawn } from "node:child_process";
+import { ActionError } from "./action-error.js";
+import { createScreenshotAction } from "./screenshot.js";
 import { readdir, stat } from "node:fs/promises";
 import { win32 } from "node:path";
 import { isBlockedName } from "../security/allow-lists.js";
 import { PathSafetyError, resolveApprovedPath } from "../security/path-safety.js";
-
-export class ActionError extends Error {
-  constructor(code, message) {
-    super(message);
-    this.name = "ActionError";
-    this.code = code;
-  }
-}
 
 function withTimeout(operation, timeoutMs) {
   return new Promise((resolve, reject) => {
@@ -72,11 +66,13 @@ export function createActionDispatcher({
   realpath,
   explorerPath = "C:\\Windows\\explorer.exe",
   timeoutMs = 5000,
-  maxEntries = 100
+  maxEntries = 100,
+  screenshotOptions = {}
 } = {}) {
   const appMap = new Map(apps.map(app => [app.id, app]));
   const folderList = [...approvedFolders];
   const options = realpath ? { realpath } : {};
+  const screenshot = createScreenshotAction({ spawner, fs, realpath, approvedFolders, ...screenshotOptions });
 
   async function approvedPath(path) {
     try {
@@ -144,14 +140,17 @@ export function createActionDispatcher({
     return { size: info.size, modifiedAt: info.mtime.toISOString() };
   }
 
-  const handlers = { openApp, openFolder, openFile, listFolder, fileInfo };
+  const handlers = { openApp, openFolder, openFile, listFolder, fileInfo, takeScreenshot: screenshot.takeScreenshot };
 
   return Object.freeze({
     async dispatch(action, args = {}) {
       const handler = handlers[action];
       if (!handler) throw new ActionError("NOT_ALLOWED", "This action is not available.");
       try {
-        return await withTimeout(() => handler(args.id ?? args.path, { dryRun: args.dryRun === true }), timeoutMs * 2);
+        const invocation = action === "takeScreenshot"
+          ? () => handler({ approved: args.approved === true, dryRun: args.dryRun === true })
+          : () => handler(args.id ?? args.path, { dryRun: args.dryRun === true });
+        return await withTimeout(invocation, timeoutMs * 2);
       } catch (error) {
         throw safeError(error);
       }
@@ -160,6 +159,7 @@ export function createActionDispatcher({
     openFolder,
     openFile,
     listFolder,
-    fileInfo
+    fileInfo,
+    takeScreenshot: screenshot.takeScreenshot
   });
 }
