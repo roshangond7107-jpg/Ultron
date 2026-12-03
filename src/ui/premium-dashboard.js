@@ -1,10 +1,35 @@
+import { getNetworkStatus } from "./network-status.js";
 import { filterAuditEntries, toAuditCsv } from "./activity-history.js";
 const $ = id => document.getElementById(id);
 function makeButton(label, cls, action){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",action);return b;}
 const backdrop=document.createElement("div");backdrop.id="drawerBackdrop";
 const drawer=document.createElement("aside");drawer.id="dashboardDrawer";drawer.setAttribute("aria-label","ORACLE workspace panels");drawer.setAttribute("aria-hidden","true");
 drawer.innerHTML='<div class="drawer-head"><span class="drawer-title">ORACLE WORKSPACE</span><button class="drawer-close" type="button" aria-label="Close panel">✕</button></div><div class="drawer-tabs" role="tablist"><button class="drawer-tab" data-tab="systems" aria-selected="true">Live Systems</button><button class="drawer-tab" data-tab="study" aria-selected="false">Study Hub</button><button class="drawer-tab" data-tab="memory" aria-selected="false">Memory</button><button class="drawer-tab" data-tab="activity" aria-selected="false">Activity</button><button class="drawer-tab" data-tab="settings" aria-selected="false">Settings</button><button class="drawer-tab" data-tab="diagnostics" aria-selected="false">Diagnostics</button><button class="drawer-tab" data-tab="privacy" aria-selected="false">Privacy</button></div><section class="drawer-section active" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device and runtime status. No AI API required.</p><div id="systemsMount"></div></div></section><section class="drawer-section" data-section="study"><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: priority tasks, revision, exams, flashcards, analytics and PDF progress.</p><div id="studyMount"></div></div></section><section class="drawer-section" data-section="memory"><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section><section class="drawer-section" data-section="activity"><div class="drawer-card"><h3>ACTIVITY HISTORY</h3><p>Read-only local audit events. Only entries available from this device are shown.</p><div id="activityMount"></div></div></section><section class="drawer-section" data-section="settings"><div class="drawer-card"><h3>VOICE & DISPLAY</h3><p>Voice language and reply language controls.</p><div id="settingsMount"></div><button class="drawer-action" data-command="enable notifications">Enable notifications</button><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section><section class="drawer-section" data-section="diagnostics"><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div><button class="drawer-action" id="runDiagnostics">Run diagnostics</button></div></section><section class="drawer-section" data-section="privacy"><div class="drawer-card"><h3>PRIVACY & PERMISSIONS</h3><p>Study data is stored in this browser on this device. No cloud sync is enabled. Permissions are requested only after an explicit action.</p><div id="privacyMount"></div><button class="drawer-action" data-command="enable notifications">Request notification permission</button><button class="drawer-action" data-command="back up my data">Export legacy assistant data</button></div></section>';
+
 document.body.append(backdrop,drawer);
+const networkBanner = document.createElement("div");
+networkBanner.id = "networkStatusBanner";
+networkBanner.className = "network-status-banner";
+networkBanner.setAttribute("role", "status");
+networkBanner.setAttribute("aria-live", "polite");
+const pageHeader = document.querySelector("header");
+if (pageHeader) pageHeader.insertAdjacentElement("afterend", networkBanner);
+else document.body.prepend(networkBanner);
+function refreshNetworkBanner() {
+  const runtime = window.ULTRON;
+  let networkMode = "unknown";
+  try { if (typeof runtime?.getNetworkMode === "function") networkMode = runtime.getNetworkMode(); } catch {}
+  const state = getNetworkStatus({ isOnline: navigator.onLine !== false, networkMode });
+  networkBanner.dataset.state = state.state;
+  networkBanner.textContent = state.label + " · " + state.message;
+}
+window.addEventListener("online", refreshNetworkBanner);
+window.addEventListener("offline", refreshNetworkBanner);
+window.addEventListener("ultron:ready", refreshNetworkBanner);
+window.addEventListener("ultron:network-mode-change", refreshNetworkBanner);
+document.addEventListener("visibilitychange", refreshNetworkBanner);
+refreshNetworkBanner();
+
 const toggle=makeButton("PANELS","dashboard-toggle",()=>setOpen(true));toggle.id="dashboardToggle";toggle.setAttribute("aria-expanded","false");$("modeToggle").insertAdjacentElement("beforebegin",toggle);
 function setOpen(open){drawer.classList.toggle("open",open);backdrop.classList.toggle("open",open);drawer.setAttribute("aria-hidden",String(!open));toggle.setAttribute("aria-expanded",String(open));if(open)drawer.querySelector(".drawer-close").focus();else toggle.focus();}
 drawer.querySelector(".drawer-close").addEventListener("click",()=>setOpen(false));backdrop.addEventListener("click",()=>setOpen(false));document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawer.classList.contains("open"))setOpen(false)});
@@ -17,7 +42,7 @@ const prefsKey="oracle_reply_preferences";let prefs={humour:"off",responseLength
 const prefWrap=document.createElement("div");prefWrap.style.cssText="display:grid;gap:8px;margin-top:10px";
 function prefSelect(label,key,options){const l=document.createElement("label");l.textContent=label;const s=document.createElement("select");s.setAttribute("aria-label",label);s.style.cssText="display:block;width:100%;padding:8px;margin-top:4px;background:#170d0f;color:#fff;border:1px solid #713039;border-radius:8px";for(const [v,t] of options){const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o)}s.value=prefs[key];s.addEventListener("change",()=>{prefs[key]=s.value;try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{}});l.append(s);prefWrap.append(l)}
 prefSelect("Humour level","humour",[["off","Off"],["low","Low"],["high","High"]]);prefSelect("Reply length","responseLength",[["short","Short"],["balanced","Balanced"],["detailed","Detailed"]]);$("settingsMount").append(prefWrap);
-const networkButton=makeButton("NETWORK MODE: "+(window.ULTRON?.getNetworkMode?.()||"auto").toUpperCase(),"drawer-action",()=>{const next=window.ULTRON.getNetworkMode()==="offline"?"auto":"offline";window.ULTRON.setNetworkMode(next);networkButton.textContent="NETWORK MODE: "+next.toUpperCase();});$("settingsMount").append(networkButton);
+const networkButton=makeButton("NETWORK MODE: "+(window.ULTRON?.getNetworkMode?.()||"auto").toUpperCase(),"drawer-action",()=>{const next=window.ULTRON.getNetworkMode()==="offline"?"auto":"offline";window.ULTRON.setNetworkMode(next);networkButton.textContent="NETWORK MODE: "+next.toUpperCase();refreshNetworkBanner();});$("settingsMount").append(networkButton);
 
 
 function command(value){const input=$("t"),form=$("f");if(!input||!form)return;input.value=value;form.requestSubmit();setOpen(false);}
