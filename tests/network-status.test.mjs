@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { getNetworkStatus } from "../src/ui/network-status.js";
 
 test("offline browser state takes priority over assistant network mode", () => {
@@ -23,4 +24,13 @@ test("online state is described as browser-reported rather than guaranteed inter
 
 test("unknown network mode falls back to the normal online indicator", () => {
   assert.equal(getNetworkStatus({ isOnline: true, networkMode: "unknown" }).state, "online");
+});
+
+test("network banner listens for browser connectivity and assistant readiness", async () => {
+  const dashboard = await readFile(new URL("../src/ui/premium-dashboard.js", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(dashboard, /addEventListener\("online"/);
+  assert.match(dashboard, /addEventListener\("offline"/);
+  assert.match(dashboard, /addEventListener\("ultron:ready"/);
+  assert.match(worker, /src\/ui\/network-status\.js/);
 });
