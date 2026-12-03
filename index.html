@@ -559,8 +559,9 @@ Pending reminders: ${e.length}.`);
     say('Processing with ' + modeManager.get() + '…');
     const history = assistantRuntime.conversation.list();
     // The current user message was just persisted by handle(); don't send it twice.
-    if (history.length && history[history.length - 1].role === "user" &&
-        history[history.length - 1].content === c) history.pop();
+    // handle() persisted the raw user input immediately before run(); remove that
+    // current turn regardless of harmless command normalization (prefix/punctuation).
+    if (history.length && history[history.length - 1].role === "user") history.pop();
     assistantRuntime.ai.ask(c, {
       history,
       context: assistantRuntime.memoryContext.retrieve(c)
