@@ -3,6 +3,7 @@ import { createConversationStore } from "../memory/conversation-store.js";
 import { createToolRegistry } from "../tools/tool-registry.js";
 import { detectCapabilities, captureCameraFrame, requestNotificationPermission } from "./device-capabilities.js";
 import { getIdentityProfile } from "../ai/identity-profiles.js";
+import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
 
 /**
  * Lightweight runtime bridge. It does not replace the legacy UI or command
@@ -58,6 +59,7 @@ function mountTelemetry() {
   if (typeof MutationObserver !== "undefined") {
     new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ["data-assistant-mode"] });
   }
+  mountMemoryDashboard();
 }
 
 if (typeof window !== "undefined") {
