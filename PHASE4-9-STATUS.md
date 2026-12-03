@@ -7,7 +7,12 @@
 - Added bounded, local-only conversation history in `src/memory/conversation-store.js` (last 100 user/assistant messages; clear/list/append API), connected to transcript restore and the clear-history control.
 - Added a read-only local memory dashboard in `src/ui/memory-dashboard.js` to search saved notes, tasks, timetable, study questions, links, routines and reminders on this device.
 - Added separate ORACLE and ULTRON identity profiles while keeping the underlying memory, conversation and tools shared.
-- Exposed a modular runtime bridge at `window.ULTRON` with mode lookup, namespaced memory, tool listing/invocation, capability detection, diagnostics, AI and agent APIs.\n- Added a provider-neutral AI conversation engine with bounded message history, provider validation, timeout/cancellation handling and mode-specific identity instructions. No AI provider, network request or API key is configured by default.\n- Connected unmatched text prompts to the AI engine when a provider is explicitly configured; otherwise the existing ChatGPT-link fallback remains.\n- Added an opt-in, bounded local-memory context retriever. Retrieved memory is marked as untrusted reference data.\n- Added a multi-step agent orchestrator that only accepts registered tools and refuses execution until explicit approval.\n- Added read-only runtime diagnostics that do not request device permissions.
+- Exposed a modular runtime bridge at `window.ULTRON` with mode lookup, namespaced memory, tool listing/invocation, capability detection, diagnostics, AI and agent APIs.
+- Added a provider-neutral AI conversation engine with bounded message history, provider validation, timeout/cancellation handling and mode-specific identity instructions. No AI provider, network request or API key is configured by default.
+- Connected unmatched text prompts to the AI engine when a provider is explicitly configured; otherwise the existing ChatGPT-link fallback remains.
+- Added an opt-in, bounded local-memory context retriever. Retrieved memory is marked as untrusted reference data.
+- Added a multi-step agent orchestrator that only accepts registered tools and refuses execution until explicit approval.
+- Added read-only runtime diagnostics that do not request device permissions.
 - Added explicit allow-listed tools for capability detection, camera-frame capture, and notification permission requests.
 - Added capability detection and runtime diagnostics that do not request permissions during startup.
 - Added Node's built-in test runner coverage for capabilities, conversation storage, identity profiles, memory search/context retrieval, provider handling, agent approval gates and diagnostics.
