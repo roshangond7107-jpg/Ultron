@@ -1,3 +1,4 @@
+import { splitSpeechResults } from "./speech-transcript.js";
 import { readNotificationPreferences } from "./notification-preferences.js";
 import { createLegacyStore, LEGACY_KEYS } from "./legacy-store.js";
 import { createModeManager } from "./mode-manager.js";
@@ -623,7 +624,13 @@ modeManager.render();
 $("stopSpeaking")?.addEventListener("click",()=>{if("speechSynthesis" in window)speechSynthesis.cancel();speaking=false;$("mic").dataset.state=listening?"listening":"idle";status("Speech stopped.");});
 
 const status = t => $('status').textContent = t;
-const lit = on => { $('mic').classList.toggle('on', on); $('mic').dataset.state = on ? 'listening' : 'idle'; status(on ? 'Listening…' : 'Tap the core to speak'); };
+const lit = on => {
+  $('mic').classList.toggle('on', on);
+  $('mic').dataset.state = on ? 'listening' : 'idle';
+  const cancelButton = $("cancelVoice");
+  if (cancelButton) cancelButton.disabled = !on;
+  status(on ? 'Listening…' : 'Tap the core to speak');
+};
 function heard(text){
   text = text.trim();
   if (!text || ($('hands').checked && speaking)) return false;
@@ -638,32 +645,55 @@ function browserVoice(){
   let rec;
   const v = {
     start(){
-      rec = new SR(); rec.lang = voiceLanguage.get();
-      rec.onresult = e => heard(e.results[0][0].transcript);
+      rec = new SR(); rec.lang = voiceLanguage.get(); rec.interimResults = true; rec.maxAlternatives = 1;
+      let cancelled = false;
+      rec.onresult = e => {
+        const transcript = splitSpeechResults(e.results, e.resultIndex || 0);
+        if (transcript.interimText) status("Hearing: " + transcript.interimText);
+        if (transcript.finalText) heard(transcript.finalText);
+      };
       rec.onerror = e => {
         if (e.error === 'no-speech' || e.error === 'aborted') return;
         $('hands').checked = false;
         say(e.error === 'not-allowed' ? blocked : 'Microphone problem: ' + e.error);
       };
-      rec.onend = () => { listening = false; lit(false); if ($('hands').checked) setTimeout(function again(){ if (speaking) return setTimeout(again, 400); if (!listening && $('hands').checked) v.start(); }, 400); };
+      rec.onend = () => {
+        listening = false;
+        lit(false);
+        if (cancelled) { status("Voice input cancelled. You can type instead."); return; }
+        if ($('hands').checked) setTimeout(function again(){ if (speaking) return setTimeout(again, 400); if (!listening && $('hands').checked) v.start(); }, 400);
+      };
       try { rec.start(); listening = true; lit(true); } catch(e){}
     },
-    stop(){ $('hands').checked = false; if (rec) rec.abort(); }
+    stop(){ $('hands').checked = false; if (rec) rec.abort(); },
+    cancel(){
+      $('hands').checked = false;
+      if (rec) { rec.onresult = null; rec.onerror = null; rec.onend = null; try { rec.abort(); } catch {} rec = null; }
+      listening = false;
+      lit(false);
+      status("Voice input cancelled. You can type instead.");
+    }
   };
   return v;
 }
 function claudeVoice(d){
-  d.onPartial(({text}) => { if (text) status(text); });
+  let cancelled = false;
+  d.onPartial(({text}) => { if (text) status("Hearing: " + text); });
   d.onFinal(({text}) => { if (heard(text) && !$('hands').checked) d.stop().catch(() => {}); });
   d.onState(({state, reason}) => {
     listening = state !== 'idle'; lit(state === 'listening');
     if (state === 'idle'){
       $('hands').checked = false;
+      if (cancelled) { cancelled = false; status("Voice input cancelled. You can type instead."); return; }
       if (reason === 'not_granted') say(blocked);
       else if (reason && !['stopped','viewer_stopped','hidden','dismissed'].includes(reason)) status('Voice stopped (' + reason + '). Tap to retry or type.');
     }
   });
-  return { start(){ d.start().catch(() => {}); }, stop(){ d.stop().catch(() => {}); } };
+  return {
+    start(){ d.start().catch(() => {}); },
+    stop(){ d.stop().catch(() => {}); },
+    cancel(){ cancelled = true; $('hands').checked = false; d.stop().catch(() => {}); listening = false; lit(false); status("Voice input cancelled. You can type instead."); }
+  };
 }
 function noVoice(){ say('Voice is not available here. Open this page in Chrome, or type your command.'); }
 if (window.claude && window.claude.use){
@@ -671,6 +701,7 @@ if (window.claude && window.claude.use){
   window.claude.use('dictation').then(d => { voice = d ? claudeVoice(d) : null; status(d ? 'Tap the core to speak' : 'Voice not available here. Type below.'); });
 } else voice = browserVoice();
 $('mic').onclick = () => { if (!voice) return noVoice(); listening ? voice.stop() : voice.start(); };
+$("cancelVoice")?.addEventListener("click",()=>{if(!voice)return noVoice();if(typeof voice.cancel==="function")voice.cancel();else voice.stop();});
 $('hands').onchange = () => {
   if (!voice){ $('hands').checked = false; return noVoice(); }
   if ($('hands').checked){ if (!listening) voice.start(); } else if (listening) voice.stop();
