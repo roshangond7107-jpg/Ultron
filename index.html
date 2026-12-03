@@ -58,6 +58,8 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 <label for="voiceLanguage">Voice language
 <select id="voiceLanguage" aria-label="Voice language"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi (India)</option></select>
 </label>
+<label>Speech speed <select id="speechRate" aria-label="Speech speed"><option value="0.85">Slow</option><option value="1" selected>Normal</option><option value="1.15">Fast</option></select></label>
+<button type="button" id="stopSpeaking" class="btn" style="padding:7px 12px;min-height:36px">Stop speaking</button>
 </div>
 <div id="chips"></div>
 <div id="log" aria-live="polite"></div>
@@ -192,6 +194,8 @@ function say(text, url){
   if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = voiceLanguage.get();
+  const rateControl = $("speechRate");
+  u.rate = rateControl ? Math.max(0.7, Math.min(1.3, Number(rateControl.value) || 1)) : 1;
   speaking = true;
   u.onend = u.onerror = () => { speaking = false; $('mic').dataset.state = listening ? 'listening' : 'idle'; };
   speechSynthesis.cancel();
@@ -755,6 +759,7 @@ $('modeToggle').onclick = () => {
   say(next + ' mode activated. Your conversation, saved data and commands remain shared.');
 };
 modeManager.render();
+$("stopSpeaking")?.addEventListener("click",()=>{if("speechSynthesis" in window)speechSynthesis.cancel();speaking=false;$("mic").dataset.state=listening?"listening":"idle";status("Speech stopped.");});
 
 const status = t => $('status').textContent = t;
 const lit = on => { $('mic').classList.toggle('on', on); $('mic').dataset.state = on ? 'listening' : 'idle'; status(on ? 'Listening…' : 'Tap the core to speak'); };
