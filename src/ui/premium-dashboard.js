@@ -386,6 +386,18 @@ function mountStudyHub(){
  const priority=document.createElement("select");priority.setAttribute("aria-label","Task priority");priority.innerHTML='<option value="medium">Medium priority</option><option value="high">High priority</option><option value="low">Low priority</option>';priority.style.cssText=input.style.cssText;mount.append(input,priority);
  const add=makeButton("ADD TASK","drawer-action",()=>{if(!input.value.trim())return;api.tasks.add(input.value,{priority:priority.value,dueAt:dueInput.value?new Date(dueInput.value+"T23:59:00").getTime():null});mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});mount.append(add);
  const stats=makeButton("WEEKLY ANALYTICS","drawer-action",()=>alert(JSON.stringify(api.weeklyAnalytics(),null,2)));mount.append(stats);
+ const topicChart=document.createElement("section");topicChart.className="study-topic-chart";topicChart.setAttribute("aria-label","Weak topic performance chart");
+ const topicHeading=document.createElement("h4");topicHeading.textContent="WEAK TOPIC REVIEW";topicChart.append(topicHeading);
+ const topicRows=api.weakTopicSummary();
+ if(!topicRows.length){const empty=document.createElement("p");empty.textContent="Complete quizzes or add mistakes/flashcards to see topic-level review signals.";topicChart.append(empty);}
+ topicRows.forEach(item=>{
+  const row=document.createElement("div");row.className="study-topic-row";
+  const label=document.createElement("div");label.className="study-topic-label";label.textContent=item.topic+" · "+(item.averagePercent===null?"No quiz score":item.averagePercent+"%")+" · "+item.mistakeCount+" mistakes · "+item.dueFlashcards+" due cards";
+  row.append(label);
+  if(item.averagePercent!==null){const track=document.createElement("div");track.className="study-topic-track";track.setAttribute("role","progressbar");track.setAttribute("aria-label",item.topic+" quiz average");track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax","100");track.setAttribute("aria-valuenow",String(item.averagePercent));const fill=document.createElement("div");fill.className="study-topic-fill";fill.style.width=item.averagePercent+"%";track.append(fill);row.append(track);}
+  topicChart.append(row);
+ });
+ mount.append(topicChart);
  const plannerBtn=makeButton("CREATE EXAM STUDY PLAN","drawer-action",()=>{const exams=api.exams.list();if(!exams.length){alert("Add an exam first using the Study Workspace API.");return;}const exam=exams[0];const raw=prompt("Topics to distribute before "+exam.title+" (comma separated):");if(!raw)return;try{const created=api.planner.create(exam.id,raw.split(",").map(x=>x.trim()).filter(Boolean));alert("Created "+created.length+" planned revision tasks.");mount.dataset.ready="";mount.replaceChildren();mountStudyHub();}catch(e){alert(e.message||"Could not create plan.");}});mount.append(plannerBtn);
  const revisionBtn=makeButton("SCHEDULE 1 / 3 / 7 DAY REVISION","drawer-action",()=>{const topic=prompt("Topic or chapter to revise:");if(!topic)return;api.revision.schedule(topic);alert("Revision tasks scheduled for 1, 3 and 7 days.");mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});mount.append(revisionBtn);
  const flashBtn=makeButton("ADD FLASHCARD","drawer-action",()=>{const front=prompt("Question / front of card:");if(!front)return;const back=prompt("Answer / back of card:");if(!back)return;const topic=prompt("Topic (optional):")||"General";api.flashcards.add(front,back,topic);alert("Flashcard saved.");});mount.append(flashBtn);
