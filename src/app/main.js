@@ -1,3 +1,4 @@
+import { normalizeVoiceTranscript } from "./voice-preview.js";
 import { splitSpeechResults } from "./speech-transcript.js";
 import { readNotificationPreferences } from "./notification-preferences.js";
 import { createLegacyStore, LEGACY_KEYS } from "./legacy-store.js";
@@ -615,7 +616,7 @@ Pending reminders: ${e.length}.`);
 }
 const chatgpt = q => 'https://chatgpt.com/?q=' + encodeURIComponent(q);
 function handle(text){ add(text, true); responseLanguage.setActiveFromInput(text); run(text); }
-$('f').onsubmit = e => { e.preventDefault(); const v = $('t').value; $('t').value=''; if (v.trim()) handle(v); };
+$('f').onsubmit = e => { e.preventDefault(); const v = $('t').value; $('t').value=''; if (v.trim()) { $("voicePreview").hidden=true; handle(v); } };
 $('modeToggle').onclick = () => {
   const next = modeManager.toggle();
   say(next + ' mode activated. Your conversation, saved data and commands remain shared.');
@@ -632,11 +633,27 @@ const lit = on => {
   status(on ? 'Listening…' : 'Tap the core to speak');
 };
 function heard(text){
-  text = text.trim();
+  text = normalizeVoiceTranscript(text);
   if (!text || ($('hands').checked && speaking)) return false;
-  handle(text);
+  $("hands").checked = false;
+  $("voicePreviewText").textContent = text;
+  $("voicePreview").hidden = false;
+  status("Transcript ready. Review it, then choose Use transcript or Discard.");
+  $("sendVoicePreview").focus();
   return true;
 }
+$("sendVoicePreview").addEventListener("click",()=>{
+  const transcript=normalizeVoiceTranscript($("voicePreviewText").textContent);
+  if(!transcript)return;
+  $("voicePreview").hidden=true;
+  $("voicePreviewText").textContent="";
+  handle(transcript);
+});
+$("discardVoicePreview").addEventListener("click",()=>{
+  $("voicePreview").hidden=true;
+  $("voicePreviewText").textContent="";
+  status("Transcript discarded. You can speak again or type a command.");
+});
 const blocked = 'Microphone is blocked. Allow it for this page, then tap the core again. Typing still works.';
 let voice = null, listening = false;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
