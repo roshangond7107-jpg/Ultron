@@ -45,19 +45,20 @@ test("denial can be remembered for this session and blocks repeated prompts", as
   assert.equal(env.body.children.length,0);
 });
 
-test("remembered approval is limited to the exact tool and scope and can be revoked", async () => {
+test("remembered approval survives a new prompt instance, stays scope-limited and can be revoked", async () => {
   const env=setup(); const prompt=createPermissionPrompt(env);
   const pending=prompt.request({tool:"files.read",scope:"folder-A"});
   const dialog=env.body.children[0]; checkbox(dialog).checked=true; select(dialog).value="always";
   button(dialog,"Approve").listeners.click();
   assert.deepEqual(await pending,{approved:true,remembered:true,scope:"always"});
-  assert.equal((await prompt.request({tool:"files.read",scope:"folder-A"})).approved,true);
+  const reloadedPrompt=createPermissionPrompt(env);
+  assert.equal((await reloadedPrompt.request({tool:"files.read",scope:"folder-A"})).approved,true);
   const differentScope=prompt.request({tool:"files.read",scope:"folder-B"});
   assert.equal(env.body.children.length,1);
   button(env.body.children[0],"Deny").listeners.click();
   await differentScope;
-  prompt.clear("files.read");
-  const afterRevoke=prompt.request({tool:"files.read",scope:"folder-A"});
+  reloadedPrompt.clear("files.read");
+  const afterRevoke=reloadedPrompt.request({tool:"files.read",scope:"folder-A"});
   assert.equal(env.body.children.length,1);
   button(env.body.children[0],"Deny").listeners.click();
   await afterRevoke;
