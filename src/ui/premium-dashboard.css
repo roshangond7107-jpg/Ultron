@@ -107,3 +107,21 @@ html[data-assistant-mode="ultron"] #mic i:nth-child(3){background:radial-gradien
 .oracle-onboarding-actions button{min-height:40px;padding:8px 12px;border:1px solid #713039;border-radius:9px;background:#1c1012;color:#f8dfe1}
 .oracle-onboarding-actions .primary{background:#ef3945;color:#160608;border-color:#ef3945;font-weight:700}
 .oracle-onboarding-actions button:disabled{opacity:.45}
+
+/* B-013: selectable display themes and scalable text */
+.display-preferences{display:grid;gap:9px;margin-top:12px;padding:10px;border:1px solid #482126;border-radius:10px;background:#10090a}
+.display-preferences label{display:grid;gap:4px;color:#d8c3c5;font-size:12px}
+.display-preferences select{width:100%;min-width:0;padding:8px;border:1px solid #713039;border-radius:8px;background:#170d0f;color:#fff;font:inherit}
+html[data-ui-theme="blue"]{--glow:#4edcff;--line:#245d78;--line-hot:#4edcff;--dim:#a6d7e8;--fg:#e7faff}
+html[data-ui-theme="blue"] body{background:radial-gradient(circle at 50% 22%,#06202c,#02080c 65%)}
+html[data-ui-theme="blue"] header,html[data-ui-theme="blue"] #log,html[data-ui-theme="blue"] .drawer-card{border-color:#245d78}
+html[data-ui-theme="blue"] .drawer-card,html[data-ui-theme="blue"] .drawer-action{background:#071923;color:#dff8ff}
+html[data-ui-theme="high-contrast"]{--glow:#fff;--line:#fff;--line-hot:#fff;--dim:#fff;--fg:#fff}
+html[data-ui-theme="high-contrast"] body{background:#000;color:#fff}
+html[data-ui-theme="high-contrast"] header,html[data-ui-theme="high-contrast"] #log,html[data-ui-theme="high-contrast"] .drawer-card,html[data-ui-theme="high-contrast"] .drawer-action{border-color:#fff;background:#000;color:#fff}
+html[data-ui-theme="high-contrast"] .drawer-card p,html[data-ui-theme="high-contrast"] .activity-item p,html[data-ui-theme="high-contrast"] .activity-status{color:#fff}
+html[data-font-size="small"]{--oracle-font-scale:.9}
+html[data-font-size="normal"]{--oracle-font-scale:1}
+html[data-font-size="large"]{--oracle-font-scale:1.15}
+body{font-size:calc(15px * var(--oracle-font-scale,1))}
+#status,label,.m,#chips button,.btn,.drawer-card p,.drawer-action,.activity-status,.activity-empty,.activity-item p,.activity-item time,.activity-result,.network-status-banner{font-size:calc(13px * var(--oracle-font-scale,1))}
