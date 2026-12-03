@@ -10,5 +10,5 @@ test("mixed-script command aliases are available to the app and offline cache", 
   assert.match(language, /टास्क/);
   assert.match(language, /notes/);
   assert.match(worker, /src\/app\/command-language\.js/);
-  assert.match(worker, /oracle-v\\d+/);
+  assert.match(worker, /oracle-v\d+/);
 });
