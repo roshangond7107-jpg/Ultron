@@ -47,6 +47,14 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 <button type="button" id="mic" aria-label="Start or stop listening"><i></i><i></i><i></i></button>
 <div id="status">Tap the core to speak</div>
 <label><input type="checkbox" id="hands"> Conversation mode (keeps listening)</label>
+<label for="responseLanguage">Reply language
+<select id="responseLanguage" aria-label="Reply language">
+<option value="auto">Auto (recommended)</option>
+<option value="en">English</option>
+<option value="hi">Hindi</option>
+<option value="hinglish">Hinglish</option>
+</select>
+</label>
 <label for="voiceLanguage">Voice language
 <select id="voiceLanguage" aria-label="Voice language"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi (India)</option></select>
 </label>
@@ -125,6 +133,49 @@ const voiceLanguage = (() => {
   return { get: () => value };
 })();
 
+let activeReplyLanguage = "en";
+const responseLanguage = (() => {
+  let value = "auto";
+  try {
+    const saved = localStorage.getItem("oracle_response_language");
+    if (["auto", "hinglish", "hi", "en"].includes(saved)) value = saved;
+  } catch {}
+  const control = $("responseLanguage");
+  if (control) {
+    control.value = value;
+    control.addEventListener("change", () => {
+      value = ["auto", "hinglish", "hi", "en"].includes(control.value) ? control.value : "auto";
+      try { localStorage.setItem("oracle_response_language", value); } catch {}
+    });
+  }
+  function detect(input) {
+    const value = String(input || "");
+    if (/[\u0900-\u097F]/.test(value)) return "hi";
+    if (/\b(kya|kaise|hai|hain|mujhe|mera|meri|kr|karo|karna|btao|batao|nahi|nahin|haan|achha|theek|kyu|kyun|tum|aap|abhi|kuch|kro|ka|ki|ko|se|mein|mai)\b/i.test(value)) return "hinglish";
+    return "en";
+  }
+  return {
+    get: () => value,
+    resolve: input => value === "auto" ? detect(input) : value,
+    setActiveFromInput: input => { activeReplyLanguage = value === "auto" ? detect(input) : value; },
+    current: () => activeReplyLanguage
+  };
+})();
+function localizeReply(value) {
+  if (typeof value !== "string" || activeReplyLanguage === "en") return value;
+  const phrases = {
+    "That is not one of my commands. You can ask ChatGPT, or say help.": activeReplyLanguage === "hi" ? "यह कमांड अभी समझ नहीं आई। 'Help' बोलें या लिखें।" : "Yeh command abhi mujhe samajh nahi aayi. 'Help' bolo ya likho.",
+    "Note saved.": activeReplyLanguage === "hi" ? "नोट सेव हो गया है।" : "Note save ho gaya.",
+    "Task added.": activeReplyLanguage === "hi" ? "टास्क जोड़ दिया गया है।" : "Task add ho gaya.",
+    "Question saved.": activeReplyLanguage === "hi" ? "सवाल सेव हो गया है।" : "Question save ho gaya.",
+    "No notes yet.": activeReplyLanguage === "hi" ? "अभी कोई नोट्स सेव नहीं हैं।" : "Abhi koi notes saved nahi hain.",
+    "No tasks yet.": activeReplyLanguage === "hi" ? "अभी कोई टास्क नहीं है।" : "Abhi koi tasks nahi hain.",
+    "I could not read that sum. Check the expression and try again.": activeReplyLanguage === "hi" ? "गणना समझ नहीं आई। एक्सप्रेशन जाँचकर फिर कोशिश करें।" : "Calculation samajh nahi aayi. Expression check karke dobara try karo.",
+    "The AI request could not be completed.": activeReplyLanguage === "hi" ? "AI अनुरोध पूरा नहीं हो पाया। फिर कोशिश करें।" : "AI request complete nahi ho paayi. Dobara try karo."
+  };
+  return Object.entries(phrases).reduce((output, [english, translated]) => output.replaceAll(english, translated), value);
+}
+
 function add(text, mine, url){
   const d = document.createElement('div');
   d.className = 'm' + (mine ? ' me' : '');
@@ -134,6 +185,7 @@ function add(text, mine, url){
   $('log').scrollTop = $('log').scrollHeight;
 }
 function say(text, url){
+  text = localizeReply(text);
   $('mic').dataset.state = 'speaking';
   if (capture){ capture.push(text); if (url) add(text, false, url); return; }
   add(text, false, url);
@@ -664,7 +716,8 @@ Pending reminders: ${e.length}.`);
     if (history.length && history[history.length - 1].role === "user") history.pop();
     assistantRuntime.ai.ask(c, {
       history,
-      context: assistantRuntime.memoryContext.retrieve(c)
+      context: assistantRuntime.memoryContext.retrieve(c),
+      language: responseLanguage.current()
     }).then(result => {
       if (result.ok) say(result.text);
       else say(result.text || "The AI request could not be completed.");
@@ -674,7 +727,7 @@ Pending reminders: ${e.length}.`);
   say('That is not one of my commands. You can ask ChatGPT, or say help.', chatgpt(c));
 }
 const chatgpt = q => 'https://chatgpt.com/?q=' + encodeURIComponent(q);
-function handle(text){ add(text, true); run(text); }
+function handle(text){ add(text, true); responseLanguage.setActiveFromInput(text); run(text); }
 $('f').onsubmit = e => { e.preventDefault(); const v = $('t').value; $('t').value=''; if (v.trim()) handle(v); };
 $('modeToggle').onclick = () => {
   const next = modeManager.toggle();
