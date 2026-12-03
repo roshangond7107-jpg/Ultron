@@ -25,7 +25,7 @@ tools.register("device.notification-permission", () => requestNotificationPermis
 const runtime = Object.freeze({
   version: "0.7.0",
   getNetworkMode() { try { return localStorage.getItem("oracle_stay_offline") === "true" ? "offline" : "auto"; } catch { return "auto"; } },
-  setNetworkMode(mode) { const offline = mode === "offline"; try { localStorage.setItem("oracle_stay_offline", String(offline)); } catch {} if (offline) ai.clearProvider(); else connectSameOriginAI(); updateProviderStatus(); return offline ? "offline" : "auto"; },
+  setNetworkMode(mode) { const offline = mode === "offline"; try { localStorage.setItem("oracle_stay_offline", String(offline)); } catch {} applyServiceWorkerNetworkMode(offline); if (offline) ai.clearProvider(); else connectSameOriginAI(); updateProviderStatus(); return offline ? "offline" : "auto"; },
   study: studyWorkspace,
   getIdentityProfile() { return getIdentityProfile(this.getMode()); },
   getMode() {
@@ -62,6 +62,12 @@ const runtime = Object.freeze({
   })
 });
 
+function applyServiceWorkerNetworkMode(offline) {
+  if (!("serviceWorker" in navigator)) return;
+  const message={type:"ORACLE_NETWORK_MODE",offline:!!offline};
+  navigator.serviceWorker.controller?.postMessage(message);
+  navigator.serviceWorker.ready.then(registration=>registration.active?.postMessage(message)).catch(()=>{});
+}
 async function connectSameOriginAI() {
   if (runtime.getNetworkMode() === "offline" || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
   try {
@@ -158,6 +164,7 @@ if (typeof window !== "undefined") {
   else mountTelemetry();
   Object.defineProperty(window, "ULTRON", { value: runtime, configurable: false, writable: false });
   window.dispatchEvent(new CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
+  applyServiceWorkerNetworkMode(runtime.getNetworkMode() === "offline");
 }
 
 export { runtime, connectSameOriginAI };
