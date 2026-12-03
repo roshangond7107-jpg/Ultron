@@ -611,6 +611,41 @@ for (const c of ['good morning','my tasks','timetable today','start quiz','read 
 }
 setInterval(due, 1000);
 add(greeting());
+
+// Attach the modular local conversation store after its module bridge is ready.
+// The existing command engine and visual UI remain the source of interaction.
+window.addEventListener("ultron:ready", () => {
+  const api = window.ULTRON?.conversation;
+  if (!api) return;
+  const history = api.list();
+  if (history.length) {
+    $("log").replaceChildren();
+    for (const item of history) add(item.content, item.role === "user");
+  }
+  const originalAdd = add;
+  add = function(text, mine, url) {
+    const node = originalAdd(text, mine, url);
+    if (!url && typeof text === "string" && text.trim()) {
+      api.append(mine ? "user" : "assistant", text);
+    }
+    return node;
+  };
+  const panel = document.getElementById("ultron-telemetry");
+  if (panel && !document.getElementById("ultron-history-clear")) {
+    const clear = document.createElement("button");
+    clear.id = "ultron-history-clear";
+    clear.type = "button";
+    clear.textContent = "CLEAR CHAT HISTORY";
+    clear.className = "telemetry-action";
+    clear.addEventListener("click", () => {
+      if (!window.confirm("Clear saved conversation history on this device?")) return;
+      api.clear();
+      $("log").replaceChildren();
+      add("Conversation history cleared.", false);
+    });
+    panel.appendChild(clear);
+  }
+}, { once: true });
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
 <script type="module" src="src/runtime/boot.js"></script>
