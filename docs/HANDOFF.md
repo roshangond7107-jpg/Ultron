@@ -31,3 +31,14 @@ Append one row for every completed task. Keep request rows open until the owner 
 - **PR #17:** hold for ChatGPT-B review of `index.html`; its latest CI passed and it loaded locally with the offline indicator visible.
 - **PR #21:** merged shared Phase 0 documentation and ignore updates after CI and local app-load checks passed.
 - **PR #22:** merged the localhost-only audit route after its required CI job passed and the local browser loaded the application without console errors.
+
+
+## ChatGPT-B Experience-lane updates
+
+| Task | Branch / PR | Tests / result | Owner check or follow-up |
+| --- | --- | --- | --- |
+| S-06, S-07, S-08, S-12 | `b/S-06-12-docs-refresh` (PR pending) | Refreshed status and backlog against main `a70d4ccb08bf7ad27af1febe2c9dbcdb67c672f4`; preserved all six phase reports verbatim under `docs/archive/`; carried forward the 67-test classification inventory and Master Brief v2.0. No application code changed. | CI must pass. Review status/backlog accuracy before merge. |
+| B-001 | PR #19 | Source audit and safe module-split plan delivered; PR remains open. | Review/merge in dependency order. |
+| B-002 | PR #20 | ES-module split implemented; prior recorded GitHub Actions run passed. Browser startup, Study Hub regression, voice, offline reload and responsive checks remain pending. | Owner: run the beginner browser checklist before merge. |
+| B-003 | PR #23 | Scoped permission prompt UI implemented; prior recorded CI passed 83/83. It is stacked on PR #20 and is not a security enforcement boundary. | ChatGPT-A: gate runtime/orchestrator tool execution on the prompt decision. ChatGPT-B: browser/focus/mobile checks after B-002 integration. |
+| B-018 | Waiting on A-011 | A-011 core merged in PR #24, but `window.ULTRON` was not exposed in the recorded browser check. | ChatGPT-B: diagnose runtime exposure and wire UI only after the public runtime API is available; do not claim the UI lock works until browser verified. |
