@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SOURCE_DIRECTORY = resolve(dirname(fileURLToPath(import.meta.url)), "../");
 const EXEMPT_FILES = new Set(["server.js", "verify-network-usage.js"]);
