@@ -123,3 +123,12 @@ test("persists structured spreadsheet tables and returns independent row copies"
   assert.equal((await store.list())[0].tableCount, 1);
   assert.equal((await store.get("sheet-1")).fileType, "xlsx");
 });
+
+test("stores plain text and Markdown metadata without converting the content", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
+  await store.save({ id: "notes-md", name: "Notes.md", fileType: "md", text: "# Heading\n<script>not executed</script>", pageCount: 0, pagesExtracted: 0 });
+  const record = await store.get("notes-md");
+  assert.equal(record.fileType, "md");
+  assert.equal(record.characterCount, record.text.length);
+  assert.ok(record.text.includes("<script>not executed</script>"));
+});
