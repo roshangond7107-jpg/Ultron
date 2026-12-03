@@ -1,3 +1,4 @@
+import { createDisplayPreferences } from "./display-preferences.js";
 import { createOnboarding } from "./onboarding.js";
 import { getNetworkStatus } from "./network-status.js";
 import { filterAuditEntries, toAuditCsv } from "./activity-history.js";
@@ -102,7 +103,30 @@ const rate=$("speechRate"),stopSpeech=$("stopSpeaking");if(rate)$("settingsMount
 const prefsKey="oracle_reply_preferences";let prefs={humour:"off",responseLength:"balanced"};try{prefs={...prefs,...JSON.parse(localStorage.getItem(prefsKey)||"{}")}}catch{}
 const prefWrap=document.createElement("div");prefWrap.style.cssText="display:grid;gap:8px;margin-top:10px";
 function prefSelect(label,key,options){const l=document.createElement("label");l.textContent=label;const s=document.createElement("select");s.setAttribute("aria-label",label);s.style.cssText="display:block;width:100%;padding:8px;margin-top:4px;background:#170d0f;color:#fff;border:1px solid #713039;border-radius:8px";for(const [v,t] of options){const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o)}s.value=prefs[key];s.addEventListener("change",()=>{prefs[key]=s.value;try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{}});l.append(s);prefWrap.append(l)}
-prefSelect("Humour level","humour",[["off","Off"],["low","Low"],["high","High"]]);prefSelect("Reply length","responseLength",[["short","Short"],["balanced","Balanced"],["detailed","Detailed"]]);$("settingsMount").append(prefWrap);
+prefSelect("Humour level","humour",[["off","Off"],["low","Low"],["high","High"]]);prefSelect("Reply length","responseLength",[["short","Short"],["balanced","Balanced"],["detailed","Detailed"]]);
+$("settingsMount").append(prefWrap);
+const displayWrap=document.createElement("div");
+displayWrap.className="display-preferences";
+const themeLabel=document.createElement("label");
+themeLabel.textContent="Display theme";
+const themeSelect=document.createElement("select");
+themeSelect.setAttribute("aria-label","Display theme");
+for(const [value,label] of [["classic","Classic red"],["blue","Blue"],["high-contrast","High contrast"]]){
+  const option=document.createElement("option");option.value=value;option.textContent=label;themeSelect.append(option);
+}
+themeLabel.append(themeSelect);
+const sizeLabel=document.createElement("label");
+sizeLabel.textContent="Text size";
+const sizeSelect=document.createElement("select");
+sizeSelect.setAttribute("aria-label","Text size");
+for(const [value,label] of [["small","Small"],["normal","Normal"],["large","Large"]]){
+  const option=document.createElement("option");option.value=value;option.textContent=label;sizeSelect.append(option);
+}
+sizeLabel.append(sizeSelect);
+displayWrap.append(themeLabel,sizeLabel);
+$("settingsMount").append(displayWrap);
+const displayPreferences=createDisplayPreferences({themeControl:themeSelect,fontControl:sizeSelect});
+
 const networkButton=makeButton("NETWORK MODE: "+(window.ULTRON?.getNetworkMode?.()||"auto").toUpperCase(),"drawer-action",()=>{const next=window.ULTRON.getNetworkMode()==="offline"?"auto":"offline";window.ULTRON.setNetworkMode(next);networkButton.textContent="NETWORK MODE: "+next.toUpperCase();refreshNetworkBanner();});$("settingsMount").append(networkButton);
 
 
