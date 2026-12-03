@@ -86,6 +86,7 @@ export function evaluateKnowledgeRetrieval({
   datasetVersion:1,queryCount:total,limit:k,
   metrics:{hitAt1:ratio(hits1),hitAt3:ratio(hits3),hitAtK:ratio(hitsK),meanReciprocalRank:ratio(reciprocalRank),recallAtK:ratio(recallK)},
   byLanguage:Object.fromEntries([...languageStats].map(([language,stats])=>[language,{queryCount:stats.queries,hitAtK:Number((stats.hitsAtK/stats.queries).toFixed(4)),meanReciprocalRank:Number((stats.reciprocalRank/stats.queries).toFixed(4))}])),
+  unresolvedQueryIds:rows.filter(row=>!row.hitAtK).map(row=>row.id),
   results:rows
  };
 }
