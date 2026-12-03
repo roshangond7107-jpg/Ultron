@@ -5,6 +5,7 @@
 - Preserved the existing single-page ORACLE / ULTRON interface and command engine.
 - Added a modular runtime entry point at `src/runtime/boot.js`.
 - Added bounded, local-only conversation history in `src/memory/conversation-store.js` (last 100 user/assistant messages; clear/list/append API).
+- Added separate ORACLE and ULTRON identity profiles while keeping the underlying memory, conversation and tools shared.
 - Exposed a read-only runtime bridge at `window.ULTRON` with mode lookup, namespaced memory, tool listing/invocation, and capability detection.
 - Added explicit tool allow-list registrations for capability detection, camera-frame capture, and notification permission requests.
 - Added `src/runtime/device-capabilities.js`; detection itself never requests permissions. Camera and notification permissions are requested only when their corresponding tool is explicitly invoked.
