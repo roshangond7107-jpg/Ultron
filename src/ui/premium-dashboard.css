@@ -189,3 +189,16 @@ body{font-size:calc(15px * var(--oracle-font-scale,1))}
 .message-language-control{display:flex;align-items:center;gap:6px;flex:0 1 180px;min-width:0;color:#c7adaf;font-size:11px}
 .message-language-control select{width:100%;min-width:0;padding:7px;border:1px solid #713039;border-radius:7px;background:#10090a;color:#fff}
 @media(max-width:520px){.message-language-control{flex-basis:100%}}
+
+/* B-030: accessible voice command guide */
+.voice-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.voice-help-dialog{width:min(560px,calc(100% - 24px));max-height:85%;padding:0;border:1px solid #713039;border-radius:14px;background:#10090a;color:#f6e8e9}
+.voice-help-dialog::backdrop{background:rgba(0,0,0,.72)}
+.voice-help-content{display:grid;gap:12px;padding:16px}
+.voice-help-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.voice-help-heading h2{margin:0;color:#ff858b;font:600 12px ui-monospace,monospace;letter-spacing:.1em}
+.voice-help-content p{margin:0;color:#c7adaf;font-size:12px;line-height:1.5}
+.voice-help-content section{display:grid;gap:5px}
+.voice-help-content h3{margin:0;color:#ffe1e3;font-size:13px}
+.voice-help-content ul{margin:0;padding-left:20px;color:#e8d5d7;font-size:12px;line-height:1.7}
+.voice-help-note{padding-top:8px;border-top:1px solid #482126}
