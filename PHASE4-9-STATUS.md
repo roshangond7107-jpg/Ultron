@@ -9,7 +9,7 @@
 - Added separate ORACLE and ULTRON identity profiles with shared memory, conversation and tools.
 - Added a provider-neutral AI conversation engine with bounded history, provider validation, timeout and cancellation handling.
 - Added a same-origin Node.js API gateway and static server in `server/index.js` for an OpenAI-compatible HTTPS endpoint. API credentials remain server-side.
-- Added server-owned identity instructions, request validation, same-origin checks, basic per-IP rate limiting and safe provider error responses.
+- Added server-owned identity instructions, request validation, same-origin checks, basic per-IP rate limiting, hidden/secret-file blocking and safe provider error responses.
 - Connected unmatched text prompts to the AI gateway when the server reports a configured provider. Without server configuration, existing fallback behavior remains.
 - Added opt-in, bounded local-memory context retrieval; retrieved content is treated as untrusted reference data.
 - Added a multi-step agent orchestrator restricted to registered tools and explicit execution approval.
@@ -17,7 +17,7 @@
 - Added explicit tools for capability detection, camera-frame capture and notification permission requests.
 - Added selectable Hindi (India) and English (India) voice recognition/synthesis language where browser support exists.
 - Added Node's built-in test coverage for the AI engine, server gateway, agent approval, memory retrieval, diagnostics and inline script syntax. Latest gateway tests pass in GitHub Actions.
-- Updated the service-worker cache to `oracle-v9`.
+- Updated the service-worker cache to `oracle-v9`; API endpoints bypass offline caching to avoid stale health/configuration state.
 
 ## UI upgrades
 
