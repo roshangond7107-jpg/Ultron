@@ -15,7 +15,7 @@
 - Added read-only runtime diagnostics that do not request device permissions.
 - Added explicit allow-listed tools for capability detection, camera-frame capture, and notification permission requests.
 - Added capability detection and runtime diagnostics that do not request permissions during startup.
-- Added Node's built-in test runner coverage for capabilities, conversation storage, identity profiles, memory search/context retrieval, provider handling, agent approval gates and diagnostics.
+- Added Node's built-in test runner coverage for capabilities, conversation storage, identity profiles, memory search/context retrieval, provider handling, agent approval gates, diagnostics and inline app-script syntax.
 - Updated the service-worker cache to `oracle-v8` and included the new runtime modules.
 
 ## UI upgrades
@@ -35,7 +35,7 @@
 
 ## Validation still required (Phase 10)
 
-1. GitHub Actions `npm test` passed for the latest code feature commit; re-check after documentation updates.
+1. GitHub Actions `npm test` passes, including provider/agent/context/diagnostics tests and inline-script syntax validation.
 2. Open the app over HTTPS and verify the existing UI, mode toggle, voice, saved notes/tasks and reminders.
 3. Verify the module loads and `window.ULTRON` exists.
 4. Verify camera and notification permissions are never requested at startup.
