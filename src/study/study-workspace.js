@@ -45,12 +45,12 @@ export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Da
   due:()=>flashcards.list().filter(x=>x.dueAt<=now()),
   fromNote:noteId=>{
    const note=notes.list().find(item=>item.id===noteId);if(!note)return[];
-   const lines=String(note.body||"").split(/\\r?\\n+/).map(line=>line.trim().replace(/^[-*•]\\s*/,"")).filter(Boolean);
+   const lines=String(note.body||"").split(/\r?\n+/).map(line=>line.trim().replace(/^[-*•]\s*/,"")).filter(Boolean);
    const pairs=[];
    for(const line of lines){
-    let match=line.match(/^(?:Q|Question)\\s*:\\s*(.+?)\\s*(?:\\||->|—)\\s*(?:A|Answer)\\s*:\\s*(.+)$/i);
+    let match=line.match(/^(?:Q|Question)\s*:\s*(.+?)\s*(?:\||->|—)\s*(?:A|Answer)\s*:\s*(.+)$/i);
     if(match){pairs.push([match[1].trim(),match[2].trim()]);continue;}
-    match=line.match(/^(.{2,100}?)\\s*(?:—|->|:)\\s*(.{3,})$/);
+    match=line.match(/^(.{2,100}?)\s*(?:—|->|:)\s*(.{3,})$/);
     if(match){pairs.push([match[1].trim(),match[2].trim()]);continue;}
     if(line.length>=25)pairs.push(["Recall: "+note.title+" · point "+(pairs.length+1),line]);
    }
