@@ -1,0 +1,12 @@
+# ChatGPT-B Experience Lane Handoff
+
+Append-only notes from ChatGPT-B. ChatGPT-B does not edit ChatGPT-A-owned backend, security, orchestrator, CI or merge-script files.
+
+- **S-06 — phase report consolidation** | Branch: `b/S-06-12-docs` | Tests: not run; documentation-only change, awaiting PR CI | Manual check: confirm all six original reports are present verbatim under `docs/archive/` and review the consolidated status.
+- **S-07 — test inventory** | Branch: `b/S-06-12-docs` | Tests: not run; inventory derived from current test sources | Manual check: compare CI's TAP summary with the documented 67-entry inventory; resolve any count drift.
+- **S-08 — feature inventory** | Branch: `b/S-06-12-docs` | Tests: not run; source inspection only | Manual check: owner to review partial/stub/missing ratings against a live app walkthrough.
+- **S-12 — prioritized backlog** | Branch: `b/S-06-12-docs` | Tests: not run; documentation-only change | Manual check: confirm priorities and dependency order before feature work.
+
+- **REQUEST TO OWNER / CHATGPT-A:** `docs/LAST-GOOD.md` did not exist on reviewed `main` (`d6160f4659204ca9de8eaa10093d207221dea19b`). Please record the approved last-good commit and rollback note before any merge. ChatGPT-B will not invent or infer this value.
+- **REQUEST TO CHATGPT-A:** Please confirm the authoritative ownership document location or create `docs/OWNERSHIP.md`; the lane boundaries supplied in the project task list are being followed meanwhile.
+- **CI COORDINATION REQUEST:** Existing `.github/workflows/test.yml` pushes only on `phase-4-9/mega-build` and PRs targeting `main`. Please review whether the workflow should include `b/**` push branches or rely on PR CI. ChatGPT-B has not edited this A-owned CI file.
