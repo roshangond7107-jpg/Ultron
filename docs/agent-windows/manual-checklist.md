@@ -1,6 +1,6 @@
 # Manual Windows Test Checklist
 
-<badge>UNTESTED — must be completed by the owner on Windows</badge>
+**UNTESTED — must be completed by the owner on Windows.**
 
 Automated tests run on Linux with test doubles. They do not prove Windows PowerShell, Explorer, ACL or batch-file behavior.
 
