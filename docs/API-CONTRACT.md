@@ -1,0 +1,66 @@
+# Current local API contract
+
+This documents `server/index.js` as it exists on `main` at the start of the platform lane. Routes that require authentication, audit access or task execution will be added by later tasks and must update this document.
+
+## Shared behavior
+
+- The server defaults to `127.0.0.1:3000`; `HOST` and `PORT` can override the bind address and port.
+- Requests with an `Origin` whose host differs from the request `Host` are rejected with HTTP 403. Invalid origins are also rejected.
+- JSON responses use `Content-Type: application/json; charset=utf-8`, `Cache-Control: no-store`, and `X-Content-Type-Options: nosniff`.
+- Request JSON is capped at 48,000 bytes. Invalid JSON returns HTTP 400; oversized JSON returns HTTP 413.
+- Unknown static paths return HTTP 404. Non-GET/HEAD static methods return HTTP 405. Dot-prefixed path segments and `node_modules` are not served.
+- There is no API token authentication yet. A-006 will add it and this contract must be revised.
+
+## `GET /api/health`
+
+No request body.
+
+Success: HTTP 200
+
+```json
+{"ok":true,"aiConfigured":false}
+```
+
+`aiConfigured` is true only when the server has a complete HTTPS provider configuration (`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`). The endpoint does not expose the key or model value.
+
+## `POST /api/chat`
+
+Request `Content-Type: application/json`.
+
+```json
+{
+  "mode": "ORACLE",
+  "messages": [{"role":"user","content":"Hello"}],
+  "language": "en",
+  "preferences": {"humour":"off","responseLength":"balanced"}
+}
+```
+
+- `mode`: required; `ORACLE` or `ULTRON`.
+- `messages`: required array of 1–14 entries. Each entry has role `user` or `assistant` and non-empty string `content` up to 8,000 characters. Client `system` messages are rejected.
+- `language`: optional; `en`, `hi` or `hinglish`. Unknown values fall back to `en`.
+- `preferences`: optional. `humour` is `off`, `low` or `high`; `responseLength` is `short`, `balanced` or `detailed`. Unknown values fall back to `off` and `balanced`.
+
+Success: HTTP 200
+
+```json
+{"text":"Assistant response"}
+```
+
+Known errors:
+
+| HTTP | Response | Cause |
+| --- | --- | --- |
+| 400 | `{"error":"Invalid chat request."}` | Invalid mode, messages, role or content. |
+| 403 | `{"error":"Cross-origin request rejected."}` or `{"error":"Invalid request origin."}` | Origin check failed. |
+| 405 | `{"error":"Method not allowed."}` | Method other than POST. |
+| 413 | `{"error":"Request too large"}` | JSON body exceeds 48,000 bytes. |
+| 429 | `{"error":"Rate limit reached. Try again shortly."}` | More than 12 requests from one IP in a rolling 60-second window. |
+| 502 | `{"error":"AI provider request failed."}`, `{"error":"AI provider returned an invalid response."}` or `{"error":"AI provider is temporarily unavailable."}` | Provider error, invalid response or timeout. |
+| 503 | `{"error":"AI provider is not configured on the server."}` | No valid provider configuration. |
+
+The server sends one system message derived from the selected mode, language and validated preferences. Provider credentials remain server-side. Provider calls time out after 30 seconds.
+
+## Static content
+
+`GET` and `HEAD` serve files beneath the repository root. The root URL serves `index.html`. Hidden paths, `.env` files, `.git` metadata and `node_modules` are not served. Static responses include `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`.
