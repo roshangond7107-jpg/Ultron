@@ -11,7 +11,7 @@ export async function extractPdfTextInChunks(document,{batchSize=3,onProgress=no
   for(let pageNumber=start;pageNumber<=end;pageNumber++){
    if(shouldCancel()){cancelled=true;break;}
    const page=await document.getPage(pageNumber),content=await page.getTextContent();
-   chunks.push("\\n[Page "+pageNumber+"]\\n"+(content.items||[]).map(item=>typeof item.str==="string"?item.str:"").join(" "));
+   chunks.push("\n[Page "+pageNumber+"]\n"+(content.items||[]).map(item=>typeof item.str==="string"?item.str:"").join(" "));
    pagesExtracted++;
   }
   onProgress({pagesExtracted,totalPages,percent:Math.round(pagesExtracted/totalPages*100),cancelled});
