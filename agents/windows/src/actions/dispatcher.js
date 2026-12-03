@@ -1,10 +1,10 @@
 import { spawn as nodeSpawn } from "node:child_process";
 import { ActionError } from "./action-error.js";
 import { createScreenshotAction } from "./screenshot.js";
-import { readdir, stat } from "node:fs/promises";
+import { readdir, stat, unlink } from "node:fs/promises";
 import { win32 } from "node:path";
 import { isBlockedName } from "../security/allow-lists.js";
-import { PathSafetyError, resolveApprovedPath } from "../security/path-safety.js";
+import { PathSafetyError, normalizeWindowsPath, resolveApprovedPath } from "../security/path-safety.js";
 
 function withTimeout(operation, timeoutMs) {
   return new Promise((resolve, reject) => {
@@ -62,7 +62,7 @@ export function createActionDispatcher({
   apps = [],
   approvedFolders = [],
   spawner = nodeSpawn,
-  fs = { readdir, stat },
+  fs = { readdir, stat, unlink },
   realpath,
   explorerPath = "C:\\Windows\\explorer.exe",
   timeoutMs = 5000,
@@ -87,8 +87,11 @@ export function createActionDispatcher({
     if (!app || isBlockedName(app.id) || isBlockedName(app.displayName)) {
       throw new ActionError("NOT_ALLOWED", "That application is not on the approved apps list.");
     }
-    if (dryRun) return { dryRun: true, action: "openApp", appId: app.id, executablePath: app.executablePath };
-    const process = await spawnAndWait(spawner, app.executablePath, [], timeoutMs);
+    let executablePath;
+    try { executablePath = normalizeWindowsPath(app.executablePath); }
+    catch { throw new ActionError("NOT_ALLOWED", "The approved app executable path is not a safe absolute local path."); }
+    if (dryRun) return { dryRun: true, action: "openApp", appId: app.id, executablePath };
+    const process = await spawnAndWait(spawner, executablePath, [], timeoutMs);
     return { opened: true, appId: app.id, pid: process.pid };
   }
 
