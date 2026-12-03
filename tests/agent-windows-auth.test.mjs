@@ -91,7 +91,7 @@ test("locked-out requests receive HTTP 429", async () => {
 
 test("oversized request bodies and non-loopback Host headers are rejected", async () => {
   await withServer({ token: tokenA, maxRequestBytes: 16 }, async base => {
-    const large = await fetch(base + "/private", { method: "POST", body: "x".repeat(32) });
+    const large = await fetch(base + "/private", { method: "POST", headers: { authorization: "Bearer " + tokenA }, body: "x".repeat(32) });
     assert.equal(large.status, 413);
     const target = new URL(base);
     const hostStatus = await new Promise((resolve, reject) => {
