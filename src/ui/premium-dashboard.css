@@ -169,3 +169,11 @@ body{font-size:calc(15px * var(--oracle-font-scale,1))}
 .notification-preferences p{margin:0;color:#c7adaf;font-size:11px;line-height:1.45}
 .notification-preference-row{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e8d5d7;font-size:12px}
 .notification-preference-row input{width:18px;height:18px;flex:none;accent-color:#ef3945}
+
+/* B-023: explicit voice-to-text review before command submission */
+.voice-preview{display:grid;gap:8px;margin:8px 0;padding:12px;border:1px solid #713039;border-radius:12px;background:#14090b}
+#voicePreview[hidden]{display:none}
+.voice-preview h2{margin:0;color:#ff858b;font:600 11px ui-monospace,monospace;letter-spacing:.1em}
+.voice-preview p{margin:0;color:#ffe9e9;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.voice-preview-actions{display:flex;gap:8px;flex-wrap:wrap}
+.voice-preview-actions button{min-height:40px;flex:1 1 120px}
