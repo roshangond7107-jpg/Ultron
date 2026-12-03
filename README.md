@@ -23,11 +23,19 @@ Both modes share the same local data and command engine. Switching modes changes
 
 ## Run locally
 
-Use Node.js 18 or newer for tests:
+Use Node.js 20 or newer for the app server and tests:
 
 ```sh
 npm test
 ```
+
+Start the same-origin web/API server:
+
+```sh
+npm start
+```
+
+The AI gateway stays disabled until server environment variables are configured. Copy `.env.example` into your hosting provider's private environment settings (do not commit real secrets): `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL`. The configured base URL must use HTTPS and expose an OpenAI-compatible `/chat/completions` endpoint. Never put the API key in browser JavaScript or share it in chat.
 
 Serve the folder over localhost (for example, with Python):
 
@@ -43,10 +51,10 @@ The app stores its current notes, tasks, conversation history and other saved it
 
 ## Important limitations
 
-- The current command engine is primarily rule-based. The AI provider interface is ready for an adapter, but no live provider is configured; a compatible model endpoint/backend is still required for generative responses.
+- The current command engine is primarily rule-based. A same-origin Node.js API gateway and OpenAI-compatible provider adapter are implemented. No provider is configured by default; generative responses require a compatible HTTPS endpoint and server-side environment settings.
 - Agent execution is allow-listed and requires explicit approval; autonomous background agents are not implemented.
 - Cloud sync and login are not implemented.
-- No paid AI service or API key is enabled.
+- No paid AI service or API key is enabled by default. Provider usage may incur charges depending on the endpoint configured by the operator.
 - Voice, camera, notifications, Bluetooth, USB and serial features depend on browser/device support and user permissions.
 - Camera and notification permissions are not requested automatically at startup.
 - Browser/device testing is still required before treating this as a release.
