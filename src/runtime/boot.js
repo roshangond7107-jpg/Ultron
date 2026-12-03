@@ -29,7 +29,32 @@ const runtime = Object.freeze({
   capabilities: () => detectCapabilities()
 });
 
-if (typeof window !== "undefined") {
+
+function mountTelemetry() {
+  if (!globalThis.document || document.getElementById("ultron-telemetry")) return;
+  const panel = document.createElement("section");
+  panel.id = "ultron-telemetry";
+  panel.className = "telemetry";
+  panel.setAttribute("aria-label", "Assistant system status");
+  panel.innerHTML = '<div class="telemetry-head"><span>LIVE SYSTEMS</span><span class="telemetry-live"><i></i> ONLINE</span></div><div class="telemetry-grid"><div class="telemetry-card"><small>IDENTITY</small><strong data-telemetry="mode">ORACLE</strong></div><div class="telemetry-card"><small>RUNTIME</small><strong>v0.4.0</strong></div><div class="telemetry-card"><small>DEVICE APIs</small><strong data-telemetry="apis">SCANNING</strong></div><div class="telemetry-card"><small>MEMORY</small><strong>LOCAL</strong></div></div>';
+  const chips = document.getElementById("chips");
+  if (chips?.parentNode) chips.parentNode.insertBefore(panel, chips);
+  const mode = panel.querySelector('[data-telemetry="mode"]');
+  const apis = panel.querySelector('[data-telemetry="apis"]');
+  const update = () => {
+    if (mode) mode.textContent = runtime.getMode();
+    if (apis) {
+      const c = detectCapabilities();
+      const count = Object.entries(c).filter(([key, value]) => key !== "secureContext" && value).length;
+      apis.textContent = String(count).padStart(2, "0") + " AVAILABLE";
+    }
+  };
+  update();
+  if (typeof MutationObserver !== "undefined") {
+    new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ["data-assistant-mode"] });
+  }
+}
+\nif (typeof window !== "undefined") {\n  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountTelemetry, { once: true });\n  else mountTelemetry();
   Object.defineProperty(window, "ULTRON", { value: runtime, configurable: false, writable: false });
   window.dispatchEvent(new CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
 }
