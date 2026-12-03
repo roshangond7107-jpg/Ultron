@@ -78,3 +78,17 @@ test("screenshot folder outside approved roots is rejected", async () => {
   const action = createScreenshotAction({ screenshotsFolder: "C:\\Windows\\Temp", approvedFolders, realpath, fs: makeFs(), spawner: fakeSpawner([]) });
   await assert.rejects(action.takeScreenshot({ approved: true }), { code: "NOT_ALLOWED" });
 });
+
+test("screenshot is registered through the central dispatcher and remains approval-gated", async () => {
+  const { createActionDispatcher } = await import("../agents/windows/src/actions/dispatcher.js");
+  const dispatcher = createActionDispatcher({
+    approvedFolders,
+    realpath,
+    spawner: fakeSpawner([]),
+    fs: makeFs(),
+    screenshotOptions: { screenshotsFolder: folder }
+  });
+  await assert.rejects(dispatcher.dispatch("takeScreenshot", { approved: false }), { code: "NOT_ALLOWED" });
+  const result = await dispatcher.dispatch("takeScreenshot", { approved: true, dryRun: true });
+  assert.equal(result.dryRun, true);
+});
