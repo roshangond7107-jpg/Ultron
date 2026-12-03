@@ -206,10 +206,11 @@ const days = ['sunday','monday','tuesday','wednesday','thursday','friday','satur
 const clockText = d => d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
 const dateText = d => d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const numbered = a => a.map((x,i)=>`${i+1}. ${x}`).join('\n');
-const push = (k,v) => store.set(k, [...store.get(k), v]);
+let lastCommandContext = null;
+const push = (k,v) => { const a=store.get(k);a.push(v);store.set(k,a);lastCommandContext={key:k,item:v,at:Date.now()};return v; };
 const plain = t => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s.+-]/gu,'').replace(/\.+$/,'').replace(/\s+/g,' ').trim();
 const unitMs = u => u.startsWith('sec') ? 1000 : u.startsWith('min') ? 60000 : 3600000;
-function schedule(at, msg, daily){ push('events', {at, msg, daily: !!daily}); }
+function schedule(at, msg, daily){ const item={at,msg,daily:!!daily};push('events',item);return item; }
 function nextAt(hour, min, half){
   let h = +hour; const m = +(min || 0);
   if (m > 59 || (half ? h < 1 || h > 12 : h > 23)) return null;
@@ -399,7 +400,22 @@ function natural(c){
   return t;
 }
 function followUp(c){
-  const t = c.toLowerCase();
+  const t = c.toLowerCase().trim();
+  if (/^(delete that|remove that|undo that)$/.test(t)) {
+    if (!lastCommandContext) return say("I do not have a recent item to remove.");
+    const ctx=lastCommandContext, arr=store.get(ctx.key), index=arr.findIndex(x=>x===ctx.item || (x && ctx.item && x.createdAt===ctx.item.createdAt && x.title===ctx.item.title));
+    if(index<0)return say("That recent item is no longer available.");
+    return confirmThen("Delete the most recently added "+ctx.key.slice(0,-1)+"? Say yes or no.",()=>{const current=store.get(ctx.key);const at=current.findIndex(x=>x===ctx.item || (x && ctx.item && x.createdAt===ctx.item.createdAt && x.title===ctx.item.title));if(at<0)return say("The item is no longer available.");current.splice(at,1);store.set(ctx.key,current);lastCommandContext=null;say("Deleted.");});
+  }
+  if (/^(?:change it to|move it to|reschedule it to) (.+)$/.test(t)) {
+    if(lastCommandContext?.key!=="events")return say("The latest saved item is not a reminder.");
+    const m=t.match(/^(?:change it to|move it to|reschedule it to) (.+)$/),x=m[1].replace(/a\.m\.?/g,"am").replace(/p\.m\.?/g,"pm").match(/^(?:at )?(\d{1,2})(?:[:. ](\d{2}))? ?(am|pm)?$/);
+    if(!x)return say("Please give a time such as 6 pm.");
+    const at=nextAt(x[1],x[2],x[3])?.getTime();if(!at)return say("I could not understand that time.");
+    const arr=store.get("events"),i=arr.findIndex(v=>v===lastCommandContext.item || v.msg===lastCommandContext.item.msg&&v.at===lastCommandContext.item.at);
+    if(i<0)return say("That reminder is no longer available.");
+    arr[i]={...arr[i],at};store.set("events",arr);lastCommandContext={key:"events",item:arr[i],at:Date.now()};return say("Reminder rescheduled to "+clockText(new Date(at))+".");
+  }
   if (/^(remind me|set a reminder|add a reminder)$/.test(t)) return askFor('What should I remind you about?', what =>
     askFor('When? Say in 10 minutes, or at 6 pm.', function when(w){
       const x = w.toLowerCase().replace(/a\.m\.?/g,'am').replace(/p\.m\.?/g,'pm');
