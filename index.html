@@ -162,7 +162,7 @@ function nextAt(hour, min, half){
   if (d <= new Date()) d.setDate(d.getDate() + 1);
   return d;
 }
-const KEYS = ['notes','tasks','timetable','quiz','links','name','events','routines','contacts','lessons','studySessions'];
+const KEYS = ['notes','tasks','timetable','quiz','links','name','events','routines','contacts','lessons','studySessions','lessonResults'];
 let downloader = null;
 if (window.claude && window.claude.use) window.claude.use('downloads').then(d => downloader = d);
 function backup(){
@@ -431,6 +431,7 @@ function run(raw){
       lessonSession.repeatIndex++;
       if (lessonSession.repeatIndex < lessonSession.queue.length) return say((correct ? 'Correct. ' : 'Answer: ' + part.answer + '. ') + askPart(lessonSession.queue[lessonSession.repeatIndex]));
       const result = 'Lesson complete. First-round score: ' + lessonSession.score + '/' + lessonSession.lesson.parts.length + '. Weak parts repeated: ' + lessonSession.queue.length + '.';
+      const results=store.get('lessonResults');results.push({lesson:lessonSession.lesson.title,score:lessonSession.score,total:lessonSession.lesson.parts.length,weakTopics:lessonSession.queue.map(i=>lessonSession.lesson.parts[i].content),completedAt:Date.now()});store.set('lessonResults',results);
       lessonSession = null;
       return say((correct ? 'Correct. ' : 'Answer: ' + part.answer + '. ') + result);
     }
@@ -440,6 +441,7 @@ function run(raw){
       lessonSession.repeating = true; lessonSession.repeatIndex = 0; lessonSession.queue = [...lessonSession.weak];
       return say('First-round score: ' + lessonSession.score + '/' + lessonSession.lesson.parts.length + '. Repeating weak parts. ' + askPart(lessonSession.queue[0]));
     }
+    const results=store.get('lessonResults');results.push({lesson:lessonSession.lesson.title,score:lessonSession.score,total:lessonSession.lesson.parts.length,weakTopics:[],completedAt:Date.now()});store.set('lessonResults',results);
     lessonSession = null;
     return say((correct ? 'Correct. ' : 'Answer: ' + part.answer + '. ') + 'Lesson complete. All parts correct.');
   }
@@ -481,7 +483,8 @@ function run(raw){
   if ((m=c.match(/^start lesson (.+)$/i))) {const x=store.get('lessons').find(v=>v.title.toLowerCase()===m[1].toLowerCase());if(!x||!x.parts.length)return say('Lesson not found or it has no parts yet.');lessonSession={lesson:x,index:0,score:0,weak:[],repeating:false,queue:[],repeatIndex:0};const p=x.parts[0];return say('Starting '+x.title+'. Part 1: '+p.content+'\nQuestion: '+p.question);}
   if ((m=c.match(/^study start (.+)$/i))) {if(studyStarted)return say('A study session is already running.');studyStarted={subject:m[1].trim(),startedAt:Date.now()};return say('Study session started: '+studyStarted.subject+'.');}
   if (l==='study stop') {if(!studyStarted)return say('No study session is running.');const all=store.get('studySessions');all.push({...studyStarted,endedAt:Date.now(),minutes:Math.max(1,Math.round((Date.now()-studyStarted.startedAt)/60000))});store.set('studySessions',all);studyStarted=null;return say('Study session saved.');}
-  if (l==='study summary') {const all=store.get('studySessions'),today=new Date().toDateString(),week=Date.now()-7*86400000,day=all.filter(x=>new Date(x.endedAt).toDateString()===today).reduce((n,x)=>n+x.minutes,0),wk=all.filter(x=>x.endedAt>=week).reduce((n,x)=>n+x.minutes,0),subjects={};all.forEach(x=>subjects[x.subject]=(subjects[x.subject]||0)+x.minutes);return say('Study today: '+day+' min. Last 7 days: '+wk+' min.\n'+Object.entries(subjects).map(([k,v])=>k+': '+v+' min').join('\n'));}
+  if (l==='study summary') {const all=store.get('studySessions'),today=new Date().toDateString(),week=Date.now()-7*86400000,day=all.filter(x=>new Date(x.endedAt).toDateString()===today).reduce((n,x)=>n+x.minutes,0),wk=all.filter(x=>x.endedAt>=week).reduce((n,x)=>n+x.minutes,0),subjects={};all.forEach(x=>subjects[x.subject]=(subjects[x.subject]||0)+x.minutes);const weak=store.get('lessonResults').flatMap(x=>x.weakTopics||[]);return say('Study today: '+day+' min. Last 7 days: '+wk+' min.\n'+Object.entries(subjects).map(([k,v])=>k+': '+v+' min').join('\n')+'\nWeak topics: '+(weak.length?weak.join(', '):'None recorded yet.'));}
+  if (l==='weak topics') {const weak=store.get('lessonResults').flatMap(x=>x.weakTopics||[]);return say(weak.length?numbered([...new Set(weak)]):'No weak topics recorded yet.');}
 
   if (l === 'stop listening'){ $('hands').checked = false; if (voice && listening) voice.stop(); return say('Okay, I have stopped listening.'); }
   if (follow){
