@@ -4,6 +4,7 @@ import { win32 } from "node:path";
 import { spawn as nodeSpawn } from "node:child_process";
 import { resolveApprovedPath } from "../security/path-safety.js";
 import { ActionError } from "./action-error.js";
+import { minimalWindowsEnvironment } from "../util/windows-env.js";
 
 export const POWERSHELL_SCREENSHOT_SCRIPT = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -108,7 +109,7 @@ export function createScreenshotAction({
     }
 
     const encodedScript = Buffer.from(POWERSHELL_SCREENSHOT_SCRIPT, "utf16le").toString("base64");
-    const env = { ...process.env, ORACLE_SCREENSHOT_PATH: outputPath };
+    const env = minimalWindowsEnvironment(process.env, { ORACLE_SCREENSHOT_PATH: outputPath });
     await spawnPowerShell(spawner, powershellPath, [
       "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
       "-EncodedCommand", encodedScript
