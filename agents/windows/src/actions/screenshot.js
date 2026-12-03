@@ -3,7 +3,7 @@ import { readdir, stat, unlink } from "node:fs/promises";
 import { win32 } from "node:path";
 import { spawn as nodeSpawn } from "node:child_process";
 import { resolveApprovedPath } from "../security/path-safety.js";
-import { ActionError } from "./dispatcher.js";
+import { ActionError } from "./action-error.js";
 
 export const POWERSHELL_SCREENSHOT_SCRIPT = String.raw`
 $ErrorActionPreference = 'Stop'
