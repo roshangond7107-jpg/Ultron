@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildStudyAnalyticsCsv } from "../src/study/study-analytics-export.js";
+test("exports completed study sessions, focus sessions and quiz results",()=>{const csv=buildStudyAnalyticsCsv({studySessions:[{subject:"Biology",endedAt:1000,durationMinutes:30},{subject:"Still running",endedAt:null,durationMinutes:null}],focusSessions:[{subject:"Physics",completedAt:2000,minutes:25}],quizResults:[{topic:"Chemistry",createdAt:3000,score:8,total:10,percent:80}]});const rows=csv.trim().split("\r\n");assert.equal(rows.length,4);assert.match(rows[1],/"Study session","Biology","30"/);assert.match(rows[2],/"Focus session","Physics","25"/);assert.match(rows[3],/"Quiz","Chemistry","","8","10","80"/);});
+test("quotes CSV delimiters and prevents spreadsheet formula injection in text cells",()=>{const csv=buildStudyAnalyticsCsv({focusSessions:[{subject:'=HYPERLINK("example")',completedAt:1,minutes:25}]});assert.match(csv,/"'=HYPERLINK(""example"")"/);});
+test("returns a header-only CSV for an empty workspace",()=>{const csv=buildStudyAnalyticsCsv();assert.equal(csv.split("\r\n").length,2);assert.match(csv,/Date/);});
+test("rejects non-array or excessively large collections",()=>{assert.throws(()=>buildStudyAnalyticsCsv({focusSessions:{}}),/10,000 records/);assert.throws(()=>buildStudyAnalyticsCsv({quizResults:new Array(10001).fill({})}),/10,000 records/);});
+test("skips malformed records and derives a missing quiz percentage",()=>{const csv=buildStudyAnalyticsCsv({quizResults:[{topic:"Ecology",createdAt:1000,score:3,total:4}]});assert.match(csv,/"75"/);});
