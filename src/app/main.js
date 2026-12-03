@@ -1,11 +1,17 @@
 import { createLegacyStore, LEGACY_KEYS } from "./legacy-store.js";
 import { createModeManager } from "./mode-manager.js";
 import { safeCalculate } from "./safe-calculator.js";
+import { createPermissionPrompt } from "./permission-prompt.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
 const KEYS = LEGACY_KEYS;
 const modeManager = createModeManager({ identity: $("identity"), button: $("modeToggle") });
+// UI-only permission prompt API; the runtime must enforce the returned decision.
+const permissionPrompt = createPermissionPrompt();
+if (typeof window !== "undefined") {
+  Object.defineProperty(window, "ORACLE_PERMISSION_PROMPT", { value: permissionPrompt, configurable: false, writable: false });
+}
 // A small built-in lesson demonstrates the offline lesson workflow.
 try {
   const savedLessons = store.get('lessons');
