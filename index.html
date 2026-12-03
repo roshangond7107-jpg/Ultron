@@ -348,6 +348,7 @@ const conversions = {
   'celsius>fahrenheit':v=>v*9/5+32,'fahrenheit>celsius':v=>(v-32)*5/9,'cm>inches':v=>v/2.54,'inches>cm':v=>v*2.54
 };
 async function lookup(topic){
+  if (localStorage.getItem("oracle_stay_offline") === "true") return say("Stay offline is enabled. Web lookup is paused until you switch Network Mode to Auto.");
   const page = 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(topic);
   add('Looking up ' + topic + '…');
   try {
