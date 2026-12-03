@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const app = await readFile(new URL("../src/app/main.js", import.meta.url), "utf8");
+const legacyStore = await readFile(new URL("../src/app/legacy-store.js", import.meta.url), "utf8");
 const dashboard = await readFile(new URL("../src/ui/premium-dashboard.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../src/ui/premium-dashboard.css", import.meta.url), "utf8");
 const worker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
@@ -12,7 +13,7 @@ test("offline student commands and shared backup keys are present", () => {
   for (const command of ["save contact", "my contacts", "delete contact", "call ", "message", "whatsapp", "add to calendar", "create lesson", "add lesson part", "start lesson", "study start", "study stop", "study summary", "weak topics"]) {
     assert.ok(app.includes(command), "missing command: " + command);
   }
-  for (const key of ["contacts", "lessons", "studySessions", "lessonResults"]) assert.ok(app.includes("'" + key + "'"));
+  for (const key of ["contacts", "lessons", "studySessions", "lessonResults"]) assert.ok(legacyStore.includes('"' + key + '"'));
   assert.match(app, /confirmThen\('Delete contact/);
   assert.match(app, /You will review and send it yourself/);
   assert.match(app, /_oracleBackupVersion:2/);
