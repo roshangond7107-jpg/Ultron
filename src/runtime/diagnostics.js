@@ -1,15 +1,13 @@
 /**
- * Read-only environment diagnostics. Never requests device permissions.
+ * Read-only environment diagnostics. Never writes storage or requests permissions.
  */
 export function runDiagnostics(env = globalThis) {
   const nav = env.navigator || {};
   const doc = env.document;
   let storage = false;
   try {
-    const key = "__ultron_diagnostic__";
-    env.localStorage?.setItem(key, "1");
-    storage = env.localStorage?.getItem(key) === "1";
-    env.localStorage?.removeItem(key);
+    // Probe only for the read API; do not write even a temporary diagnostic key.
+    storage = typeof env.localStorage?.getItem === "function";
   } catch { storage = false; }
   return Object.freeze({
     secureContext: Boolean(env.isSecureContext),
