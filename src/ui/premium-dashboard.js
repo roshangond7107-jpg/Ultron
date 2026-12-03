@@ -1,3 +1,4 @@
+import { readNotificationPreferences, writeNotificationPreferences } from "./notification-preferences.js";
 import { createSettingsBackup, validateSettingsBackup, applySettingsBackup } from "./settings-backup.js";
 import { createDisplayPreferences } from "./display-preferences.js";
 import { createOnboarding } from "./onboarding.js";
@@ -173,6 +174,27 @@ $("settingsMount").append(settingsBackupWrap);
 
 
 const networkButton=makeButton("NETWORK MODE: "+(window.ULTRON?.getNetworkMode?.()||"auto").toUpperCase(),"drawer-action",()=>{const next=window.ULTRON.getNetworkMode()==="offline"?"auto":"offline";window.ULTRON.setNetworkMode(next);networkButton.textContent="NETWORK MODE: "+next.toUpperCase();refreshNetworkBanner();});$("settingsMount").append(networkButton);
+
+const notificationWrap=document.createElement("div");
+notificationWrap.className="notification-preferences";
+const notificationHeading=document.createElement("h4");
+notificationHeading.textContent="NOTIFICATION PREFERENCES";
+const notificationHelp=document.createElement("p");
+notificationHelp.textContent="These switches control reminder alerts only. They do not request browser permission.";
+const notificationPrefs=readNotificationPreferences();
+function notificationToggle(label,key){
+  const row=document.createElement("label");
+  row.className="notification-preference-row";
+  const text=document.createElement("span");text.textContent=label;
+  const input=document.createElement("input");input.type="checkbox";input.checked=notificationPrefs[key];input.setAttribute("aria-label",label);
+  input.addEventListener("change",()=>writeNotificationPreferences({[key]:input.checked}));
+  row.append(text,input);notificationWrap.append(row);
+}
+notificationToggle("Show browser notifications for reminders","reminders");
+notificationToggle("Use device vibration for reminder alerts","vibration");
+notificationWrap.append(notificationHeading,notificationHelp);
+$("settingsMount").append(notificationWrap);
+
 
 
 function command(value){const input=$("t"),form=$("f");if(!input||!form)return;input.value=value;form.requestSubmit();setOpen(false);}
