@@ -160,7 +160,7 @@ settingsBackupStatus.setAttribute("aria-live","polite");
 const exportSettingsButton=makeButton("EXPORT SETTINGS","drawer-action",()=>{
   try{
     const backup=createSettingsBackup(localStorage);
-    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify(backup)],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;link.download="oracle-settings-"+new Date().toISOString().slice(0,10)+".json";link.hidden=true;
