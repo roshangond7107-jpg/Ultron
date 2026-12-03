@@ -31,7 +31,7 @@ test("permission request can be approved once without saving a grant", async () 
   const dialog=env.body.children[0];
   button(dialog,"Approve").listeners.click();
   assert.deepEqual(await pending,{approved:true,remembered:false,scope:"single-action"});
-  assert.equal(env.storage.getItem("oracle:permission-decisions:v1"),undefined);
+  assert.equal(env.storage.getItem("oracle:permission-decisions:v1"),null);
 });
 
 test("denial can be remembered for this session and blocks repeated prompts", async () => {
@@ -65,7 +65,7 @@ test("remembered approval is limited to the exact tool and scope and can be revo
 
 test("invalid tool requests fail closed and destroy dismisses pending prompts", async () => {
   const env=setup(); const prompt=createPermissionPrompt(env);
-  await assert.rejects(prompt.request({tool:""}),TypeError);
+  assert.throws(() => prompt.request({tool:""}),TypeError);
   const pending=prompt.request({tool:"browser.open"});
   prompt.destroy();
   assert.equal((await pending).approved,false);
