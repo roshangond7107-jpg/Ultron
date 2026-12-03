@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const dashboard = await readFile(new URL("../src/ui/premium-dashboard.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../src/ui/premium-dashboard.css", import.meta.url), "utf8");
+const worker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+
+test("offline student commands and shared backup keys are present", () => {
+  for (const command of ["save contact", "my contacts", "delete contact", "call ", "message", "whatsapp", "add to calendar", "create lesson", "add lesson part", "start lesson", "study start", "study stop", "study summary", "weak topics"]) {
+    assert.ok(page.includes(command), "missing command: " + command);
+  }
+  for (const key of ["contacts", "lessons", "studySessions", "lessonResults"]) assert.ok(page.includes("'" + key + "'"));
+  assert.match(page, /confirmThen\('Delete contact/);
+  assert.match(page, /You will review and send it yourself/);
+  assert.match(page, /_oracleBackupVersion:2/);
+});
+
+test("sample lesson and explicit device controls are available", () => {
+  assert.match(page, /Sample: Cell Basics/);
+  assert.match(page, /Notification\.requestPermission\(\)/);
+  assert.match(page, /wakeLock/);
+  assert.match(page, /calendar\.google\.com\/calendar\/render/);
+});
+
+test("premium dashboard has responsive red theme and reduced-motion support", () => {
+  assert.match(styles, /@media\(max-width:480px\)/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+  assert.match(styles, /#ef3945/);
+  assert.match(styles, /#dashboardDrawer/);
+  assert.match(dashboard, /Live Systems/);
+  assert.match(dashboard, /Diagnostics/);
+});
+
+test("service worker caches new dashboard assets", () => {
+  assert.match(worker, /oracle-v10/);
+  assert.match(worker, /premium-dashboard\.css/);
+  assert.match(worker, /premium-dashboard\.js/);
+});
