@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const page=await readFile(new URL("../index.html",import.meta.url),"utf8");
+const worker=await readFile(new URL("../sw.js",import.meta.url),"utf8");
+const dashboard=await readFile(new URL("../src/ui/premium-dashboard.js",import.meta.url),"utf8");
+test("Hindi and Hinglish command aliases are included in the command normalizer",()=>{
+ for(const phrase of ["नोट","टास्क","टाइमर","मुझे याद दिलाना","note likho","tasks dikhao","timer lagao"])assert.ok(page.includes(phrase),"missing alias: "+phrase);
+ assert.match(page,/function natural\(c\)/);
+});
+test("study workspace is exposed, cached and visible in the dashboard",()=>{
+ assert.match(worker,/oracle-v13/);
+ assert.match(worker,/src\/study\/study-workspace\.js/);
+ assert.match(dashboard,/Study Hub/);
+ assert.match(dashboard,/api\.tasks\.add/);
+});
