@@ -79,3 +79,17 @@ input[type=text]::placeholder{color:#6d8a9c}
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+.telemetry{margin:0 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:var(--glass);box-shadow:inset 0 1px #ffffff08}
+.telemetry-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#91b8ca;font:10px ui-monospace,monospace;letter-spacing:.16em}
+.telemetry-live{color:var(--good);letter-spacing:.1em}.telemetry-live i{display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good)}
+.telemetry-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.telemetry-card{min-width:0;padding:9px 10px;border:1px solid #2b5062;border-radius:10px;background:#071722a8}
+.telemetry-card small{display:block;color:#7896a8;font:9px ui-monospace,monospace;letter-spacing:.1em}
+.telemetry-card strong{display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d9f7ff;font:600 11px ui-monospace,monospace}
+html[data-assistant-mode="ultron"]{--glow:#b18cff;--line:rgba(177,140,255,.28);--line-hot:rgba(177,140,255,.65);--accent:#43d9ff}
+html[data-assistant-mode="ultron"] h1{color:var(--glow);text-shadow:0 0 18px #b18cff88}
+html[data-assistant-mode="ultron"] #mic i:nth-child(2){border-top-color:var(--glow);border-bottom-color:#43d9ff}
+html[data-assistant-mode="ultron"] #mic i:nth-child(3){background:radial-gradient(circle,#f3edff 0%,#b18cff 18%,#6950b5 40%,#252044 60%,transparent 72%);box-shadow:0 0 30px #b18cff99,inset 0 0 24px #b18cff88}
+html[data-assistant-mode="ultron"] #modeToggle{color:#d8c7ff;border-color:#b18cff88}
+@media(max-width:420px){.telemetry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
