@@ -1,3 +1,4 @@
+import { voiceFallbackMessage } from "./voice-fallback.js";
 import { resolveReplyLanguage } from "./reply-language.js";
 import { extractWakePhraseCommand, readWakePhraseSettings, writeWakePhraseSettings } from "./wake-phrase.js";
 import { normalizeCommandLanguage } from "./command-language.js";
@@ -665,7 +666,7 @@ $("discardVoicePreview").addEventListener("click",()=>{
   $("voicePreviewText").textContent="";
   status("Transcript discarded. You can speak again or type a command.");
 });
-const blocked = 'Microphone is blocked. Allow it for this page, then tap the core again. Typing still works.';
+const blocked = voiceFallbackMessage("not-allowed");
 let voice = null, listening = false;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function browserVoice(){
@@ -683,7 +684,8 @@ function browserVoice(){
       rec.onerror = e => {
         if (e.error === 'no-speech' || e.error === 'aborted') return;
         $('hands').checked = false;
-        say(e.error === 'not-allowed' ? blocked : 'Microphone problem: ' + e.error);
+        if (e.error === "not-allowed") say(blocked);
+        else say(voiceFallbackMessage(e.error));
       };
       rec.onend = () => {
         listening = false;
@@ -723,7 +725,7 @@ function claudeVoice(d){
     cancel(){ cancelled = true; $('hands').checked = false; d.stop().catch(() => {}); listening = false; lit(false); status("Voice input cancelled. You can type instead."); }
   };
 }
-function noVoice(){ say('Voice is not available here. Open this page in Chrome, or type your command.'); }
+function noVoice(){ say(voiceFallbackMessage("unsupported")); }
 if (window.claude && window.claude.use){
   status('Connecting voice…');
   window.claude.use('dictation').then(d => { voice = d ? claudeVoice(d) : null; status(d ? 'Tap the core to speak' : 'Voice not available here. Type below.'); });
