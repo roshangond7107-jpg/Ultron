@@ -28,7 +28,7 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function readJson(req, limit = 16000) {
+async function readJson(req, limit = 48000) {
   let body = "";
   for await (const chunk of req) {
     body += chunk;
@@ -79,9 +79,9 @@ export function createAppServer({ env = process.env, fetchImpl = globalThis.fetc
 
       const messages = Array.isArray(input.messages) ? input.messages : [];
       if (!["ORACLE", "ULTRON"].includes(input.mode) ||
-          !messages.length || messages.length > 13 ||
+          !messages.length || messages.length > 14 ||
           messages.some(m => !m || !["user", "assistant"].includes(m.role) ||
-            typeof m.content !== "string" || !m.content.trim() || m.content.length > 4000)) {
+            typeof m.content !== "string" || !m.content.trim() || m.content.length > 8000)) {
         return send(res, 400, { error: "Invalid chat request." });
       }
       const config = safeProviderConfig(env);
