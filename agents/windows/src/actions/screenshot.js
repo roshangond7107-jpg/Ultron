@@ -27,7 +27,10 @@ function spawnPowerShell(spawner, executable, args, env, timeoutMs) {
   return new Promise((resolve, reject) => {
     let child;
     let spawned = false;
-    const timer = setTimeout(() => reject(new ActionError("TIMEOUT", "Screenshot capture exceeded its time limit.")), timeoutMs);
+    const timer = setTimeout(() => {
+      try { child?.kill?.(); } catch {}
+      reject(new ActionError("TIMEOUT", "Screenshot capture exceeded its time limit."));
+    }, timeoutMs);
     try {
       child = spawner(executable, args, { shell: false, windowsHide: true, stdio: "ignore", env });
     } catch {
@@ -35,16 +38,17 @@ function spawnPowerShell(spawner, executable, args, env, timeoutMs) {
       reject(new ActionError("NOT_ALLOWED", "Screenshot capture could not start."));
       return;
     }
-    child.once("error", () => { clearTimeout(timer); reject(new ActionError("NOT_ALLOWED", "Screenshot capture failed to start.")); });
-    child.once("spawn", () => {
-      spawned = true;
+    child.once("error", () => {
       clearTimeout(timer);
-      resolve();
+      reject(new ActionError("NOT_ALLOWED", "Screenshot capture failed to start."));
     });
-    child.once("close", () => {
-      if (!spawned) {
-        clearTimeout(timer);
-        reject(new ActionError("NOT_ALLOWED", "Screenshot capture ended before starting."));
+    child.once("spawn", () => { spawned = true; });
+    child.once("close", code => {
+      clearTimeout(timer);
+      if (!spawned || code !== 0) {
+        reject(new ActionError("NOT_ALLOWED", "Screenshot capture did not complete successfully."));
+      } else {
+        resolve();
       }
     });
   });
@@ -65,6 +69,8 @@ export function createScreenshotAction({
   randomBytes = nodeRandomBytes
 } = {}) {
   const pathOptions = realpath ? { realpath } : {};
+  if (!Number.isInteger(maxCount) || maxCount < 1) throw new Error("maxCount must be a positive integer.");
+  if (!Number.isInteger(maxFileBytes) || maxFileBytes < 1) throw new Error("maxFileBytes must be a positive integer.");
 
   async function takeScreenshot({ approved = false, dryRun = false } = {}) {
     if (approved !== true) throw new ActionError("NOT_ALLOWED", "Screenshot capture requires explicit per-request approval.");
