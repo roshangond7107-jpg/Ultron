@@ -65,3 +65,18 @@ Authorization: Bearer YOUR_LOCAL_PAIRING_TOKEN
 The token can be rotated with an authenticated `POST /auth/rotate`. The response contains the replacement token once. Save it safely; the previous token is invalid immediately. Repeated failed attempts cause a temporary lockout. Request bodies are capped at 8 KiB, Host headers must be loopback, and the server sends no CORS permission headers.
 
 The helper has no outbound network client. The local HTTP listener is for loopback requests only.
+
+## Full helper guide
+
+- Setup: `docs/agent-windows/setup.md`
+- Manual Windows checklist (UNTESTED until performed): `docs/agent-windows/manual-checklist.md`
+- Threat model: `docs/agent-windows/threat-model.md`
+- API reference: `docs/agent-windows/api-reference.md`
+- Approval flow: `docs/agent-windows/approval-flow.md`
+- Audit format: `docs/agent-windows/audit-format.md`
+
+Run `agents/windows/SETUP-AGENT.bat` to create ignored local settings, then `agents/windows/START-AGENT.bat` to start. The sample apps list contains Notepad and Calculator. Create an approved-folders list yourself using folders that already exist.
+
+## Security defaults
+
+No local allow-list or approval policy means no action can run. All missing action levels are blocked. Screenshot and clipboard write/clear require per-request approval. Clipboard reading is permanently disabled. The helper's audit log and local settings are ignored by Git.
