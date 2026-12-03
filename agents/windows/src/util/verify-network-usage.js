@@ -34,7 +34,7 @@ export async function verifyNoNetworkClients(sourceDirectory = SOURCE_DIRECTORY)
   return { ok: violations.length === 0, filesScanned: files.length, violations };
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1].replaceAll("\\", "/")}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   verifyNoNetworkClients().then(result => {
     if (result.ok) {
       process.stdout.write(`OK: checked ${result.filesScanned} helper modules; no outbound network clients found outside server.js.\n`);
