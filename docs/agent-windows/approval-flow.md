@@ -30,4 +30,4 @@ Authenticated POST /actions/<name>
 
 `POST /deny/:id` denies a pending request or cancels one during its short post-approval wait. Requests expire after the configured timeout. The queue and its arguments exist only in process memory; restarting the helper clears the queue.
 
-Blocked actions are never inserted into the queue and cannot be approved. Screenshot and clipboard write/clear actions additionally require the approval manager to set the per-request approval flag. Clipboard reading remains disabled regardless of the configured level.
+Blocked actions are never inserted into the queue and cannot be approved. Screenshot and all clipboard actions additionally require the approval manager to set the per-request approval flag. Clipboard reads use the `ask` level in the example policy; approved text is returned once, then omitted from the in-memory queue result, audit log and clipboard history.

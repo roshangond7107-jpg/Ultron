@@ -43,11 +43,11 @@ All action requests are JSON objects. The action name is the final URL segment.
 | `listFolder` | `path` | Returns at most 100 names, types and sizes |
 | `fileInfo` | `path` | Returns only file size and modified time |
 | `takeScreenshot` | `approved: true` | Captures to the configured approved screenshots folder; returns path only |
-| `clipboardRead` | None | Always returns `BLOCKED`; no clipboard read is performed |
+| `clipboardRead` | `approved: true` | Reads bounded text after approval; secret-like content is refused and clipboard text is not logged or retained |
 | `clipboardWrite` | `text`, `approved: true` | Copies bounded, non-secret-like text; text is never returned or logged |
 | `clipboardClear` | `approved: true` | Clears clipboard contents |
 
-All actions accept optional `dryRun: true` where supported. Dry-run still validates allow-lists and approval requirements but does not launch a process or alter the clipboard.
+All actions accept optional `dryRun: true` where supported. Dry-run still validates allow-lists and approval requirements but does not launch a process, read the clipboard, or alter the clipboard.
 
 ### Example: request Notepad
 
@@ -81,4 +81,4 @@ POST /actions/fileInfo
 - `REQUEST_TOO_LARGE`: request body exceeds the 8 KiB cap.
 - `AUDIT_TAMPERED`: audit verification failed; action execution is refused.
 
-Clipboard reading is permanently disabled by design. The action-level policy cannot enable it.
+Clipboard reading requires an `ask` approval by default and an explicit per-request approval before the helper reads text. Only bounded, valid UTF-8 text is considered; common six-digit codes, long digit runs, card-like number runs and credential labels cause a `BLOCKED` response without returning the clipboard contents. The helper never writes clipboard contents to logs or history. These checks are heuristic and do not prove that arbitrary text is safe, so do not copy secrets before approving a read.

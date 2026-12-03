@@ -79,4 +79,4 @@ Run `agents/windows/SETUP-AGENT.bat` to create ignored local settings, then `age
 
 ## Security defaults
 
-No local allow-list or approval policy means no action can run. All missing action levels are blocked. Screenshot and clipboard write/clear require per-request approval. Clipboard reading is permanently disabled. The helper's audit log and local settings are ignored by Git.
+No local allow-list or approval policy means no action can run. All missing action levels are blocked. Screenshot and clipboard actions require per-request approval. Clipboard reads return only bounded text that passes secret-like pattern checks; contents are not logged or retained as history. The helper's audit log and local settings are ignored by Git.

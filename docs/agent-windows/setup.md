@@ -35,9 +35,9 @@ If you want screenshots, set `screenshotsFolder` in `config.json` to a folder in
 
 ## 3. Keep approval levels safe
 
-The example policy sets supported actions to `ask` and clipboard reading to `blocked`. Missing entries are blocked. Do not change actions to `allow) until you understand the consequences.
+The example policy sets supported actions to `ask`, including clipboard reading. Missing entries are blocked. Do not change actions to `allow` until you understand the consequences.
 
-Clipboard reading is intentionally disabled and cannot be enabled through configuration.
+Clipboard reading requires explicit per-request approval. The helper refuses text that exceeds its size limit or resembles a one-time code, credential or payment-card number. This screening is heuristic; do not use clipboard reading while secrets are copied.
 
 ## 4. Start the helper
 
@@ -99,6 +99,6 @@ The audit log and local export should be treated as private. The helper redacts 
 
 ## Important limitations
 
-- Real Windows app launching, screenshot capture, clipboard write/clear, file permissions and batch-file behavior are marked UNTESTED until you complete the manual checklist.
+- Real Windows app launching, screenshot capture, clipboard read/write/clear, file permissions and batch-file behavior are marked UNTESTED until you complete the manual checklist.
 - Never test using passwords, OTP codes, payment-card numbers, banking apps, password managers or authenticator apps.
 - The helper is not a remote-access server. Do not change its loopback binding or forward its port.

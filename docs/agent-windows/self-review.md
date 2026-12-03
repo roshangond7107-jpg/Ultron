@@ -20,7 +20,7 @@ No app core, security core, package scripts, or existing root application files 
 - Apps are checked against the app allow-list; file/folder paths are checked against approved folders and canonical paths.
 - UNC/device paths and path traversal outside approved roots are refused.
 - Screenshot uses one fixed PowerShell script and fixed arguments; the destination is inside approved folders and requires explicit approval.
-- Clipboard read is disabled before any OS clipboard call. Clipboard write/clear require approval; text is not returned or logged.
+- Clipboard read/write/clear require approval. Reads are size-capped and reject common secret-like patterns before returning text; clipboard text is not logged or retained in the approval queue.
 - The audit logger records only fixed metadata fields and never accepts arbitrary action payloads.
 - Pairing tokens and local configuration are Git-ignored. Token values are not printed, and direct server construction requires an explicit token (there is no predictable default credential).
 - Emergency stop is checked before each dispatcher action; unknown filesystem errors fail closed.

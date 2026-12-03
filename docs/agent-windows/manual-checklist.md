@@ -24,7 +24,8 @@ Automated tests run on Linux with test doubles. They do not prove Windows PowerS
 - [ ] Run the audit CLI `verify`, `view` and export commands.
 - [ ] Confirm Ctrl+C shuts down cleanly.
 - [ ] If you deliberately test screenshots, use a clean desktop with no private windows visible; approve one capture and verify it is saved only in the approved screenshots folder.
-- [ ] If you deliberately test clipboard write/clear, use harmless text only. Clipboard reading must remain disabled.
-- [ ] Confirm no helper action stores clipboard history or writes clipboard contents to the audit log.
+- [ ] If you deliberately test clipboard read/write/clear, use harmless text only and approve each request; verify `dryRun` does not access the clipboard.
+- [ ] Confirm a safe clipboard read returns its text once, secret-like sample values are refused by automated tests, and clipboard contents are not retained in the queue or written to the audit log.
+- [ ] Confirm the helper does not store clipboard history. Do not test by copying real passwords, OTPs, card numbers or banking details.
 
 Do not mark an item complete unless you personally performed it on Windows. Anything not checked remains UNTESTED.

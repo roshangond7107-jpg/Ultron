@@ -9,11 +9,11 @@ const nextToken = "9".repeat(64);
 test("integration: random-port server exercises every route and authentication transition", async () => {
   const calls = [];
   const manager = createApprovalManager({
-    levels: { openApp: "ask", clipboardRead: "blocked" },
+    levels: { openApp: "ask", clipboardRead: "ask", clipboardClear: "blocked" },
     cancelWindowMs: 0,
     dispatch: async (action, args) => {
       calls.push({ action, args });
-      return { completed: true };
+      return action === "clipboardRead" ? { text: "safe class notes" } : { completed: true };
     }
   });
   const server = createAgentServer({
@@ -65,7 +65,17 @@ test("integration: random-port server exercises every route and authentication t
     const denied = await fetch(base + "/deny/" + secondId, { method: "POST", headers: headers(nextToken) });
     assert.equal(denied.status, 200);
 
-    const blocked = await fetch(base + "/actions/clipboardRead", {
+    const readRequest = await fetch(base + "/actions/clipboardRead", {
+      method: "POST", headers: { ...headers(nextToken), "content-type": "application/json" }, body: "{}"
+    });
+    assert.equal(readRequest.status, 202);
+    const readId = (await readRequest.json()).data.id;
+    const readApproved = await fetch(base + "/approve/" + readId, { method: "POST", headers: headers(nextToken) });
+    assert.equal(readApproved.status, 200);
+    assert.equal((await readApproved.json()).data.result.text, "safe class notes");
+    assert.deepEqual(calls.at(-1), { action: "clipboardRead", args: { approved: true } });
+
+    const blocked = await fetch(base + "/actions/clipboardClear", {
       method: "POST", headers: { ...headers(nextToken), "content-type": "application/json" }, body: "{}"
     });
     assert.equal(blocked.status, 403);

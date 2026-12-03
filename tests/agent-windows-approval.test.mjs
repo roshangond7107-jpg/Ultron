@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createApprovalManager, validateActionLevels, buildReadBack } from "../agents/windows/src/security/approval-manager.js";
 
-const levels = { openApp: "ask", openFolder: "ask", takeScreenshot: "ask", clipboardRead: "blocked", clipboardWrite: "ask", openFile: "allow" };
+const levels = { openApp: "ask", openFolder: "ask", takeScreenshot: "ask", clipboardRead: "ask", clipboardWrite: "ask", openFile: "allow" };
 
 test("action levels validate allow, ask and blocked with deny-by-default for unknown actions", async () => {
   assert.deepEqual(validateActionLevels(levels), levels);
@@ -31,6 +31,25 @@ test("approval waits through the cancel window before execution", async () => {
   const result = await manager.approve(request.id);
   assert.deepEqual(result, { executed: true, result: "opened" });
   assert.equal(calls[0].args.approved, true);
+});
+
+test("clipboardRead executes only after approval and passes the approval flag", async () => {
+  const calls = [];
+  const manager = createApprovalManager({
+    levels: { clipboardRead: "ask" },
+    cancelWindowMs: 0,
+    dispatch: async (action, args) => {
+      calls.push({ action, args });
+      return { text: "harmless class notes" };
+    }
+  });
+  const request = await manager.submit("clipboardRead", {});
+  assert.equal(request.approvalRequired, true);
+  assert.equal(request.readBack, "Read clipboard contents");
+  assert.equal(calls.length, 0);
+  const result = await manager.approve(request.id);
+  assert.deepEqual(result, { executed: true, result: { text: "harmless class notes" } });
+  assert.deepEqual(calls, [{ action: "clipboardRead", args: { approved: true } }]);
 });
 
 test("deny cancels pending requests and prevents execution", async () => {
@@ -66,7 +85,7 @@ test("expired requests cannot be approved", async () => {
 });
 
 test("blocked actions can never enter the approval queue or be approved", async () => {
-  const manager = createApprovalManager({ levels, dispatch: async () => "done" });
+  const manager = createApprovalManager({ levels: { clipboardRead: "blocked" }, dispatch: async () => "done" });
   await assert.rejects(manager.submit("clipboardRead", {}), { code: "BLOCKED" });
   assert.equal(manager.listPending().length, 0);
 });

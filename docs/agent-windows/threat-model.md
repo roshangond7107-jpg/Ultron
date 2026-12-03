@@ -7,7 +7,7 @@
 - **Accidental command execution:** actions are allow-listed, dispatched centrally, use argument arrays with `shell: false`, and default to blocked unless configured.
 - **Path traversal:** absolute local Windows paths are normalized; UNC/device paths are rejected; approved-folder containment is checked case-insensitively; canonical paths are checked to catch symlink/junction escapes.
 - **Unreviewed actions:** `ask` actions enter an in-memory approval queue with plain-language read-back, expiry and a cancel window.
-- **Accidental sensitive-data exposure:** clipboard reading is disabled; clipboard write rejects common secret-like patterns; clipboard data is never logged.
+- **Accidental sensitive-data exposure:** clipboard reads and writes require per-request approval; secret-like clipboard text is refused; clipboard contents are never logged or kept as history.
 - **Audit tampering:** JSON-lines records are chained with SHA-256 hashes and can be verified; logs are rotated with a bounded archive count.
 - **Emergency operation:** an emergency-stop file disables all actions.
 
@@ -24,4 +24,4 @@
 
 ## Safety defaults
 
-No configured allow-list means no actions. Missing action-level entries are blocked. Clipboard reading is always blocked. No action is exposed unless startup successfully loads the policy and dispatcher.
+No configured allow-list means no actions. Missing action-level entries are blocked. Clipboard reads are `ask` by default. No action is exposed unless startup successfully loads the policy and dispatcher.

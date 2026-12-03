@@ -4,11 +4,16 @@ import { EventEmitter } from "node:events";
 import { createClipboardActions, looksLikeSecret, CLIPBOARD_ACTION_METADATA } from "../agents/windows/src/actions/clipboard.js";
 import { createActionDispatcher } from "../agents/windows/src/actions/dispatcher.js";
 
-function fakeSpawner(calls) {
+function fakeSpawner(calls, stdoutText = "") {
   return (executable, args, options) => {
     calls.push({ executable, args, options });
     const child = new EventEmitter();
-    queueMicrotask(() => { child.emit("spawn"); child.emit("close", 0); });
+    child.stdout = new EventEmitter();
+    queueMicrotask(() => {
+      child.emit("spawn");
+      if (options.stdio?.[1] === "pipe" && stdoutText) child.stdout.emit("data", Buffer.from(stdoutText, "utf8"));
+      child.emit("close", 0);
+    });
     return child;
   };
 }
@@ -20,11 +25,50 @@ test("secret detector rejects six-digit codes, long digit runs and credential la
   assert.equal(looksLikeSecret("Please copy my biology notes"), false);
 });
 
-test("clipboardRead is deliberately blocked and never invokes PowerShell", async () => {
+test("clipboardRead requires explicit approval before starting PowerShell", async () => {
   const calls = [];
   const clipboard = createClipboardActions({ spawner: fakeSpawner(calls) });
-  await assert.rejects(clipboard.clipboardRead({ approved: true }), { code: "BLOCKED" });
+  await assert.rejects(clipboard.clipboardRead(), { code: "NOT_ALLOWED" });
   assert.equal(calls.length, 0);
+});
+
+test("clipboardRead dryRun requires approval and does not read the clipboard", async () => {
+  const calls = [];
+  const clipboard = createClipboardActions({ spawner: fakeSpawner(calls) });
+  await assert.rejects(clipboard.clipboardRead({ dryRun: true }), { code: "NOT_ALLOWED" });
+  assert.deepEqual(await clipboard.clipboardRead({ approved: true, dryRun: true }), { dryRun: true, action: "clipboardRead" });
+  assert.equal(calls.length, 0);
+});
+
+test("clipboardRead returns harmless approved text without logging it", async () => {
+  const calls = [];
+  const clipboard = createClipboardActions({ spawner: fakeSpawner(calls, "Biology revision notes") });
+  const result = await clipboard.clipboardRead({ approved: true });
+  assert.deepEqual(result, { text: "Biology revision notes" });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.shell, false);
+  assert.deepEqual(calls[0].options.stdio, ["ignore", "pipe", "ignore"]);
+  assert.ok(calls[0].args.includes("-EncodedCommand"));
+});
+
+test("clipboardRead rejects secret-like text without returning its contents", async () => {
+  const secretText = "OTP: 123456";
+  const calls = [];
+  const clipboard = createClipboardActions({ spawner: fakeSpawner(calls, secretText) });
+  await assert.rejects(clipboard.clipboardRead({ approved: true }), error =>
+    error.code === "BLOCKED" && !error.message.includes(secretText)
+  );
+  assert.equal(calls.length, 1);
+});
+
+test("clipboardRead caps captured output before it is decoded or returned", async () => {
+  const oversizedText = "x".repeat(33);
+  const calls = [];
+  const clipboard = createClipboardActions({ spawner: fakeSpawner(calls, oversizedText), maxLength: 8 });
+  await assert.rejects(clipboard.clipboardRead({ approved: true }), error =>
+    error.code === "BLOCKED" && !error.message.includes(oversizedText)
+  );
+  assert.equal(calls.length, 1);
 });
 
 test("clipboardWrite requires approval, enforces length and blocks secret-like text", async () => {
@@ -57,17 +101,19 @@ test("clipboardClear requires approval and supports dryRun", async () => {
   assert.equal(calls.length, 1);
 });
 
-test("clipboard action metadata marks approval requirements and disabled reading", () => {
+test("clipboard action metadata marks approval requirements", () => {
   assert.equal(CLIPBOARD_ACTION_METADATA.clipboardRead.approvalRequired, true);
-  assert.equal(CLIPBOARD_ACTION_METADATA.clipboardRead.enabled, false);
+  assert.equal(CLIPBOARD_ACTION_METADATA.clipboardRead.enabled, true);
   assert.equal(CLIPBOARD_ACTION_METADATA.clipboardWrite.approvalRequired, true);
 });
 
 test("central dispatcher exposes clipboard methods with approval checks", async () => {
   const calls = [];
   const dispatcher = createActionDispatcher({ spawner: fakeSpawner(calls), approvedFolders: [] });
-  await assert.rejects(dispatcher.dispatch("clipboardRead", { approved: true }), { code: "BLOCKED" });
+  await assert.rejects(dispatcher.dispatch("clipboardRead", {}), { code: "NOT_ALLOWED" });
+  assert.deepEqual(await dispatcher.dispatch("clipboardRead", { approved: true }), { text: "" });
+  assert.equal(calls.length, 1);
   const result = await dispatcher.dispatch("clipboardWrite", { text: "class notes", approved: true, dryRun: true });
   assert.equal(result.dryRun, true);
-  assert.equal(calls.length, 0);
+  assert.equal(calls.length, 1);
 });

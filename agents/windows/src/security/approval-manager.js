@@ -6,7 +6,7 @@ import { win32 } from "node:path";
 import { looksLikeSecret, MAX_CLIPBOARD_TEXT_LENGTH } from "../actions/clipboard.js";
 
 const LEVELS = new Set(["allow", "ask", "blocked"]);
-const APPROVAL_REQUIRED_ACTIONS = new Set(["takeScreenshot", "clipboardWrite", "clipboardClear"]);
+const APPROVAL_REQUIRED_ACTIONS = new Set(["takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear"]);
 const DEFAULT_LEVELS_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../approval-levels.json");
 
 export class ApprovalError extends Error {
@@ -142,9 +142,11 @@ export function createApprovalManager({
     item.args = null;
     item.status = "executing";
     try {
-      item.result = await dispatch(item.action, args);
+      const result = await dispatch(item.action, args);
+      // Clipboard text is returned once to the caller but is never retained in the approval queue.
+      item.result = item.action === "clipboardRead" ? null : result;
       item.status = "executed";
-      return { executed: true, result: item.result };
+      return { executed: true, result };
     } catch (error) {
       item.status = "failed";
       item.result = { code: error?.code || "NOT_ALLOWED", message: "Approved action failed." };
