@@ -8,7 +8,7 @@
 - Added a read-only local memory dashboard for saved notes, tasks, timetable, study questions, links, routines and reminders.
 - Added separate ORACLE and ULTRON identity profiles with shared memory, conversation and tools.
 - Added a provider-neutral AI conversation engine with bounded history, provider validation, timeout and cancellation handling.
-- Added a same-origin Node.js API gateway for an OpenAI-compatible HTTPS endpoint. API credentials remain server-side.
+- Added a same-origin Node.js API gateway and static server in `server/index.js` for an OpenAI-compatible HTTPS endpoint. API credentials remain server-side.
 - Added server-owned identity instructions, request validation, same-origin checks, basic per-IP rate limiting and safe provider error responses.
 - Connected unmatched text prompts to the AI gateway when the server reports a configured provider. Without server configuration, existing fallback behavior remains.
 - Added opt-in, bounded local-memory context retrieval; retrieved content is treated as untrusted reference data.
@@ -16,7 +16,7 @@
 - Added read-only diagnostics and browser capability detection without requesting permissions at startup.
 - Added explicit tools for capability detection, camera-frame capture and notification permission requests.
 - Added selectable Hindi (India) and English (India) voice recognition/synthesis language where browser support exists.
-- Added Node's built-in test coverage for the AI engine, server gateway, agent approval, memory retrieval, diagnostics and inline script syntax.
+- Added Node's built-in test coverage for the AI engine, server gateway, agent approval, memory retrieval, diagnostics and inline script syntax. Latest gateway tests pass in GitHub Actions.
 - Updated the service-worker cache to `oracle-v9`.
 
 ## UI upgrades
@@ -37,7 +37,7 @@
 
 ## Validation still required (Phase 10)
 
-1. Verify the latest GitHub Actions `npm test` run after the gateway and runtime integration changes.
+1. GitHub Actions `npm test` passes on the latest AI gateway/runtime feature commit.
 2. Configure a provider only through private server environment variables; never put secrets in browser code or commit them.
 3. Deploy the Node server on HTTPS and verify `/api/health` and `/api/chat`.
 4. Open the app and verify the UI, mode toggle, Hindi/English voice, saved notes/tasks and reminders.
