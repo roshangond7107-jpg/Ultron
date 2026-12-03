@@ -1,11 +1,21 @@
 import http from "node:http";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, resolve } from "node:path";
+import { readFile } from "node:fs/promises";
 import { loadConfig } from "./config.js";
 import { jsonResponse } from "./util/json-response.js";
 import { loadOrCreateToken, rotateStoredToken } from "./security/token-store.js";
 import { createAuthManager, hasBearerAuthorization, isLoopbackHostHeader } from "./security/auth.js";
+import { parseAppsAllowList, parseApprovedFolders } from "./security/allow-lists.js";
+import { loadActionLevels, createApprovalManager } from "./security/approval-manager.js";
+import { createActionDispatcher } from "./actions/dispatcher.js";
+import { createAuditLogger, DEFAULT_AUDIT_PATH } from "./security/audit-log.js";
+import { runStartupSelfCheck } from "./security/startup-check.js";
+import { emergencyStopExists, DEFAULT_EMERGENCY_STOP_FILE } from "./security/emergency-stop.js";
 
-export const AGENT_VERSION = "0.3.0";
+export const AGENT_VERSION = "0.4.0";
+export const EXIT_CODES = Object.freeze({ OK: 0, CONFIG_ERROR: 2, TOKEN_ERROR: 3, SELF_CHECK_FAILED: 4, SERVER_ERROR: 5 });
+const AGENT_DIRECTORY = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const LOOPBACK_HOST = "127.0.0.1";
 export const MAX_REQUEST_BYTES = 8 * 1024;
 
@@ -57,6 +67,7 @@ export function createAgentServer({
   authManager = null,
   rotateToken = null,
   approvalManager = null,
+  statusProvider = null,
   maxRequestBytes = MAX_REQUEST_BYTES
 } = {}) {
   if (host !== LOOPBACK_HOST) {
@@ -148,6 +159,17 @@ export function createAgentServer({
       } catch (error) { return sendActionError(response, error); }
     }
 
+    if (request.method === "GET" && pathname === "/status") {
+      try {
+        const counts = typeof statusProvider === "function"
+          ? await statusProvider()
+          : approvalManager?.counts?.() ?? { pending: 0, approvedWaiting: 0, executed: 0, denied: 0, cancelled: 0, expired: 0, failed: 0 };
+        return jsonResponse(response, { status: 200, ok: true, code: "OK", message: "Local helper counts.", data: counts });
+      } catch {
+        return jsonResponse(response, { status: 503, ok: false, code: "STATUS_UNAVAILABLE", message: "Status counts are unavailable." });
+      }
+    }
+
     if (request.method === "GET" && pathname === "/approvals") {
       if (!approvalManager) return jsonResponse(response, { status: 503, ok: false, code: "UNAVAILABLE", message: "Approval policy is not configured." });
       return jsonResponse(response, { status: 200, ok: true, code: "OK", message: "Pending approvals.", data: approvalManager.listPending() });
@@ -181,21 +203,105 @@ export function createAgentServer({
   });
 }
 
-export async function startAgent({ config = null, tokenPath = undefined, approvalManager = null } = {}) {
-  const settings = config ?? await loadConfig();
+export async function startAgent({
+  config = null,
+  tokenPath = undefined,
+  appsPath = resolve(AGENT_DIRECTORY, "apps.json"),
+  approvedFoldersPath = resolve(AGENT_DIRECTORY, "approved-folders.json"),
+  approvalLevelsPath = resolve(AGENT_DIRECTORY, "approval-levels.json"),
+  emergencyStopPath = DEFAULT_EMERGENCY_STOP_FILE,
+  auditPath = DEFAULT_AUDIT_PATH
+} = {}) {
+  let settings;
+  try { settings = config ?? await loadConfig(); }
+  catch (error) { error.exitCode = EXIT_CODES.CONFIG_ERROR; throw error; }
+
   const tokenOptions = tokenPath ? { path: tokenPath } : {};
-  const token = await loadOrCreateToken(tokenOptions);
+  let token;
+  try { token = await loadOrCreateToken(tokenOptions); }
+  catch (error) { error.exitCode = EXIT_CODES.TOKEN_ERROR; throw error; }
+
+  async function readOptional(path, fallback) {
+    try { return await readFile(path, "utf8"); }
+    catch (error) { if (error?.code === "ENOENT") return fallback; throw error; }
+  }
+
+  let apps;
+  let approvedFolders;
+  let levels;
+  try {
+    apps = parseAppsAllowList(await readOptional(appsPath, "[]"));
+    const foldersText = await readOptional(approvedFoldersPath, "");
+    approvedFolders = foldersText ? parseApprovedFolders(foldersText) : [];
+    levels = await loadActionLevels({ path: approvalLevelsPath });
+  } catch (error) {
+    error.exitCode = EXIT_CODES.CONFIG_ERROR;
+    throw error;
+  }
+
+  try {
+    await runStartupSelfCheck({ config: settings, token, approvedFolders });
+  } catch (error) {
+    error.exitCode = EXIT_CODES.SELF_CHECK_FAILED;
+    throw error;
+  }
+
+  const auditLogger = createAuditLogger({ path: auditPath });
+  const dispatcher = createActionDispatcher({
+    apps,
+    approvedFolders,
+    screenshotOptions: { screenshotsFolder: settings.screenshotsFolder },
+    isEmergencyStopped: () => emergencyStopExists({ path: emergencyStopPath })
+  });
+
+  const approvalManager = createApprovalManager({
+    levels,
+    dispatch: async (action, args) => {
+      await auditLogger.append({ action, result: "requested", approval: args?.approved === true, code: "REQUESTED" });
+      try {
+        const result = await dispatcher.dispatch(action, args);
+        await auditLogger.append({ action, result: "success", approval: args?.approved === true, code: "OK" });
+        return result;
+      } catch (error) {
+        await auditLogger.append({ action, result: "failed", approval: args?.approved === true, code: error?.code || "NOT_ALLOWED" }).catch(() => {});
+        throw error;
+      }
+    }
+  });
+
   const server = createAgentServer({
     host: settings.host,
     token,
     approvalManager,
+    statusProvider: () => approvalManager.counts(),
     rotateToken: () => rotateStoredToken(tokenOptions)
   });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(settings.port, LOOPBACK_HOST, resolve);
-  });
+
+  try {
+    await new Promise((resolveListen, reject) => {
+      server.once("error", reject);
+      server.listen(settings.port, LOOPBACK_HOST, resolveListen);
+    });
+  } catch (error) {
+    error.exitCode = EXIT_CODES.SERVER_ERROR;
+    throw error;
+  }
   return server;
+}
+
+export function installGracefulShutdown(server, processObject = process) {
+  let closing = false;
+  const shutdown = () => {
+    if (closing) return;
+    closing = true;
+    server.close(() => { processObject.exitCode = EXIT_CODES.OK; });
+  };
+  processObject.once("SIGINT", shutdown);
+  processObject.once("SIGTERM", shutdown);
+  return () => {
+    processObject.removeListener("SIGINT", shutdown);
+    processObject.removeListener("SIGTERM", shutdown);
+  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
