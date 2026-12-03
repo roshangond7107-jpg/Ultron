@@ -62,3 +62,5 @@ test("validates queries, weights, vector dimensions and bounded results",()=>{
  const many=Array.from({length:60},(_,index)=>({id:"x"+index,sourceId:"s",chunkIndex:index,text:"ATP study notes"}));
  assert.equal(retrieveKnowledgeChunks("ATP",many,{limit:500}).results.length,50);
 });
+
+test("dequantizes stored int8 vectors with their recorded scale",()=>{const result=retrieveKnowledgeChunks("ATP",chunks,{queryEmbedding:[1,0],modelId:"q8-model",embeddings:[{modelId:"q8-model",chunkId:"c1",vector:new Int8Array([100,0]),quantization:"int8",scale:.01}]});assert.equal(result.method,"hybrid");assert.equal(result.results.find(item=>item.chunkId==="c1").semanticScore,1);});
