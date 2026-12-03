@@ -1,3 +1,4 @@
+import { extractWakePhraseCommand, readWakePhraseSettings, writeWakePhraseSettings } from "./wake-phrase.js";
 import { normalizeCommandLanguage } from "./command-language.js";
 import { normalizeVoiceTranscript } from "./voice-preview.js";
 import { splitSpeechResults } from "./speech-transcript.js";
@@ -9,6 +10,19 @@ import { createPermissionPrompt } from "./permission-prompt.js";
 import { createVoiceProfileManager } from "./voice-profile.js";
 
 const $ = id => document.getElementById(id);
+let wakePhraseSettings = readWakePhraseSettings();
+$("wakePhraseEnabled").checked = wakePhraseSettings.enabled;
+$("wakePhraseText").value = wakePhraseSettings.phrase;
+$("wakePhraseEnabled").addEventListener("change", () => {
+  wakePhraseSettings = writeWakePhraseSettings({ enabled: $("wakePhraseEnabled").checked, phrase: $("wakePhraseText").value });
+  $("wakePhraseText").disabled = !wakePhraseSettings.enabled;
+  status(wakePhraseSettings.enabled ? "Wake phrase enabled. Microphone still starts only when you tap the core." : "Wake phrase disabled. Push-to-talk remains the default.");
+});
+$("wakePhraseText").disabled = !wakePhraseSettings.enabled;
+$("wakePhraseText").addEventListener("change", () => {
+  wakePhraseSettings = writeWakePhraseSettings({ phrase: $("wakePhraseText").value });
+  $("wakePhraseText").value = wakePhraseSettings.phrase;
+});
 const store = createLegacyStore();
 const KEYS = LEGACY_KEYS;
 let voiceProfiles = null;
@@ -627,6 +641,10 @@ const lit = on => {
 function heard(text){
   text = normalizeVoiceTranscript(text);
   if (!text || ($('hands').checked && speaking)) return false;
+  const gatedText = extractWakePhraseCommand(text, wakePhraseSettings);
+  if (gatedText === null) { status("Wake phrase not detected. Nothing was submitted."); return false; }
+  text = gatedText;
+  if (!text) { status("Wake phrase detected. Please say your command."); return false; }
   $("hands").checked = false;
   $("voicePreviewText").textContent = text;
   $("voicePreview").hidden = false;
