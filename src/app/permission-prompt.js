@@ -161,6 +161,38 @@ export function createPermissionPrompt({
     safeWrite(storage, {});
   }
 
+  function list() {
+    const entries = [];
+    const saved = safeRead(storage);
+    for (const [key, value] of Object.entries(saved)) {
+      if (!value || !["approve", "deny"].includes(value.decision)) continue;
+      const split = key.indexOf("::");
+      if (split <= 0) continue;
+      entries.push({
+        tool: key.slice(0, split),
+        scope: value.rememberScope === "always" ? "always" : "always",
+        decision: value.decision,
+        updatedAt: Number.isFinite(value.updatedAt) ? value.updatedAt : null
+      });
+    }
+    for (const [key, decision] of sessionDecisions.entries()) {
+      const split = key.indexOf("::");
+      if (split <= 0) continue;
+      entries.push({ tool: key.slice(0, split), scope: "session", decision, updatedAt: null });
+    }
+    return entries.sort((a, b) => a.tool.localeCompare(b.tool) || a.scope.localeCompare(b.scope));
+  }
+
+  function revoke(tool, scope) {
+    const key = String(tool || "").trim() + "::" + String(scope || "");
+    if (!tool || !scope) return false;
+    if (scope === "session") return sessionDecisions.delete(key);
+    const all = safeRead(storage);
+    if (!Object.prototype.hasOwnProperty.call(all, key)) return false;
+    delete all[key];
+    return safeWrite(storage, all);
+  }
+
   function destroy() {
     destroyed = true;
     for (const dialog of [...pending]) {
@@ -169,5 +201,5 @@ export function createPermissionPrompt({
     pending.clear();
   }
 
-  return Object.freeze({ request, clear, destroy });
+  return Object.freeze({ request, clear, list, revoke, destroy });
 }
