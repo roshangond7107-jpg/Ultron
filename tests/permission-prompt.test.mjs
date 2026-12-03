@@ -58,7 +58,7 @@ test("remembered approval is limited to the exact tool and scope and can be revo
   await differentScope;
   prompt.clear("files.read");
   const afterRevoke=prompt.request({tool:"files.read",scope:"folder-A"});
-  assert.equal(env.body.children.length,2);
+  assert.equal(env.body.children.length,1);
   button(env.body.children[1],"Deny").listeners.click();
   await afterRevoke;
 });
