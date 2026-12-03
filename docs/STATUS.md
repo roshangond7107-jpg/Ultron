@@ -3,7 +3,7 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** a70d4ccb08bf7ad27af1febe2c9dbcdb67c672f4  
+**Reviewed commit:** 68a6ac9ebde89a411b30e6fefa65c04661742be0  
 **Application version in package/runtime:** 0.8.0  
 **Review date:** 2026-12-03
 
@@ -11,7 +11,7 @@
 
 The current main branch contains a browser-based PWA, a Node.js same-origin API gateway, modular runtime helpers, a local-first Study Hub, and a provider-neutral AI adapter. This is a meaningful foundation, not a complete universal assistant. Device pairing/synchronisation, native Windows and Android agents, general OS control, durable background jobs, universal document parsing/OCR, semantic knowledge storage, and specialised agents remain unimplemented or partial.
 
-The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); it is not the current test count. PR #22 (A-005 audit API) and PR #24 (A-011 emergency lock core) have since merged. Main is now at `a70d4ccb08bf7ad27af1febe2c9dbcdb67c672f4`. PR #24's backend tests passed, but browser reachability of `window.ULTRON` remains unresolved. No claim is made that all 106 Experience tasks are complete.
+The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); it is not the current test count. PR #22 (A-005 audit API) and PR #24 (A-011 emergency lock core) have since merged. Main is now at `68a6ac9ebde89a411b30e6fefa65c04661742be0`. PR #24's backend tests passed, but browser reachability of `window.ULTRON` remains unresolved. No claim is made that all 106 Experience tasks are complete.
 
 ## Verified repository baseline
 
@@ -85,9 +85,12 @@ This consolidated file supersedes them as the current status summary, but the ar
 
 ## Current Experience-lane PR state (reviewed 2026-12-03)
 
+- PR #25 (S-06/S-07/S-08/S-12 docs consolidation) merged as `68a6ac9ebde89a411b30e6fefa65c04661742be0`; the status, backlog, test inventory, master brief and archive are now on main.
+
 - PR #19 (B-001 source audit): open; audit only.
 - PR #20 (B-002 ES-module split): open; automated tests previously passed; real browser, voice, offline, responsive and Study Hub regression checks remain outstanding.
 - PR #23 (B-003 permission prompt UI): open and stacked on PR #20; automated tests previously passed 83/83. Do not merge independently. It is UI only, not a security enforcement boundary until ChatGPT-A gates runtime execution on the prompt decision.
+- PR #26 (B-005 mode/voice profiles): open, stacked on PR #23/#20; adds separate persisted voice language/speed profiles per mode and behavior tests. CI and browser checks are pending.
 - PR #18 is the superseded documentation PR; this refresh is based on the current main head instead of attempting to merge its stale base.
 - PR #22 and #24 are already merged to main. A-005 added a loopback-only audit endpoint. A-011 added the in-memory emergency lock and session revocation core; browser runtime exposure remains unresolved.
 
