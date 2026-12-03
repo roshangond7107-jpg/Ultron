@@ -1,4 +1,5 @@
 import { validateConfig } from "../config.js";
+import { isPathWithin, normalizeWindowsPath } from "./path-safety.js";
 import { stat as nodeStat } from "node:fs/promises";
 
 export async function runStartupSelfCheck({
@@ -22,6 +23,17 @@ export async function runStartupSelfCheck({
     if (!info.isDirectory()) {
       throw new Error(`Startup self-check failed: approved folder entry ${index + 1} is not a directory.`);
     }
+  }
+
+  if (config.screenshotsFolder) {
+    const screenshotPath = normalizeWindowsPath(config.screenshotsFolder);
+    if (!approvedFolders.some(folder => isPathWithin(folder, screenshotPath))) {
+      throw new Error("Startup self-check failed: screenshots folder is outside approved folders.");
+    }
+    let screenshotInfo;
+    try { screenshotInfo = await fs.stat(screenshotPath); }
+    catch { throw new Error("Startup self-check failed: screenshots folder is missing or inaccessible."); }
+    if (!screenshotInfo.isDirectory()) throw new Error("Startup self-check failed: screenshots destination is not a directory.");
   }
 
   return Object.freeze({ ok: true, foldersChecked: approvedFolders.length, tokenPresent: true });
