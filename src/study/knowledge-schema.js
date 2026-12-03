@@ -69,3 +69,17 @@ export function normalizeKnowledgeEmbedding(input,{now=()=>Date.now()}={}){
  const createdAt=timestamp(input.createdAt||now());
  return{id:modelId+"::"+chunkId,modelId,chunkId,dimensions,quantization,scale,vector,createdAt,updatedAt:timestamp(input.updatedAt||createdAt)};
 }
+
+export const KNOWLEDGE_RELATION_TYPES=Object.freeze(["related-to","same-topic","supports","contradicts","part-of","causes","example-of","derived-from"]);
+const SYMMETRIC_RELATIONS=new Set(["related-to","same-topic"]);
+export function normalizeKnowledgeRelation(input,{now=()=>Date.now()}={}){
+ if(!input||typeof input!=="object")throw new TypeError("A knowledge relation object is required.");
+ let fromItemId=text(input.fromItemId,120),toItemId=text(input.toItemId,120),relationType=text(input.relationType||"related-to",30);
+ if(!fromItemId||!toItemId)throw new TypeError("Relations require two item IDs.");
+ if(fromItemId===toItemId)throw new TypeError("An item cannot be related to itself.");
+ if(!KNOWLEDGE_RELATION_TYPES.includes(relationType))throw new TypeError("Unsupported knowledge relation type.");
+ if(SYMMETRIC_RELATIONS.has(relationType)&&fromItemId>toItemId)[fromItemId,toItemId]=[toItemId,fromItemId];
+ const strength=input.strength===undefined?1:Number(input.strength);if(!Number.isFinite(strength)||strength<0||strength>1)throw new TypeError("Relation strength must be between 0 and 1.");
+ const createdAt=timestamp(input.createdAt||now()),directed=!SYMMETRIC_RELATIONS.has(relationType);
+ return{id:text(input.id,300)||"relation:"+fromItemId+":"+relationType+":"+toItemId,fromItemId,toItemId,relationType,directed,strength,note:text(input.note,500),createdBy:["user","system"].includes(input.createdBy)?input.createdBy:"user",createdAt,updatedAt:timestamp(input.updatedAt||createdAt)};
+}
