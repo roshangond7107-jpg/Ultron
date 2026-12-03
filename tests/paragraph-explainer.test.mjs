@@ -25,5 +25,5 @@ test("Study Hub exposes a selected-paragraph action and warns about configured p
  const source=await readFile(new URL("../src/ui/premium-dashboard.js",import.meta.url),"utf8");
  assert.match(source,/buildParagraphExplanationPrompt/);
  assert.match(source,/EXPLAIN SELECTED PARAGRAPH/);
- assert.match(source,/configured AI provider/);
+ assert.match(source,/external AI provider is configured/);
 });
