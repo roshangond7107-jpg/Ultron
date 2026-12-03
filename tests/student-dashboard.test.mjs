@@ -33,8 +33,17 @@ test("premium dashboard has responsive red theme and reduced-motion support", ()
   assert.match(dashboard, /Diagnostics/);
 });
 
+test("automatic reply language defaults to Auto and exposes all language choices", () => {
+  assert.match(page, /option value="auto">Auto \(recommended\)/);
+  assert.match(page, /option value="en">English/);
+  assert.match(page, /option value="hi">Hindi/);
+  assert.match(page, /option value="hinglish">Hinglish/);
+  assert.match(page, /setActiveFromInput\(text\)/);
+  assert.match(page, /language: responseLanguage\.current\(\)/);
+});
+
 test("service worker caches new dashboard assets", () => {
-  assert.match(worker, /oracle-v11/);
+  assert.match(worker, /oracle-v12/);
   assert.match(worker, /premium-dashboard\.css/);
   assert.match(worker, /premium-dashboard\.js/);
 });
