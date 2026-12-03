@@ -245,6 +245,10 @@ LISTS
 note buy a pen / read notes / delete note 1 / clear notes
 add task revise biology / my tasks / done task 1 / clear tasks
 STUDY
+create lesson Cell Basics
+add lesson part Cell Basics | Cells are basic units | question What is basic unit? | answer Cell
+my lessons / start lesson Sample: Cell Basics / stop lesson
+study start Biology / study stop / study summary / weak topics
 add class physics on monday at 5 pm
 timetable today / timetable for monday / clear timetable
 add question capital of India answer New Delhi
@@ -258,6 +262,11 @@ ROUTINES AND BACKUP
 create routine study time: my tasks, timetable today, set a timer for 25 minutes
 study time / my routines / delete routine 1
 back up my data / restore backup
+CONTACTS
+save contact Mom 9876543210 / my contacts / delete contact 1
+call Mom / message Mom Hello / whatsapp Mom Hello
+add to calendar Study today at 6 pm
+enable notifications / keep screen on / allow screen off
 OTHER
 good morning
 calculate 12 times 8
@@ -639,8 +648,8 @@ Pending reminders: ${e.length}.`);
   if ((m = c.match(/^(?:directions|navigate) to (.+)$/i))) return openUrl('Directions to ' + m[1], 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(m[1]));
   const assistantRuntime = window.ULTRON;
   if (assistantRuntime?.ai?.status().configured) {
+    add('Thinking with ' + modeManager.get() + '…');
     $('mic').dataset.state = 'thinking';
-    say('Processing with ' + modeManager.get() + '…');
     const history = assistantRuntime.conversation.list();
     // The current user message was just persisted by handle(); don't send it twice.
     // handle() persisted the raw user input immediately before run(); remove that
