@@ -12,3 +12,10 @@ export function buildGroundedAnswer(query,retrieval,{sources=[],items=[],maxSour
  const citations=statements.map(item=>item.citation);
  return{status:"grounded",query:text,answer:"Relevant passages from your saved sources:",statements,citations,method:"extractive-saved-sources-only",notice:"Truth-state labels reflect the saved verification record. They are not an independent guarantee that the source is correct; passages are direct excerpts, not generated explanations."};
 }
+
+export function explainGroundedAnswer(answer,retrieval,{sources=[],items=[]}={}){
+ if(!answer||typeof answer!=="object"||!Array.isArray(answer.statements))throw new TypeError("A grounded answer is required.");
+ const sourceMap=sourceMapOf(sources),results=Array.isArray(retrieval?.results)?retrieval.results:[],passages=[];
+ for(const statement of answer.statements){const source=sourceMap.get(statement.sourceId),chunk=results.find(item=>item.sourceId===statement.sourceId&&item.chunkId===statement.chunkId);if(!source||!chunk)continue;const truth=truthForChunk(chunk,items);passages.push({excerpt:statement.text,citation:statement.citation,source:{id:source.id,title:source.title||"Saved source",sourceType:source.sourceType||"unknown",origin:source.origin||"unknown",documentId:source.documentId||null,uri:source.uri||null},locator:{pageNumber:chunk.pageNumber??null,slideNumber:chunk.slideNumber??null,sectionName:chunk.sectionName??null,startOffset:chunk.startOffset??null,endOffset:chunk.endOffset??null},retrieval:{score:Number.isFinite(chunk.score)?chunk.score:null,lexicalScore:Number.isFinite(chunk.lexicalScore)?chunk.lexicalScore:null,semanticScore:Number.isFinite(chunk.semanticScore)?chunk.semanticScore:null,matchedTerms:Array.isArray(chunk.matchedTerms)?chunk.matchedTerms.slice(0,12):[]},...truth});}
+ return{query:answer.query||"",answerMethod:answer.method||"unknown",retrievalMethod:retrieval?.method||"unknown",status:passages.length?"explained":"no-evidence",passages,notice:"This panel shows which saved passages were used, where they came from, and how they ranked. It does not independently verify the source content."};
+}
