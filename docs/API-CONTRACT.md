@@ -94,3 +94,20 @@ The runtime object exposes `emergencyLock()` and `isEmergencyLocked()`, intended
 - Repeated calls are idempotent. `isEmergencyLocked()` reports the current runtime's lock state. There is no unlock API in this task.
 - The lock and session registry are in memory. Reloading the page starts a new runtime and clears this lock; durable cross-reload locking requires a later storage/session policy.
 - After revocation, `runTool()` rejects and `ai.ask()` returns `{ "ok": false, "code": "session-revoked", ... }` without invoking a provider.
+
+## Agent plan dry-run
+
+`runtime.agents.execute(plan, { dryRun: true })` returns registered effect descriptions without invoking any tool handler. Dry-run takes precedence over `approved: true`; `completed` is always zero and `results` is empty. Raw step inputs are never included in the response.
+
+For a plan with descriptions, the result is:
+
+```json
+{
+  "status": "dry-run",
+  "completed": 0,
+  "results": [],
+  "planned": [{"tool":"notes.create","effect":"Would: Create a local note."}]
+}
+```
+
+Each `effect` is the tool's registered description prefixed with `Would:`. If any step is unregistered, hidden by the emergency lock, or has no non-empty description of at most 500 characters, the response fails closed with `status: "dry-run-unavailable"`, an empty `results` list, and one-based `unavailableSteps`. It does not return partial plans or step inputs.

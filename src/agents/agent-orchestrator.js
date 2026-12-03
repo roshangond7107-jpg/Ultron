@@ -21,9 +21,36 @@ export function createAgentOrchestrator({ registry, maxSteps = 8 } = {}) {
     return Object.freeze({ id: "plan-" + Date.now().toString(36), steps: Object.freeze(normalized) });
   }
 
-  async function execute(plan, { approved = false } = {}) {
+  async function execute(plan, { approved = false, dryRun = false } = {}) {
     if (!plan || !Array.isArray(plan.steps) || !plan.steps.length || plan.steps.length > maxSteps) {
       throw new TypeError("Invalid execution plan.");
+    }
+    if (dryRun) {
+      const registered = new Map(registry.list().map(tool => [tool.name, tool.description]));
+      const unavailableSteps = [];
+      const planned = [];
+      plan.steps.forEach((step, index) => {
+        const description = step && typeof step.tool === "string" ? registered.get(step.tool) : null;
+        if (typeof description !== "string" || !description.trim() || description.length > 500) {
+          unavailableSteps.push(index + 1);
+          return;
+        }
+        planned.push(Object.freeze({ tool: step.tool, effect: "Would: " + description.trim() }));
+      });
+      if (unavailableSteps.length) {
+        return Object.freeze({
+          status: "dry-run-unavailable",
+          completed: 0,
+          results: Object.freeze([]),
+          unavailableSteps: Object.freeze(unavailableSteps)
+        });
+      }
+      return Object.freeze({
+        status: "dry-run",
+        completed: 0,
+        results: Object.freeze([]),
+        planned: Object.freeze(planned)
+      });
     }
     if (!approved) return Object.freeze({ status: "approval-required", completed: 0, results: [] });
     const results = [];
