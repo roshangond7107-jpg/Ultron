@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { request as httpRequest } from "node:http";
 import { createAgentServer } from "../agents/windows/src/server.js";
 import { createAuthManager, constantTimeTokenEqual, isLoopbackHostHeader } from "../agents/windows/src/security/auth.js";
 import { loadOrCreateToken, rotateStoredToken } from "../agents/windows/src/security/token-store.js";
@@ -92,8 +93,15 @@ test("oversized request bodies and non-loopback Host headers are rejected", asyn
   await withServer({ token: tokenA, maxRequestBytes: 16 }, async base => {
     const large = await fetch(base + "/private", { method: "POST", body: "x".repeat(32) });
     assert.equal(large.status, 413);
-    const host = await fetch(base + "/health", { headers: { host: "example.com" } });
-    assert.equal(host.status, 403);
+    const hostStatus = await new Promise((resolve, reject) => {
+      const request = httpRequest(base + "/health", { headers: { host: "example.com" } }, response => {
+        response.resume();
+        response.once("end", () => resolve(response.statusCode));
+      });
+      request.once("error", reject);
+      request.end();
+    });
+    assert.equal(hostStatus, 403);
   });
 });
 
