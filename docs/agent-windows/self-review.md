@@ -22,7 +22,7 @@ No app core, security core, package scripts, or existing root application files 
 - Screenshot uses one fixed PowerShell script and fixed arguments; the destination is inside approved folders and requires explicit approval.
 - Clipboard read is disabled before any OS clipboard call. Clipboard write/clear require approval; text is not returned or logged.
 - The audit logger records only fixed metadata fields and never accepts arbitrary action payloads.
-- Pairing tokens and local configuration are Git-ignored. Token values are not printed.
+- Pairing tokens and local configuration are Git-ignored. Token values are not printed, and direct server construction requires an explicit token (there is no predictable default credential).
 - Emergency stop is checked before each dispatcher action; unknown filesystem errors fail closed.
 - Approval queue data is memory-only and bounded.
 
