@@ -78,7 +78,8 @@ export function createAgentServer({
 
   return http.createServer(async (request, response) => {
     if (!isLoopbackHostHeader(request.headers.host)) {
-      request.resume();
+      const rejectedBody = await readRequestBody(request, maxRequestBytes, false);
+      if (!rejectedBody.ok) return jsonResponse(response, { status: 413, ok: false, code: "REQUEST_TOO_LARGE", message: "Request body exceeds the allowed size." });
       return jsonResponse(response, { status: 403, ok: false, code: "HOST_NOT_ALLOWED", message: "Only loopback Host headers are accepted." });
     }
 
@@ -100,9 +101,11 @@ export function createAgentServer({
       });
     }
 
+    const actionMatch = request.method === "POST" && /^\/actions\/([A-Za-z][A-Za-z0-9]{0,63})$/.exec(pathname);
     const authorization = hasBearerAuthorization(request, auth);
     if (!authorization.ok) {
-      request.resume();
+      const rejectedBody = await readRequestBody(request, maxRequestBytes, false);
+      if (!rejectedBody.ok) return jsonResponse(response, { status: 413, ok: false, code: "REQUEST_TOO_LARGE", message: "Request body exceeds the allowed size." });
       const locked = authorization.code === "LOCKED";
       return jsonResponse(response, {
         status: locked ? 429 : 401,
@@ -112,7 +115,6 @@ export function createAgentServer({
       });
     }
 
-    const actionMatch = request.method === "POST" && /^\/actions\/([A-Za-z][A-Za-z0-9]{0,63})$/.exec(pathname);
     const shouldCaptureBody = Boolean(actionMatch);
     const bodyResult = await readRequestBody(request, maxRequestBytes, shouldCaptureBody);
     if (!bodyResult.ok) {
