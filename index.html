@@ -95,6 +95,17 @@ const modeManager = (() => {
   function get(){ return active; }
   return {get, set, toggle, render};
 })();
+// A small built-in lesson demonstrates the offline lesson workflow.
+try {
+  const savedLessons = store.get('lessons');
+  if (!savedLessons.some(item => item.sample === true)) {
+    savedLessons.push({title:'Sample: Cell Basics',sample:true,createdAt:Date.now(),parts:[
+      {content:'The cell is the basic structural and functional unit of life.',question:'What is the basic structural and functional unit of life?',answer:'The cell'},
+      {content:'The cell membrane controls what enters and leaves the cell.',question:'Which structure controls movement into and out of the cell?',answer:'Cell membrane'}
+    ]});
+    store.set('lessons',savedLessons);
+  }
+} catch(e) {}
 const sites = {chatgpt:'https://chatgpt.com',youtube:'https://www.youtube.com',google:'https://www.google.com',gmail:'https://mail.google.com',whatsapp:'https://web.whatsapp.com',maps:'https://maps.google.com',instagram:'https://www.instagram.com',github:'https://github.com',wikipedia:'https://www.wikipedia.org'};
 let nested = false, capture = null, speaking = false, pending = null, quiz = null, watch = 0, lessonSession = null, studyStarted = null, wakeLock = null;
 const voiceLanguage = (() => {
@@ -155,7 +166,7 @@ const KEYS = ['notes','tasks','timetable','quiz','links','name','events','routin
 let downloader = null;
 if (window.claude && window.claude.use) window.claude.use('downloads').then(d => downloader = d);
 function backup(){
-  const data = JSON.stringify(Object.fromEntries(KEYS.map(k => [k, store.get(k)])), null, 2);
+  const data = JSON.stringify({_oracleBackupVersion:2,...Object.fromEntries(KEYS.map(k => [k, store.get(k)]))}, null, 2);
   const filename = 'oracle-backup-' + new Date().toISOString().slice(0,10) + '.json';
   if (window.claude){
     if (!downloader) return say('Saving files is not available here.');
@@ -171,7 +182,7 @@ function restore(){
   i.onchange = async () => {
     try {
       const d = JSON.parse(await i.files[0].text());
-      if (!d || !KEYS.some(k => Array.isArray(d[k]))) throw 0;
+      if (!d || typeof d !== 'object' || Array.isArray(d) || !KEYS.some(k => Array.isArray(d[k])) || KEYS.some(k => Object.prototype.hasOwnProperty.call(d,k) && !Array.isArray(d[k]))) throw 0;
       confirmThen('Replace your saved data with this backup?', () => { KEYS.forEach(k => { if (Array.isArray(d[k])) store.set(k, d[k]); }); say('Data restored.'); });
     } catch (e) { say('That is not an Oracle backup file.'); }
   };
