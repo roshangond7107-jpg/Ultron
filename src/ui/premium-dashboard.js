@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 function makeButton(label, cls, action){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",action);return b;}
 const backdrop=document.createElement("div");backdrop.id="drawerBackdrop";
 const drawer=document.createElement("aside");drawer.id="dashboardDrawer";drawer.setAttribute("aria-label","ORACLE workspace panels");drawer.setAttribute("aria-hidden","true");drawer.setAttribute("role","dialog");drawer.setAttribute("aria-modal","true");drawer.inert=true;
-drawer.innerHTML='<div class="drawer-head"><span class="drawer-title">ORACLE WORKSPACE</span><button class="drawer-close" type="button" aria-label="Close panel">✕</button></div><div class="drawer-tabs" role="tablist"><button class="drawer-tab" data-tab="systems" aria-selected="true">Live Systems</button><button class="drawer-tab" data-tab="study" aria-selected="false">Study Hub</button><button class="drawer-tab" data-tab="memory" aria-selected="false">Memory</button><button class="drawer-tab" data-tab="activity" aria-selected="false">Activity</button><button class="drawer-tab" data-tab="settings" aria-selected="false">Settings</button><button class="drawer-tab" data-tab="diagnostics" aria-selected="false">Diagnostics</button><button class="drawer-tab" data-tab="privacy" aria-selected="false">Privacy</button></div><section class="drawer-section active" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device and runtime status. No AI API required.</p><div id="systemsMount"></div></div></section><section class="drawer-section" data-section="study"><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: priority tasks, revision, exams, flashcards, analytics and PDF progress.</p><div id="studyMount"></div></div></section><section class="drawer-section" data-section="memory"><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section><section class="drawer-section" data-section="activity"><div class="drawer-card"><h3>ACTIVITY HISTORY</h3><p>Read-only local audit events. Only entries available from this device are shown.</p><div id="activityMount"></div></div></section><section class="drawer-section" data-section="settings"><div class="drawer-card"><h3>VOICE & DISPLAY</h3><p>Voice language and reply language controls.</p><div id="settingsMount"></div><button class="drawer-action" data-command="enable notifications">Enable notifications</button><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section><section class="drawer-section" data-section="diagnostics"><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div><button class="drawer-action" id="runDiagnostics">Run diagnostics</button></div></section><section class="drawer-section" data-section="privacy"><div class="drawer-card"><h3>PRIVACY & PERMISSIONS</h3><p>Study data is stored in this browser on this device. No cloud sync is enabled. Permissions are requested only after an explicit action.</p><div id="privacyMount"></div><button class="drawer-action" data-command="enable notifications">Request notification permission</button><button class="drawer-action" data-command="back up my data">Export legacy assistant data</button></div></section>';
+drawer.innerHTML='<div class="drawer-head"><span class="drawer-title">ORACLE WORKSPACE</span><button class="drawer-close" type="button" aria-label="Close panel">✕</button></div><div class="drawer-tabs" role="tablist"><button class="drawer-tab" data-tab="systems" aria-selected="true">Live Systems</button><button class="drawer-tab" data-tab="study" aria-selected="false">Study Hub</button><button class="drawer-tab" data-tab="memory" aria-selected="false">Memory</button><button class="drawer-tab" data-tab="activity" aria-selected="false">Activity</button><button class="drawer-tab" data-tab="settings" aria-selected="false">Settings</button><button class="drawer-tab" data-tab="diagnostics" aria-selected="false">Diagnostics</button><button class="drawer-tab" data-tab="privacy" aria-selected="false">Privacy</button></div><section class="drawer-section active" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device and runtime status. No AI API required.</p><div id="systemsMount"></div></div></section><section class="drawer-section" data-section="study"><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: priority tasks, revision, exams, flashcards, analytics and PDF progress.</p><div id="studyMount"></div></div></section><section class="drawer-section" data-section="memory"><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section><section class="drawer-section" data-section="activity"><div class="drawer-card"><h3>ACTIVITY HISTORY</h3><p>Read-only local audit events. Only entries available from this device are shown.</p><div id="activityMount"></div></div></section><section class="drawer-section" data-section="settings"><div class="drawer-card"><h3>VOICE & DISPLAY</h3><p>Voice language and reply language controls.</p><div id="settingsMount"></div><button class="drawer-action" data-command="enable notifications">Enable notifications</button><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section><section class="drawer-section" data-section="diagnostics"><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div><button class="drawer-action" id="runDiagnostics">Run diagnostics</button></div></section><section class="drawer-section" data-section="privacy"><div class="drawer-card"><h3>PRIVACY & PERMISSIONS</h3><p>Study data is stored in this browser on this device. No cloud sync is enabled. Permissions are requested only after an explicit action.</p><div id="privacyMount"></div><div id="permissionCenterMount"></div><button class="drawer-action" id="refreshPermissions">Refresh remembered permissions</button><button class="drawer-action" id="clearAllPermissions">Clear all remembered decisions</button><button class="drawer-action" data-command="enable notifications">Request notification permission</button><button class="drawer-action" data-command="back up my data">Export legacy assistant data</button></div></section>';
 
 drawer.querySelector(".drawer-title").id="workspaceDrawerTitle";drawer.setAttribute("aria-labelledby","workspaceDrawerTitle");backdrop.setAttribute("aria-hidden","true");document.body.append(backdrop,drawer);
 const networkBanner = document.createElement("div");
@@ -295,6 +295,55 @@ const quick=[["Tasks","my tasks"],["Reminders","my reminders"],["Lessons","my le
 const chips=$("chips");chips.replaceChildren();for(const [label,cmd] of quick){const b=makeButton(label,"",()=>command(cmd));chips.append(b);}
 const mic=$("mic");if(mic){const observer=new MutationObserver(()=>{const state=mic.classList.contains("on")?"LISTENING":"IDLE";mic.dataset.state=state;});observer.observe(mic,{attributes:true,attributeFilter:["class"]});}
 window.addEventListener("ultron:ready",mountExisting);
+
+function renderPermissionCenter(){
+  const mount=$("permissionCenterMount");
+  if(!mount)return;
+  mount.replaceChildren();
+  const api=window.ORACLE_PERMISSION_PROMPT;
+  if(!api||typeof api.list!=="function"){
+    const unavailable=document.createElement("p");
+    unavailable.className="permission-center-empty";
+    unavailable.textContent="Remembered permission controls are unavailable in this runtime.";
+    mount.append(unavailable);return;
+  }
+  const entries=api.list();
+  if(!entries.length){
+    const empty=document.createElement("p");
+    empty.className="permission-center-empty";
+    empty.textContent="No remembered decisions. You can choose to remember a decision when a permission prompt appears.";
+    mount.append(empty);return;
+  }
+  for(const entry of entries){
+    const card=document.createElement("article");
+    card.className="permission-center-item";
+    const title=document.createElement("strong");
+    title.textContent=entry.tool;
+    const detail=document.createElement("p");
+    detail.textContent=(entry.decision==="approve"?"Allowed":"Denied")+" · "+(entry.scope==="session"?"This session":"Future visits");
+    if(entry.updatedAt){
+      const time=document.createElement("time");
+      time.dateTime=new Date(entry.updatedAt).toISOString();
+      time.textContent=new Date(entry.updatedAt).toLocaleString();
+      card.append(title,detail,time);
+    }else card.append(title,detail);
+    const revoke=makeButton("REVOKE","drawer-action",()=>{
+      api.revoke(entry.tool,entry.scope);
+      renderPermissionCenter();
+    });
+    revoke.setAttribute("aria-label","Revoke "+entry.scope+" decision for "+entry.tool);
+    card.append(revoke);
+    mount.append(card);
+  }
+}
+$("refreshPermissions").addEventListener("click",renderPermissionCenter);
+$("clearAllPermissions").addEventListener("click",()=>{
+  if(!window.confirm("Clear all remembered permission decisions for this browser?"))return;
+  window.ORACLE_PERMISSION_PROMPT?.clear?.();
+  renderPermissionCenter();
+});
+renderPermissionCenter();
+
 createOnboarding().showIfNeeded();
 
 let focusTimerId=null,focusDeadline=0,focusPhase="focus",focusRemaining=25*60000;
