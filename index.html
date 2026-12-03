@@ -539,6 +539,15 @@ Pending reminders: ${e.length}.`);
   if ((m = c.match(/^(?:search for|search|google) (.+)$/i))) return openUrl('Searching for ' + m[1], 'https://www.google.com/search?q=' + encodeURIComponent(m[1]));
   if ((m = c.match(/^(?:what is the )?weather(?: in| at)? ?(.*)$/i))) return openUrl('Here is the weather search.', 'https://www.google.com/search?q=' + encodeURIComponent('weather ' + m[1]));
   if ((m = c.match(/^(?:directions|navigate) to (.+)$/i))) return openUrl('Directions to ' + m[1], 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(m[1]));
+  const assistantRuntime = window.ULTRON;
+  if (assistantRuntime?.ai?.status().configured) {
+    say('Processing with ' + modeManager.get() + '…');
+    assistantRuntime.ai.ask(c, {
+      history: assistantRuntime.conversation.list(),
+      context: assistantRuntime.memoryContext.retrieve(c)
+    }).then(result => say(result.text)).catch(() => say('The AI request could not be completed. Please try again.'));
+    return;
+  }
   say('That is not one of my commands. You can ask ChatGPT, or say help.', chatgpt(c));
 }
 const chatgpt = q => 'https://chatgpt.com/?q=' + encodeURIComponent(q);
