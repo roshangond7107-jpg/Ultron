@@ -2,7 +2,7 @@
 const KEYS=["tasks","notes","timetable","reminders","exams","flashcards","mistakes","lessons","quizResults","studySessions","pdfLibrary"];
 const copy=x=>JSON.parse(JSON.stringify(x)), makeId=()=>"sw-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
 const clean=x=>typeof x==="string"?x.trim().slice(0,2000):"";
-const time=x=>{const n=x instanceof Date?x.getTime():new Date(x).getTime();return Number.isFinite(n)?n:null;};
+const time=x=>{if(x===null||x===undefined||x==="")return null;const n=x instanceof Date?x.getTime():new Date(x).getTime();return Number.isFinite(n)?n:null;};
 export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Date.now(),prefix="oracle_study_"}={}){
  const read=k=>{try{const x=JSON.parse(storage?.getItem(prefix+k)||"[]");return Array.isArray(x)?x:[]}catch{return[]}};
  const write=(k,v)=>{try{storage?.setItem(prefix+k,JSON.stringify(v));return true}catch{return false}};
