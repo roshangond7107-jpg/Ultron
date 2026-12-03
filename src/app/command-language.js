@@ -2,6 +2,18 @@
 export function normalizeCommandLanguage(c){
   let t = String(c || '').trim().replace(/^((please|can you|could you|would you|will you|i want you to|i need you to|kindly)[,\s]+)+/i,'').replace(/^what's\b/i,'what is').replace(/[,\s]+please$/i,'');
   const aliases = [
+    [/^नोट (?:likho|banao)\\s+(.+)$/iu,'note $1'],
+    [/^(?:मेरे )?notes (?:dikhao|दिखाओ|पढ़ो)$/iu,'read notes'],
+    [/^(?:मेरे )?tasks (?:dikhao|दिखाओ|बताओ)$/iu,'my tasks'],
+    [/^(?:टास्क|task) (?:add करो|जोड़ो|add karo)\\s+(.+)$/iu,'add task $1'],
+    [/^timer (?:लगाओ|lagao|चलाओ)\\s+(.+)$/iu,'set a timer for $1'],
+    [/^टाइमर (?:lagao|chalao)\\s+(.+)$/iu,'set a timer for $1'],
+    [/^मुझे remind (?:करना|karo)\\s+(.+)$/iu,'remind me $1'],
+    [/^(?:मदद|सहायता) karo$/iu,'help'],
+    [/^(?:ऑरैकल|ओरेकल) mode$/iu,'oracle mode'],
+    [/^अल्ट्रॉन mode$/iu,'ultron mode'],
+    [/^(?:मेरा|मेरी) schedule dikhao$/iu,'timetable today'],
+    [/^(?:मुझे|mujhe) quiz करो$/iu,'start quiz'],
     [/^नोट (?:बनाओ|लिखो)\s+(.+)$/u,'note $1'],
     [/^(?:मेरे )?नोट्स (?:दिखाओ|पढ़ो)$/u,'read notes'],
     [/^(?:मेरे )?टास्क (?:दिखाओ|बताओ)$/u,'my tasks'],
