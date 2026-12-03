@@ -38,3 +38,10 @@ test("service worker caches new dashboard assets", () => {
   assert.match(worker, /premium-dashboard\.css/);
   assert.match(worker, /premium-dashboard\.js/);
 });
+
+test("index.html ends at its single document closing tag (no duplicated raw code)", () => {
+  const closingTags = page.match(/<\\/html>/gi) || [];
+  assert.equal(closingTags.length, 1, "index.html must contain exactly one closing html tag");
+  assert.match(page, /<\\/html>\\s*$/, "no duplicated source or visible text may follow </html>");
+  assert.equal(page.slice(page.toLowerCase().lastIndexOf("</html>") + "</html>".length).trim(), "");
+});
