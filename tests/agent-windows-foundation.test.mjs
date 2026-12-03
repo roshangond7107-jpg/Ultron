@@ -42,3 +42,7 @@ test("health route returns status and version only", async () => {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
+
+test("server construction fails closed when no pairing token is supplied", () => {
+  assert.throws(() => createAgentServer(), /valid pairing token is required/);
+});
