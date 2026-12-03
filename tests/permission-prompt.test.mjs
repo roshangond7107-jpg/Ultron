@@ -72,3 +72,21 @@ test("invalid tool requests fail closed and destroy dismisses pending prompts", 
   assert.equal((await pending).approved,false);
   assert.equal((await prompt.request({tool:"browser.open"})).approved,false);
 });
+
+test("Escape dismissal is treated as denial and never leaves the dialog open", async () => {
+  const env=setup(); const prompt=createPermissionPrompt(env);
+  const pending=prompt.request({tool:"browser.open",scope:"example.com"});
+  const dialog=env.body.children[0];
+  const event={defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};
+  dialog.listeners.cancel(event);
+  assert.equal(event.defaultPrevented,true);
+  assert.equal((await pending).approved,false);
+  assert.equal(env.body.children.length,0);
+});
+
+test("missing document UI fails closed without granting the request", async () => {
+  const prompt=createPermissionPrompt({documentRef:null,storage:null});
+  assert.deepEqual(await prompt.request({tool:"files.read"}),{
+    approved:false,remembered:false,scope:"single-action",reason:"ui-unavailable"
+  });
+});
