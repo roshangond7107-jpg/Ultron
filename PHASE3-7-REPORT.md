@@ -29,7 +29,7 @@
 - Service-worker cache bumped to `oracle-v10` and includes the premium dashboard assets.
 - Added `tests/student-dashboard.test.mjs` for command/backup/UI/offline asset presence.
 - GitHub Actions `npm test` passed through commit `fe463bd866675aa4d248201344ea01df0bb351b5` (run 47082219464).
-- A later run is pending for the most recent documentation/UI changes.
+- Final branch test run passed on commit `ebfa554332f91b236d3f6c5303f05ca528360e08` (run 47082600038).
 
 ## Important verification limits
 - GitHub Actions verifies automated Node tests and inline-script syntax, not real browser behavior.
