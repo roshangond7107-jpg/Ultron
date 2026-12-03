@@ -63,7 +63,7 @@ function sendActionError(response, error) {
 export function createAgentServer({
   host = LOOPBACK_HOST,
   version = AGENT_VERSION,
-  token = "0".repeat(64),
+  token = null,
   authManager = null,
   rotateToken = null,
   approvalManager = null,
