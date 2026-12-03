@@ -46,7 +46,10 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 <button type="button" id="mic" aria-label="Start or stop listening"><i></i><i></i><i></i></button>
 <div id="status">Tap the core to speak</div>
 <label><input type="checkbox" id="hands"> Conversation mode (keeps listening)</label>
-<label for="responseLanguage">Reply language\n<select id="responseLanguage" aria-label="Reply language"><option value="hinglish">Hinglish</option><option value="hi">Hindi</option><option value="en">English</option></select>\n</label>\n<label for="voiceLanguage">Voice language
+<label for="responseLanguage">Reply language
+<select id="responseLanguage" aria-label="Reply language"><option value="hinglish">Hinglish</option><option value="hi">Hindi</option><option value="en">English</option></select>
+</label>
+<label for="voiceLanguage">Voice language
 <select id="voiceLanguage" aria-label="Voice language"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi (India)</option></select>
 </label>
 </div>
@@ -113,6 +116,43 @@ const voiceLanguage = (() => {
   return { get: () => value };
 })();
 
+const responseLanguage = (() => {
+  let value = "hinglish";
+  try {
+    const saved = localStorage.getItem("oracle_response_language");
+    if (["hinglish", "hi", "en"].includes(saved)) value = saved;
+  } catch {}
+  const control = $("responseLanguage");
+  if (control) {
+    control.value = value;
+    control.addEventListener("change", () => {
+      value = ["hinglish", "hi", "en"].includes(control.value) ? control.value : "hinglish";
+      try { localStorage.setItem("oracle_response_language", value); } catch {}
+    });
+  }
+  return { get: () => value };
+})();
+function localizeReply(value) {
+  if (responseLanguage.get() === "en" || typeof value !== "string") return value;
+  const phrases = {
+    "That is not one of my commands. You can ask ChatGPT, or say help.": "Yeh command abhi mujhe samajh nahi aayi. 'Help' bolo ya likho.",
+    "Note saved.": "Note save ho gaya.",
+    "Task added.": "Task add ho gaya.",
+    "Question saved.": "Question save ho gaya.",
+    "No notes yet.": "Abhi koi notes saved nahi hain.",
+    "No tasks yet.": "Abhi koi tasks nahi hain.",
+    "I could not read that sum. Check the expression and try again.": "Calculation samajh nahi aayi. Expression check karke dobara try karo.",
+    "The AI request could not be completed.": "AI request complete nahi ho paayi. Dobara try karo."
+  };
+  let output = value;
+  for (const [english, translated] of Object.entries(phrases)) output = output.replaceAll(english, translated);
+  if (responseLanguage.get() === "hi") {
+    output = output.replaceAll("Yeh command abhi mujhe samajh nahi aayi. 'Help' bolo ya likho.", "Yeh command abhi mujhe samajh nahi aayi. 'Help' kahiye ya likhiye.");
+    output = output.replaceAll("Note save ho gaya.", "Note save ho gaya hai.");
+    output = output.replaceAll("Task add ho gaya.", "Task add ho gaya hai.");
+  }
+  return output;
+}
 function add(text, mine, url){
   const d = document.createElement('div');
   d.className = 'm' + (mine ? ' me' : '');
@@ -122,6 +162,7 @@ function add(text, mine, url){
   $('log').scrollTop = $('log').scrollHeight;
 }
 function say(text, url){
+  text = localizeReply(text);
   if (capture){ capture.push(text); if (url) add(text, false, url); return; }
   add(text, false, url);
   if (!('speechSynthesis' in window)) return;
@@ -136,7 +177,8 @@ function openUrl(msg, url){ say(msg, url); }
 const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const clockText = d => d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
 const dateText = d => d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-const numbered = a => a.map((x,i)=>`${i+1}. ${x}`).join('\n');
+const numbered = a => a.map((x,i)=>`${i+1}. ${x}`).join('
+');
 const push = (k,v) => store.set(k, [...store.get(k), v]);
 const plain = t => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s.+-]/gu,'').replace(/\.+$/,'').replace(/\s+/g,' ').trim();
 const unitMs = u => u.startsWith('sec') ? 1000 : u.startsWith('min') ? 60000 : 3600000;
@@ -183,7 +225,8 @@ function due(){
     return {...e, at: d.getTime()};
   });
   store.set('events', [...all.filter(e => e.at > now), ...again]);
-  say(ready.map(e => e.msg).join('\n'));
+  say(ready.map(e => e.msg).join('
+'));
   if (navigator.vibrate) navigator.vibrate(500);
 }
 function confirmThen(question, action){ pending = action; say(question + ' Say yes or no.'); }
@@ -268,7 +311,8 @@ async function lookup(topic){
     if (!r.ok) throw 0;
     const x = Object.values((await r.json()).query?.pages || {})[0];
     if (!x || !x.extract) return say('I found nothing on Wikipedia for ' + topic + '.', page);
-    say(x.title + ', from Wikipedia:\n' + x.extract, x.fullurl);
+    say(x.title + ', from Wikipedia:
+' + x.extract, x.fullurl);
   } catch (e) { say('I cannot fetch it from this copy of Oracle or this connection. Open Wikipedia instead.', page); }
 }
 let follow = null;
@@ -446,7 +490,8 @@ Pending reminders: ${e.length}.`);
   if (routine && !nested){
     nested = true; const out = [], outer = capture; capture = out;
     try { routine.steps.forEach(run); } finally { capture = outer; nested = false; }
-    return say(out.join('\n'));
+    return say(out.join('
+'));
   }
   if (/^(back ?up|export)( my)?( data)?$/.test(l)) return backup();
   if (/^(restore|import)( my)?( data| backup)?$/.test(l)) return restore();
@@ -564,7 +609,8 @@ Pending reminders: ${e.length}.`);
     if (history.length && history[history.length - 1].role === "user") history.pop();
     assistantRuntime.ai.ask(c, {
       history,
-      context: assistantRuntime.memoryContext.retrieve(c)
+      context: assistantRuntime.memoryContext.retrieve(c),
+      language: responseLanguage.get()
     }).then(result => {
       if (result.ok) say(result.text);
       else say(result.text || "The AI request could not be completed.");
