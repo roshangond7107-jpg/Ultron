@@ -1,0 +1,17 @@
+.oracle-permission-dialog{width:min(92vw,440px);max-width:440px;padding:0;border:1px solid var(--line-hot,#4e8aa3);border-radius:18px;background:#071521;color:var(--fg,#eafaff);box-shadow:0 24px 80px #000b}
+.oracle-permission-dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}
+.oracle-permission-panel{padding:22px}
+.oracle-permission-eyebrow{margin:0 0 8px;color:var(--glow,#ff5362);font:10px ui-monospace,monospace;letter-spacing:.18em}
+.oracle-permission-panel h2{margin:0 0 10px;font:600 19px system-ui,sans-serif}
+.oracle-permission-panel p{overflow-wrap:anywhere}
+.oracle-permission-detail{padding:9px 11px;border:1px solid var(--line,#315b70);border-radius:9px;color:var(--dim,#9bb9c7);font:11px ui-monospace,monospace}
+.oracle-permission-remember,.oracle-permission-scope-label{display:flex;align-items:center;gap:9px;margin-top:14px;font-size:13px}
+.oracle-permission-remember input{width:18px;height:18px;accent-color:var(--glow,#ff5362)}
+.oracle-permission-scope-label{align-items:flex-start;flex-direction:column;color:var(--dim,#9bb9c7)}
+.oracle-permission-scope{width:100%;padding:10px;border:1px solid var(--line,#315b70);border-radius:8px;background:#0b2030;color:var(--fg,#eafaff)}
+.oracle-permission-scope:disabled{opacity:.55}
+.oracle-permission-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.oracle-permission-actions button{min-width:92px;padding:10px 14px;border:1px solid var(--line-hot,#4e8aa3);border-radius:9px;font:600 11px ui-monospace,monospace;cursor:pointer}
+.oracle-permission-deny{background:#1a202b;color:var(--fg,#eafaff)}
+.oracle-permission-approve{background:var(--glow,#ff5362);color:#08090c;border-color:transparent!important}
+.oracle-permission-actions button:focus-visible,.oracle-permission-scope:focus-visible{outline:2px solid #b8f5ff;outline-offset:3px}
