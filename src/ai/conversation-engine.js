@@ -35,7 +35,7 @@ export function createConversationEngine({
 
     const profile = getProfile() || {};
     const messages = [];
-    for (const item of Array.isArray(history) ? history.slice(-maxHistory) : []) {
+    for (const item of (Array.isArray(history) ? history : []).filter(item =>\n      item && ["user", "assistant"].includes(item.role) && typeof item.content === "string"\n    ).slice(-maxHistory)) {
       if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string") continue;
       messages.push({ role: item.role, content: item.content.slice(0, 2000) });
     }
