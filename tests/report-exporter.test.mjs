@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import JSZip from "jszip";
+import { buildReportTables, exportReportToDocx, exportReportToXlsx, renderReportHtml } from "../src/study/report-exporter.js";
+import { readXlsxArchive } from "../src/study/spreadsheet-reader.js";
+import { DOMParser } from "@xmldom/xmldom";
+const report={title:"ORACLE Study Report",generatedAt:"2026-12-03",sections:[{heading:"Notes",items:[{title:"Biology",tags:["NEET","Cells"],body:"माइटोकॉन्ड्रिया ATP बनाता है."}]},{heading:"Overview",paragraphs:["Weekly study progress."]}]};
+test("builds report rows for spreadsheet export",()=>{const tables=buildReportTables(report);assert.equal(tables[0].sheetName,"Study Report");assert.equal(tables[0].rows[1][1],"Biology");assert.match(tables[0].rows[1][3],/माइटोकॉन्ड्रिया/);});
+test("exports a Unicode DOCX package with styles and paragraphs",async()=>{const blob=await exportReportToDocx(report,{JSZipImpl:JSZip});const zip=await JSZip.loadAsync(await blob.arrayBuffer());const xml=await zip.file("word/document.xml").async("string");assert.match(xml,/माइटोकॉन्ड्रिया/);assert.match(xml,/Heading1/);assert.ok(zip.file("word/styles.xml"));assert.ok(zip.file("[Content_Types].xml"));});
+test("exports report data to XLSX and round-trips through the spreadsheet reader",async()=>{const blob=await exportReportToXlsx(report,{JSZipImpl:JSZip});const zip=await JSZip.loadAsync(await blob.arrayBuffer());const result=await readXlsxArchive(zip,{DOMParserImpl:DOMParser});assert.equal(result.tables[0].sheetName,"Study Report");assert.ok(result.text.includes("Weekly study progress"));});
+test("renders a printable HTML report with escaped content",()=>{const html=renderReportHtml({title:"<script>bad</script>",sections:[{heading:"Notes",items:[{title:"Safe",body:"<img src=x onerror=alert(1)>"}]}]});assert.ok(html.includes("&lt;script&gt;"));assert.ok(html.includes("&lt;img src=x onerror=alert(1)&gt;"));assert.ok(html.includes("@media print"));assert.ok(!html.includes("<script>bad</script>"));});
+test("rejects invalid report inputs and missing JSZip",async()=>{assert.throws(()=>buildReportTables(null),/report with sections/);await assert.rejects(()=>exportReportToDocx(report,{JSZipImpl:null}),/Run npm install/);});
