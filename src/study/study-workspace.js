@@ -83,6 +83,23 @@ export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Da
  const search=q=>{const s=clean(q).toLowerCase();return s?KEYS.flatMap(k=>list(k).filter(x=>JSON.stringify(x).toLowerCase().includes(s)).map(item=>({collection:k,item}))).slice(0,100):[]};
  const dailySummary=(day=new Date(now()).toISOString().slice(0,10))=>{const a=time(day+"T00:00:00"),b=a+86400000,done=tasks.list().filter(x=>x.done&&x.completedAt>=a&&x.completedAt<b).length,ss=sessions.list().filter(x=>x.startedAt>=a&&x.startedAt<b),mins=ss.reduce((n,x)=>n+(x.durationMinutes||0),0),qs=quiz.history().filter(x=>x.createdAt>=a&&x.createdAt<b);return{day,completedTasks:done,studyMinutes:mins,quizCount:qs.length,averageQuizPercent:qs.length?Math.round(qs.reduce((n,x)=>n+x.percent,0)/qs.length):null}};
  const weeklyAnalytics=()=>{const since=now()-7*86400000,ss=sessions.list().filter(x=>x.startedAt>=since),bySubject={};ss.forEach(x=>bySubject[x.subject]=(bySubject[x.subject]||0)+(x.durationMinutes||0));const qs=quiz.history().filter(x=>x.createdAt>=since);return{studyMinutes:Object.values(bySubject).reduce((a,b)=>a+b,0),sessions:ss.length,bySubject,quizCount:qs.length,weakTopics:qs.filter(x=>x.percent<60).map(x=>x.topic)}};
+ const weakTopicSummary=()=>{
+  const groups=new Map();
+  quiz.history().forEach(item=>{
+   const key=item.topic.toLowerCase();
+   const group=groups.get(key)||{topic:item.topic,scoreTotal:0,quizCount:0,mistakeCount:0,dueFlashcards:0};
+   group.scoreTotal+=item.percent;group.quizCount++;groups.set(key,group);
+  });
+  mistakes.list().forEach(item=>{
+   const key=item.topic.toLowerCase(),group=groups.get(key)||{topic:item.topic,scoreTotal:0,quizCount:0,mistakeCount:0,dueFlashcards:0};
+   group.mistakeCount++;groups.set(key,group);
+  });
+  flashcards.due().forEach(item=>{
+   const key=item.topic.toLowerCase(),group=groups.get(key)||{topic:item.topic,scoreTotal:0,quizCount:0,mistakeCount:0,dueFlashcards:0};
+   group.dueFlashcards++;groups.set(key,group);
+  });
+  return [...groups.values()].map(group=>({...group,averagePercent:group.quizCount?Math.round(group.scoreTotal/group.quizCount):null})).sort((a,b)=>(a.averagePercent??-1)-(b.averagePercent??-1)).slice(0,10).map(({scoreTotal,...item})=>item);
+ };
  const planner=Object.freeze({
   create:(examId,topics)=>{const exam=list("exams").find(x=>x.id===examId);if(!exam)throw TypeError("Exam not found.");if(!Array.isArray(topics)||!topics.length)throw TypeError("Add at least one topic.");const cleanTopics=topics.map(title);const days=Math.max(1,Math.ceil((exam.date-now())/86400000));const planId=makeId();return cleanTopics.map((topic,i)=>{const dueAt=now()+Math.min(days-1,Math.floor(i*days/cleanTopics.length))*86400000;return add("tasks",{title:"Revise: "+topic,priority:"high",dueAt,done:false,planId,examId});});},
   list:()=>list("tasks").filter(x=>x.planId)
@@ -96,5 +113,5 @@ export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Da
  const restore=d=>{d=typeof d==="string"?JSON.parse(d):d;if(!d||d.version!==1||!d.collections)throw TypeError("Unsupported study backup.");for(const k of KEYS)if(!Array.isArray(d.collections[k]??[])||(d.collections[k]??[]).length>10000)throw TypeError("Invalid backup collection: "+k);for(const k of KEYS)if(!write(k,d.collections[k]??[]))throw Error("Could not restore "+k);settings.set(d.settings||{});return true};
  const focusPlan=(focus=25,brk=5)=>({focusMinutes:Math.max(5,Math.min(90,Number(focus)||25)),breakMinutes:Math.max(1,Math.min(30,Number(brk)||5)),cycles:4});
  const dataStatus=()=>({localOnly:true,collections:KEYS.length,storageAvailable:!!storage,collectionsWithData:KEYS.filter(k=>list(k).length>0)});
- return Object.freeze({tasks,notes,timetable,reminders,exams,flashcards,mistakes,lessons,quiz,sessions,pdf,settings,search,dailySummary,weeklyAnalytics,planner,revision,backup,restore,markBackupDone,backupReminderDue,focusPlan,dataStatus});
+ return Object.freeze({tasks,notes,timetable,reminders,exams,flashcards,mistakes,lessons,quiz,sessions,pdf,settings,search,dailySummary,weeklyAnalytics,weakTopicSummary,planner,revision,backup,restore,markBackupDone,backupReminderDue,focusPlan,dataStatus});
 }
