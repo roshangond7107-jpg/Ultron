@@ -8,6 +8,7 @@ import { createConversationEngine } from "../ai/conversation-engine.js";
 import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
 import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
+import { createStudyWorkspace } from "../study/study-workspace.js";
 
 const memory = createMemoryStore({ namespace: "ultron" });
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
@@ -15,13 +16,15 @@ const tools = createToolRegistry();
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
+const studyWorkspace = createStudyWorkspace();
 
 tools.register("runtime.capabilities", () => detectCapabilities(), "Read browser capabilities without requesting permissions.");
 tools.register("device.camera-frame", () => captureCameraFrame(), "Capture one camera frame after an explicit user action.");
 tools.register("device.notification-permission", () => requestNotificationPermission(), "Request notification permission after an explicit user action.");
 
 const runtime = Object.freeze({
-  version: "0.5.0",
+  version: "0.6.0",
+  study: studyWorkspace,
   getIdentityProfile() { return getIdentityProfile(this.getMode()); },
   getMode() {
     try { return localStorage.getItem("oracle_mode") === "ULTRON" ? "ULTRON" : "ORACLE"; }
