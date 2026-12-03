@@ -15,7 +15,10 @@ Both modes share the same local data and command engine. Switching modes changes
 - Read-only searchable dashboard for existing saved information on this device.
 - ORACLE / ULTRON mode toggle.
 - Browser capability detection without requesting permissions at startup.
-- Explicit allow-listed runtime tools with approval-gated multi-step agent execution.\n- Provider-neutral AI conversation engine with bounded history, cancellation/timeout handling and mode-specific instructions; no provider is enabled by default.\n- Opt-in, bounded retrieval of matching local memory for configured AI providers.\n- Read-only runtime diagnostics and service-worker cache v8.
+- Explicit allow-listed runtime tools with approval-gated multi-step agent execution.
+- Provider-neutral AI conversation engine with bounded history, cancellation/timeout handling and mode-specific instructions; no provider is enabled by default.
+- Opt-in, bounded retrieval of matching local memory for configured AI providers.
+- Read-only runtime diagnostics and service-worker cache v8.
 - Responsive HUD styling and a service-worker cache for supported offline assets.
 
 ## Run locally
@@ -40,7 +43,9 @@ The app stores its current notes, tasks, conversation history and other saved it
 
 ## Important limitations
 
-- The current command engine is primarily rule-based. The AI provider interface is ready for an adapter, but no live provider is configured; a compatible model endpoint/backend is still required for generative responses.\n- Agent execution is allow-listed and requires explicit approval; autonomous background agents are not implemented.\n- Cloud sync and login are not implemented.
+- The current command engine is primarily rule-based. The AI provider interface is ready for an adapter, but no live provider is configured; a compatible model endpoint/backend is still required for generative responses.
+- Agent execution is allow-listed and requires explicit approval; autonomous background agents are not implemented.
+- Cloud sync and login are not implemented.
 - No paid AI service or API key is enabled.
 - Voice, camera, notifications, Bluetooth, USB and serial features depend on browser/device support and user permissions.
 - Camera and notification permissions are not requested automatically at startup.
