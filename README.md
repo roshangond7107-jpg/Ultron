@@ -27,9 +27,9 @@ Both modes share the same local data and command engine. Switching modes changes
 - Explicit allow-listed runtime tools with approval-gated multi-step agent execution.
 - Provider-neutral AI conversation engine with bounded history, cancellation/timeout handling and mode-specific instructions; no provider is enabled by default.
 - Opt-in, bounded retrieval of matching local memory for configured AI providers.
-- Strictly read-only runtime diagnostics and service-worker cache v10.
+- Strictly read-only runtime diagnostics and service-worker cache v14.
 - Responsive premium black-and-red dashboard, slide-out Live Systems / Memory / Settings / Diagnostics panels, and student quick actions.
-- Responsive offline dashboard assets precached by service-worker cache v10.
+- Responsive offline dashboard assets precached by service-worker cache v14.
 
 ## Run locally (Windows 11)
 
@@ -59,4 +59,17 @@ The app stores its current notes, tasks, conversation history and other saved it
 
 ## Development status
 
-Active work is on `feature/premium-offline-student-dashboard` in draft PR #3. `main` remains unchanged until the owner approves the PR. See the phase audit reports for implemented work and outstanding browser/device verification.
+Active integration work is in PR #6 on `feature/complete-33-task-build`; `main` remains unchanged until automated checks and final browser verification pass. A GitHub Pages deployment workflow is included and will run after a merge to `main`, subject to the repository Pages source being set to GitHub Actions.
+
+## Beginner verification checklist (final stage)
+
+1. Open the deployed site or run `START-ORACLE.bat` locally.
+2. Confirm the page loads with no blank screen or visible JavaScript errors.
+3. At phone width (~390px), check that the command bar, panels and transcript do not scroll sideways; repeat at laptop width.
+4. Try English, Hindi (Devanagari) and Hinglish commands; verify the reply-language setting can be switched manually.
+5. Open PANELS → Study Hub; add a task, change its priority, inspect daily/weekly analytics, and test the focus timer.
+6. Check notes, timetable, reminders, exam countdowns, flashcards, mistake records and PDF metadata through the `window.ULTRON.study` API or the controls available in the panel.
+7. Export a Study Hub backup, then restore it only after confirming the replacement prompt.
+8. Refresh once online, then test offline reload and confirm the new service-worker cache is installed.
+9. Confirm that AI remains unconfigured unless you deliberately add private server environment settings; never place keys in browser code.
+10. Confirm camera/notification permissions are requested only after an explicit action.
