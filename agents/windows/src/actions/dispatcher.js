@@ -1,0 +1,166 @@
+import { spawn as nodeSpawn } from "node:child_process";
+import { readdir, stat } from "node:fs/promises";
+import { win32 } from "node:path";
+import { isBlockedName } from "../security/allow-lists.js";
+import { PathSafetyError, resolveApprovedPath } from "../security/path-safety.js";
+
+export class ActionError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = "ActionError";
+    this.code = code;
+  }
+}
+
+function withTimeout(operation, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new ActionError("TIMEOUT", "The action exceeded its time limit."));
+    }, timeoutMs);
+    timer.unref?.();
+
+    Promise.resolve().then(operation).then(value => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    }, error => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
+}
+
+function safeError(error) {
+  if (error instanceof ActionError) return error;
+  if (error instanceof PathSafetyError) return new ActionError(error.code, error.message);
+  if (error?.code === "ENOENT") return new ActionError("NOT_FOUND", "The requested item was not found.");
+  if (error?.code === "EACCES" || error?.code === "EPERM") return new ActionError("NOT_ALLOWED", "Windows denied access to the requested item.");
+  return new ActionError("NOT_ALLOWED", "The requested action could not be completed safely.");
+}
+
+function spawnAndWait(spawner, executable, args, timeoutMs) {
+  return withTimeout(() => new Promise((resolve, reject) => {
+    let child;
+    let spawned = false;
+    try {
+      child = spawner(executable, args, { shell: false, windowsHide: true, stdio: "ignore" });
+    } catch {
+      reject(new ActionError("NOT_ALLOWED", "The process could not be started."));
+      return;
+    }
+    child.once("error", () => reject(new ActionError("NOT_FOUND", "The approved application could not be started.")));
+    child.once("spawn", () => {
+      spawned = true;
+      resolve({ pid: Number.isInteger(child.pid) ? child.pid : null });
+    });
+    child.once("close", () => {
+      if (!spawned) reject(new ActionError("NOT_FOUND", "The approved application exited before starting."));
+    });
+  }), timeoutMs);
+}
+
+export function createActionDispatcher({
+  apps = [],
+  approvedFolders = [],
+  spawner = nodeSpawn,
+  fs = { readdir, stat },
+  realpath,
+  explorerPath = "C:\\Windows\\explorer.exe",
+  timeoutMs = 5000,
+  maxEntries = 100
+} = {}) {
+  const appMap = new Map(apps.map(app => [app.id, app]));
+  const folderList = [...approvedFolders];
+  const options = realpath ? { realpath } : {};
+
+  async function approvedPath(path) {
+    try {
+      return await resolveApprovedPath(path, folderList, options);
+    } catch (error) {
+      throw safeError(error);
+    }
+  }
+
+  async function openApp(id, { dryRun = false } = {}) {
+    const app = appMap.get(id);
+    if (!app || isBlockedName(app.id) || isBlockedName(app.displayName)) {
+      throw new ActionError("NOT_ALLOWED", "That application is not on the approved apps list.");
+    }
+    if (dryRun) return { dryRun: true, action: "openApp", appId: app.id, executablePath: app.executablePath };
+    const process = await spawnAndWait(spawner, app.executablePath, [], timeoutMs);
+    return { opened: true, appId: app.id, pid: process.pid };
+  }
+
+  async function openFolder(path, { dryRun = false } = {}) {
+    const safePath = await approvedPath(path);
+    if (dryRun) return { dryRun: true, action: "openFolder", path: safePath };
+    const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
+    if (!info.isDirectory()) throw new ActionError("NOT_ALLOWED", "The approved path is not a folder.");
+    const process = await spawnAndWait(spawner, explorerPath, [safePath], timeoutMs);
+    return { opened: true, pid: process.pid };
+  }
+
+  async function openFile(path, { dryRun = false } = {}) {
+    const safePath = await approvedPath(path);
+    if (dryRun) return { dryRun: true, action: "openFile", path: safePath };
+    const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
+    if (!info.isFile()) throw new ActionError("NOT_ALLOWED", "The approved path is not a file.");
+    const process = await spawnAndWait(spawner, explorerPath, [safePath], timeoutMs);
+    return { opened: true, pid: process.pid };
+  }
+
+  async function listFolder(path, { dryRun = false } = {}) {
+    const safePath = await approvedPath(path);
+    if (dryRun) return { dryRun: true, action: "listFolder", path: safePath, limit: maxEntries };
+    const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
+    if (!info.isDirectory()) throw new ActionError("NOT_ALLOWED", "The approved path is not a folder.");
+    const entries = await withTimeout(() => fs.readdir(safePath, { withFileTypes: true }), timeoutMs);
+    const result = [];
+    for (const entry of entries.slice(0, maxEntries)) {
+      const childPath = win32.join(safePath, entry.name);
+      if (entry.isSymbolicLink()) await approvedPath(childPath);
+      let type = entry.isDirectory() ? "directory" : entry.isFile() ? "file" : entry.isSymbolicLink() ? "symlink" : "other";
+      let size = null;
+      if (type === "file" || type === "symlink") {
+        const childInfo = await withTimeout(() => fs.stat(childPath), timeoutMs);
+        type = childInfo.isDirectory() ? "directory" : childInfo.isFile() ? "file" : "other";
+        size = type === "file" ? childInfo.size : null;
+      }
+      result.push({ name: entry.name, type, size });
+    }
+    return { entries: result, truncated: entries.length > maxEntries };
+  }
+
+  async function fileInfo(path, { dryRun = false } = {}) {
+    const safePath = await approvedPath(path);
+    if (dryRun) return { dryRun: true, action: "fileInfo", path: safePath };
+    const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
+    if (!info.isFile()) throw new ActionError("NOT_ALLOWED", "File information is available for files only.");
+    return { size: info.size, modifiedAt: info.mtime.toISOString() };
+  }
+
+  const handlers = { openApp, openFolder, openFile, listFolder, fileInfo };
+
+  return Object.freeze({
+    async dispatch(action, args = {}) {
+      const handler = handlers[action];
+      if (!handler) throw new ActionError("NOT_ALLOWED", "This action is not available.");
+      try {
+        return await withTimeout(() => handler(args.id ?? args.path, { dryRun: args.dryRun === true }), timeoutMs * 2);
+      } catch (error) {
+        throw safeError(error);
+      }
+    },
+    openApp,
+    openFolder,
+    openFile,
+    listFolder,
+    fileInfo
+  });
+}
