@@ -1,0 +1,808 @@
+{
+  "dataset": "ORACLE Hinglish Command Evaluation",
+  "version": 1,
+  "languagePolicy": "English input -> English; Hindi and other non-English input -> Hinglish default; support mixed Roman/Devanagari script.",
+  "count": 100,
+  "commands": [
+    {
+      "id": "HIN-001",
+      "utterance": "help",
+      "intent": "help",
+      "script": "english",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-002",
+      "utterance": "madad karo",
+      "intent": "help",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-003",
+      "utterance": "mujhe commands samjhao",
+      "intent": "help",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-004",
+      "utterance": "ORACLE, help chahiye",
+      "intent": "help",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-005",
+      "utterance": "मुझे मदद चाहिए",
+      "intent": "help",
+      "script": "devanagari",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-006",
+      "utterance": "kaise use karu",
+      "intent": "help",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-007",
+      "utterance": "commands ki list dikhao",
+      "intent": "help",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-008",
+      "utterance": "मुझे ORACLE चलाना सिखाओ",
+      "intent": "help",
+      "script": "mixed",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-009",
+      "utterance": "switch to ultron mode",
+      "intent": "mode",
+      "script": "english",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-010",
+      "utterance": "ultron mode on karo",
+      "intent": "mode",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-011",
+      "utterance": "oracle mode pe wapas aao",
+      "intent": "mode",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-012",
+      "utterance": "abhi kaunsa mode active hai",
+      "intent": "mode",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-013",
+      "utterance": "मेरा current mode बताओ",
+      "intent": "mode",
+      "script": "mixed",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-014",
+      "utterance": "activate oracle mode",
+      "intent": "mode",
+      "script": "english",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-015",
+      "utterance": "ULTRON चालू करो",
+      "intent": "mode",
+      "script": "mixed",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-016",
+      "utterance": "oracle mode mein switch karo",
+      "intent": "mode",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-017",
+      "utterance": "my tasks",
+      "intent": "tasks",
+      "script": "english",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-018",
+      "utterance": "mere tasks dikhao",
+      "intent": "tasks",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-019",
+      "utterance": "aaj ke pending kaam batao",
+      "intent": "tasks",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-020",
+      "utterance": "मेरे pending tasks दिखाओ",
+      "intent": "tasks",
+      "script": "mixed",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-021",
+      "utterance": "show my task list",
+      "intent": "tasks",
+      "script": "english",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-022",
+      "utterance": "kaunse kaam baaki hain",
+      "intent": "tasks",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-023",
+      "utterance": "completed tasks dikhao",
+      "intent": "tasks",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-024",
+      "utterance": "आज के सारे काम बताओ",
+      "intent": "tasks",
+      "script": "devanagari",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-025",
+      "utterance": "my reminders",
+      "intent": "reminders",
+      "script": "english",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-026",
+      "utterance": "mere reminders dikhao",
+      "intent": "reminders",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-027",
+      "utterance": "aaj ke reminders kya hain",
+      "intent": "reminders",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-028",
+      "utterance": "मुझे कौन से reminders हैं",
+      "intent": "reminders",
+      "script": "mixed",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-029",
+      "utterance": "show upcoming reminders",
+      "intent": "reminders",
+      "script": "english",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-030",
+      "utterance": "kal ke reminder batao",
+      "intent": "reminders",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-031",
+      "utterance": "reminder list kholo",
+      "intent": "reminders",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-032",
+      "utterance": "मेरे आने वाले रिमाइंडर दिखाओ",
+      "intent": "reminders",
+      "script": "devanagari",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-033",
+      "utterance": "study summary",
+      "intent": "study",
+      "script": "english",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-034",
+      "utterance": "aaj kitni padhai hui",
+      "intent": "study",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-035",
+      "utterance": "meri study progress dikhao",
+      "intent": "study",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-036",
+      "utterance": "इस हफ्ते की पढ़ाई बताओ",
+      "intent": "study",
+      "script": "devanagari",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-037",
+      "utterance": "study session start biology",
+      "intent": "study",
+      "script": "english",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-038",
+      "utterance": "study stop",
+      "intent": "study",
+      "script": "english",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-039",
+      "utterance": "biology ka study session shuru karo",
+      "intent": "study",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-040",
+      "utterance": "meri padhai ka summary do",
+      "intent": "study",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-041",
+      "utterance": "calendar today",
+      "intent": "calendar",
+      "script": "english",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-042",
+      "utterance": "aaj ka calendar kholo",
+      "intent": "calendar",
+      "script": "roman-hinglish",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-043",
+      "utterance": "आज का calendar दिखाओ",
+      "intent": "calendar",
+      "script": "mixed",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-044",
+      "utterance": "tomorrow ka schedule batao",
+      "intent": "calendar",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-045",
+      "utterance": "Google Calendar kholo",
+      "intent": "calendar",
+      "script": "roman-hinglish",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-046",
+      "utterance": "aaj ki date aur day batao",
+      "intent": "calendar",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-047",
+      "utterance": "कल का timetable दिखाओ",
+      "intent": "calendar",
+      "script": "mixed",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-048",
+      "utterance": "calendar open karo",
+      "intent": "calendar",
+      "script": "roman-hinglish",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-049",
+      "utterance": "enable notifications",
+      "intent": "notifications",
+      "script": "english",
+      "risk": "permission-request",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-050",
+      "utterance": "notifications on karo",
+      "intent": "notifications",
+      "script": "roman-hinglish",
+      "risk": "permission-request",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-051",
+      "utterance": "मुझे reminder notification चाहिए",
+      "intent": "notifications",
+      "script": "mixed",
+      "risk": "permission-request",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-052",
+      "utterance": "reminder alerts band karo",
+      "intent": "notifications",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-053",
+      "utterance": "vibration off kar do",
+      "intent": "notifications",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-054",
+      "utterance": "browser notifications allow karu?",
+      "intent": "notifications",
+      "script": "roman-hinglish",
+      "risk": "permission-request",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-055",
+      "utterance": "सूचनाएं बंद करो",
+      "intent": "notifications",
+      "script": "devanagari",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-056",
+      "utterance": "reminder alerts चालू करो",
+      "intent": "notifications",
+      "script": "mixed",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-057",
+      "utterance": "voice language Hindi set karo",
+      "intent": "voice",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-058",
+      "utterance": "English voice select karo",
+      "intent": "voice",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-059",
+      "utterance": "speech speed slow karo",
+      "intent": "voice",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-060",
+      "utterance": "voice band karo",
+      "intent": "voice",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-061",
+      "utterance": "माइक से सुनो",
+      "intent": "voice",
+      "script": "devanagari",
+      "risk": "permission-request",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-062",
+      "utterance": "meri baat ka transcript dikhao",
+      "intent": "voice",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-063",
+      "utterance": "cancel voice input",
+      "intent": "voice",
+      "script": "english",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-064",
+      "utterance": "automatic voice choose karo",
+      "intent": "voice",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-065",
+      "utterance": "read notes",
+      "intent": "notes",
+      "script": "english",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-066",
+      "utterance": "mere notes padho",
+      "intent": "notes",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-067",
+      "utterance": "biology notes kholo",
+      "intent": "notes",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-068",
+      "utterance": "मेरे saved notes दिखाओ",
+      "intent": "notes",
+      "script": "mixed",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-069",
+      "utterance": "notes search karo",
+      "intent": "notes",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-070",
+      "utterance": "mitochondria ke notes dhoondo",
+      "intent": "notes",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-071",
+      "utterance": "show my saved notes",
+      "intent": "notes",
+      "script": "english",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-072",
+      "utterance": "पिछले notes खोलो",
+      "intent": "notes",
+      "script": "mixed",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-073",
+      "utterance": "start quiz",
+      "intent": "quiz",
+      "script": "english",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-074",
+      "utterance": "biology ka quiz shuru karo",
+      "intent": "quiz",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-075",
+      "utterance": "मुझे एक quiz दो",
+      "intent": "quiz",
+      "script": "mixed",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-076",
+      "utterance": "NEET practice quiz start karo",
+      "intent": "quiz",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-077",
+      "utterance": "quiz band karo",
+      "intent": "quiz",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-078",
+      "utterance": "mera quiz result dikhao",
+      "intent": "quiz",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-079",
+      "utterance": "give me a biology quiz",
+      "intent": "quiz",
+      "script": "english",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-080",
+      "utterance": "आज का test शुरू करें",
+      "intent": "quiz",
+      "script": "mixed",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-081",
+      "utterance": "show permissions",
+      "intent": "privacy",
+      "script": "english",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-082",
+      "utterance": "mere permissions dikhao",
+      "intent": "privacy",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-083",
+      "utterance": "files read permission revoke karo",
+      "intent": "privacy",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-084",
+      "utterance": "सभी remembered permissions हटाओ",
+      "intent": "privacy",
+      "script": "mixed",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-085",
+      "utterance": "permission list refresh karo",
+      "intent": "privacy",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-086",
+      "utterance": "क्या ORACLE internet use kar raha hai",
+      "intent": "privacy",
+      "script": "mixed",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-087",
+      "utterance": "privacy settings kholo",
+      "intent": "privacy",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-088",
+      "utterance": "मेरी saved permissions बताओ",
+      "intent": "privacy",
+      "script": "mixed",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-089",
+      "utterance": "search YouTube for biology lecture",
+      "intent": "search",
+      "script": "english",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-090",
+      "utterance": "YouTube par human respiration lecture dhoondo",
+      "intent": "search",
+      "script": "roman-hinglish",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-091",
+      "utterance": "Google pe NCERT biology search karo",
+      "intent": "search",
+      "script": "roman-hinglish",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-092",
+      "utterance": "browser search kholo",
+      "intent": "search",
+      "script": "roman-hinglish",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-093",
+      "utterance": "मुझे photosynthesis का lecture ढूँढो",
+      "intent": "search",
+      "script": "mixed",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-094",
+      "utterance": "YouTube par NEET genetics video search karo",
+      "intent": "search",
+      "script": "roman-hinglish",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-095",
+      "utterance": "search Google for cell structure",
+      "intent": "search",
+      "script": "english",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-096",
+      "utterance": "internet par chapter summary dhoondo",
+      "intent": "search",
+      "script": "roman-hinglish",
+      "risk": "external-action",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-097",
+      "utterance": "open settings",
+      "intent": "settings",
+      "script": "english",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-098",
+      "utterance": "settings panel kholo",
+      "intent": "settings",
+      "script": "roman-hinglish",
+      "risk": "read-only",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-099",
+      "utterance": "theme blue kar do",
+      "intent": "settings",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    },
+    {
+      "id": "HIN-100",
+      "utterance": "font size large set karo",
+      "intent": "settings",
+      "script": "roman-hinglish",
+      "risk": "local-write",
+      "baselineStatus": "not-yet-verified"
+    }
+  ]
+}
