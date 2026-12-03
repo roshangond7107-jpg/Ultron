@@ -154,3 +154,11 @@ body{font-size:calc(15px * var(--oracle-font-scale,1))}
 .settings-backup{display:grid;gap:6px;margin-top:12px;padding:10px;border:1px solid #482126;border-radius:10px;background:#10090a}
 .settings-backup p{margin:4px 0;color:#c7adaf;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .settings-backup button{width:100%;margin:0}
+
+/* B-017: remembered permission center */
+.permission-center-empty{margin:8px 0;color:#c7adaf;font-size:11px;line-height:1.5}
+.permission-center-item{display:grid;gap:5px;min-width:0;margin:8px 0;padding:10px;border:1px solid #482126;border-radius:9px;background:#10090a}
+.permission-center-item strong{color:#ffe9e9;font-size:12px;overflow-wrap:anywhere}
+.permission-center-item p{margin:0;color:#c7adaf;font-size:11px}
+.permission-center-item time{color:#a98185;font-size:10px}
+.permission-center-item button{margin:2px 0 0}
