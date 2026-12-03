@@ -2,7 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="manifest" href="manifest.json">\n<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
 <style>body{margin:0 auto}</style>
 <title>Oracle Assistant</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -116,7 +117,8 @@ function openUrl(msg, url){ say(msg, url); }
 const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const clockText = d => d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
 const dateText = d => d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-const numbered = a => a.map((x,i)=>`${i+1}. ${x}`).join('\n');
+const numbered = a => a.map((x,i)=>`${i+1}. ${x}`).join('
+');
 const push = (k,v) => store.set(k, [...store.get(k), v]);
 const plain = t => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s.+-]/gu,'').replace(/\.+$/,'').replace(/\s+/g,' ').trim();
 const unitMs = u => u.startsWith('sec') ? 1000 : u.startsWith('min') ? 60000 : 3600000;
@@ -163,7 +165,8 @@ function due(){
     return {...e, at: d.getTime()};
   });
   store.set('events', [...all.filter(e => e.at > now), ...again]);
-  say(ready.map(e => e.msg).join('\n'));
+  say(ready.map(e => e.msg).join('
+'));
   if (navigator.vibrate) navigator.vibrate(500);
 }
 function confirmThen(question, action){ pending = action; say(question + ' Say yes or no.'); }
@@ -189,10 +192,16 @@ function answer(text){
   if (ok) quiz.score++;
   const result = ok ? 'Correct.' : 'Not matched. The saved answer is ' + q.a + '.';
   quiz.i++;
-  if (quiz.i < quiz.list.length) return say(`${result}\nQuestion ${quiz.i+1} of ${quiz.list.length}: ${quiz.list[quiz.i].q}`);
-  say(`${result}\nQuiz over. You scored ${quiz.score} out of ${quiz.list.length}.`); quiz = null;
+  if (quiz.i < quiz.list.length) return say(`${result}
+Question ${quiz.i+1} of ${quiz.list.length}: ${quiz.list[quiz.i].q}`);
+  say(`${result}
+Quiz over. You scored ${quiz.score} out of ${quiz.list.length}.`); quiz = null;
 }
-const HELP = `MODES\nswitch to Ultron mode / switch to Oracle mode\nwhich mode are you in\n\nTIME
+const HELP = `MODES
+switch to Ultron mode / switch to Oracle mode
+which mode are you in
+
+TIME
 what time is it / what is the date
 set a timer for 5 minutes
 remind me to drink water in 10 minutes
@@ -242,7 +251,8 @@ async function lookup(topic){
     if (!r.ok) throw 0;
     const x = Object.values((await r.json()).query?.pages || {})[0];
     if (!x || !x.extract) return say('I found nothing on Wikipedia for ' + topic + '.', page);
-    say(x.title + ', from Wikipedia:\n' + x.extract, x.fullurl);
+    say(x.title + ', from Wikipedia:
+' + x.extract, x.fullurl);
   } catch (e) { say('I cannot fetch it from this copy of Oracle or this connection. Open Wikipedia instead.', page); }
 }
 let follow = null;
@@ -290,7 +300,9 @@ function followUp(c){
 }
 function greeting(){
   const h = new Date().getHours(), n = store.get('name')[0], t = store.get('tasks').length, e = store.get('events').length;
-  return `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}${n ? ', ' + n : ''}. You have ${t} task${t === 1 ? '' : 's'} and ${e} pending reminder${e === 1 ? '' : 's'}.\nToday: ${timetableFor(days[new Date().getDay()])}\nTap the core and talk, or type "help".`;
+  return `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}${n ? ', ' + n : ''}. You have ${t} task${t === 1 ? '' : 's'} and ${e} pending reminder${e === 1 ? '' : 's'}.
+Today: ${timetableFor(days[new Date().getDay()])}
+Tap the core and talk, or type "help".`;
 }
 
 // Safe arithmetic parser: supports numbers, parentheses and + - * / only.
@@ -394,7 +406,12 @@ function run(raw){
   if (/^(hi|hello|hey)$/.test(l)) return say('Hello! How can I help?');
   if (l === 'good morning'){
     const n = store.get('name')[0], t = store.get('tasks'), e = store.get('events');
-    return say(`Good morning${n ? ', ' + n : ''}. It is ${clockText(new Date())}, ${dateText(new Date())}.\nTasks:\n${t.length ? numbered(t) : 'None.'}\nTimetable:\n${timetableFor(days[new Date().getDay()])}\nPending reminders: ${e.length}.`);
+    return say(`Good morning${n ? ', ' + n : ''}. It is ${clockText(new Date())}, ${dateText(new Date())}.
+Tasks:
+${t.length ? numbered(t) : 'None.'}
+Timetable:
+${timetableFor(days[new Date().getDay()])}
+Pending reminders: ${e.length}.`);
   }
 
   if ((m = c.match(/^(?:create|add|make) routine (.+?)(?::| do )\s*(.+)$/i))){
@@ -413,7 +430,8 @@ function run(raw){
   if (routine && !nested){
     nested = true; const out = [], outer = capture; capture = out;
     try { routine.steps.forEach(run); } finally { capture = outer; nested = false; }
-    return say(out.join('\n'));
+    return say(out.join('
+'));
   }
   if (/^(back ?up|export)( my)?( data)?$/.test(l)) return backup();
   if (/^(restore|import)( my)?( data| backup)?$/.test(l)) return restore();
