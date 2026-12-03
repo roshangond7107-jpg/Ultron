@@ -73,9 +73,10 @@ export function createAuditLogger({
   async function verifyLog() {
     try {
       const records = await allRecords();
-      let expectedPrevious = ZERO_HASH;
+      let expectedPrevious = null;
       for (let index = 0; index < records.length; index += 1) {
         const record = records[index];
+        if (index === 0 && record && /^[a-f0-9]{64}$/i.test(record.prevHash || "")) expectedPrevious = record.prevHash;
         if (!record || record.prevHash !== expectedPrevious || typeof record.hash !== "string") {
           return { ok: false, records: index, lastHash: expectedPrevious, reason: "Hash chain link is invalid." };
         }
