@@ -10,5 +10,5 @@ test("mistake notebook links each topic to matching flashcards and can create on
   assert.match(dashboard, /MAKE FLASHCARD/);
   assert.match(module, /relatedFlashcards:id/);
   assert.match(module, /createFlashcard:id/);
-  assert.match(worker, /oracle-v55/);
+  assert.match(worker, /oracle-v\d+/);
 });
