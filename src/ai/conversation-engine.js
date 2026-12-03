@@ -25,7 +25,7 @@ export function createConversationEngine({
     providerId = "none";
   }
 
-  async function ask(input, { history = [], context = "", signal } = {}) {
+  async function ask(input, { history = [], context = "", signal, language = "hinglish" } = {}) {
     if (typeof input !== "string" || !input.trim() || input.length > maxInputChars) {
       return { ok: false, code: "invalid-input", text: "Please send a non-empty message within the supported length." };
     }
