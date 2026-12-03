@@ -1,8 +1,8 @@
 const MARKER=/\[(?:(?:OCR )?Page ([0-9]+)|Slide ([0-9]+)|Sheet: ([^\]]+))\]/g;
 function makeSegments(text){
  const markers=[...text.matchAll(MARKER)];
- if(!markers.length)return text.split(/\n{2,}/).map((value,index)=>({text:value,start:text.indexOf(value),pageNumber:null,slideNumber:null,sectionName:null})).filter(item=>item.text.trim());
- return markers.map((marker,index)=>{const start=marker.index+marker[0].length,end=index+1<markers.length?markers[index+1].index:text.length;return{text:text.slice(start,end),start,pageNumber:marker[1]?Number(marker[1]):null,slideNumber:marker[2]?Number(marker[2]):null,sectionName:marker[3]?marker[3].trim():null};}).filter(item=>item.text.trim());
+ if(!markers.length){let offset=0;return text.split(/\n{2,}/).map(value=>{const start=text.indexOf(value,offset);offset=start+value.length;return{text:value,start,pageNumber:null,slideNumber:null,sectionName:null};}).filter(item=>item.text.trim());}
+ const segments=[];if(markers[0].index>0&&text.slice(0,markers[0].index).trim())segments.push({text:text.slice(0,markers[0].index),start:0,pageNumber:null,slideNumber:null,sectionName:"Preamble"});return segments.concat(markers.map((marker,index)=>{const start=marker.index+marker[0].length,end=index+1<markers.length?markers[index+1].index:text.length;return{text:text.slice(start,end),start,pageNumber:marker[1]?Number(marker[1]):null,slideNumber:marker[2]?Number(marker[2]):null,sectionName:marker[3]?marker[3].trim():null};})).filter(item=>item.text.trim());
 }
 export function chunkKnowledgeText(sourceId,input,{maxChunkChars=1500,overlap=120,maxChunks=5000,maxSourceChars=500000}={}){
  const id=String(sourceId||"").trim(),text=String(input||"");if(!id)throw new TypeError("A source ID is required for chunking.");if(!text.trim())return[];if(text.length>maxSourceChars)throw new RangeError("Source text exceeds the "+maxSourceChars+" character chunking limit.");
