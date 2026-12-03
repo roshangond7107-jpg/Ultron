@@ -86,3 +86,13 @@ test("gateway refuses insecure provider URLs", async () => {
     assert.equal((await response.json()).aiConfigured, false);
   });
 });
+
+
+test("static server never exposes environment files or hidden repository metadata", async () => {
+  await withServer({ env: {} }, async base => {
+    const envExample = await fetch(base + "/.env.example");
+    assert.equal(envExample.status, 404);
+    const gitMetadata = await fetch(base + "/.git/config");
+    assert.equal(gitMetadata.status, 404);
+  });
+});
