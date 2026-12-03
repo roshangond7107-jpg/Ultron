@@ -9,23 +9,39 @@ import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
 import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { createStudyWorkspace } from "../study/study-workspace.js";
+import { PERMISSION_LEVELS, createPermissionManager } from "../security/permissions.js";
+import { createAuditLog } from "../security/audit-log.js";
+import { createOfflineGate } from "../security/offline-gate.js";
 
 const memory = createMemoryStore({ namespace: "ultron" });
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
-const tools = createToolRegistry();
+const permissions = createPermissionManager();
+const auditLog = createAuditLog();
+const tools = createToolRegistry({ permissions, auditLog });
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
 const studyWorkspace = createStudyWorkspace();
 
-tools.register("runtime.capabilities", () => detectCapabilities(), "Read browser capabilities without requesting permissions.");
-tools.register("device.camera-frame", () => captureCameraFrame(), "Capture one camera frame after an explicit user action.");
-tools.register("device.notification-permission", () => requestNotificationPermission(), "Request notification permission after an explicit user action.");
+tools.register({ name: "runtime.capabilities", handler: () => detectCapabilities(), description: "Read browser capabilities without requesting permissions.", permissionLevel: PERMISSION_LEVELS.ALLOWED });
+tools.register({ name: "device.camera-frame", handler: () => captureCameraFrame(), description: "Capture one camera frame after an explicit user action.", permissionLevel: PERMISSION_LEVELS.ASK_FIRST });
+tools.register({ name: "device.notification-permission", handler: () => requestNotificationPermission(), description: "Request notification permission after an explicit user action.", permissionLevel: PERMISSION_LEVELS.ASK_FIRST });
+
+const offlineGate = createOfflineGate({ onChange: online => {
+  applyServiceWorkerNetworkMode(!online);
+  if (online) connectSameOriginAI(); else ai.clearProvider();
+  updateProviderStatus();
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:network-mode", { detail: { mode: online ? "online" : "offline" } }));
+} });
 
 const runtime = Object.freeze({
   version: "0.8.0",
-  getNetworkMode() { try { return localStorage.getItem("oracle_stay_offline") === "true" ? "offline" : "auto"; } catch { return "auto"; } },
-  setNetworkMode(mode) { const offline = mode === "offline"; try { localStorage.setItem("oracle_stay_offline", String(offline)); } catch {} applyServiceWorkerNetworkMode(offline); if (offline) ai.clearProvider(); else connectSameOriginAI(); updateProviderStatus(); return offline ? "offline" : "auto"; },
+  getNetworkMode() { return offlineGate.isOnline() ? "online" : "offline"; },
+  isOnline() { return offlineGate.isOnline(); },
+  goOnline(phrase) { return offlineGate.goOnline(phrase); },
+  goOffline() { return offlineGate.goOffline(); },
+  remainingOnlineMs() { return offlineGate.remainingMs(); },
+  setNetworkMode(mode, phrase) { if (mode === "offline") { offlineGate.goOffline(); return "offline"; } return mode === "online" && offlineGate.goOnline(phrase) ? "online" : "offline"; },
   study: studyWorkspace,
   getIdentityProfile() { return getIdentityProfile(this.getMode()); },
   getMode() {
@@ -43,7 +59,11 @@ const runtime = Object.freeze({
     clear: () => conversation.clear()
   }),
   listTools: () => tools.list(),
-  runTool: (name, input) => tools.invoke(name, input),
+  runTool: (name, input, options) => tools.invoke(name, input, options),
+  security: Object.freeze({
+    permissions: Object.freeze({ get: action => permissions.getPermission(action), set: (action, level) => permissions.setPermission(action, level), list: () => permissions.list() }),
+    audit: Object.freeze({ list: () => auditLog.list(), clear: () => auditLog.clear() })
+  }),
   capabilities: () => detectCapabilities(),
   diagnostics: () => runDiagnostics(),
   ai: Object.freeze({
@@ -64,12 +84,12 @@ const runtime = Object.freeze({
 
 function applyServiceWorkerNetworkMode(offline) {
   if (!("serviceWorker" in navigator)) return;
-  const message={type:"ORACLE_NETWORK_MODE",offline:!!offline};
+  const message={type:"ORACLE_NETWORK_MODE",offline:!!offline,onlineUntil:offline?0:Date.now()+offlineGate.remainingMs()};
   navigator.serviceWorker.controller?.postMessage(message);
   navigator.serviceWorker.ready.then(registration=>registration.active?.postMessage(message)).catch(()=>{});
 }
 async function connectSameOriginAI() {
-  if (runtime.getNetworkMode() === "offline" || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
+  if (!offlineGate.isOnline() || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
   try {
     const health = await fetch("/api/health", { headers: { accept: "application/json" } });
     if (!health.ok || !(await health.json()).aiConfigured) return false;
@@ -137,13 +157,19 @@ function mountTelemetry() {
   panel.id = "ultron-telemetry";
   panel.className = "telemetry";
   panel.setAttribute("aria-label", "Assistant system status");
-  panel.innerHTML = '<div class="telemetry-head"><span>LIVE SYSTEMS</span><span class="telemetry-live"><i></i> ONLINE</span></div><div class="telemetry-grid"><div class="telemetry-card"><small>IDENTITY</small><strong data-telemetry="mode">ORACLE</strong></div><div class="telemetry-card"><small>RUNTIME</small><strong>v0.8.0</strong></div><div class="telemetry-card"><small>DEVICE APIs</small><strong data-telemetry="apis">SCANNING</strong></div><div class="telemetry-card"><small>MEMORY</small><strong>LOCAL</strong></div></div>';
+  panel.innerHTML = '<div class="telemetry-head"><span>LIVE SYSTEMS</span><span class="telemetry-live" data-network-indicator aria-live="polite"><i></i> OFFLINE · NETWORK BLOCKED</span></div><div class="telemetry-grid"><div class="telemetry-card"><small>IDENTITY</small><strong data-telemetry="mode">ORACLE</strong></div><div class="telemetry-card"><small>RUNTIME</small><strong>v0.8.0</strong></div><div class="telemetry-card"><small>DEVICE APIs</small><strong data-telemetry="apis">SCANNING</strong></div><div class="telemetry-card"><small>MEMORY</small><strong>LOCAL</strong></div></div>';
   const chips = document.getElementById("chips");
   if (chips?.parentNode) chips.parentNode.insertBefore(panel, chips);
   const mode = panel.querySelector('[data-telemetry="mode"]');
   const apis = panel.querySelector('[data-telemetry="apis"]');
   const update = () => {
     if (mode) mode.textContent = runtime.getMode();
+    const network = panel.querySelector("[data-network-indicator]");
+    if (network) {
+      const online = runtime.isOnline();
+      network.textContent = online ? "ONLINE · TEMPORARY ACCESS" : "OFFLINE · NETWORK BLOCKED";
+      network.style.color = online ? "#8ff5b5" : "#ffb0b0";
+    }
     if (apis) {
       const caps = detectCapabilities();
       const count = Object.entries(caps).filter(([key, value]) => key !== "secureContext" && value).length;
@@ -157,6 +183,7 @@ function mountTelemetry() {
   mountMemoryDashboard();
   mountRuntimeControls(panel);
   connectSameOriginAI().then(updateProviderStatus);
+  window.addEventListener("oracle:network-mode", update);
 }
 
 if (typeof window !== "undefined") {
@@ -164,7 +191,7 @@ if (typeof window !== "undefined") {
   else mountTelemetry();
   Object.defineProperty(window, "ULTRON", { value: runtime, configurable: false, writable: false });
   window.dispatchEvent(new CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
-  applyServiceWorkerNetworkMode(runtime.getNetworkMode() === "offline");
+  applyServiceWorkerNetworkMode(true);
 }
 
 export { runtime, connectSameOriginAI };

@@ -1,22 +1,20 @@
-/**
- * Explicit allow-list for assistant capabilities.
- * Tools must be registered deliberately; arbitrary strings never execute.
- */
-export function createToolRegistry() {
-  const tools = new Map();
+import { createCommandContract } from "../core/command-contract.js";
+import { createPermissionManager } from "../security/permissions.js";
+import { createAuditLog } from "../security/audit-log.js";
+
+/** The tool registry delegates all registration and execution to the shared command contract. */
+export function createToolRegistry({ permissions = createPermissionManager(), auditLog = createAuditLog() } = {}) {
+  const contract = createCommandContract({ permissions, auditLog });
   return Object.freeze({
-    register(name, handler, description = "") {
-      if (!/^[a-z][a-z0-9._-]{1,48}$/i.test(name) || typeof handler !== "function") {
-        throw new TypeError("Invalid tool registration");
-      }
-      if (tools.has(name)) throw new Error(`Tool already registered: ${name}`);
-      tools.set(name, Object.freeze({ handler, description: String(description) }));
+    register: contract.register,
+    list: contract.list,
+    async invoke(name, input, options) {
+      const result = await contract.execute(name, input, options);
+      if (result.status !== "completed") return result;
+      return result.result;
     },
-    list() { return [...tools.entries()].map(([name, item]) => ({ name, description: item.description })); },
-    async invoke(name, input) {
-      const tool = tools.get(name);
-      if (!tool) throw new Error(`Unknown tool: ${name}`);
-      return await tool.handler(input);
-    }
+    contract,
+    permissions,
+    auditLog
   });
 }

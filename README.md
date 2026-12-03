@@ -10,13 +10,14 @@ Both modes share the same local data and command engine. Switching modes changes
 ## Current capabilities
 
 - Study Workspace API and Study Hub: exam topic planner, 1/3/7-day revision scheduling, flashcard review,  priority/due-date tasks, tagged notes, editable timetable, next class, editable/snoozable/repeating reminders, exam countdowns, spaced-repetition flashcards, mistake notebook, lesson records, quiz history, daily/weekly analytics, focus presets, searchable study data and versioned backup/restore.
-- PDF library opens a user-selected local PDF in the browser viewer and stores page/bookmark metadata; the PDF bytes remain a local file and are not copied into browser storage. PDF.js is loaded on demand from a fixed CDN version to extract up to 500 pages of a user-selected local PDF for search and read-aloud; first-time extraction requires internet access. A manual copy/paste fallback and native browser viewer remain available. The PDF file itself is not uploaded or persisted by ORACLE.
+- PDF library opens a user-selected local PDF in the browser's built-in viewer and stores page/bookmark metadata; the PDF bytes are not copied into browser storage. PDF.js is not downloaded from the internet. PDF text search and read-aloud remain unavailable until a reviewed local PDF.js copy is added. The PDF itself is not uploaded or persisted by ORACLE.
 - Privacy and permissions panel shows local storage, cloud-sync, notification, camera and network-mode status. Permissions are not requested automatically.
+- Registered runtime commands declare `allowed`, `ask-first` or `blocked` through one command contract. Unknown commands ask first; banking, OTP and password actions are blocked. The local audit log is bounded and can be viewed or cleared in Privacy.
 - Privacy/data status is local-first. No cloud sync is enabled.
 
 
 - Text commands and browser speech recognition/synthesis where supported, with selectable English (India) and Hindi (India) voice language, adjustable speech speed and stop-speaking control.
-- AI reply preferences for humour (off/low/high) and response length (short/balanced/detailed), plus automatic or stay-offline network mode.
+- AI reply preferences for humour (off/low/high) and response length (short/balanced/detailed). Network access starts blocked; saying `go online` opens a visible, temporary 15-minute window, and `go offline` closes it sooner.
 - Local notes, tasks, timetable, study questions, saved links, routines and reminders.
 - Offline contacts with confirmation-gated call, SMS, and WhatsApp handoff; the user reviews and sends/calls themselves.
 - Multi-part lesson builder, question/answer lesson mode, weak-part repetition, and a built-in sample lesson.
@@ -29,9 +30,9 @@ Both modes share the same local data and command engine. Switching modes changes
 - Explicit allow-listed runtime tools with approval-gated multi-step agent execution.
 - Provider-neutral AI conversation engine with bounded history, cancellation/timeout handling and mode-specific instructions; no provider is enabled by default.
 - Opt-in, bounded retrieval of matching local memory for configured AI providers.
-- Strictly read-only runtime diagnostics and service-worker cache v31.
+- Strictly read-only runtime diagnostics and service-worker cache v32.
 - Responsive premium black-and-red dashboard, slide-out Live Systems / Memory / Settings / Diagnostics panels, and student quick actions.
-- Responsive offline dashboard assets precached by service-worker cache v31.
+- Responsive offline dashboard assets precached by service-worker cache v32.
 
 ## Run locally (Windows 11)
 

@@ -43,9 +43,11 @@ test("automatic reply language defaults to Auto and exposes all language choices
 });
 
 test("service worker caches new dashboard assets", () => {
-  assert.match(worker, /oracle-v31/);
+  assert.match(worker, /oracle-v32/);
   assert.match(worker, /premium-dashboard\.css/);
   assert.match(worker, /premium-dashboard\.js/);
+  assert.match(worker, /src\/security\/permissions\.js/);
+  assert.match(worker, /src\/core\/command-contract\.js/);
 });
 
 test("390px and laptop layouts have overflow-safe responsive rules", () => {

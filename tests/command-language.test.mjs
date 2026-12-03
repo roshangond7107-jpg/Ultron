@@ -10,7 +10,7 @@ test("Hindi and Hinglish command aliases are included in the command normalizer"
  assert.match(page,/function natural\(c\)/);
 });
 test("study workspace is exposed, cached and visible in the dashboard",()=>{
- assert.match(worker,/oracle-v31/);
+ assert.match(worker,/oracle-v32/);
  assert.match(worker,/src\/study\/study-workspace\.js/);
  assert.match(dashboard,/Study Hub/);
  assert.match(dashboard,/api\.tasks\.add/);
@@ -20,13 +20,13 @@ test("speech and contextual follow-up controls are present",()=>{assert.match(pa
 
 test("study hub exposes planner, revision and flashcard review controls",()=>{assert.match(dashboard,/CREATE EXAM STUDY PLAN/);assert.match(dashboard,/SCHEDULE 1 \/ 3 \/ 7 DAY REVISION/);assert.match(dashboard,/REVIEW NEXT FLASHCARD/);});
 
-test("stay-offline mode control and network lookup guard are present",()=>{assert.match(runtime,/setNetworkMode/);assert.match(runtime,/oracle_stay_offline/);assert.match(page,/Stay offline is enabled/);});
+test("network access defaults offline and needs the explicit go online phrase",()=>{assert.match(runtime,/createOfflineGate/);assert.match(runtime,/offlineGate\.goOnline/);assert.match(runtime,/applyServiceWorkerNetworkMode\(true\)/);assert.match(page,/go online/);assert.match(page,/isOnline\?\.\(\)/);});
 
 test("Study Hub exposes task completion, note, exam, mistake, lesson and local PDF controls",()=>{for(const label of ["ADD NOTE","ADD EXAM DATE","ADD MISTAKE","CREATE LESSON","PDF LIBRARY","SAVE PAGE BOOKMARK"])assert.ok(dashboard.includes(label),label+" missing");assert.match(dashboard,/api\.tasks\.complete/);});
 
 test("Study Hub includes guided reminder and timetable flows",()=>{assert.match(dashboard,/ADD REMINDER/);assert.match(dashboard,/ADD CLASS/);assert.match(dashboard,/pollStudyReminders/);});
 
-test("privacy screen and focus timer pause/resume are available",()=>{assert.match(dashboard,/PRIVACY & PERMISSIONS/);assert.match(dashboard,/privacyMount/);assert.match(dashboard,/focusRemaining/);});
+test("privacy screen includes command permissions and view/clear audit controls",()=>{assert.match(dashboard,/PRIVACY & PERMISSIONS/);assert.match(dashboard,/privacyMount/);assert.match(dashboard,/COMMAND PERMISSIONS/);assert.match(dashboard,/VIEW AUDIT LOG/);assert.match(dashboard,/CLEAR AUDIT LOG/);assert.match(dashboard,/focusRemaining/);});
 
 test("Study Hub exposes edit controls for tasks, notes, reminders and timetable",()=>{assert.match(dashboard,/EDIT NEXT CLASS/);assert.match(dashboard,/api\.notes\.update/);assert.match(dashboard,/api\.reminders\.update/);assert.match(dashboard,/api\.tasks\.update/);});
 
@@ -34,8 +34,8 @@ test("Study Hub exposes lesson editing and mistake review controls",()=>{assert.
 
 test("service worker persists and enforces Stay Offline for same-origin cached assets",async()=>{const worker=await readFile(new URL("../sw.js",import.meta.url),"utf8");assert.match(worker,/ORACLE_NETWORK_MODE/);assert.match(worker,/oracle-settings/);assert.match(worker,/Offline mode: this resource is not cached/);});
 
-test("PDF viewer provides local pasted-text search and speech controls",()=>{for(const label of ["SEARCH PDF TEXT","READ PASTED TEXT ALOUD","STOP PDF SPEECH"])assert.ok(dashboard.includes(label),label+" missing");});
+test("PDF viewing uses a local file and defers search and read-aloud until PDF.js is bundled",()=>{assert.match(dashboard,/PDF search and read-aloud are unavailable until a local PDF\.js copy is added/);assert.match(dashboard,/URL\.createObjectURL\(file\)/);assert.doesNotMatch(dashboard,/cdnjs\.cloudflare\.com|pdf\.min\.mjs|pdf\.worker\.min\.mjs/);});
 
-test("PDF.js extraction is lazy and bounded for local PDFs",()=>{assert.match(dashboard,/pdf\.min\.mjs/);assert.match(dashboard,/Math\.min\(currentPdfDoc\.numPages,500\)/);assert.match(dashboard,/EXTRACT PDF TEXT/);});
+test("the service worker blocks API and non-GET requests unless unexpired online mode is set",()=>{assert.match(worker,/const onlineUntil = mode \? Number\(await mode\.text\(\)\) : 0/);assert.match(worker,/onlineUntil > Date\.now\(\)/);assert.match(worker,/if \(!online\)/);assert.match(worker,/e\.request\.method !== 'GET' \|\| url\.pathname\.startsWith\('\/api\/'\)/);});
 
 test("runtime and package versions are aligned",async()=>{const pkg=JSON.parse(await readFile(new URL("../package.json",import.meta.url),"utf8"));const boot=await readFile(new URL("../src/runtime/boot.js",import.meta.url),"utf8");assert.equal(pkg.version,"0.8.0");assert.match(boot,/version: "0.8.0"/);});
