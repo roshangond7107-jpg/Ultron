@@ -23,6 +23,27 @@ Success: HTTP 200
 
 `aiConfigured` is true only when the server has a complete HTTPS provider configuration (`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`). The endpoint does not expose the key or model value.
 
+## `GET /api/audit`
+
+No request body. This route is available only when the socket peer is an IPv4 or IPv6 loopback address. It ignores forwarding headers such as `X-Forwarded-For`. The server reads `.oracle-local/audit.jsonl`; if the file does not exist, it returns an empty list. Reads are capped at 1 MiB and do not create or modify the file.
+
+Success: HTTP 200
+
+```json
+{"entries":[{"time":"2026-12-03T10:00:00.000Z","actor":"user","tool":"notes.read","argsSummary":"one note","result":"allowed"}]}
+```
+
+Known errors:
+
+| HTTP | Response | Cause |
+| --- | --- | --- |
+| 403 | `{"error":"Audit log is available only to local clients."}` | Socket peer is not loopback. |
+| 405 | `{"error":"Method not allowed."}` | Method other than GET. |
+| 413 | `{"error":"Audit log is too large."}` | Audit file exceeds 1 MiB. |
+| 500 | `{"error":"Audit log could not be read."}` | File access, UTF-8 decoding or JSONL parsing failed. |
+
+The route does not support `HEAD`. Responses use the shared JSON headers and `Cache-Control: no-store`.
+
 ## `POST /api/chat`
 
 Request `Content-Type: application/json`.
