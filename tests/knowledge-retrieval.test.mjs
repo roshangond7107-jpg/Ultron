@@ -16,7 +16,7 @@ test("ranks relevant chunks with local BM25 keyword retrieval",()=>{
 test("uses model-matched embeddings when a query vector is supplied",()=>{
  const result=retrieveKnowledgeChunks("cellular energy",chunks,{
   queryEmbedding:[1,0],
-  modelId:"mini-multilingual",
+  modelId:"mini-multilingual",lexicalWeight:.3,semanticWeight:.7,
   embeddings:[
    {modelId:"mini-multilingual",chunkId:"c1",vector:new Float32Array([1,0])},
    {modelId:"mini-multilingual",chunkId:"c2",vector:new Float32Array([0,1])},
