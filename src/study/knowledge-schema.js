@@ -12,7 +12,7 @@ export function normalizeKnowledgeSource(input,{now=()=>Date.now()}={}){
  if(!KNOWLEDGE_SOURCE_TYPES.includes(sourceType))throw new TypeError("Unsupported knowledge source type.");
  if(!title)throw new TypeError("A source title is required.");
  if(!["local-file","study-record","user-link"].includes(origin))throw new TypeError("Unsupported source origin.");
- let uri=null;if(sourceType==="link"){try{const parsed=new URL(String(input.uri||""));if(!["http:","https:"].includes(parsed.protocol))throw new Error();uri=parsed.href;}catch{throw new TypeError("Link sources require a valid HTTP or HTTPS URL.");}}
+ let uri=null;if(sourceType==="link"){if(origin!=="user-link")throw new TypeError("Link sources must use the user-link origin.");try{const parsed=new URL(String(input.uri||""));if(!["http:","https:"].includes(parsed.protocol))throw new Error();uri=parsed.href;}catch{throw new TypeError("Link sources require a valid HTTP or HTTPS URL.");}}
  const createdAt=timestamp(input.createdAt||now()),updatedAt=timestamp(input.updatedAt||createdAt);
  return{id:text(input.id,120)||createKnowledgeId("source"),sourceType,origin,title,uri,documentId:text(input.documentId,160)||null,collectionId:text(input.collectionId,120)||null,tags:uniqueTags(input.tags),metadata:input.metadata&&typeof input.metadata==="object"?{...input.metadata}:{},createdAt,updatedAt};
 }
@@ -29,6 +29,8 @@ export function normalizeKnowledgeItem(input,{now=()=>Date.now()}={}){
  const verification=input.verification&&typeof input.verification==="object"?input.verification:{},method=text(verification.method,40)||null,verifiedAt=Number(verification.verifiedAt),evidence=normalizeEvidence(input.evidence);
  if(truthState==="verified"&&(!method||!Number.isFinite(verifiedAt)||verifiedAt<=0))throw new TypeError("Verified items require a verification method and timestamp.");
  if(truthState==="inferred"&&!method)throw new TypeError("Inferred items require an inference method.");
+ if(truthState==="verified"&&!evidence.length&&method!=="user-confirmed")throw new TypeError("Verified items need source evidence or an explicit user-confirmed method.");
+ if(truthState==="inferred"&&!sourceId&&!evidence.length)throw new TypeError("Inferred items need a saved source or evidence reference.");
  if(truthState==="unknown"&&(method||input.confidence!==undefined&&input.confidence!==null))throw new TypeError("Unknown items cannot carry a verification method or confidence score.");
  const confidence=input.confidence===undefined||input.confidence===null?null:Number(input.confidence);
  if(confidence!==null&&(!Number.isFinite(confidence)||confidence<0||confidence>1))throw new TypeError("Confidence must be between 0 and 1.");
