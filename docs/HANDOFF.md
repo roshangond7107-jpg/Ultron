@@ -49,3 +49,21 @@ Append one row for every completed task. Keep request rows open until the owner 
 
 | S-06/S-07/S-08/S-12 | `b/S-06-12-docs-refresh` / PR #25 | Merged to main as `68a6ac9ebde89a411b30e6fefa65c04661742be0`; PR Actions run 47145157910 passed. | Status/backlog now live on main; update after each merge. |
 | B-005 | `b/B-005-mode-voice-profiles` / PR #26 | Added per-mode voice language/speed persistence, migration from the legacy voice-language key, mode-change callback and tests. CI/browser verification pending. | Stacked on PR #23/#20; do not merge independently. Owner browser check must verify mode switch, accent, voice settings and refresh persistence. |
+
+
+## Pending cross-lane coordination requests — 2026-12-03
+
+These requests are intentionally recorded before implementing the dependent UI or CI work. Do not treat them as completed integrations until ChatGPT-A responds and the resulting contract is tested.
+
+| Request | Blocking experience-lane task | Required response from ChatGPT-A |
+| --- | --- | --- |
+| **A-103 — Contact picker contract** | B-088 contact picker with consent flags | Define the approved contact-source interface, explicit consent/selection flags, minimal returned fields, cancellation behavior, and whether contact data is read-only. No contacts should be accessed before user action or consent. |
+| **A-102 — Message send contract** | B-089 message compose preview and explicit send confirmation | Define the supported message handoff/send API, recipient validation, preview payload, confirmation token or equivalent explicit approval, result/error shape, and duplicate-send protection. No message may be sent merely by opening a preview. |
+| **ChatGPT-A review — Lighthouse PWA CI** | B-101 Lighthouse PWA CI check | Review the proposed Lighthouse CI workflow, runner/action versions, performance thresholds, artifact retention, workflow permissions and whether the current static app can be audited without secrets or external paid services. Reply with an approved baseline and constraints before the CI gate is added. |
+
+### Experience-lane status
+
+- **B-088 and B-089:** waiting on A-103 and A-102 respectively. The current B-090–B-092 draft/voice/call/SMS UI does not implement contact selection or direct message sending.
+- **B-101:** coordination request recorded; Lighthouse CI implementation is on hold pending ChatGPT-A's review.
+- **B-093:** status-after-merge maintenance cannot be completed in advance of merges. Update `docs/STATUS.md` after each approved merge, in dependency order.
+- Keep all current draft PRs unmerged until their dependencies, CI and owner/manual checks are satisfied.
