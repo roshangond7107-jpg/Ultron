@@ -16,7 +16,7 @@
 - Added explicit allow-listed tools for capability detection, camera-frame capture, and notification permission requests.
 - Added capability detection and runtime diagnostics that do not request permissions during startup.
 - Added Node's built-in test runner coverage for capabilities, conversation storage, identity profiles, memory search/context retrieval, provider handling, agent approval gates, diagnostics and inline app-script syntax.
-- Updated the service-worker cache to `oracle-v8` and included the new runtime modules.
+- Updated the service-worker cache to `oracle-v9` and included the new runtime modules.
 
 ## UI upgrades
 
@@ -28,14 +28,14 @@
 ## Not implemented / not claimed
 
 - No cloud memory sync, login/authentication, autonomous background agents or guaranteed always-on listening.
-- The AI provider interface exists, but no provider/backend or API key is configured. No paid service is enabled. Generative AI responses will not work until a provider adapter is deliberately connected.
+- Added a same-origin Node.js API gateway for an OpenAI-compatible HTTPS provider. The gateway keeps credentials server-side, validates roles and input, applies basic per-IP rate limiting, checks same-origin requests, and uses a server-owned identity instruction. No provider/API key is configured by default; generative responses require private server environment settings and deployment.
 - Camera, notifications, Bluetooth, USB and serial features depend on browser/device support and user permissions.
 - Camera capture requires an explicit tool invocation and browser permission; media tracks are stopped after capture.
 - Browser/device testing is still required before treating this as a release.
 
 ## Validation still required (Phase 10)
 
-1. GitHub Actions `npm test` passes, including provider/agent/context/diagnostics tests and inline-script syntax validation.
+1. Verify the latest GitHub Actions `npm test` run after the API gateway and runtime integration changes.\n2. Configure a compatible provider only through private server environment variables, then verify `/api/health` and `/api/chat` on a deployed HTTPS host.\n3. Complete browser/device testing before release.
 2. Open the app over HTTPS and verify the existing UI, mode toggle, voice, saved notes/tasks and reminders.
 3. Verify the module loads and `window.ULTRON` exists.
 4. Verify camera and notification permissions are never requested at startup.
