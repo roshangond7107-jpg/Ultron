@@ -208,7 +208,10 @@ function confirmThen(question, action){ pending = action; say(question + ' Say y
 function removeAt(key, n, done){
   const a = store.get(key);
   if (n < 1 || n > a.length) return say('There is no item number ' + n + '.');
-  const [x] = a.splice(n-1, 1); store.set(key, a); say(done + ': ' + (x.q || x));
+  const x = a[n-1];
+  return confirmThen('Confirm ' + done.toLowerCase() + ' of item ' + n + '?', () => {
+    a.splice(n-1, 1); store.set(key, a); say(done + ': ' + (x.q || x));
+  });
 }
 function timetableFor(day){
   const t = store.get('timetable').filter(x => x.day === day);
@@ -536,7 +539,7 @@ Pending reminders: ${e.length}.`);
   if ((m = l.match(/^delete routine (\d+)$/))){
     const r = store.get('routines'), x = r[m[1]-1];
     if (!x) return say('There is no routine with that number.');
-    r.splice(m[1]-1, 1); store.set('routines', r); return say('Deleted routine ' + x.name + '.');
+    return confirmThen('Delete routine ' + x.name + '?', () => { r.splice(m[1]-1, 1); store.set('routines', r); say('Deleted routine ' + x.name + '.'); });
   }
   const routine = store.get('routines').find(r => r.name === plain(l.replace(/^(run|start) /,'')));
   if (routine && !nested){
