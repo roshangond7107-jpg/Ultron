@@ -45,7 +45,7 @@ test("automatic reply language defaults to Auto and exposes all language choices
 });
 
 test("service worker caches new dashboard assets", () => {
-  assert.match(worker, /oracle-v33/);
+  assert.match(worker, /oracle-v34/);
   assert.ok(worker.includes("src/app/permission-prompt.js"));
   assert.match(worker, /premium-dashboard\.css/);
   assert.match(worker, /premium-dashboard\.js/);
