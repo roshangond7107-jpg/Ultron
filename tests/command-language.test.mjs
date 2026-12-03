@@ -10,7 +10,7 @@ test("Hindi and Hinglish command aliases are included in the command normalizer"
  assert.match(page,/function natural\(c\)/);
 });
 test("study workspace is exposed, cached and visible in the dashboard",()=>{
- assert.match(worker,/oracle-v26/);
+ assert.match(worker,/oracle-v27/);
  assert.match(worker,/src\/study\/study-workspace\.js/);
  assert.match(dashboard,/Study Hub/);
  assert.match(dashboard,/api\.tasks\.add/);
@@ -31,3 +31,5 @@ test("privacy screen and focus timer pause/resume are available",()=>{assert.mat
 test("Study Hub exposes edit controls for tasks, notes, reminders and timetable",()=>{assert.match(dashboard,/EDIT NEXT CLASS/);assert.match(dashboard,/api\.notes\.update/);assert.match(dashboard,/api\.reminders\.update/);assert.match(dashboard,/api\.tasks\.update/);});
 
 test("Study Hub exposes lesson editing and mistake review controls",()=>{assert.match(dashboard,/api\.lessons\.update/);assert.match(dashboard,/api\.mistakes\.markReviewed/);});
+
+test("service worker persists and enforces Stay Offline for same-origin cached assets",async()=>{const worker=await readFile(new URL("../sw.js",import.meta.url),"utf8");assert.match(worker,/ORACLE_NETWORK_MODE/);assert.match(worker,/oracle-settings/);assert.match(worker,/Offline mode: this resource is not cached/);});
