@@ -75,3 +75,9 @@ test("read-back strings do not reveal clipboard contents", () => {
   assert.equal(buildReadBack("clipboardWrite", { text: "private text" }), "Copy approved text to the clipboard");
   assert.equal(buildReadBack("takeScreenshot"), "Capture a screenshot of the primary display");
 });
+
+test("secret-like clipboard text is rejected before entering the approval queue", async () => {
+  const manager = createApprovalManager({ levels: { clipboardWrite: "ask" }, dispatch: async () => "never" });
+  await assert.rejects(manager.submit("clipboardWrite", { text: "OTP 123456" }), { code: "BLOCKED" });
+  assert.equal(manager.listPending().length, 0);
+});
