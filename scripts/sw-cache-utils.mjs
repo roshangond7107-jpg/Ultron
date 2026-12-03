@@ -9,18 +9,20 @@ export function extractPrecacheAssets(source){
  if(!assets.length)throw new TypeError("The service-worker precache list cannot be empty.");
  if(new Set(assets).size!==assets.length)throw new TypeError("The service-worker precache list contains duplicate paths.");
  for(const asset of assets){
-  if(!asset||asset.startsWith("/")||asset.startsWith("../")||/^(?:https?:)?\/\//i.test(asset)||asset.includes("\\")||asset.includes("?")||asset.includes("#"))throw new TypeError("Invalid local precache path: "+asset);
+  let decoded;try{decoded=decodeURIComponent(asset);}catch{throw new TypeError("Invalid encoded precache path: "+asset);}
+  const segments=decoded.split("/");
+  if(!asset||asset.startsWith("/")||/^(?:https?:)?\/\//i.test(asset)||asset.includes("\\")||asset.includes("?")||asset.includes("#")||segments.includes("..")||(segments.includes(".")&&asset!=="./")||segments.includes(""))throw new TypeError("Invalid local precache path: "+asset);
  }
  return assets;
 }
-export function computeServiceWorkerCacheName(source){
- const assets=extractPrecacheAssets(source).slice().sort();
- const digest=createHash("sha256").update(JSON.stringify(assets)).digest("hex").slice(0,12);
- return"oracle-"+digest;
+export function computeServiceWorkerCacheName(source,assetContents={}){
+ const assets=extractPrecacheAssets(source).slice().sort(),hash=createHash("sha256");
+ for(const asset of assets){hash.update(asset);hash.update("\0");hash.update(assetContents[asset]??"");hash.update("\0");}
+ return"oracle-"+hash.digest("hex").slice(0,12);
 }
-export function updateServiceWorkerCache(source){
+export function updateServiceWorkerCache(source,{assetContents={}}={}){
  const content=String(source??""),match=content.match(/const\s+C\s*=\s*(['"])([^'"]+)\1\s*;/);
  if(!match)throw new TypeError("Could not find the service-worker cache constant.");
- const cacheName=computeServiceWorkerCacheName(content);
+ const cacheName=computeServiceWorkerCacheName(content,assetContents);
  return{content:content.replace(match[0],"const C = '"+cacheName+"';"),cacheName,changed:match[2]!==cacheName,currentCacheName:match[2]};
 }
