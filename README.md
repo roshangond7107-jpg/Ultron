@@ -18,7 +18,7 @@ Both modes share the same local data and command engine. Switching modes changes
 - Explicit allow-listed runtime tools with approval-gated multi-step agent execution.
 - Provider-neutral AI conversation engine with bounded history, cancellation/timeout handling and mode-specific instructions; no provider is enabled by default.
 - Opt-in, bounded retrieval of matching local memory for configured AI providers.
-- Read-only runtime diagnostics and service-worker cache v9.
+- Strictly read-only runtime diagnostics and service-worker cache v9.
 - Responsive HUD styling and a service-worker cache for supported offline assets.
 
 ## Run locally (Windows 11)
