@@ -1,3 +1,4 @@
+import { resolveReplyLanguage } from "./reply-language.js";
 import { extractWakePhraseCommand, readWakePhraseSettings, writeWakePhraseSettings } from "./wake-phrase.js";
 import { normalizeCommandLanguage } from "./command-language.js";
 import { normalizeVoiceTranscript } from "./voice-preview.js";
@@ -95,16 +96,10 @@ const responseLanguage = (() => {
       try { localStorage.setItem("oracle_response_language", value); } catch {}
     });
   }
-  function detect(input) {
-    const value = String(input || "");
-    if (/[\u0900-\u097F]/.test(value)) return "hi";
-    if (/\b(kya|kaise|hai|hain|mujhe|mera|meri|kr|karo|karna|btao|batao|nahi|nahin|haan|achha|theek|kyu|kyun|tum|aap|abhi|kuch|kro|ka|ki|ko|se|mein|mai)\b/i.test(value)) return "hinglish";
-    return "en";
-  }
   return {
     get: () => value,
-    resolve: input => value === "auto" ? detect(input) : value,
-    setActiveFromInput: input => { activeReplyLanguage = value === "auto" ? detect(input) : value; },
+    resolve: input => resolveReplyLanguage(input, "auto", value),
+    setActiveFromInput: (input, override = "auto") => { activeReplyLanguage = resolveReplyLanguage(input, override, value); },
     current: () => activeReplyLanguage
   };
 })();
@@ -621,7 +616,13 @@ Pending reminders: ${e.length}.`);
   say('That is not one of my commands. You can ask ChatGPT, or say help.', chatgpt(c));
 }
 const chatgpt = q => 'https://chatgpt.com/?q=' + encodeURIComponent(q);
-function handle(text){ add(text, true); responseLanguage.setActiveFromInput(text); run(text); }
+function handle(text){
+  add(text, true);
+  const override = $("messageLanguageOverride")?.value || "auto";
+  responseLanguage.setActiveFromInput(text, override);
+  if ($("messageLanguageOverride")) $("messageLanguageOverride").value = "auto";
+  run(text);
+}
 $('f').onsubmit = e => { e.preventDefault(); const v = $('t').value; $('t').value=''; if (v.trim()) { $("voicePreview").hidden=true; handle(v); } };
 $('modeToggle').onclick = () => {
   const next = modeManager.toggle();
