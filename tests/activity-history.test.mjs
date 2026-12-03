@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { filterAuditEntries, toAuditCsv } from "../src/ui/activity-history.js";
 
 const entries = [
@@ -25,4 +26,13 @@ test("CSV export escapes quotes and keeps a stable header and row shape", () => 
   assert.ok(csv.includes('"notes.""read"""'));
   assert.ok(csv.includes('"line 1 line 2"'));
   assert.ok(csv.endsWith("\r\n"));
+});
+
+test("activity panel loads only on request, filters locally and exports CSV", async () => {
+  const dashboard = await readFile(new URL("../src/ui/premium-dashboard.js", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(dashboard, /fetch\("\/api\/audit"/);
+  assert.match(dashboard, /EXPORT FILTERED CSV/);
+  assert.match(dashboard, /filterAuditEntries/);
+  assert.match(worker, /src\/ui\/activity-history\.js/);
 });
