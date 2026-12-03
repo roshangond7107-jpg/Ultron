@@ -8,7 +8,7 @@ The separate `Browser smoke (Playwright)` workflow starts the local Node server 
 - Submit a typed `help` command.
 - Fail on uncaught page-level JavaScript errors.
 
-The workflow installs a pinned Playwright package without changing the application's dependency manifest or lockfile, then installs Chromium on the runner. It does not request microphone/camera permissions or test external providers. Manual testing is still required for mobile devices, screen readers, offline behavior, permission prompts and real voice hardware.
+The workflow installs a pinned Playwright package without changing the application's dependency manifest or lockfile, then installs Chromium on the Ubuntu 22.04 runner. It does not request microphone/camera permissions or test external providers. Manual testing is still required for mobile devices, screen readers, offline behavior, permission prompts and real voice hardware.
 
 Run locally after installing Playwright and Chromium:
 
