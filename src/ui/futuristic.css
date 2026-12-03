@@ -96,3 +96,13 @@ html[data-assistant-mode="ultron"] #modeToggle{color:#d8c7ff;border-color:#b18cf
 
 .telemetry-action{margin-top:10px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:#091a28;color:#9ddff2;font:9px ui-monospace,monospace;letter-spacing:.1em;cursor:pointer}
 .telemetry-action:hover{border-color:var(--line-hot);color:var(--fg)}
+
+.memory-dashboard{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#06131feF}
+.memory-dashboard[hidden]{display:none}
+.memory-dashboard-heading{margin-bottom:9px;color:var(--glow);font:10px ui-monospace,monospace;letter-spacing:.12em}
+.memory-search{width:100%;padding:10px 12px;border:1px solid var(--line-hot);border-radius:9px;background:#071521;color:var(--fg);font:12px system-ui,sans-serif}
+.memory-summary{margin:8px 0;color:var(--dim);font:10px ui-monospace,monospace}
+.memory-results{display:grid;gap:7px;max-height:240px;overflow:auto}
+.memory-item{padding:9px 10px;border:1px solid #25485a;border-radius:9px;background:#0a1a27}
+.memory-item small{color:var(--glow);font:9px ui-monospace,monospace;letter-spacing:.08em}
+.memory-item p,.memory-empty{margin:5px 0 0;color:var(--fg);font-size:12px;overflow-wrap:anywhere}
