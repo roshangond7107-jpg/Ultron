@@ -136,6 +136,6 @@ export function createAppServer({ env = process.env, fetchImpl = globalThis.fetc
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const server = createAppServer();
   const port = Number(process.env.PORT || 3000);
-  const host = process.env.HOST || "0.0.0.0";
+  const host = process.env.HOST || "127.0.0.1";
   server.listen(port, host, () => process.stdout.write("ORACLE / ULTRON server listening on " + host + ":" + port + "\n"));
 }
