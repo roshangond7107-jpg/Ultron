@@ -46,6 +46,9 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 <button type="button" id="mic" aria-label="Start or stop listening"><i></i><i></i><i></i></button>
 <div id="status">Tap the core to speak</div>
 <label><input type="checkbox" id="hands"> Conversation mode (keeps listening)</label>
+<label for="voiceLanguage">Voice language
+<select id="voiceLanguage" aria-label="Voice language"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi (India)</option></select>
+</label>
 </div>
 <div id="chips"></div>
 <div id="log" aria-live="polite"></div>
@@ -93,6 +96,22 @@ const modeManager = (() => {
 })();
 const sites = {chatgpt:'https://chatgpt.com',youtube:'https://www.youtube.com',google:'https://www.google.com',gmail:'https://mail.google.com',whatsapp:'https://web.whatsapp.com',maps:'https://maps.google.com',instagram:'https://www.instagram.com',github:'https://github.com',wikipedia:'https://www.wikipedia.org'};
 let nested = false, capture = null, speaking = false, pending = null, quiz = null, watch = 0;
+const voiceLanguage = (() => {
+  let value = "en-IN";
+  try {
+    const saved = localStorage.getItem("oracle_voice_language");
+    if (saved === "hi-IN" || saved === "en-IN") value = saved;
+  } catch {}
+  const control = $("voiceLanguage");
+  if (control) {
+    control.value = value;
+    control.addEventListener("change", () => {
+      value = control.value === "hi-IN" ? "hi-IN" : "en-IN";
+      try { localStorage.setItem("oracle_voice_language", value); } catch {}
+    });
+  }
+  return { get: () => value };
+})();
 
 function add(text, mine, url){
   const d = document.createElement('div');
@@ -107,7 +126,7 @@ function say(text, url){
   add(text, false, url);
   if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-IN';
+  u.lang = voiceLanguage.get();
   speaking = true;
   u.onend = u.onerror = () => speaking = false;
   speechSynthesis.cancel();
@@ -571,7 +590,7 @@ function browserVoice(){
   let rec;
   const v = {
     start(){
-      rec = new SR(); rec.lang = 'en-IN';
+      rec = new SR(); rec.lang = voiceLanguage.get();
       rec.onresult = e => heard(e.results[0][0].transcript);
       rec.onerror = e => {
         if (e.error === 'no-speech' || e.error === 'aborted') return;
