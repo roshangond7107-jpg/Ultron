@@ -1,77 +1,118 @@
 # ORACLE / ULTRON
 
-A browser-based personal assistant prototype with two operating identities:
+**ORACLE** is a browser-based personal assistant prototype with a local-first Study Hub and an optional Node.js AI gateway. **ULTRON** is its concise, execution-oriented identity. Both modes share the same browser-local data and command engine.
 
-- **ORACLE** — calm, conversational everyday and study helper.
-- **ULTRON** — concise, execution-oriented advanced identity.
+> This repository is an incremental prototype, not a complete universal assistant. Read the limitations below before assuming a capability is available.
 
-Both modes share the same local data and command engine. Switching modes changes the identity profile and interface accent; it does not change the underlying AI model.
+## What is in the current `main` branch
 
-## Current capabilities
+- ORACLE / ULTRON identity switching and mode-specific response profiles.
+- A responsive browser dashboard with Live Systems, Memory, Settings and Diagnostics panels.
+- Local-first study and productivity features, including tasks, notes, timetable, reminders, exam countdowns, flashcards, mistake records, lesson records, focus sessions and study analytics.
+- Local conversation history and a read-only memory dashboard.
+- Text commands and browser speech recognition/synthesis where the browser supports them.
+- Browser capability reporting, permission prompts and read-only diagnostics.
+- An allow-listed tool registry and approval-gated multi-step execution scaffolding.
+- An optional same-origin Node.js gateway for an OpenAI-compatible chat endpoint. No AI provider is configured by default.
+- A service worker that caches the core application shell for repeat/offline loading.
 
-- Study Workspace API and Study Hub: exam topic planner, 1/3/7-day revision scheduling, flashcard review,  priority/due-date tasks, tagged notes, editable timetable, next class, editable/snoozable/repeating reminders, exam countdowns, spaced-repetition flashcards, mistake notebook, lesson records, quiz history, daily/weekly analytics, focus presets, searchable study data and versioned backup/restore.
-- PDF library opens a user-selected local PDF in the browser viewer and stores page/bookmark metadata; the PDF bytes remain a local file and are not copied into browser storage. PDF.js is loaded on demand from a fixed CDN version to extract up to 500 pages of a user-selected local PDF for search and read-aloud; first-time extraction requires internet access. A manual copy/paste fallback and native browser viewer remain available. The PDF file itself is not uploaded or persisted by ORACLE.
-- Privacy and permissions panel shows local storage, cloud-sync, notification, camera and network-mode status. Permissions are not requested automatically.
-- Privacy/data status is local-first. No cloud sync is enabled.
+Features described in open pull requests or roadmap documents are not necessarily part of `main`. Treat the checked-out source as the authority for what is currently available.
 
+## Quick start
 
-- Text commands and browser speech recognition/synthesis where supported, with selectable English (India) and Hindi (India) voice language, adjustable speech speed and stop-speaking control.
-- AI reply preferences for humour (off/low/high) and response length (short/balanced/detailed), plus automatic or stay-offline network mode.
-- Local notes, tasks, timetable, study questions, saved links, routines and reminders.
-- Offline contacts with confirmation-gated call, SMS, and WhatsApp handoff; the user reviews and sends/calls themselves.
-- Multi-part lesson builder, question/answer lesson mode, weak-part repetition, and a built-in sample lesson.
-- Subject-based study sessions with daily/weekly totals and weak-topic summaries.
-- Google Calendar event links, explicit notification permission, and screen wake-lock controls.
-- Local conversation history (last 100 user/assistant messages).
-- Read-only searchable dashboard for existing saved information on this device.
-- ORACLE / ULTRON mode toggle.
-- Browser capability detection without requesting permissions at startup.
-- Explicit allow-listed runtime tools with approval-gated multi-step agent execution.
-- Provider-neutral AI conversation engine with bounded history, cancellation/timeout handling and mode-specific instructions; no provider is enabled by default.
-- Opt-in, bounded retrieval of matching local memory for configured AI providers.
-- Strictly read-only runtime diagnostics and service-worker cache v31.
-- Responsive premium black-and-red dashboard, slide-out Live Systems / Memory / Settings / Diagnostics panels, and student quick actions.
-- Responsive offline dashboard assets precached by service-worker cache v31.
+<badge color="success">Windows 11</badge>
 
-## Run locally (Windows 11)
+**Requirements:** Node.js 20 LTS or newer and a modern browser.
 
-1. Install Node.js 20 LTS or newer from the official Node.js website.
-2. Double-click `SETUP-ORACLE.bat` once. It checks Node.js, installs project dependencies and runs automated tests.
-3. Double-click `START-ORACLE.bat` whenever you want to launch the assistant. Keep its terminal window open while using ORACLE.
-4. The launcher opens `http://127.0.0.1:3000` in your browser. Alternatively, use PowerShell commands `npm test` and `npm start` manually.
+1. Clone or download this repository.
+2. Open the project folder.
+3. Double-click `SETUP-ORACLE.bat` once. It checks Node.js, installs dependencies and runs the automated tests.
+4. Double-click `START-ORACLE.bat` to start the local server.
+5. Keep the terminal window open and visit <http://127.0.0.1:3000>.
 
-The server binds to your laptop only by default; it is not exposed to your local network. The AI gateway remains disabled until you deliberately configure server environment variables. For local command, memory, UI and voice testing, no API key is needed. Do not create or share API keys in browser code or chat.
+### Run from PowerShell
 
-For a later hosted deployment, set `HOST=0.0.0.0` and configure `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL` privately in the hosting platform's environment settings. The base URL must use HTTPS and expose an OpenAI-compatible `/chat/completions` endpoint. Never commit real secrets.
+```powershell
+node --version
+npm install
+npm test
+npm start
+```
 
-## Local data and privacy
+The server defaults to `127.0.0.1:3000`, so it listens on the local machine only. Set `PORT` to change the port. Do not change `HOST` to a network-facing address unless you understand the security implications.
 
-The app stores its current notes, tasks, conversation history and other saved items in browser localStorage on this device. The memory dashboard only reads and displays saved entries; it does not upload or delete them. Clearing browser site data can remove this information. Do not save passwords, payment details or other secrets in the assistant.
+There is no frontend build step in the current package scripts. The application is served directly from the repository files.
 
-## Important limitations
+## Optional AI provider configuration
 
-- The current command engine is primarily rule-based. A same-origin Node.js API gateway and OpenAI-compatible provider adapter are implemented. No provider is configured by default; generative responses require a compatible HTTPS endpoint and server-side environment settings.
-- Agent execution is allow-listed and requires explicit approval; autonomous background agents are not implemented.
-- Cloud sync and login are not implemented.
-- No paid AI service or API key is enabled by default. Provider usage may incur charges depending on the endpoint configured by the operator.
-- Voice, camera, notifications, Bluetooth, USB and serial features depend on browser/device support and user permissions.
-- Camera and notification permissions are not requested automatically at startup.
-- The GitHub Actions test suite covers source syntax, unit behavior and feature-presence checks; real browser/device testing is still required before treating this as a release.
-- The app is offline-first and uses no AI API key for the added student features. External links such as Google Calendar, phone, SMS and WhatsApp require their respective apps or internet connection.
+The app works without an AI API key for its local command, dashboard and study features. Generative replies through the gateway require all three server-side environment variables:
 
-## Development status
+- `AI_BASE_URL` — an HTTPS base URL for an OpenAI-compatible API.
+- `AI_API_KEY` — the provider key.
+- `AI_MODEL` — the model name supported by that endpoint.
 
-Active integration work is in PR #6 on `feature/complete-33-task-build`; `main` remains unchanged until automated checks and final browser verification pass. A GitHub Pages deployment workflow is included and will run after a merge to `main`, subject to the repository Pages source being set to GitHub Actions.
+The gateway rejects non-HTTPS provider URLs. Keep secrets in the server environment; never put API keys in browser JavaScript, HTML, committed files or chat messages. Provider use may incur charges according to the provider's pricing. No provider is enabled by default.
 
-## Beginner verification checklist (final stage)
+For a local setup, configure environment variables only in your private terminal/session or a private, ignored environment file. Do not commit real secrets.
 
-1. Open the deployed site or run `START-ORACLE.bat` locally.
-2. Confirm the page loads with no blank screen or visible JavaScript errors.
-3. At phone width (~390px), check that the command bar, panels and transcript do not scroll sideways; repeat at laptop width.
-4. Try English, Hindi (Devanagari) and Hinglish commands; verify the reply-language setting can be switched manually.
-5. Open PANELS → Study Hub; add a task, change its priority, inspect daily/weekly analytics, and test the focus timer.
-6. Check notes, timetable, reminders, exam countdowns, flashcards, mistake records and PDF metadata through the `window.ULTRON.study` API or the controls available in the panel.
-7. Export a Study Hub backup, then restore it only after confirming the replacement prompt.
-8. Refresh once online, then test offline reload and confirm the new service-worker cache is installed.
-9. Confirm that AI remains unconfigured unless you deliberately add private server environment settings; never place keys in browser code.
-10. Confirm camera/notification permissions are requested only after an explicit action.
+## Privacy and local data
+
+- Study and assistant data is stored in the current browser profile on this device. Clearing site data or changing browser profiles can remove or hide it.
+- The optional server writes local audit data under `.oracle-local/`; that directory is ignored by Git.
+- No account, cloud sync or cross-device synchronisation is enabled in the current main-branch baseline.
+- Camera, microphone, notification and other browser permissions should be requested only after an explicit user action. Browser speech recognition may process audio through the browser or its configured provider; check the browser's own privacy behavior before enabling it.
+- External destinations such as calendar, search, phone or messaging apps require their own app/browser support and may require an internet connection.
+- Do not store passwords, payment details, one-time codes or other secrets in notes or drafts.
+
+## Offline behavior and browser support
+
+The service worker caches the application shell for repeat visits. The first visit and initial cache installation require the app files to be available; an offline reload cannot work before the shell has been cached successfully.
+
+Offline availability does not make every feature offline-capable. External websites, configured AI providers, calendar links and some browser speech services may require an internet connection. Browser APIs vary by device and browser; unsupported capabilities should remain unavailable rather than being simulated as successful.
+
+A current Chromium-based browser (Chrome or Edge) is the recommended starting point. Test speech, notifications, wake lock and external app handoffs on the actual target device before relying on them.
+
+## Project layout
+
+| Path | Purpose |
+| --- | --- |
+| `index.html` | Browser application entry point and primary dashboard shell |
+| `src/runtime/` | Boot, browser capability and diagnostics helpers |
+| `src/ai/` | ORACLE / ULTRON identity profiles and provider-neutral conversation engine |
+| `src/memory/` | Local memory and conversation history |
+| `src/tools/` | Allow-listed runtime tool registry |
+| `src/study/` | Study workspace and learning/productivity features |
+| `src/ui/` | Dashboard panels, styles and UI helpers |
+| `server/` | Optional same-origin Node.js API gateway |
+| `agents/windows/` | Early Windows-agent scaffolding; not general OS automation |
+| `tests/` | Automated Node.js tests |
+| `docs/` | Project brief, backlog, handoff and development notes |
+
+## Development and tests
+
+- Node.js 20 LTS or newer.
+- `npm test` runs the Node built-in test runner (`node --test`).
+- `npm start` runs the local gateway and static file server.
+- There is no dependency on a frontend bundler in the current package scripts.
+
+Before proposing a change, run the focused test for the changed module and then the full test suite. For UI changes, also verify the app loads in a real browser at narrow and desktop widths. Automated tests do not replace keyboard, screen-reader, permission, offline and target-device checks.
+
+Use a short feature branch per task. Preserve user data and original files. Do not merge a draft PR or bypass a failed check. Review `docs/BACKLOG.md`, `docs/HANDOFF.md` and `docs/LAST-GOOD.md` before starting or merging work.
+
+## Known limitations
+
+The current `main` branch is a foundation, not a finished universal assistant. In particular:
+
+- No account system, cloud sync or paired Android companion.
+- No general-purpose Windows/Android operating-system control.
+- No unrestricted browser automation or permission bypass.
+- No durable autonomous background-agent service.
+- No default AI provider or built-in paid API subscription.
+- No guarantee that every browser speech, notification or device API is supported.
+- No claim of complete end-to-end verification on every target device.
+
+The master brief describes the intended long-term direction; it must not be read as a list of already-shipped features.
+
+## Project direction
+
+See [the Master Brief](docs/MASTER-BRIEF-v2.0.md), [the backlog](docs/BACKLOG.md), [the handoff board](docs/HANDOFF.md) and [the current status report](docs/STATUS.md) for requirements, task ownership and known gaps.
