@@ -10,6 +10,10 @@ test("all inline scripts in the app page parse as JavaScript", () => {
     .filter(Boolean);
   assert.ok(scripts.length >= 2, "expected the app and service-worker scripts");
   for (const [index, source] of scripts.entries()) {
-    assert.doesNotThrow(() => new vm.Script(source, { filename: "index-inline-" + index + ".js" }));
+    try {
+      new vm.Script(source, { filename: "index-inline-" + index + ".js" });
+    } catch (error) {
+      assert.fail("Inline script " + index + " failed to parse: " + error.stack);
+    }
   }
 });
