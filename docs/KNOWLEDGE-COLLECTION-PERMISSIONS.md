@@ -11,3 +11,16 @@ Knowledge collections use an explicit, deny-by-default permission matrix for the
 - The Study Hub UI allows users to create collections, assign sources, grant assistant read/search access and grant exporter export access.
 
 This is a local application access policy, not multi-user authentication or a substitute for operating-system/browser security. No permissions are granted automatically, and the assistant receives no collection access until the user explicitly enables it.
+
+## Capability behavior
+
+| Principal | Capability | Effect |
+|---|---|---|
+| assistant | read | May receive saved items and answer excerpts |
+| assistant | search | May search passage text; requires read as well |
+| search | read + search | May run a text-returning search |
+| exporter | export | May include the collection in an export |
+| backup | read | May include the collection in a backup |
+| any principal | write | Reserved for explicitly authorized write workflows |
+
+Granting a capability does not grant any other capability. The current Study Hub controls expose assistant read/search and exporter export; search and backup principals remain denied unless a future explicit control is added.
