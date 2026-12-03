@@ -320,7 +320,7 @@ function renderPermissionCenter(){
     const title=document.createElement("strong");
     title.textContent=entry.tool;
     const detail=document.createElement("p");
-    detail.textContent=(entry.decision==="approve"?"Allowed":"Denied")+" · "+(entry.scope==="session"?"This session":"Future visits");
+    detail.textContent=(entry.decision==="approve"?"Allowed":"Denied")+" · "+(entry.rememberScope==="session"?"This session":"Future visits")+" · Scope: "+entry.scope;
     if(entry.updatedAt){
       const time=document.createElement("time");
       time.dateTime=new Date(entry.updatedAt).toISOString();
@@ -331,7 +331,7 @@ function renderPermissionCenter(){
       api.revoke(entry.tool,entry.scope);
       renderPermissionCenter();
     });
-    revoke.setAttribute("aria-label","Revoke "+entry.scope+" decision for "+entry.tool);
+    revoke.setAttribute("aria-label","Revoke "+entry.rememberScope+" decision for "+entry.tool+" in "+entry.scope);
     card.append(revoke);
     mount.append(card);
   }
