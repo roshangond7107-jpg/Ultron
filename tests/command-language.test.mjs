@@ -4,8 +4,9 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const page=await readFile(new URL("../index.html",import.meta.url),"utf8");
-const match=page.match(/function natural\(c\)\{[\s\S]*?\n\}/);
-assert.ok(match,"the real command normalizer should be defined in the app page");
+const app=await readFile(new URL("../src/app/main.js",import.meta.url),"utf8");
+const match=app.match(/function natural\(c\)\{[\s\S]*?\n\}/);
+assert.ok(match,"the real command normalizer should be defined in the app module");
 const normalize=vm.runInNewContext("("+match[0]+")");
 
 test("normalizes Hindi study commands to the expected action phrases",()=>{
