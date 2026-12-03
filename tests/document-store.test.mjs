@@ -111,3 +111,15 @@ test("reading position and bookmark records survive document re-extraction", asy
   assert.equal((await store.getBookmarks("sync"))[0].label, "Exam revision");
   assert.equal(record.schemaVersion, 3);
 });
+
+test("persists structured spreadsheet tables and returns independent row copies", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
+  const tables = [{ sheetName: "Budget", rows: [["Month", "Spend"], ["Jan", "120"]], rowCount: 2, columnCount: 2 }];
+  await store.save({ id: "sheet-1", name: "Budget.xlsx", fileType: "xlsx", text: "Budget table", tables, pageCount: 0, pagesExtracted: 0 });
+  const loaded = await store.getTables("sheet-1");
+  assert.deepEqual(loaded, tables);
+  loaded[0].rows[0][0] = "Changed";
+  assert.equal((await store.getTables("sheet-1"))[0].rows[0][0], "Month");
+  assert.equal((await store.list())[0].tableCount, 1);
+  assert.equal((await store.get("sheet-1")).fileType, "xlsx");
+});
