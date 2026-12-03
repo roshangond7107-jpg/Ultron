@@ -7,10 +7,10 @@
 - Added bounded, local-only conversation history in `src/memory/conversation-store.js` (last 100 user/assistant messages; clear/list/append API), connected to the chat transcript with startup restore and a clear-history control.
 - Added a read-only local memory dashboard in `src/ui/memory-dashboard.js` to search saved notes, tasks, timetable, study questions, links, routines and reminders on this device.
 - Added separate ORACLE and ULTRON identity profiles while keeping the underlying memory, conversation and tools shared.
-- Exposed a read-only runtime bridge at `window.ULTRON` with mode lookup, namespaced memory, tool listing/invocation, and capability detection.
+- Exposed a modular runtime bridge at `window.ULTRON` with mode lookup, namespaced memory, tool listing/invocation, and capability detection.
 - Added explicit tool allow-list registrations for capability detection, camera-frame capture, and notification permission requests.
 - Added `src/runtime/device-capabilities.js`; detection itself never requests permissions. Camera and notification permissions are requested only when their corresponding tool is explicitly invoked.
-- Added Node's built-in test runner configuration and capability tests.
+- Added Node's built-in test runner configuration and tests for capabilities, conversation storage, identity profiles and local-memory search.
 - Updated the service-worker cache to `oracle-v7` and included the new runtime modules.
 
 ## UI upgrades added\n\n- Added a responsive futuristic HUD theme with glass panels, grid atmosphere, animated reactor core styling, mobile layouts, and reduced-motion support.\n- Added live system telemetry for active identity, runtime version, browser API availability, and local-memory status.\n- ORACLE uses cyan accents; ULTRON mode switches to violet accents while preserving the shared layout and functionality.\n- Added a GitHub Actions workflow to run the Node test suite on pushes to this branch and pull requests targeting main.\n\n## Not implemented / not claimed
