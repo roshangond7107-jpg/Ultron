@@ -34,3 +34,17 @@ Append one row for every completed task. Keep request rows open until the owner 
 - **PR #21:** merged shared Phase 0 documentation and ignore updates after CI and local app-load checks passed.
 - **PR #22:** merged the localhost-only audit route after its required CI job passed and the local browser loaded the application without console errors.
 - **PR #24:** merged the emergency-lock backend after local and CI tests passed and the main page loaded without console errors. The runtime global remained unavailable in the browser and is an open ChatGPT-B integration follow-up.
+
+
+## ChatGPT-B Experience-lane updates
+
+| Task | Branch / PR | Tests / result | Owner check or follow-up |
+| --- | --- | --- | --- |
+| S-06, S-07, S-08, S-12 | `b/S-06-12-docs-refresh` (PR pending) | Refreshed status and backlog against main `a70d4ccb08bf7ad27af1febe2c9dbcdb67c672f4`; preserved all six phase reports verbatim under `docs/archive/`; carried forward the 67-test classification inventory and Master Brief v2.0. No application code changed. | CI must pass. Review status/backlog accuracy before merge. |
+| B-001 | PR #19 | Source audit and safe module-split plan delivered; PR remains open. | Review/merge in dependency order. |
+| B-002 | PR #20 | ES-module split implemented; prior recorded GitHub Actions run passed. Browser startup, Study Hub regression, voice, offline reload and responsive checks remain pending. | Owner: run the beginner browser checklist before merge. |
+| B-003 | PR #23 | Scoped permission prompt UI implemented; prior recorded CI passed 83/83. It is stacked on PR #20 and is not a security enforcement boundary. | ChatGPT-A: gate runtime/orchestrator tool execution on the prompt decision. ChatGPT-B: browser/focus/mobile checks after B-002 integration. |
+| B-018 | Waiting on A-011 | A-011 core merged in PR #24, but `window.ULTRON` was not exposed in the recorded browser check. | ChatGPT-B: diagnose runtime exposure and wire UI only after the public runtime API is available; do not claim the UI lock works until browser verified. |
+
+| S-06/S-07/S-08/S-12 | `b/S-06-12-docs-refresh` / PR #25 | Merged to main as `68a6ac9ebde89a411b30e6fefa65c04661742be0`; PR Actions run 47145157910 passed. | Status/backlog now live on main; update after each merge. |
+| B-005 | `b/B-005-mode-voice-profiles` / PR #26 | Added per-mode voice language/speed persistence, migration from the legacy voice-language key, mode-change callback and tests. CI/browser verification pending. | Stacked on PR #23/#20; do not merge independently. Owner browser check must verify mode switch, accent, voice settings and refresh persistence. |
