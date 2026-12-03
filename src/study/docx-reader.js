@@ -11,9 +11,11 @@ function nodeText(node){
 export function extractDocxText(xml,{DOMParserImpl=globalThis.DOMParser}={}){
  if(typeof xml!=="string"||!xml.trim())throw new TypeError("DOCX document XML is empty.");
  if(typeof DOMParserImpl!=="function")throw new Error("An XML parser is unavailable in this browser.");
- const parsed=new DOMParserImpl().parseFromString(xml,"application/xml");
+ const parseErrors=[];
+ const parser=new DOMParserImpl({errorHandler:{warning:()=>{},error:message=>parseErrors.push(message),fatalError:message=>parseErrors.push(message)}});
+ const parsed=parser.parseFromString(xml,"application/xml");
  const parserErrors=parsed.getElementsByTagName?.("parsererror");
- if(parserErrors?.length)throw new TypeError("DOCX document XML is malformed.");
+ if(parseErrors.length||parserErrors?.length)throw new TypeError("DOCX document XML is malformed.");
  const root=parsed.documentElement;
  if(!root||root.localName!=="document")throw new TypeError("This file does not contain a valid Word document body.");
  const body=parsed.getElementsByTagNameNS(WORD_NS,"body")[0];
