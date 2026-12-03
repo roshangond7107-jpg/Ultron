@@ -132,3 +132,26 @@ test("stores plain text and Markdown metadata without converting the content", a
   assert.equal(record.characterCount, record.text.length);
   assert.ok(record.text.includes("<script>not executed</script>"));
 });
+
+test("appends OCR text to a PDF as a page-referenced chunk and preserves bookmarks", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB(), now: () => 900 });
+  await store.save({ id: "scanned", name: "Scanned.pdf", fileType: "pdf", text: "Existing text", pageCount: 4, pagesExtracted: 1, pages: [{ pageNumber: 1, text: "Existing page text" }] });
+  await store.addBookmark("scanned", 3, "Review later");
+  const result = await store.appendOcrPage("scanned", 2, "Recognized Hindi and English text", 87.5);
+  assert.equal(result.pageNumber, 2);
+  assert.equal(result.confidence, 87.5);
+  const record = await store.get("scanned");
+  assert.ok(record.text.includes("[OCR Page 2]"));
+  assert.ok(record.text.includes("Recognized Hindi and English text"));
+  assert.equal((await store.getChunks("scanned")).some(item => item.pageStart === 2 && item.sourceType === "ocr"), true);
+  assert.equal((await store.getOcrPages("scanned"))[0].confidence, 87.5);
+  assert.equal((await store.getBookmarks("scanned"))[0].page, 3);
+});
+
+test("rejects OCR page updates for missing PDFs, invalid pages and empty recognition", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
+  await store.save({ id: "pdf", name: "Scan.pdf", fileType: "pdf", text: "", pageCount: 2 });
+  await assert.rejects(() => store.appendOcrPage("missing", 1, "text"), /not found/);
+  await assert.rejects(() => store.appendOcrPage("pdf", 3, "text"), /between 1/);
+  await assert.rejects(() => store.appendOcrPage("pdf", 1, "  "), /readable text/);
+});
