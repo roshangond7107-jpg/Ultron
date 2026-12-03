@@ -18,3 +18,7 @@ Run the repository's standard test suite with `npm test`. The dataset integrity 
 ## Extension rules
 
 Add new utterances with a new ID, preserve existing IDs, and do not change a baseline result without recording the reason. Add examples for unsupported phrases instead of silently removing them.
+
+## Script label rules
+
+For this corpus, `mixed` means an utterance contains both Latin and Devanagari text. A Latin-only Hindi phrase is labeled `roman-hinglish`, including when it also contains English words; `english` is reserved for Latin-only English phrases. Devanagari-only phrases use `devanagari`.
