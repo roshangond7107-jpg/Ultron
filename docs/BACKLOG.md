@@ -28,7 +28,7 @@ Task checkboxes below reflect the latest inspected PR/repository state on 2026-1
 - [ ] **B-002** Split `index.html` into ES modules without changing behavior. *(PR #20 open; CI previously passed; browser/device and Study Hub regression checks pending.)*
 - [ ] **B-003** Permission prompt with approve, deny and remembered scope. *(PR #23 open, stacked on #20; CI previously passed 83/83; browser checks and A-owned runtime enforcement pending.)*
 - [ ] **B-004** Device connection status panel (**needs A-091**).
-- [ ] **B-005** Persistent ORACLE/ULTRON switch, accent and voice profile.
+- [ ] **B-005** Persistent ORACLE/ULTRON switch, accent and voice profile. *(PR #26 open, stacked on #23/#20; separate voice language/speed profiles and behavior tests added; CI/browser checks pending.)*
 - [ ] **B-006** Task dashboard for running / queued / done tasks (**needs A-044**).
 - [ ] **B-007** Background task manager with pause / resume / cancel (**needs A-042**).
 - [ ] **B-008** Activity history with filters and export (**needs A-005**). *(A-005 audit endpoint merged in PR #22; UI task still open.)*
@@ -160,9 +160,9 @@ Task checkboxes below reflect the latest inspected PR/repository state on 2026-1
 
 ## Progress notes — 2026-12-03
 
-- S-06, S-07, S-08 and S-12 are completed in this documentation branch; do not count them as integrated until this PR merges.
+- S-06, S-07, S-08 and S-12 are merged to main in PR #25 (merge commit `68a6ac9ebde89a411b30e6fefa65c04661742be0`).
 - B-001 audit deliverable is complete in PR #19; PR remains open.
-- B-002 and B-003 are implemented on open PRs #20 and #23, respectively, but remain release-gated by browser checks and dependency order.
+- B-002 and B-003 are implemented on open PRs #20 and #23, respectively, but remain release-gated by browser checks and dependency order. B-005 is implemented on stacked PR #26; CI and browser checks are pending.
 - A-005 (audit API) and A-011 (emergency-lock core) are merged in PRs #22 and #24. Their Experience UI tasks remain open.
 - B-031 must precede Study Hub refactoring or feature changes. No Study Hub data migration should be attempted before regression coverage is added.
 - Continue in small branches; do not mark tasks complete based only on static source checks.
