@@ -27,3 +27,18 @@ test("external and permission-sensitive examples are explicitly risk-labelled", 
   assert.ok(external.length >= 8);
   assert.ok(permission.length >= 4);
 });
+function expectedScript(utterance) {
+  const hasLatin = /\p{Script=Latin}/u.test(utterance);
+  const hasDevanagari = /\p{Script=Devanagari}/u.test(utterance);
+  if (hasLatin && hasDevanagari) return "mixed";
+  if (hasDevanagari) return "devanagari";
+  const words = new Set(utterance.toLocaleLowerCase().match(/\p{L}+/gu) ?? []);
+  const romanHindiMarkers = new Set("madad karo mujhe samjhao chahiye kaise karu ki dikhao pe wapas aao abhi kaunsa hai mere aaj ke kaam batao saare kaunse baaki hain kal kya kitni padhai hui meri shuru ka do kholo band kar chaloo chalana sikhao mein mera par date aur day dhoondo permission hatao internet karun karna".split(/\s+/));
+  return [...words].some(word => romanHindiMarkers.has(word)) ? "roman-hinglish" : "english";
+}
+
+test("script labels match each utterance's writing system", () => {
+  for (const command of fixture.commands) {
+    assert.equal(command.script, expectedScript(command.utterance), command.id + ": " + command.utterance);
+  }
+}
