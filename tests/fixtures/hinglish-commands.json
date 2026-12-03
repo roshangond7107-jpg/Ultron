@@ -8,7 +8,7 @@
       "id": "HIN-001",
       "utterance": "help",
       "intent": "help",
-      "script": "roman-hinglish",
+      "script": "english",
       "risk": "read-only",
       "baselineStatus": "not-yet-verified"
     },
@@ -32,7 +32,7 @@
       "id": "HIN-004",
       "utterance": "ORACLE, help chahiye",
       "intent": "help",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "read-only",
       "baselineStatus": "not-yet-verified"
     },
@@ -184,7 +184,7 @@
       "id": "HIN-023",
       "utterance": "completed tasks dikhao",
       "intent": "tasks",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "read-only",
       "baselineStatus": "not-yet-verified"
     },
@@ -248,7 +248,7 @@
       "id": "HIN-031",
       "utterance": "reminder list kholo",
       "intent": "reminders",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "read-only",
       "baselineStatus": "not-yet-verified"
     },
@@ -296,7 +296,7 @@
       "id": "HIN-037",
       "utterance": "study session start biology",
       "intent": "study",
-      "script": "mixed",
+      "script": "english",
       "risk": "local-write",
       "baselineStatus": "not-yet-verified"
     },
@@ -360,7 +360,7 @@
       "id": "HIN-045",
       "utterance": "Google Calendar kholo",
       "intent": "calendar",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "external-action",
       "baselineStatus": "not-yet-verified"
     },
@@ -376,7 +376,7 @@
       "id": "HIN-047",
       "utterance": "कल का timetable दिखाओ",
       "intent": "calendar",
-      "script": "devanagari",
+      "script": "mixed",
       "risk": "read-only",
       "baselineStatus": "not-yet-verified"
     },
@@ -432,7 +432,7 @@
       "id": "HIN-054",
       "utterance": "browser notifications allow karu?",
       "intent": "notifications",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "permission-request",
       "baselineStatus": "not-yet-verified"
     },
@@ -456,7 +456,7 @@
       "id": "HIN-057",
       "utterance": "voice language Hindi set karo",
       "intent": "voice",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "local-write",
       "baselineStatus": "not-yet-verified"
     },
@@ -464,7 +464,7 @@
       "id": "HIN-058",
       "utterance": "English voice select karo",
       "intent": "voice",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "local-write",
       "baselineStatus": "not-yet-verified"
     },
@@ -512,7 +512,7 @@
       "id": "HIN-064",
       "utterance": "automatic voice choose karo",
       "intent": "voice",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "local-write",
       "baselineStatus": "not-yet-verified"
     },
@@ -544,7 +544,7 @@
       "id": "HIN-068",
       "utterance": "मेरे saved notes दिखाओ",
       "intent": "notes",
-      "script": "devanagari",
+      "script": "mixed",
       "risk": "read-only",
       "baselineStatus": "not-yet-verified"
     },
@@ -552,7 +552,7 @@
       "id": "HIN-069",
       "utterance": "notes search karo",
       "intent": "notes",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "read-only",
       "baselineStatus": "not-yet-verified"
     },
@@ -576,7 +576,7 @@
       "id": "HIN-072",
       "utterance": "पिछले notes खोलो",
       "intent": "notes",
-      "script": "devanagari",
+      "script": "mixed",
       "risk": "read-only",
       "baselineStatus": "not-yet-verified"
     },
@@ -600,7 +600,7 @@
       "id": "HIN-075",
       "utterance": "मुझे एक quiz दो",
       "intent": "quiz",
-      "script": "devanagari",
+      "script": "mixed",
       "risk": "local-write",
       "baselineStatus": "not-yet-verified"
     },
@@ -608,7 +608,7 @@
       "id": "HIN-076",
       "utterance": "NEET practice quiz start karo",
       "intent": "quiz",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "local-write",
       "baselineStatus": "not-yet-verified"
     },
@@ -640,7 +640,7 @@
       "id": "HIN-080",
       "utterance": "आज का test शुरू करें",
       "intent": "quiz",
-      "script": "devanagari",
+      "script": "mixed",
       "risk": "local-write",
       "baselineStatus": "not-yet-verified"
     },
@@ -664,7 +664,7 @@
       "id": "HIN-083",
       "utterance": "files read permission revoke karo",
       "intent": "privacy",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "local-write",
       "baselineStatus": "not-yet-verified"
     },
@@ -704,7 +704,7 @@
       "id": "HIN-088",
       "utterance": "मेरी saved permissions बताओ",
       "intent": "privacy",
-      "script": "devanagari",
+      "script": "mixed",
       "risk": "read-only",
       "baselineStatus": "not-yet-verified"
     },
@@ -720,7 +720,7 @@
       "id": "HIN-090",
       "utterance": "YouTube par human respiration lecture dhoondo",
       "intent": "search",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "external-action",
       "baselineStatus": "not-yet-verified"
     },
@@ -728,7 +728,7 @@
       "id": "HIN-091",
       "utterance": "Google pe NCERT biology search karo",
       "intent": "search",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "external-action",
       "baselineStatus": "not-yet-verified"
     },
@@ -744,7 +744,7 @@
       "id": "HIN-093",
       "utterance": "मुझे photosynthesis का lecture ढूँढो",
       "intent": "search",
-      "script": "devanagari",
+      "script": "mixed",
       "risk": "external-action",
       "baselineStatus": "not-yet-verified"
     },
@@ -752,7 +752,7 @@
       "id": "HIN-094",
       "utterance": "YouTube par NEET genetics video search karo",
       "intent": "search",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "external-action",
       "baselineStatus": "not-yet-verified"
     },
@@ -784,7 +784,7 @@
       "id": "HIN-098",
       "utterance": "settings panel kholo",
       "intent": "settings",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "read-only",
       "baselineStatus": "not-yet-verified"
     },
@@ -800,7 +800,7 @@
       "id": "HIN-100",
       "utterance": "font size large set karo",
       "intent": "settings",
-      "script": "mixed",
+      "script": "roman-hinglish",
       "risk": "local-write",
       "baselineStatus": "not-yet-verified"
     }
