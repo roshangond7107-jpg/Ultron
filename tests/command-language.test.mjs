@@ -3,15 +3,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const page=await readFile(new URL("../index.html",import.meta.url),"utf8");
 const app=await readFile(new URL("../src/app/main.js",import.meta.url),"utf8");
+const language=await readFile(new URL("../src/app/command-language.js",import.meta.url),"utf8");
 const worker=await readFile(new URL("../sw.js",import.meta.url),"utf8");
 const dashboard=await readFile(new URL("../src/ui/premium-dashboard.js",import.meta.url),"utf8");
 const runtime=await readFile(new URL("../src/runtime/boot.js",import.meta.url),"utf8");
 test("Hindi and Hinglish command aliases are included in the command normalizer",()=>{
- for(const phrase of ["नोट","टास्क","टाइमर","मुझे याद दिलाना","note likho","tasks dikhao","timer lagao"])assert.ok(app.includes(phrase),"missing alias: "+phrase);
- assert.match(app,/function natural\(c\)/);
+ for(const phrase of ["नोट","टास्क","टाइमर","मुझे याद दिलाना","note likho","tasks dikhao","timer lagao"])assert.ok(language.includes(phrase),"missing alias: "+phrase);
+ assert.match(app,/normalizeCommandLanguage/);
 });
 test("study workspace is exposed, cached and visible in the dashboard",()=>{
- assert.match(worker,/oracle-v46/);
+ assert.match(worker,/oracle-v47/);
  assert.match(worker,/src\/study\/study-workspace\.js/);assert.match(worker,/src\/app\/main\.js/);
  assert.match(dashboard,/Study Hub/);
  assert.match(dashboard,/api\.tasks\.add/);
