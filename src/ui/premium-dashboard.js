@@ -424,7 +424,19 @@ function mountStudyHub(){
  const mistakeBtn=makeButton("ADD MISTAKE","drawer-action",()=>{const question=prompt("Question or mistake:");if(!question)return;const answer=prompt("Correct concept / answer:")||"";const topic=prompt("Topic (optional):")||"General";api.mistakes.add(question,answer,topic);alert("Mistake saved.");});mount.append(mistakeBtn);
  const lessonBtn=makeButton("CREATE LESSON","drawer-action",()=>{const title=prompt("Lesson title:");if(!title)return;const content=prompt("Lesson notes (optional):")||"";api.lessons.add(title,content);alert("Lesson created.");});mount.append(lessonBtn);
  api.lessons.list().slice(-5).forEach(lesson=>{const row=document.createElement("p");row.textContent="LESSON: "+lesson.title;const edit=makeButton("EDIT","drawer-action",()=>{const title=prompt("Lesson title:",lesson.title);if(title===null)return;const content=prompt("Lesson notes:",lesson.content||"")||"";api.lessons.update(lesson.id,{title,content});mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});const remove=makeButton("DELETE","drawer-action",()=>{if(!confirm("Delete lesson "+lesson.title+"?"))return;api.lessons.remove(lesson.id);mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});row.append(" ",edit,remove);mount.append(row);});
- mistakes.slice(-5).forEach(m=>{const row=document.createElement("p");row.textContent="MISTAKE: "+m.question+" · "+m.topic+" · "+(m.reviewed?"reviewed":"pending");if(!m.reviewed){const review=makeButton("MARK REVIEWED","drawer-action",()=>{api.mistakes.markReviewed(m.id);mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});row.append(" ",review);}mount.append(row);});
+ mistakes.slice(-5).forEach(m=>{
+  const row=document.createElement("div");row.className="study-mistake-row";
+  const label=document.createElement("p");label.textContent="MISTAKE: "+m.question+" · "+m.topic+" · "+(m.reviewed?"reviewed":"pending");row.append(label);
+  const related=api.mistakes.relatedFlashcards(m.id);
+  const linked=makeButton("TOPIC FLASHCARDS ("+related.length+")","drawer-action",()=>alert(related.length?related.map(card=>card.front+" → "+card.back).join("\\n\\n"):"No flashcards linked to this topic yet."));
+  row.append(linked);
+  if(!related.some(card=>card.sourceMistakeId===m.id)&&m.correctAnswer){
+   const create=makeButton("MAKE FLASHCARD","drawer-action",()=>{api.mistakes.createFlashcard(m.id);mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});
+   row.append(create);
+  }
+  if(!m.reviewed){const review=makeButton("MARK REVIEWED","drawer-action",()=>{api.mistakes.markReviewed(m.id);mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});row.append(review);}
+  mount.append(row);
+ });
 
  const pdfLabel=document.createElement("p");pdfLabel.textContent="PDF LIBRARY · choose a PDF to open it in the browser viewer (file stays local)";mount.append(pdfLabel);
  const pdfInput=document.createElement("input");pdfInput.type="file";pdfInput.accept="application/pdf,.pdf";pdfInput.setAttribute("aria-label","Choose a PDF file");pdfInput.style.cssText="width:100%;margin:8px 0;color:#ddd";mount.append(pdfInput);
