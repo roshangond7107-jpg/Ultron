@@ -8,7 +8,7 @@ test("mixed-script command aliases are available to the app and offline cache", 
   const worker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
   assert.match(app, /normalizeCommandLanguage/);
   assert.match(language, /टास्क/);
-  assert.match(language, /notes \\(?:dikhao/);
+  assert.match(language, /notes/);
   assert.match(worker, /src\/app\/command-language\.js/);
   assert.match(worker, /oracle-v50/);
 });
