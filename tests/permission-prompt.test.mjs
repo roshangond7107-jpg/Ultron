@@ -4,11 +4,11 @@ import { createPermissionPrompt } from "../src/app/permission-prompt.js";
 
 class FakeNode {
   constructor(tag) { this.tagName=tag; this.children=[]; this.listeners={}; this.attributes={}; this.dataset={}; this.value=""; this.checked=false; this.disabled=false; this.removed=false; }
-  append(...nodes) { this.children.push(...nodes); }
-  appendChild(node) { this.children.push(node); return node; }
+  append(...nodes) { for (const node of nodes) { node.parent=this; this.children.push(node); } }
+  appendChild(node) { node.parent=this; this.children.push(node); return node; }
   setAttribute(key,value) { this.attributes[key]=value; }
   addEventListener(type,fn) { this.listeners[type]=fn; }
-  remove() { this.removed=true; }
+  remove() { this.removed=true; if (this.parent) this.parent.children=this.parent.children.filter(child=>child!==this); }
   showModal() { this.open=true; }
   close() { this.open=false; this.listeners.close?.(); }
   focus() {}
