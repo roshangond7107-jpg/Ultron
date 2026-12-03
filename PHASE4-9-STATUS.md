@@ -4,43 +4,47 @@
 
 - Preserved the existing single-page ORACLE / ULTRON interface and command engine.
 - Added a modular runtime entry point at `src/runtime/boot.js`.
-- Added bounded, local-only conversation history in `src/memory/conversation-store.js` (last 100 user/assistant messages; clear/list/append API), connected to transcript restore and the clear-history control.
-- Added a read-only local memory dashboard in `src/ui/memory-dashboard.js` to search saved notes, tasks, timetable, study questions, links, routines and reminders on this device.
-- Added separate ORACLE and ULTRON identity profiles while keeping the underlying memory, conversation and tools shared.
-- Exposed a modular runtime bridge at `window.ULTRON` with mode lookup, namespaced memory, tool listing/invocation, capability detection, diagnostics, AI and agent APIs.
-- Added a provider-neutral AI conversation engine with bounded message history, provider validation, timeout/cancellation handling and mode-specific identity instructions. No AI provider, network request or API key is configured by default.
-- Connected unmatched text prompts to the AI engine when a provider is explicitly configured; otherwise the existing ChatGPT-link fallback remains.
-- Added an opt-in, bounded local-memory context retriever. Retrieved memory is marked as untrusted reference data.
-- Added a multi-step agent orchestrator that only accepts registered tools and refuses execution until explicit approval.
-- Added read-only runtime diagnostics that do not request device permissions.
-- Added explicit allow-listed tools for capability detection, camera-frame capture, and notification permission requests.
-- Added capability detection and runtime diagnostics that do not request permissions during startup.
-- Added Node's built-in test runner coverage for capabilities, conversation storage, identity profiles, memory search/context retrieval, provider handling, agent approval gates, diagnostics and inline app-script syntax.
-- Updated the service-worker cache to `oracle-v9` and included the new runtime modules.
+- Added bounded, local-only conversation history and transcript restore/clear controls.
+- Added a read-only local memory dashboard for saved notes, tasks, timetable, study questions, links, routines and reminders.
+- Added separate ORACLE and ULTRON identity profiles with shared memory, conversation and tools.
+- Added a provider-neutral AI conversation engine with bounded history, provider validation, timeout and cancellation handling.
+- Added a same-origin Node.js API gateway for an OpenAI-compatible HTTPS endpoint. API credentials remain server-side.
+- Added server-owned identity instructions, request validation, same-origin checks, basic per-IP rate limiting and safe provider error responses.
+- Connected unmatched text prompts to the AI gateway when the server reports a configured provider. Without server configuration, existing fallback behavior remains.
+- Added opt-in, bounded local-memory context retrieval; retrieved content is treated as untrusted reference data.
+- Added a multi-step agent orchestrator restricted to registered tools and explicit execution approval.
+- Added read-only diagnostics and browser capability detection without requesting permissions at startup.
+- Added explicit tools for capability detection, camera-frame capture and notification permission requests.
+- Added selectable Hindi (India) and English (India) voice recognition/synthesis language where browser support exists.
+- Added Node's built-in test coverage for the AI engine, server gateway, agent approval, memory retrieval, diagnostics and inline script syntax.
+- Updated the service-worker cache to `oracle-v9`.
 
 ## UI upgrades
 
-- Responsive futuristic HUD theme with glass panels, grid atmosphere, animated reactor core styling, mobile layouts and reduced-motion support.
+- Responsive futuristic HUD theme with glass panels, grid atmosphere, reactor styling, mobile layouts and reduced-motion support.
 - Live telemetry for active identity, runtime version, browser API availability and local-memory status.
-- ORACLE uses cyan accents; ULTRON mode switches to violet accents while preserving the shared layout and functionality.
-- Searchable memory panel is read-only and does not upload or delete saved items.
+- ORACLE cyan and ULTRON violet accent profiles.
+- Searchable read-only memory panel.
 
 ## Not implemented / not claimed
 
-- No cloud memory sync, login/authentication, autonomous background agents or guaranteed always-on listening.
-- Added a same-origin Node.js API gateway for an OpenAI-compatible HTTPS provider. The gateway keeps credentials server-side, validates roles and input, applies basic per-IP rate limiting, checks same-origin requests, and uses a server-owned identity instruction. No provider/API key is configured by default; generative responses require private server environment settings and deployment.
+- No AI provider or API key is configured by default. Generative responses require a compatible HTTPS provider, private server environment settings and deployment.
+- No cloud memory sync or login/authentication.
+- No autonomous background agents; tool execution remains approval-gated.
+- No guaranteed always-on listening.
 - Camera, notifications, Bluetooth, USB and serial features depend on browser/device support and user permissions.
-- Camera capture requires an explicit tool invocation and browser permission; media tracks are stopped after capture.
-- Browser/device testing is still required before treating this as a release.
+- Browser/device testing is still required before release.
 
 ## Validation still required (Phase 10)
 
-1. Verify the latest GitHub Actions `npm test` run after the API gateway and runtime integration changes.\n2. Configure a compatible provider only through private server environment variables, then verify `/api/health` and `/api/chat` on a deployed HTTPS host.\n3. Complete browser/device testing before release.
-2. Open the app over HTTPS and verify the existing UI, mode toggle, voice, saved notes/tasks and reminders.
-3. Verify the module loads and `window.ULTRON` exists.
-4. Verify camera and notification permissions are never requested at startup.
-5. Test offline/service-worker refresh and confirm the `oracle-v8` cache is installed.
-6. Review the diff before opening or merging a pull request. Keep `main` unchanged until the full test pass.
+1. Verify the latest GitHub Actions `npm test` run after the gateway and runtime integration changes.
+2. Configure a provider only through private server environment variables; never put secrets in browser code or commit them.
+3. Deploy the Node server on HTTPS and verify `/api/health` and `/api/chat`.
+4. Open the app and verify the UI, mode toggle, Hindi/English voice, saved notes/tasks and reminders.
+5. Verify `window.ULTRON`, local memory opt-in, agent approval and runtime diagnostics.
+6. Verify camera/notification permissions are not requested at startup.
+7. Test offline/service-worker refresh and confirm the `oracle-v9` cache is installed.
+8. Review the complete diff before opening or merging a pull request. Keep `main` unchanged until approval.
 
 ## Rollback
 
