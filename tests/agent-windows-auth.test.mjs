@@ -1,4 +1,5 @@
 import test from "node:test";
+import http from "node:http";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -92,8 +93,16 @@ test("oversized request bodies and non-loopback Host headers are rejected", asyn
   await withServer({ token: tokenA, maxRequestBytes: 16 }, async base => {
     const large = await fetch(base + "/private", { method: "POST", body: "x".repeat(32) });
     assert.equal(large.status, 413);
-    const host = await fetch(base + "/health", { headers: { host: "example.com" } });
-    assert.equal(host.status, 403);
+    const target = new URL(base);
+    const hostStatus = await new Promise((resolve, reject) => {
+      const request = http.request({ hostname: target.hostname, port: Number(target.port), path: "/health", method: "GET", headers: { host: "example.com" } }, response => {
+        response.resume();
+        resolve(response.statusCode);
+      });
+      request.on("error", reject);
+      request.end();
+    });
+    assert.equal(hostStatus, 403);
   });
 });
 
