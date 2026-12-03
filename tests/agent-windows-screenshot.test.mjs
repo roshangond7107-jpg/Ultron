@@ -42,7 +42,7 @@ test("screenshot uses fixed PowerShell arguments, no shell, and returns path onl
   const calls = [];
   const action = createScreenshotAction({ screenshotsFolder: folder, approvedFolders, realpath, fs: makeFs(), spawner: fakeSpawner(calls), now: () => new Date("2026-12-03T10:00:00.000Z"), randomBytes: () => Buffer.from("abcd") });
   const result = await action.takeScreenshot({ approved: true });
-  assert.match(result.path, /^C:\\\\Safe\\\\Screenshots\\\\oracle-screen-/);
+  assert.ok(result.path.startsWith(folder + "\\\\oracle-screen-"));
   assert.deepEqual(Object.keys(result), ["path"]);
   assert.equal(calls[0].options.shell, false);
   assert.ok(calls[0].args.includes("-EncodedCommand"));
