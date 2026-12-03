@@ -9,10 +9,6 @@ import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
 import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
 
-/**
- * Lightweight runtime bridge. It does not replace the legacy UI or command
- * engine. Permissions are never requested during startup.
- */
 const memory = createMemoryStore({ namespace: "ultron" });
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
 const tools = createToolRegistry();
@@ -20,12 +16,12 @@ const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
 
-tools.register("runtime.capabilities", () => detectCapabilities(), "Read available browser capabilities without requesting permissions.");
+tools.register("runtime.capabilities", () => detectCapabilities(), "Read browser capabilities without requesting permissions.");
 tools.register("device.camera-frame", () => captureCameraFrame(), "Capture one camera frame after an explicit user action.");
 tools.register("device.notification-permission", () => requestNotificationPermission(), "Request notification permission after an explicit user action.");
 
 const runtime = Object.freeze({
-  version: "0.4.0",
+  version: "0.5.0",
   getIdentityProfile() { return getIdentityProfile(this.getMode()); },
   getMode() {
     try { return localStorage.getItem("oracle_mode") === "ULTRON" ? "ULTRON" : "ORACLE"; }
@@ -36,12 +32,93 @@ const runtime = Object.freeze({
     set: (key, value) => memory.set(key, value),
     remove: key => memory.remove(key)
   }),
-  conversation: Object.freeze({ list: () => conversation.list(), append: (role, content) => conversation.append(role, content), clear: () => conversation.clear() }),
+  conversation: Object.freeze({
+    list: () => conversation.list(),
+    append: (role, content) => conversation.append(role, content),
+    clear: () => conversation.clear()
+  }),
   listTools: () => tools.list(),
   runTool: (name, input) => tools.invoke(name, input),
-  capabilities: () => detectCapabilities()
+  capabilities: () => detectCapabilities(),
+  diagnostics: () => runDiagnostics(),
+  ai: Object.freeze({
+    ask: (input, options) => ai.ask(input, options),
+    status: () => ai.status()
+  }),
+  memoryContext: Object.freeze({
+    enable: () => memoryContext.enable(),
+    disable: () => memoryContext.disable(),
+    isEnabled: () => memoryContext.isEnabled(),
+    retrieve: query => memoryContext.retrieve(query)
+  }),
+  agents: Object.freeze({
+    createPlan: steps => agents.createPlan(steps),
+    execute: (plan, options) => agents.execute(plan, options)
+  })
 });
 
+async function connectSameOriginAI() {
+  if (typeof fetch !== "function") return false;
+  try {
+    const health = await fetch("/api/health", { headers: { accept: "application/json" } });
+    if (!health.ok || !(await health.json()).aiConfigured) return false;
+    ai.setProvider("same-origin-api", async request => {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ mode: request.mode, messages: request.messages }),
+        signal: request.signal
+      });
+      if (!response.ok) throw new Error("AI gateway request failed");
+      return response.json();
+    });
+    updateProviderStatus();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function updateProviderStatus() {
+  const node = document.querySelector("[data-ai-provider-status]");
+  if (!node) return;
+  node.textContent = ai.status().configured ? "AI GATEWAY · READY" : "AI GATEWAY · NOT CONFIGURED";
+}
+
+function mountRuntimeControls(panel) {
+  if (panel.querySelector("[data-runtime-controls]")) return;
+  const controls = document.createElement("div");
+  controls.dataset.runtimeControls = "true";
+  controls.className = "telemetry-controls";
+  const provider = document.createElement("p");
+  provider.className = "telemetry-note";
+  provider.dataset.aiProviderStatus = "true";
+  provider.textContent = "AI GATEWAY · CHECKING";
+  const memoryButton = document.createElement("button");
+  memoryButton.type = "button";
+  memoryButton.className = "telemetry-action";
+  memoryButton.textContent = "ENABLE LOCAL CONTEXT";
+  memoryButton.setAttribute("aria-pressed", "false");
+  memoryButton.addEventListener("click", () => {
+    const enabled = !memoryContext.isEnabled();
+    if (enabled) memoryContext.enable(); else memoryContext.disable();
+    memoryButton.textContent = enabled ? "DISABLE LOCAL CONTEXT" : "ENABLE LOCAL CONTEXT";
+    memoryButton.setAttribute("aria-pressed", String(enabled));
+  });
+  const diagnosticsButton = document.createElement("button");
+  diagnosticsButton.type = "button";
+  diagnosticsButton.className = "telemetry-action";
+  diagnosticsButton.textContent = "RUN DIAGNOSTICS";
+  diagnosticsButton.addEventListener("click", () => {
+    const output = document.createElement("pre");
+    output.className = "telemetry-diagnostics";
+    output.textContent = Object.entries(runDiagnostics()).map(([key, value]) => key + ": " + value).join("\n");
+    const old = controls.querySelector("pre");
+    if (old) old.replaceWith(output); else controls.appendChild(output);
+  });
+  controls.append(provider, memoryButton, diagnosticsButton);
+  panel.appendChild(controls);
+}
 
 function mountTelemetry() {
   if (!globalThis.document || document.getElementById("ultron-telemetry")) return;
@@ -49,7 +126,7 @@ function mountTelemetry() {
   panel.id = "ultron-telemetry";
   panel.className = "telemetry";
   panel.setAttribute("aria-label", "Assistant system status");
-  panel.innerHTML = '<div class="telemetry-head"><span>LIVE SYSTEMS</span><span class="telemetry-live"><i></i> ONLINE</span></div><div class="telemetry-grid"><div class="telemetry-card"><small>IDENTITY</small><strong data-telemetry="mode">ORACLE</strong></div><div class="telemetry-card"><small>RUNTIME</small><strong>v0.4.0</strong></div><div class="telemetry-card"><small>DEVICE APIs</small><strong data-telemetry="apis">SCANNING</strong></div><div class="telemetry-card"><small>MEMORY</small><strong>LOCAL</strong></div></div>';
+  panel.innerHTML = '<div class="telemetry-head"><span>LIVE SYSTEMS</span><span class="telemetry-live"><i></i> ONLINE</span></div><div class="telemetry-grid"><div class="telemetry-card"><small>IDENTITY</small><strong data-telemetry="mode">ORACLE</strong></div><div class="telemetry-card"><small>RUNTIME</small><strong>v0.5.0</strong></div><div class="telemetry-card"><small>DEVICE APIs</small><strong data-telemetry="apis">SCANNING</strong></div><div class="telemetry-card"><small>MEMORY</small><strong>LOCAL</strong></div></div>';
   const chips = document.getElementById("chips");
   if (chips?.parentNode) chips.parentNode.insertBefore(panel, chips);
   const mode = panel.querySelector('[data-telemetry="mode"]');
@@ -57,8 +134,8 @@ function mountTelemetry() {
   const update = () => {
     if (mode) mode.textContent = runtime.getMode();
     if (apis) {
-      const c = detectCapabilities();
-      const count = Object.entries(c).filter(([key, value]) => key !== "secureContext" && value).length;
+      const caps = detectCapabilities();
+      const count = Object.entries(caps).filter(([key, value]) => key !== "secureContext" && value).length;
       apis.textContent = String(count).padStart(2, "0") + " AVAILABLE";
     }
   };
@@ -68,6 +145,7 @@ function mountTelemetry() {
   }
   mountMemoryDashboard();
   mountRuntimeControls(panel);
+  connectSameOriginAI().then(updateProviderStatus);
 }
 
 if (typeof window !== "undefined") {
@@ -77,4 +155,4 @@ if (typeof window !== "undefined") {
   window.dispatchEvent(new CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
 }
 
-export { runtime };
+export { runtime, connectSameOriginAI };
