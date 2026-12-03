@@ -19,7 +19,7 @@ test("weak-topic summary aggregates quiz scores, mistakes and due flashcards by 
 
 test("weak-topic summary returns the ten weakest topics and supports no quiz score",()=>{
  const w=createStudyWorkspace({storage:storage()});
- for(let i=0;i<12;i++)w.quiz.record("Topic "+i,i,10);
+ for(let i=0;i<12;i++)w.quiz.record("Topic "+i,i,12);
  w.mistakes.add("Unscored mistake","Answer","Unscored");
  const result=w.weakTopicSummary();
  assert.equal(result.length,10);
