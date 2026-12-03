@@ -43,3 +43,5 @@ test("handles invalid provider output and provider exceptions", async () => {
   assert.equal(result.code, "provider-error");
   assert.equal(result.text.includes("secret detail"), false);
 });
+
+test("passes only validated humour and response-length preferences",async()=>{let received;const engine=createConversationEngine();engine.setProvider("prefs-test",async request=>{received=request.preferences;return "ok"});await engine.ask("test",{preferences:{humour:"high",responseLength:"detailed",extra:"ignored"}});assert.deepEqual(received,{humour:"high",responseLength:"detailed"});await engine.ask("test",{preferences:{humour:"unsafe",responseLength:"huge"}});assert.deepEqual(received,{humour:"off",responseLength:"balanced"});});
