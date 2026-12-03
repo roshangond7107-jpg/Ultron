@@ -73,3 +73,5 @@ html[data-assistant-mode="ultron"] #mic i:nth-child(3){background:radial-gradien
   #log{min-height:clamp(260px,38vh,440px)}
   .stage{padding-block:clamp(16px,3vh,32px)}
 }
+
+#studyMount input,#studyMount select{max-width:100%;font:inherit}#studyMount li{margin:4px 0}
