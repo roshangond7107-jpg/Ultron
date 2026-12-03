@@ -35,3 +35,18 @@ test("emergency stop detects file presence and fails closed on unknown errors", 
   assert.equal(await emergencyStopExists({ path: "stop", access: async () => { throw Object.assign(new Error("missing"), { code: "ENOENT" }); } }), false);
   assert.equal(await emergencyStopExists({ path: "stop", access: async () => { throw new Error("permission"); } }), true);
 });
+
+test("startup self-check validates screenshot folder containment and existence", async () => {
+  const screenshotConfig = validateConfig({ host: "127.0.0.1", port: 4317, screenshotsFolder: "C:\\\\Safe\\\\Screenshots" });
+  await assert.rejects(runStartupSelfCheck({
+    config: screenshotConfig, token, approvedFolders: ["C:\\\\Other"],
+    fs: { stat: async () => ({ isDirectory: () => true }) }
+  }), /outside approved folders/);
+  await assert.rejects(runStartupSelfCheck({
+    config: screenshotConfig, token, approvedFolders: ["C:\\\\Safe"],
+    fs: { stat: async path => {
+      if (path.endsWith("Screenshots")) throw new Error("missing");
+      return { isDirectory: () => true };
+    } }
+  }), /screenshots folder is missing/);
+});
