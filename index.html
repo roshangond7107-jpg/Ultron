@@ -41,6 +41,7 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 :focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 </style>
 <link rel="stylesheet" href="src/ui/futuristic.css">
+<link rel="stylesheet" href="src/ui/premium-dashboard.css">
 <header><h1 id="identity">ORACLE</h1><button type="button" id="modeToggle" aria-label="Switch assistant mode">MODE: ORACLE</button><span id="clock"></span></header>
 <div class="stage">
 <button type="button" id="mic" aria-label="Start or stop listening"><i></i><i></i><i></i></button>
@@ -94,8 +95,19 @@ const modeManager = (() => {
   function get(){ return active; }
   return {get, set, toggle, render};
 })();
+// A small built-in lesson demonstrates the offline lesson workflow.
+try {
+  const savedLessons = store.get('lessons');
+  if (!savedLessons.some(item => item.sample === true)) {
+    savedLessons.push({title:'Sample: Cell Basics',sample:true,createdAt:Date.now(),parts:[
+      {content:'The cell is the basic structural and functional unit of life.',question:'What is the basic structural and functional unit of life?',answer:'The cell'},
+      {content:'The cell membrane controls what enters and leaves the cell.',question:'Which structure controls movement into and out of the cell?',answer:'Cell membrane'}
+    ]});
+    store.set('lessons',savedLessons);
+  }
+} catch(e) {}
 const sites = {chatgpt:'https://chatgpt.com',youtube:'https://www.youtube.com',google:'https://www.google.com',gmail:'https://mail.google.com',whatsapp:'https://web.whatsapp.com',maps:'https://maps.google.com',instagram:'https://www.instagram.com',github:'https://github.com',wikipedia:'https://www.wikipedia.org'};
-let nested = false, capture = null, speaking = false, pending = null, quiz = null, watch = 0;
+let nested = false, capture = null, speaking = false, pending = null, quiz = null, watch = 0, lessonSession = null, studyStarted = null, wakeLock = null;
 const voiceLanguage = (() => {
   let value = "en-IN";
   try {
@@ -122,13 +134,14 @@ function add(text, mine, url){
   $('log').scrollTop = $('log').scrollHeight;
 }
 function say(text, url){
+  $('mic').dataset.state = 'speaking';
   if (capture){ capture.push(text); if (url) add(text, false, url); return; }
   add(text, false, url);
   if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = voiceLanguage.get();
   speaking = true;
-  u.onend = u.onerror = () => speaking = false;
+  u.onend = u.onerror = () => { speaking = false; $('mic').dataset.state = listening ? 'listening' : 'idle'; };
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
@@ -149,11 +162,11 @@ function nextAt(hour, min, half){
   if (d <= new Date()) d.setDate(d.getDate() + 1);
   return d;
 }
-const KEYS = ['notes','tasks','timetable','quiz','links','name','events','routines'];
+const KEYS = ['notes','tasks','timetable','quiz','links','name','events','routines','contacts','lessons','studySessions','lessonResults'];
 let downloader = null;
 if (window.claude && window.claude.use) window.claude.use('downloads').then(d => downloader = d);
 function backup(){
-  const data = JSON.stringify(Object.fromEntries(KEYS.map(k => [k, store.get(k)])), null, 2);
+  const data = JSON.stringify({_oracleBackupVersion:2,...Object.fromEntries(KEYS.map(k => [k, store.get(k)]))}, null, 2);
   const filename = 'oracle-backup-' + new Date().toISOString().slice(0,10) + '.json';
   if (window.claude){
     if (!downloader) return say('Saving files is not available here.');
@@ -169,7 +182,11 @@ function restore(){
   i.onchange = async () => {
     try {
       const d = JSON.parse(await i.files[0].text());
-      if (!d || !KEYS.some(k => Array.isArray(d[k]))) throw 0;
+      const legacyKeys=['notes','tasks','timetable','quiz','links','name','events','routines'];
+      if (!d || typeof d !== 'object' || Array.isArray(d) || !legacyKeys.every(k => Array.isArray(d[k])) || KEYS.some(k => Object.prototype.hasOwnProperty.call(d,k) && !Array.isArray(d[k]))) throw 0;
+      if (d.contacts && d.contacts.some(x => !x || typeof x.name !== 'string' || typeof x.number !== 'string')) throw 0;
+      if (d.lessons && d.lessons.some(x => !x || typeof x.title !== 'string' || !Array.isArray(x.parts) || x.parts.some(p => !p || typeof p.content !== 'string' || typeof p.question !== 'string' || typeof p.answer !== 'string'))) throw 0;
+      if (d.studySessions && d.studySessions.some(x => !x || typeof x.subject !== 'string' || !Number.isFinite(x.endedAt) || !Number.isFinite(x.minutes))) throw 0;
       confirmThen('Replace your saved data with this backup?', () => { KEYS.forEach(k => { if (Array.isArray(d[k])) store.set(k, d[k]); }); say('Data restored.'); });
     } catch (e) { say('That is not an Oracle backup file.'); }
   };
@@ -184,13 +201,17 @@ function due(){
   });
   store.set('events', [...all.filter(e => e.at > now), ...again]);
   say(ready.map(e => e.msg).join('\n'));
+  if ('Notification' in window && Notification.permission === 'granted') ready.forEach(e => { try { new Notification('ORACLE reminder', {body:e.msg}); } catch(err){} });
   if (navigator.vibrate) navigator.vibrate(500);
 }
 function confirmThen(question, action){ pending = action; say(question + ' Say yes or no.'); }
 function removeAt(key, n, done){
   const a = store.get(key);
   if (n < 1 || n > a.length) return say('There is no item number ' + n + '.');
-  const [x] = a.splice(n-1, 1); store.set(key, a); say(done + ': ' + (x.q || x));
+  const x = a[n-1];
+  return confirmThen('Confirm ' + done.toLowerCase() + ' of item ' + n + '?', () => {
+    a.splice(n-1, 1); store.set(key, a); say(done + ': ' + (x.q || x));
+  });
 }
 function timetableFor(day){
   const t = store.get('timetable').filter(x => x.day === day);
@@ -231,6 +252,10 @@ LISTS
 note buy a pen / read notes / delete note 1 / clear notes
 add task revise biology / my tasks / done task 1 / clear tasks
 STUDY
+create lesson Cell Basics
+add lesson part Cell Basics | Cells are basic units | question What is basic unit? | answer Cell
+my lessons / start lesson Sample: Cell Basics / stop lesson
+study start Biology / study stop / study summary / weak topics
 add class physics on monday at 5 pm
 timetable today / timetable for monday / clear timetable
 add question capital of India answer New Delhi
@@ -244,6 +269,11 @@ ROUTINES AND BACKUP
 create routine study time: my tasks, timetable today, set a timer for 25 minutes
 study time / my routines / delete routine 1
 back up my data / restore backup
+CONTACTS
+save contact Mom 9876543210 / my contacts / delete contact 1
+call Mom / message Mom Hello / whatsapp Mom Hello
+add to calendar Study today at 6 pm
+enable notifications / keep screen on / allow screen off
 OTHER
 good morning
 calculate 12 times 8
@@ -404,6 +434,75 @@ function run(raw){
     if (/^yes\b/.test(l)) return action();
     if (/^no\b/.test(l)) return say('Okay, kept.');
   }
+  if (lessonSession && l !== 'stop lesson') {
+    const partIndex = lessonSession.repeating ? lessonSession.queue[lessonSession.repeatIndex] : lessonSession.index;
+    const part = lessonSession.lesson.parts[partIndex];
+    const correct = plain(c) === plain(part.answer);
+    if (correct && !lessonSession.repeating) lessonSession.score++;
+    if (!correct && !lessonSession.repeating) lessonSession.weak.push(partIndex);
+    const askPart = index => {
+      const p = lessonSession.lesson.parts[index];
+      return 'Part ' + (index+1) + ': ' + p.content + '\nQuestion: ' + p.question;
+    };
+    if (lessonSession.repeating) {
+      lessonSession.repeatIndex++;
+      if (lessonSession.repeatIndex < lessonSession.queue.length) return say((correct ? 'Correct. ' : 'Answer: ' + part.answer + '. ') + askPart(lessonSession.queue[lessonSession.repeatIndex]));
+      const result = 'Lesson complete. First-round score: ' + lessonSession.score + '/' + lessonSession.lesson.parts.length + '. Weak parts repeated: ' + lessonSession.queue.length + '.';
+      const results=store.get('lessonResults');results.push({lesson:lessonSession.lesson.title,score:lessonSession.score,total:lessonSession.lesson.parts.length,weakTopics:lessonSession.queue.map(i=>lessonSession.lesson.parts[i].content),completedAt:Date.now()});store.set('lessonResults',results);
+      lessonSession = null;
+      return say((correct ? 'Correct. ' : 'Answer: ' + part.answer + '. ') + result);
+    }
+    lessonSession.index++;
+    if (lessonSession.index < lessonSession.lesson.parts.length) return say((correct ? 'Correct. ' : 'Answer: ' + part.answer + '. ') + askPart(lessonSession.index));
+    if (lessonSession.weak.length) {
+      lessonSession.repeating = true; lessonSession.repeatIndex = 0; lessonSession.queue = [...lessonSession.weak];
+      return say('First-round score: ' + lessonSession.score + '/' + lessonSession.lesson.parts.length + '. Repeating weak parts. ' + askPart(lessonSession.queue[0]));
+    }
+    const results=store.get('lessonResults');results.push({lesson:lessonSession.lesson.title,score:lessonSession.score,total:lessonSession.lesson.parts.length,weakTopics:[],completedAt:Date.now()});store.set('lessonResults',results);
+    lessonSession = null;
+    return say((correct ? 'Correct. ' : 'Answer: ' + part.answer + '. ') + 'Lesson complete. All parts correct.');
+  }
+  if (l === 'stop lesson' && lessonSession) { lessonSession = null; return say('Lesson stopped. Your saved lesson is safe.'); }
+
+  if ((m = c.match(/^save contact (.+?) (\+?[\d ()-]{10,18})$/i))) {
+    const name=m[1].trim(), digits=m[2].replace(/\D/g,'');
+    if (![10,11,12,13].includes(digits.length)) return say('Please enter a valid 10 to 13 digit phone number.');
+    const number=digits.length===10?'+91'+digits:'+'+digits, contacts=store.get('contacts');
+    const existing=contacts.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
+    if(existing>=0)return confirmThen('Replace the saved number for '+name+'?',()=>{contacts[existing]={name,number};store.set('contacts',contacts);say('Contact updated.');});
+    contacts.push({name,number});store.set('contacts',contacts);return say('Contact saved on this device.');
+  }
+  if (l === 'my contacts') {const a=store.get('contacts');return say(a.length?numbered(a.map(x=>x.name+' · '+x.number)):'No contacts saved yet.');}
+  if ((m=l.match(/^delete contact (\d+)$/))) {const a=store.get('contacts'),n=+m[1],x=a[n-1];if(!x)return say('No contact at that number.');return confirmThen('Delete contact '+x.name+'?',()=>{a.splice(n-1,1);store.set('contacts',a);say('Contact deleted.');});}
+  if ((m=c.match(/^call (.+)$/i))) {const x=store.get('contacts').find(v=>v.name.toLowerCase()===m[1].toLowerCase());if(!x)return say('Contact not found. Save it first.');return confirmThen('Open the phone app to call '+x.name+'? You will place the call yourself.',()=>openUrl('Opening phone app for '+x.name,'tel:'+x.number));}
+  if ((m=c.match(/^(message|whatsapp) (.+?) (.+)$/i))) {
+    const via=m[1].toLowerCase(), rest=m[2]+' '+m[3], contacts=store.get('contacts').slice().sort((a,b)=>b.name.length-a.name.length);
+    const x=contacts.find(v=>rest.toLowerCase().startsWith(v.name.toLowerCase()+' '));
+    if(!x)return say('Contact not found. Save it first.');
+    const body=rest.slice(x.name.length).trim(),url=via==='whatsapp'?'https://wa.me/'+x.number.replace(/\D/g,'')+'?text='+encodeURIComponent(body):'sms:'+x.number+'?body='+encodeURIComponent(body);
+    return confirmThen('Open '+via+' for '+x.name+' with this text? You will review and send it yourself.',()=>openUrl('Opening '+via+' for '+x.name,url));
+  }
+  if ((m=c.match(/^add to calendar (.+?) (today|tomorrow) at (\d{1,2})(?::(\d{2}))? ?(am|pm)?$/i))) {
+    const d=new Date();if(m[2].toLowerCase()==='tomorrow')d.setDate(d.getDate()+1);
+    let h=+m[3],minute=+(m[4]||0),half=(m[5]||'').toLowerCase();
+    if(minute>59||(half&&(h<1||h>12))||(!half&&h>23))return say('Please give a valid time.');
+    if(half)h=h%12+(half==='pm'?12:0);d.setHours(h,minute,0,0);
+    const end=new Date(d.getTime()+3600000),stamp=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,'0')+String(x.getDate()).padStart(2,'0')+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';
+    return openUrl('Calendar event link ready. Review and save it in Google Calendar.','https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(m[1])+'&dates='+stamp(d)+'/'+stamp(end));
+  }
+  if (l==='calendar today')return openUrl('Opening today in Google Calendar.','https://calendar.google.com/calendar/u/0/r/day');
+  if (l==='enable notifications') {if(!('Notification' in window))return say('Notifications are not supported in this browser.');return Notification.requestPermission().then(p=>say(p==='granted'?'Notifications enabled.':'Notification permission was not granted.'));}
+  if (l==='keep screen on') {if(!navigator.wakeLock?.request)return say('Screen wake lock is not supported here.');return navigator.wakeLock.request('screen').then(lock=>{wakeLock=lock;lock.addEventListener('release',()=>wakeLock=null);say('Screen will stay awake while this page is active.');}).catch(()=>say('Could not keep the screen awake.'));}
+  if (l==='allow screen off') {if(wakeLock)wakeLock.release().catch(()=>{});wakeLock=null;return say('Screen wake lock released.');}
+  if ((m=c.match(/^create lesson (.+)$/i))) {const title=m[1].trim(),a=store.get('lessons');if(a.some(x=>x.title.toLowerCase()===title.toLowerCase()))return say('A lesson with that title already exists.');a.push({title,parts:[],createdAt:Date.now()});store.set('lessons',a);return say('Lesson created. Add parts using: add lesson part '+title+' | explanation | question your question | answer correct answer');}
+  if ((m=c.match(/^add lesson part (.+?) \| (.+?) \| question (.+?) \| answer (.+)$/i))) {const a=store.get('lessons'),x=a.find(v=>v.title.toLowerCase()===m[1].toLowerCase());if(!x)return say('Lesson not found. Create it first.');x.parts.push({content:m[2].trim(),question:m[3].trim(),answer:m[4].trim()});store.set('lessons',a);return say('Lesson part saved.');}
+  if (l==='my lessons') {const a=store.get('lessons');return say(a.length?numbered(a.map(x=>x.title+(x.sample?' [SAMPLE]':'')+' ('+x.parts.length+' parts)')):'No lessons saved yet.');}
+  if ((m=c.match(/^start lesson (.+)$/i))) {const x=store.get('lessons').find(v=>v.title.toLowerCase()===m[1].toLowerCase());if(!x||!x.parts.length)return say('Lesson not found or it has no parts yet.');lessonSession={lesson:x,index:0,score:0,weak:[],repeating:false,queue:[],repeatIndex:0};const p=x.parts[0];return say('Starting '+x.title+'. Part 1: '+p.content+'\nQuestion: '+p.question);}
+  if ((m=c.match(/^study start (.+)$/i))) {if(studyStarted)return say('A study session is already running.');studyStarted={subject:m[1].trim(),startedAt:Date.now()};return say('Study session started: '+studyStarted.subject+'.');}
+  if (l==='study stop') {if(!studyStarted)return say('No study session is running.');const all=store.get('studySessions');all.push({...studyStarted,endedAt:Date.now(),minutes:Math.max(1,Math.round((Date.now()-studyStarted.startedAt)/60000))});store.set('studySessions',all);studyStarted=null;return say('Study session saved.');}
+  if (l==='study summary') {const all=store.get('studySessions'),today=new Date().toDateString(),week=Date.now()-7*86400000,day=all.filter(x=>new Date(x.endedAt).toDateString()===today).reduce((n,x)=>n+x.minutes,0),wk=all.filter(x=>x.endedAt>=week).reduce((n,x)=>n+x.minutes,0),subjects={};all.forEach(x=>subjects[x.subject]=(subjects[x.subject]||0)+x.minutes);const weak=store.get('lessonResults').flatMap(x=>x.weakTopics||[]);return say('Study today: '+day+' min. Last 7 days: '+wk+' min.\n'+Object.entries(subjects).map(([k,v])=>k+': '+v+' min').join('\n')+'\nWeak topics: '+(weak.length?weak.join(', '):'None recorded yet.'));}
+  if (l==='weak topics') {const weak=store.get('lessonResults').flatMap(x=>x.weakTopics||[]);return say(weak.length?numbered([...new Set(weak)]):'No weak topics recorded yet.');}
+
   if (l === 'stop listening'){ $('hands').checked = false; if (voice && listening) voice.stop(); return say('Okay, I have stopped listening.'); }
   if (follow){
     const next = follow; follow = null;
@@ -440,7 +539,7 @@ Pending reminders: ${e.length}.`);
   if ((m = l.match(/^delete routine (\d+)$/))){
     const r = store.get('routines'), x = r[m[1]-1];
     if (!x) return say('There is no routine with that number.');
-    r.splice(m[1]-1, 1); store.set('routines', r); return say('Deleted routine ' + x.name + '.');
+    return confirmThen('Delete routine ' + x.name + '?', () => { r.splice(m[1]-1, 1); store.set('routines', r); say('Deleted routine ' + x.name + '.'); });
   }
   const routine = store.get('routines').find(r => r.name === plain(l.replace(/^(run|start) /,'')));
   if (routine && !nested){
@@ -556,7 +655,8 @@ Pending reminders: ${e.length}.`);
   if ((m = c.match(/^(?:directions|navigate) to (.+)$/i))) return openUrl('Directions to ' + m[1], 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(m[1]));
   const assistantRuntime = window.ULTRON;
   if (assistantRuntime?.ai?.status().configured) {
-    say('Processing with ' + modeManager.get() + '…');
+    add('Thinking with ' + modeManager.get() + '…');
+    $('mic').dataset.state = 'thinking';
     const history = assistantRuntime.conversation.list();
     // The current user message was just persisted by handle(); don't send it twice.
     // handle() persisted the raw user input immediately before run(); remove that
@@ -583,7 +683,7 @@ $('modeToggle').onclick = () => {
 modeManager.render();
 
 const status = t => $('status').textContent = t;
-const lit = on => { $('mic').classList.toggle('on', on); status(on ? 'Listening…' : 'Tap the core to speak'); };
+const lit = on => { $('mic').classList.toggle('on', on); $('mic').dataset.state = on ? 'listening' : 'idle'; status(on ? 'Listening…' : 'Tap the core to speak'); };
 function heard(text){
   text = text.trim();
   if (!text || ($('hands').checked && speaking)) return false;
@@ -680,5 +780,6 @@ window.addEventListener("ultron:ready", () => {
 }, { once: true });
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
+<script type="module" src="src/ui/premium-dashboard.js"></script>
 <script type="module" src="src/runtime/boot.js"></script>
 </html>

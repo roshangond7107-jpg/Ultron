@@ -11,6 +11,10 @@ Both modes share the same local data and command engine. Switching modes changes
 
 - Text commands and browser speech recognition/synthesis where supported, with selectable English (India) and Hindi (India) voice language.
 - Local notes, tasks, timetable, study questions, saved links, routines and reminders.
+- Offline contacts with confirmation-gated call, SMS, and WhatsApp handoff; the user reviews and sends/calls themselves.
+- Multi-part lesson builder, question/answer lesson mode, weak-part repetition, and a built-in sample lesson.
+- Subject-based study sessions with daily/weekly totals and weak-topic summaries.
+- Google Calendar event links, explicit notification permission, and screen wake-lock controls.
 - Local conversation history (last 100 user/assistant messages).
 - Read-only searchable dashboard for existing saved information on this device.
 - ORACLE / ULTRON mode toggle.
@@ -18,8 +22,9 @@ Both modes share the same local data and command engine. Switching modes changes
 - Explicit allow-listed runtime tools with approval-gated multi-step agent execution.
 - Provider-neutral AI conversation engine with bounded history, cancellation/timeout handling and mode-specific instructions; no provider is enabled by default.
 - Opt-in, bounded retrieval of matching local memory for configured AI providers.
-- Strictly read-only runtime diagnostics and service-worker cache v9.
-- Responsive HUD styling and a service-worker cache for supported offline assets.
+- Strictly read-only runtime diagnostics and service-worker cache v10.
+- Responsive premium black-and-red dashboard, slide-out Live Systems / Memory / Settings / Diagnostics panels, and student quick actions.
+- Responsive offline dashboard assets precached by service-worker cache v10.
 
 ## Run locally (Windows 11)
 
@@ -44,8 +49,9 @@ The app stores its current notes, tasks, conversation history and other saved it
 - No paid AI service or API key is enabled by default. Provider usage may incur charges depending on the endpoint configured by the operator.
 - Voice, camera, notifications, Bluetooth, USB and serial features depend on browser/device support and user permissions.
 - Camera and notification permissions are not requested automatically at startup.
-- Browser/device testing is still required before treating this as a release.
+- The GitHub Actions test suite covers source syntax and feature-presence checks; real browser/device testing is still required before treating this as a release.
+- The app is offline-first and uses no AI API key for the added student features. External links such as Google Calendar, phone, SMS and WhatsApp require their respective apps or internet connection.
 
 ## Development status
 
-Active work is on `phase-4-9/mega-build`. Keep `main` unchanged until the Phase 10 browser/device test pass and review are complete. See [PHASE4-9-STATUS.md](PHASE4-9-STATUS.md) for the integration checklist.
+Active work is on `feature/premium-offline-student-dashboard` in draft PR #3. `main` remains unchanged until the owner approves the PR. See the phase audit reports for implemented work and outstanding browser/device verification.
