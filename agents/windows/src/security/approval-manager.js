@@ -1,8 +1,12 @@
 import { randomUUID as nodeRandomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { basename, win32 } from "node:path";
 
 const LEVELS = new Set(["allow", "ask", "blocked"]);
 const APPROVAL_REQUIRED_ACTIONS = new Set(["takeScreenshot", "clipboardWrite", "clipboardClear"]);
+const DEFAULT_LEVELS_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../approval-levels.json");
 
 export class ApprovalError extends Error {
   constructor(code, message) {
@@ -10,6 +14,15 @@ export class ApprovalError extends Error {
     this.name = "ApprovalError";
     this.code = code;
   }
+}
+
+export async function loadActionLevels({ path = DEFAULT_LEVELS_PATH, readFileImpl = readFile } = {}) {
+  let text;
+  try { text = await readFileImpl(path, "utf8"); }
+  catch (error) { if (error?.code === "ENOENT") return Object.freeze({}); throw new Error("Could not read action approval levels."); }
+  let parsed;
+  try { parsed = JSON.parse(text); } catch { throw new Error("Action approval levels must be valid JSON."); }
+  return validateActionLevels(parsed);
 }
 
 export function validateActionLevels(value) {
