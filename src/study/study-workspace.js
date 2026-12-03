@@ -76,7 +76,24 @@ export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Da
   remove:id=>remove("mistakes",id)
  });
  const lessons=Object.freeze({list:()=>list("lessons"),add:(t,c="")=>add("lessons",{title:title(t),content:clean(c),parts:[]}),update:(id,p={})=>update("lessons",id,{...(p.title!==undefined?{title:title(p.title)}:{}),...(p.content!==undefined?{content:clean(p.content)}:{})}),remove:id=>remove("lessons",id)});
- const quiz=Object.freeze({record:(topic,score,total)=>{const s=Number(score),n=Number(total);if(!Number.isFinite(s)||!Number.isFinite(n)||n<=0||s<0||s>n)throw TypeError("Invalid quiz score.");return add("quizResults",{topic:title(topic),score:s,total:n,percent:Math.round(s/n*100)})},history:()=>list("quizResults")});
+ const quiz=Object.freeze({
+  record:(topic,score,total)=>{const s=Number(score),n=Number(total);if(!Number.isFinite(s)||!Number.isFinite(n)||n<=0||s<0||s>n)throw TypeError("Invalid quiz score.");return add("quizResults",{topic:title(topic),score:s,total:n,percent:Math.round(s/n*100)})},
+  history:()=>list("quizResults"),
+  generateFromNote:(noteId,limit=10)=>{
+   const note=notes.list().find(item=>item.id===noteId);if(!note)return[];
+   const facts=[];
+   const lines=String(note.body||"").split(/\r?\n+/).map(line=>line.trim().replace(/^[-*•]\s*/,"")).filter(Boolean);
+   for(const line of lines){
+    let match=line.match(/^(?:Q|Question)\s*:\s*(.+?)\s*(?:\||->|—)\s*(?:A|Answer)\s*:\s*(.+)$/i);
+    if(match){facts.push({question:match[1].trim(),answer:match[2].trim()});continue;}
+    match=line.match(/^(.{2,100}?)\s*(?:—|->|:)\s*(.{3,})$/);
+    if(match){facts.push({question:"What is "+match[1].trim()+"?",answer:match[2].trim()});continue;}
+    if(line.length>=25)facts.push({question:"According to "+note.title+", what is point "+(facts.length+1)+"?",answer:line});
+   }
+   const max=Math.max(1,Math.min(20,Math.floor(Number(limit)||10)));
+   return facts.slice(0,max).map((item,index)=>({...item,topic:note.tags?.[0]||note.title,sourceNoteId:note.id,number:index+1}));
+  }
+ });
  const sessions=Object.freeze({start:(subject,at=now())=>add("studySessions",{subject:title(subject),startedAt:time(at),endedAt:null}),stop:id=>{const x=list("studySessions").find(v=>v.id===id);return x?update("studySessions",id,{endedAt:now(),durationMinutes:Math.max(0,Math.round((now()-x.startedAt)/60000))}):null},list:()=>list("studySessions")});
  const pdf=Object.freeze({list:()=>list("pdfLibrary"),add:(name,pages=0)=>add("pdfLibrary",{name:title(name),pageCount:Math.max(0,Math.floor(Number(pages)||0)),lastPage:1,bookmarks:[],storageMode:"local-file-required"}),resume:id=>{const x=list("pdfLibrary").find(v=>v.id===id);return x?update("pdfLibrary",id,{lastOpenedAt:now()}):null},setPage:(id,p)=>{const x=list("pdfLibrary").find(v=>v.id===id);return x?update("pdfLibrary",id,{lastPage:Math.max(1,Math.min(x.pageCount||Infinity,Math.floor(Number(p)||1)))}):null},bookmark:(id,p)=>{const x=list("pdfLibrary").find(v=>v.id===id);if(!x)return null;return update("pdfLibrary",id,{bookmarks:[...new Set([...x.bookmarks,Math.max(1,Math.floor(Number(p)||1))])].sort((a,b)=>a-b)})},remove:id=>remove("pdfLibrary",id)});
  const settings=Object.freeze({get:()=>{try{return JSON.parse(storage?.getItem(prefix+"settings")||"{}")}catch{return{}}},set:p=>{const x={...settings.get(),...p};write("settings",x);return copy(x)}});
