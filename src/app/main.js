@@ -2,11 +2,13 @@ import { createLegacyStore, LEGACY_KEYS } from "./legacy-store.js";
 import { createModeManager } from "./mode-manager.js";
 import { safeCalculate } from "./safe-calculator.js";
 import { createPermissionPrompt } from "./permission-prompt.js";
+import { createVoiceProfileManager } from "./voice-profile.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
 const KEYS = LEGACY_KEYS;
-const modeManager = createModeManager({ identity: $("identity"), button: $("modeToggle") });
+let voiceProfiles = null;
+const modeManager = createModeManager({ identity: $("identity"), button: $("modeToggle"), onChange: mode => voiceProfiles?.apply(mode) });
 // UI-only permission prompt API; the runtime must enforce the returned decision.
 const permissionPrompt = createPermissionPrompt();
 if (typeof window !== "undefined") {
@@ -25,22 +27,14 @@ try {
 } catch(e) {}
 const sites = {chatgpt:'https://chatgpt.com',youtube:'https://www.youtube.com',google:'https://www.google.com',gmail:'https://mail.google.com',whatsapp:'https://web.whatsapp.com',maps:'https://maps.google.com',instagram:'https://www.instagram.com',github:'https://github.com',wikipedia:'https://www.wikipedia.org'};
 let nested = false, capture = null, speaking = false, pending = null, quiz = null, watch = 0, lessonSession = null, studyStarted = null, wakeLock = null;
-const voiceLanguage = (() => {
-  let value = "en-IN";
-  try {
-    const saved = localStorage.getItem("oracle_voice_language");
-    if (saved === "hi-IN" || saved === "en-IN") value = saved;
-  } catch {}
-  const control = $("voiceLanguage");
-  if (control) {
-    control.value = value;
-    control.addEventListener("change", () => {
-      value = control.value === "hi-IN" ? "hi-IN" : "en-IN";
-      try { localStorage.setItem("oracle_voice_language", value); } catch {}
-    });
-  }
-  return { get: () => value };
-})();
+voiceProfiles = createVoiceProfileManager({
+  getMode: () => modeManager.get(),
+  languageControl: $("voiceLanguage"),
+  rateControl: $("speechRate"),
+  statusControl: $("voiceProfileStatus")
+});
+voiceProfiles.apply(modeManager.get());
+const voiceLanguage = { get: () => voiceProfiles.get().language };
 
 let activeReplyLanguage = "en";
 const responseLanguage = (() => {
