@@ -28,4 +28,5 @@ test("validates empty, oversized, duplicate and over-limit draft data",()=>{
  assert.throws(()=>normalizeMessageDrafts(Array.from({length:51},(_,i)=>({id:"d"+i,content:"x"}))),/up to 50/);
 });
 test("returns an empty list for corrupt stored JSON",()=>{const storage=memoryStorage();storage.setItem(MESSAGE_DRAFTS_KEY,"{bad");assert.deepEqual(readMessageDrafts(storage),[]);});
-\ntest("preserves the original creation time when editing a stored draft",()=>{const storage=memoryStorage();let drafts=saveMessageDraft(storage,[],{id:"one",content:"Original"},{now:100});drafts=saveMessageDraft(storage,drafts,{id:"one",content:"Edited"},{now:300});assert.equal(drafts[0].createdAt,100);assert.equal(drafts[0].updatedAt,300);});\n
+
+test("preserves the original creation time when editing a stored draft",()=>{const storage=memoryStorage();let drafts=saveMessageDraft(storage,[],{id:"one",content:"Original"},{now:100});drafts=saveMessageDraft(storage,drafts,{id:"one",content:"Edited"},{now:300});assert.equal(drafts[0].createdAt,100);assert.equal(drafts[0].updatedAt,300);});
