@@ -31,7 +31,9 @@ test("validates provider identifiers, task types and input size", async () => {
   const router = createProviderRouter({ maxInputChars: 3 });
   assert.throws(() => router.register("../bad", async () => "x"), /valid provider/);
   assert.throws(() => router.register("ok", async () => "x", { tasks: ["shell"] }), /task capability/);
+  assert.throws(() => router.register("image", async () => "x", { tasks: ["vision"] }), /task capability/);
   assert.equal((await router.ask("longer")).code, "invalid-input");
+  assert.equal((await router.ask("analyze an image", { task: "vision" })).code, "unsupported-task");
 });
 
 test("infers task classes for provider selection", () => {
@@ -39,6 +41,7 @@ test("infers task classes for provider selection", () => {
   assert.equal(inferProviderTask("Research latest evidence and sources"), "research");
   assert.equal(inferProviderTask("Explain why this proof works"), "reasoning");
   assert.equal(inferProviderTask("Give me a quick summary"), "fast");
+  assert.equal(inferProviderTask("Analyze this image"), "general", "text-only chat must not claim to process an image attachment");
   assert.equal(inferProviderTask("Hello there"), "general");
 });
 

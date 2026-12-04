@@ -28,6 +28,7 @@ test("supports multiple OpenAI-compatible providers without exposing secrets", a
     }
   });
   assert.deepEqual(registry.configured().map(item => item.id), ["openai", "grok"]);
+  assert.ok(registry.configured().every(item => !item.tasks.includes("vision")), "text-only adapters must not advertise image understanding");
   assert.equal(JSON.stringify(registry.configured()).includes("secret"), false);
   const result = await registry.complete({ ...baseInput, provider: "grok" });
   assert.equal(result.provider, "grok");
