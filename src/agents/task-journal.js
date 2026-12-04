@@ -109,8 +109,19 @@ export function createTaskJournal({
       if (!parsed || parsed.version !== VERSION || !Array.isArray(parsed.records)) {
         return { records: [], writable: false, corrupt: true };
       }
-      const records = parsed.records.map(normalizeRecord).filter(Boolean);
-      return { records: records.slice(-limit), writable: true, corrupt: false };
+      const normalized = parsed.records.map(normalizeRecord);
+      if (normalized.some(record => !record)) {
+        return { records: [], writable: false, corrupt: true };
+      }
+      const ids = new Set();
+      for (const record of normalized) {
+        if (ids.has(record.id)) return { records: [], writable: false, corrupt: true };
+        ids.add(record.id);
+      }
+      const records = normalized
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .slice(0, limit);
+      return { records, writable: true, corrupt: false };
     } catch {
       return { records: [], writable: false, corrupt: true };
     }
