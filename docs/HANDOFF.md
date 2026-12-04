@@ -164,3 +164,15 @@ PRs #131, #132 and #134 remain draft and unmerged. CI passed for all three; owne
 - The launcher creates missing local Windows-helper config files from the checked-in safe examples, starts the helper in a separate minimized terminal, and checks its health endpoint. If the helper cannot start, ORACLE remains available and the launcher reports the issue.
 - Pairing remains manual and session-only. The launcher does not read or display the pairing token, does not grant folder access, and does not change approval levels.
 - Windows 11 execution still requires owner-side manual verification; automated CI cannot prove the actual laptop's Node installation, PowerShell policy, firewall, or app launch behavior.
+
+
+## 30-task quality sprint — 2026-12-04
+
+| Task | Branch / PR | Evidence / result | Remaining check |
+| --- | --- | --- | --- |
+| A-106 — Node 22 CI coverage | `agent/30-task-quality-sprint` | Main test workflow now runs a Node 20/22 matrix; `tests/ci-runtime-matrix.test.mjs` checks the matrix and required gates. | CI on the PR head. |
+| B-093 — current status after merges | `agent/30-task-quality-sprint` | `docs/STATUS.md`, `docs/LAST-GOOD.md`, README, beginner guide and Windows setup/manual checklist now reflect PR #144 and #146 on main. | Merge the docs update; owner must still test their physical laptop. |
+| B-101 — Lighthouse/PWA quality gate | `agent/30-task-quality-sprint` | Added `npm run pwa:check`, local manifest/service-worker audit, negative path-safety tests, Lighthouse score-budget evaluator, post-Pages Lighthouse workflow and release checklist. Lighthouse uses current performance/accessibility/best-practices/SEO categories; the removed legacy PWA category is replaced by project-owned checks. | CI must pass and the first Pages deployment audit must produce a report. |
+| Windows launch docs alignment | `agent/30-task-quality-sprint` | README, beginner testing guide, Windows setup and manual checklist now describe the root launcher as the normal path and distinguish hosted CI from owner laptop testing. | Owner-side Windows 11 checklist remains open. |
+
+The above changes are on a feature branch and are **not merged**. Do not treat branch-only implementation as shipped.
