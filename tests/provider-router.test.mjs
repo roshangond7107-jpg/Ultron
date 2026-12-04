@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createProviderRouter } from "../src/ai/provider-router.js";
+import { createProviderRouter, inferProviderTask } from "../src/ai/provider-router.js";
 
 test("providers are unavailable until explicitly consent-enabled", async () => {
   const router = createProviderRouter();
@@ -32,4 +32,12 @@ test("validates provider identifiers, task types and input size", async () => {
   assert.throws(() => router.register("../bad", async () => "x"), /valid provider/);
   assert.throws(() => router.register("ok", async () => "x", { tasks: ["shell"] }), /task capability/);
   assert.equal((await router.ask("longer")).code, "invalid-input");
+});
+
+test("infers task classes for provider selection", () => {
+  assert.equal(inferProviderTask("Please debug this JavaScript function"), "coding");
+  assert.equal(inferProviderTask("Research latest evidence and sources"), "research");
+  assert.equal(inferProviderTask("Explain why this proof works"), "reasoning");
+  assert.equal(inferProviderTask("Give me a quick summary"), "fast");
+  assert.equal(inferProviderTask("Hello there"), "general");
 });
