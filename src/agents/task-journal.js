@@ -18,17 +18,19 @@ const STATUSES = new Set([
   "waiting-approval",
   "interrupted",
   "completed",
+  "denied",
   "failed",
   "cancelled"
 ]);
-const TERMINAL = new Set(["completed", "failed", "cancelled"]);
+const TERMINAL = new Set(["completed", "denied", "failed", "cancelled"]);
 const TRANSITIONS = Object.freeze({
   queued: new Set(["running", "cancelled"]),
   running: new Set(["paused", "waiting-approval", "interrupted", "completed", "failed", "cancelled"]),
   paused: new Set(["queued", "cancelled"]),
-  "waiting-approval": new Set(["queued", "cancelled"]),
+  "waiting-approval": new Set(["queued", "denied", "cancelled"]),
   interrupted: new Set(["queued", "cancelled"]),
   completed: new Set(),
+  denied: new Set(),
   failed: new Set(),
   cancelled: new Set()
 });
@@ -143,17 +145,17 @@ export function createTaskJournal({
     const timestamp = clock();
     if (timestamp === null || typeof input.id !== "string" || !ID_PATTERN.test(input.id)) return null;
     if (current.records.some(record => record.id === input.id)) return null;
-    if (input.status !== undefined && input.status !== "queued") return null;
+    if (input.status !== undefined && !["queued", "waiting-approval"].includes(input.status)) return null;
     const record = normalizeRecord({
       id: input.id,
       title: input.title,
       summary: input.summary ?? "",
-      status: "queued",
+      status: input.status ?? "queued",
       createdAt: timestamp,
       updatedAt: timestamp,
       step: input.step ?? 0,
       totalSteps: input.totalSteps ?? 0,
-      requiresApproval: false
+      requiresApproval: input.status === "waiting-approval"
     });
     if (!record || !write([...current.records, record])) return null;
     return freezeRecord(record);
