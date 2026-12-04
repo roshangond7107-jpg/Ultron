@@ -2,6 +2,7 @@ import { readRoutineHistory } from "../app/routine-history.js";
 
 const HISTORY_KEY = "oracle_agent_plan_preview_history";
 const MAX_STEPS = 8;
+const getStorage = () => { try { return globalThis.localStorage; } catch { return null; } };
 const clean = (value, max = 120) => String(value ?? "").trim().slice(0, max);
 function readPreviewHistory(storage) {
   try {
@@ -19,7 +20,7 @@ function readPreviewHistory(storage) {
   } catch { return []; }
 }
 
-export function createPlanPreviewController({ runtime, storage = globalThis.localStorage, now = () => Date.now() } = {}) {
+export function createPlanPreviewController({ runtime, storage = getStorage(), now = () => Date.now() } = {}) {
   if (!runtime?.agents?.createPlan || !runtime?.agents?.execute || typeof runtime.listTools !== "function") {
     throw new TypeError("The ORACLE agent plan API is unavailable.");
   }
@@ -76,7 +77,7 @@ function paragraph(text) {
   return node;
 }
 
-export function mountPlanPreview(mount, { runtimeProvider = () => window.ULTRON, storage = globalThis.localStorage } = {}) {
+export function mountPlanPreview(mount, { runtimeProvider = () => window.ULTRON, storage = getStorage() } = {}) {
   if (!mount || mount.querySelector("[data-agent-plan-preview]")) return;
   const runtime = runtimeProvider();
   const section = document.createElement("section");
