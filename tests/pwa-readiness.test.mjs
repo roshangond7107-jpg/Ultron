@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { auditPwaReadiness } from "../scripts/check-pwa-readiness.mjs";
@@ -37,4 +37,13 @@ test("PWA audit reports missing worker and manifest requirements instead of pass
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("offline precache includes every new runtime dependency", async () => {
+  const worker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  for (const asset of [
+    "src/ai/provider-router.js",
+    "src/runtime/device-profile.js",
+    "src/ui/approval-center.js"
+  ]) assert.ok(worker.includes("'" + asset + "'"), asset + " must be available after an offline reload");
 });
