@@ -63,12 +63,12 @@ export function createProviderRouter({ maxInputChars = 8000 } = {}) {
     const taskType = task;
     if (requested || selected) {
       const manual = providers.get(requested || selected);
-      return manual?.enabled ? [manual] : [];
+      return manual?.enabled && manual.tasks.has(taskType) ? [manual] : [];
     }
     const routed = taskRoutes[taskType];
     if (routed) {
       const item = providers.get(routed);
-      return item?.enabled ? [item] : [];
+      return item?.enabled && item.tasks.has(taskType) ? [item] : [];
     }
     const preferred = routingDefault ? [routingDefault] : [];
     const ordered = [...preferred, ...[...providers.keys()].filter(id => id !== routingDefault)];
