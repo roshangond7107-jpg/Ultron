@@ -137,7 +137,9 @@ try {
   assert.equal(await page.evaluate(() => window.ULTRON.isOnline()), false, "fresh profile must start offline");
   await page.locator("#t").fill("go online");
   await page.locator("#f button").click();
-  await page.waitForFunction(() => window.ULTRON?.isOnline?.() === true, null, { timeout: 10000 });
+  await page.waitForFunction(() => Array.from(document.querySelectorAll("#log .m:not(.me)")).some(node => /Online access/.test(node.textContent)), null, { timeout: 10000 });
+  const onlineReply = await page.locator("#log .m:not(.me)").last().textContent();
+  assert.equal(await page.evaluate(() => window.ULTRON?.isOnline?.() === true), true, "go online command failed: " + onlineReply);
   await page.waitForTimeout(100);
   const allowedProbe = await page.evaluate(async url => {
     const response = await fetch(url);
