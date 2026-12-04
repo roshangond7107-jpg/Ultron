@@ -1,12 +1,13 @@
 # Last known-good main commit
 
-- Commit: `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c`
-- Tree: `a5b2e59d297bf68eae3de6b915ddd32a244476ad`
+- Commit: `c2934944a57ded6b749a0116e6892921308b6aaa`
+- Tree: `afc27fb272b00c1995fa86b73bdbfc68db13ee10`
 - Date: 2026-12-04
 - Branch: `main`
-- Scope: PR #17 (security core and offline network gate) merged on main.
-- Test evidence: required `test` run `47328268043` passed on PR #17 head `2f48a057ba958875eddc66dca4bad7cd41fd3dab`.
-- Browser evidence: Chromium smoke run `47328268102` passed on that head, including denied microphone, Study Hub persistence, 390px layout, offline reload, online/offline network gate and emergency lock. Local Windows suite passed 191/191; service-worker cache check passed.
-- Previous recorded last-good: `140eb8862fa6963b0905e611b99e40ef85d5b82d`.
+- Scope: PR #146 (Windows one-click laptop launcher and setup documentation) merged on main.
+- Required test evidence: ULTRON checks run `47396622301` passed on PR #146 head `771318262472c7a9360d1fa539a3133e9b95341f`.
+- Browser evidence: Playwright smoke run `47396622372` passed on the same head.
+- Owner-side Windows 11 launch and pairing remain UNTESTED; see `docs/agent-windows/manual-checklist.md`.
+- Previous recorded last-good: `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c`.
 
 Update this file to the verified main commit immediately before each merge. Never record an untested feature branch as the last-good commit.
