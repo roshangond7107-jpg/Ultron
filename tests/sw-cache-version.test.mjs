@@ -22,6 +22,14 @@ test("computes a deterministic content-aware cache name",()=>{
  assert.notEqual(first,changed);
  assert.match(first,/^oracle-[a-f0-9]{12}$/);
 });
+test("normalizes text line endings across operating systems and preserves binary assets",()=>{
+ const source="c.addAll(['app.js','icon.png'])";
+ const windows=computeServiceWorkerCacheName(source,{"app.js":Buffer.from("first\r\nsecond\r"),"icon.png":Buffer.from([13,10,0])});
+ const unix=computeServiceWorkerCacheName(source,{"app.js":Buffer.from("first\nsecond\n"),"icon.png":Buffer.from([13,10,0])});
+ const changedBinary=computeServiceWorkerCacheName(source,{"app.js":Buffer.from("first\nsecond\n"),"icon.png":Buffer.from([10,13,0])});
+ assert.equal(windows,unix,"text assets must have one cache fingerprint on Windows and Linux");
+ assert.notEqual(unix,changedBinary,"binary asset bytes must remain part of the fingerprint");
+});
 test("updates the service-worker cache constant when assets change",()=>{
  const source="const C = 'oracle-v1';\nself.addEventListener('install', e => c.addAll(['index.html','app.js']));";
  const result=updateServiceWorkerCache(source,{assetContents:{"index.html":"a","app.js":"b"}});

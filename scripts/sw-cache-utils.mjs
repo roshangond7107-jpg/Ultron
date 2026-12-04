@@ -15,9 +15,15 @@ export function extractPrecacheAssets(source){
  }
  return assets;
 }
+function normalizedAssetContents(asset,contents){
+ const value=contents??"";
+ if(!/\.(?:css|html|js|json|svg|txt|webmanifest|xml)$/i.test(asset))return value;
+ const text=Buffer.isBuffer(value)?value.toString("utf8"):String(value);
+ return text.replace(/\r\n?/g,"\n");
+}
 export function computeServiceWorkerCacheName(source,assetContents={}){
  const assets=extractPrecacheAssets(source).slice().sort(),hash=createHash("sha256");
- for(const asset of assets){hash.update(asset);hash.update("\0");hash.update(assetContents[asset]??"");hash.update("\0");}
+ for(const asset of assets){hash.update(asset);hash.update("\0");hash.update(normalizedAssetContents(asset,assetContents[asset]));hash.update("\0");}
  return"oracle-"+hash.digest("hex").slice(0,12);
 }
 export function updateServiceWorkerCache(source,{assetContents={}}={}){
