@@ -102,9 +102,10 @@ const runtime = Object.freeze({
     clear: () => conversation.clear()
   }),
   listTools: () => tools.list(),
-  runTool: async (name, input, options) => {
+  // Public page callers cannot self-assert approval; ask-first tools must go through the task approval flow.
+  runTool: async (name, input) => {
     if (!sessions.isActive(runtimeSession)) throw new Error("Runtime session revoked by the emergency lock.");
-    return await tools.invoke(name, input, options);
+    return await tools.invoke(name, input);
   },
   emergencyLock: () => {
     const result = emergencyLock.engage();
