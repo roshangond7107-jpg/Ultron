@@ -184,6 +184,13 @@ async function connectSameOriginAI() {
       }, { enabled: true, consented: true, tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
     }
     if (!providerRouter.list().some(item => item.enabled)) return false;
+    const providerSelect = document.querySelector('[aria-label="Choose AI provider"]');
+    if (providerSelect) {
+      const selected = providerRouter.selected() || "";
+      providerSelect.replaceChildren(new Option("AUTO · ROUTE BY TASK", ""));
+      providerRouter.list().filter(item => item.enabled).forEach(item => providerSelect.add(new Option(item.label, item.id)));
+      providerSelect.value = selected;
+    }
     ai.setProvider("multi-provider-router", async request => {
       const latest = [...request.messages].reverse().find(message => message.role === "user")?.content || "";
       const routed = await providerRouter.ask(latest, {
