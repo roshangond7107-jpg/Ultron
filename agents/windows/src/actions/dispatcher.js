@@ -1,16 +1,10 @@
 import { spawn as nodeSpawn } from "node:child_process";
-import { readdir, stat } from "node:fs/promises";
+import { ActionError } from "./action-error.js";
+import { createScreenshotAction } from "./screenshot.js";
+import { readdir, stat, unlink } from "node:fs/promises";
 import { win32 } from "node:path";
 import { isBlockedName } from "../security/allow-lists.js";
-import { PathSafetyError, resolveApprovedPath } from "../security/path-safety.js";
-
-export class ActionError extends Error {
-  constructor(code, message) {
-    super(message);
-    this.name = "ActionError";
-    this.code = code;
-  }
-}
+import { PathSafetyError, normalizeWindowsPath, resolveApprovedPath } from "../security/path-safety.js";
 
 function withTimeout(operation, timeoutMs) {
   return new Promise((resolve, reject) => {
@@ -68,15 +62,17 @@ export function createActionDispatcher({
   apps = [],
   approvedFolders = [],
   spawner = nodeSpawn,
-  fs = { readdir, stat },
+  fs = { readdir, stat, unlink },
   realpath,
   explorerPath = "C:\\Windows\\explorer.exe",
   timeoutMs = 5000,
-  maxEntries = 100
+  maxEntries = 100,
+  screenshotOptions = {}
 } = {}) {
   const appMap = new Map(apps.map(app => [app.id, app]));
   const folderList = [...approvedFolders];
   const options = realpath ? { realpath } : {};
+  const screenshot = createScreenshotAction({ spawner, fs, realpath, approvedFolders, ...screenshotOptions });
 
   async function approvedPath(path) {
     try {
@@ -91,8 +87,11 @@ export function createActionDispatcher({
     if (!app || isBlockedName(app.id) || isBlockedName(app.displayName)) {
       throw new ActionError("NOT_ALLOWED", "That application is not on the approved apps list.");
     }
-    if (dryRun) return { dryRun: true, action: "openApp", appId: app.id, executablePath: app.executablePath };
-    const process = await spawnAndWait(spawner, app.executablePath, [], timeoutMs);
+    let executablePath;
+    try { executablePath = normalizeWindowsPath(app.executablePath); }
+    catch { throw new ActionError("NOT_ALLOWED", "The approved app executable path is not a safe absolute local path."); }
+    if (dryRun) return { dryRun: true, action: "openApp", appId: app.id, executablePath };
+    const process = await spawnAndWait(spawner, executablePath, [], timeoutMs);
     return { opened: true, appId: app.id, pid: process.pid };
   }
 
@@ -144,14 +143,17 @@ export function createActionDispatcher({
     return { size: info.size, modifiedAt: info.mtime.toISOString() };
   }
 
-  const handlers = { openApp, openFolder, openFile, listFolder, fileInfo };
+  const handlers = { openApp, openFolder, openFile, listFolder, fileInfo, takeScreenshot: screenshot.takeScreenshot };
 
   return Object.freeze({
     async dispatch(action, args = {}) {
       const handler = handlers[action];
       if (!handler) throw new ActionError("NOT_ALLOWED", "This action is not available.");
       try {
-        return await withTimeout(() => handler(args.id ?? args.path, { dryRun: args.dryRun === true }), timeoutMs * 2);
+        const invocation = action === "takeScreenshot"
+          ? () => handler({ approved: args.approved === true, dryRun: args.dryRun === true })
+          : () => handler(args.id ?? args.path, { dryRun: args.dryRun === true });
+        return await withTimeout(invocation, timeoutMs * 2);
       } catch (error) {
         throw safeError(error);
       }
@@ -160,6 +162,7 @@ export function createActionDispatcher({
     openFolder,
     openFile,
     listFolder,
-    fileInfo
+    fileInfo,
+    takeScreenshot: screenshot.takeScreenshot
   });
 }
