@@ -17,7 +17,8 @@ export function extractPrecacheAssets(source){
 }
 function normalizedAssetContents(asset,contents){
  const value=contents??"";
- if(!/\.(?:css|html|js|json|svg|txt|webmanifest|xml)$/i.test(asset))return value;
+ const path=asset==="./"?"index.html":asset;
+ if(!/\.(?:css|html|js|json|svg|txt|webmanifest|xml)$/i.test(path))return value;
  const text=Buffer.isBuffer(value)?value.toString("utf8"):String(value);
  return text.replace(/\r\n?/g,"\n");
 }

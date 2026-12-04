@@ -29,6 +29,9 @@ test("normalizes text line endings across operating systems and preserves binary
  const changedBinary=computeServiceWorkerCacheName(source,{"app.js":Buffer.from("first\nsecond\n"),"icon.png":Buffer.from([10,13,0])});
  assert.equal(windows,unix,"text assets must have one cache fingerprint on Windows and Linux");
  assert.notEqual(unix,changedBinary,"binary asset bytes must remain part of the fingerprint");
+ const rootWindows=computeServiceWorkerCacheName("c.addAll(['./'])",{"./":Buffer.from("<main>ok</main>\r\n")});
+ const rootUnix=computeServiceWorkerCacheName("c.addAll(['./'])",{"./":Buffer.from("<main>ok</main>\n")});
+ assert.equal(rootWindows,rootUnix,"the root precache alias must normalize like index.html");
 });
 test("updates the service-worker cache constant when assets change",()=>{
  const source="const C = 'oracle-v1';\nself.addEventListener('install', e => c.addAll(['index.html','app.js']));";
