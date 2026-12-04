@@ -55,7 +55,7 @@ Request `Content-Type: application/json`. The body is limited to 4 KiB and must 
 ```
 
 - `actor`: `assistant`, `user` or `system`.
-- `tool`: a registered tool-style name.
+- `tool`: a tool-style identifier, or `unknown` for a blocked invalid name.
 - `argsSummary`: at most 500 UTF-8 bytes; raw input values are not accepted from the runtime client.
 - `result`: a status such as `approval-granted`, `approval-denied`, `execution-started`, `execution-succeeded` or `execution-failed`, at most 160 UTF-8 bytes.
 
