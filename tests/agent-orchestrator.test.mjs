@@ -24,3 +24,48 @@ test("rejects unregistered tools and oversized plans", () => {
   assert.throws(() => agents.createPlan([{ tool: "system.shell" }]), /unregistered/);
   assert.throws(() => agents.createPlan([{ tool: "test.read" }, { tool: "test.read" }, { tool: "test.read" }]), /between/);
 });
+
+test("approval steps pause execution until explicitly confirmed", async () => {
+  const registry = createToolRegistry();
+  const calls = [];
+  registry.register("test.read", input => { calls.push("read:" + input.value); return "read"; }, "Read one item.");
+  registry.register("test.send", () => { calls.push("send"); return "sent"; }, "Send one item.");
+  const agents = createAgentOrchestrator({ registry });
+  const plan = agents.createPlan([
+    { tool: "test.read", input: { value: "ok", secret: "private" } },
+    { type: "approval", id: "confirm-send", message: "Confirm the send." },
+    { tool: "test.send" }
+  ]);
+  let release;
+  let reachedApproval;
+  const approvalReached = new Promise(resolve => { reachedApproval = resolve; });
+  const progress = [];
+  const completion = agents.execute(plan, {
+    approved: true,
+    requestApproval: request => {
+      assert.deepEqual(request, { id: "confirm-send", message: "Confirm the send.", step: 2, totalSteps: 3 });
+      reachedApproval();
+      return new Promise(resolve => { release = resolve; });
+    },
+    onProgress: event => progress.push(event)
+  });
+
+  await approvalReached;
+  assert.deepEqual(calls, ["read:ok"]);
+  assert.equal(progress.some(event => JSON.stringify(event).includes("private")), false);
+  release(true);
+  const result = await completion;
+  assert.equal(result.status, "completed");
+  assert.deepEqual(calls, ["read:ok", "send"]);
+});
+
+test("approval step denial prevents later tools from running", async () => {
+  const registry = createToolRegistry();
+  let calls = 0;
+  registry.register("test.write", () => { calls += 1; }, "Write one item.");
+  const agents = createAgentOrchestrator({ registry });
+  const plan = agents.createPlan([{ type: "approval", id: "confirm-write" }, { tool: "test.write" }]);
+  const result = await agents.execute(plan, { approved: true, requestApproval: async () => false });
+  assert.equal(result.status, "denied");
+  assert.equal(calls, 0);
+});

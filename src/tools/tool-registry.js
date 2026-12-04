@@ -42,7 +42,7 @@ export function createToolRegistry({ auditLog = null } = {}) {
     list() { return locked ? [] : [...tools.entries()].map(([name, item]) => ({ name, description: item.description })); },
     lock() { locked = true; },
     isLocked() { return locked; },
-    async invoke(name, input) {
+    async invoke(name, input, { signal } = {}) {
       const auditTool = safeToolName(name);
       const argsSummary = summarizeInput(input);
       if (locked) {
@@ -59,7 +59,8 @@ export function createToolRegistry({ auditLog = null } = {}) {
       await record({ ...event, result: "execution-started" });
       let result;
       try {
-        result = await tool.handler(input);
+        if (signal?.aborted) throw new Error("Tool execution was cancelled.");
+        result = await tool.handler(input, Object.freeze({ signal }));
       } catch (error) {
         try { await record({ ...event, result: "execution-failed" }); } catch {}
         throw error;

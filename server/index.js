@@ -8,11 +8,13 @@ import path from "node:path";
 import { isIP } from "node:net";
 import { fileURLToPath } from "node:url";
 import { createAuditLog } from "./audit-log.js";
+import { createTaskEventHub, isValidTaskEventId, isValidTaskProgressEvent } from "./task-events.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_AUDIT_LOG_PATH = path.join(ROOT, ".oracle-local", "audit.jsonl");
 const MAX_AUDIT_LOG_BYTES = 1024 * 1024;
 const MAX_AUDIT_EVENT_BYTES = 4096;
+const MAX_TASK_EVENT_BYTES = 4096;
 const LANGUAGE_INSTRUCTIONS = {
   hinglish: "Reply in natural conversational Hinglish (Roman Hindi mixed with familiar English words). Keep the language consistent and easy to understand.",
   hi: "Reply in natural, clear Hindi using Devanagari script. Keep technical terms in English only when that is clearer.",
@@ -141,10 +143,14 @@ export function createAppServer({
   staticRoot = ROOT,
   auditLogPath = DEFAULT_AUDIT_LOG_PATH,
   auditLog: suppliedAuditLog,
+  taskEventHub = createTaskEventHub(),
   getClientAddress = request => request.socket.remoteAddress
 } = {}) {
   const auditLog = suppliedAuditLog || createAuditLog({ path: auditLogPath });
   if (typeof auditLog.append !== "function") throw new TypeError("Audit log writer is required.");
+  if (!taskEventHub || typeof taskEventHub.publish !== "function" || typeof taskEventHub.subscribe !== "function") {
+    throw new TypeError("Task event hub is required.");
+  }
   const limits = new Map();
   const server = http.createServer(async (req, res) => {
     res.setHeader("x-content-type-options", "nosniff");
@@ -161,6 +167,57 @@ export function createAppServer({
     const url = new URL(req.url || "/", "http://localhost");
     if (url.pathname === "/api/health" && req.method === "GET") {
       return send(res, 200, { ok: true, aiConfigured: Boolean(safeProviderConfig(env)) });
+    }
+    const taskEventsMatch = url.pathname.match(/^\/api\/tasks\/(task-[a-z0-9-]{1,48})\/events$/i);
+    if (taskEventsMatch) {
+      const taskId = taskEventsMatch[1];
+      if (!isValidTaskEventId(taskId)) return send(res, 400, { error: "Invalid task identifier." });
+      if (!isLoopbackAddress(getClientAddress(req))) {
+        return send(res, 403, { error: "Task progress is available only to local clients." });
+      }
+      if (req.method === "POST") {
+        if (!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || "")) {
+          return send(res, 415, { error: "Task progress event must be JSON." });
+        }
+        let event;
+        try { event = await readJson(req, MAX_TASK_EVENT_BYTES); }
+        catch (error) {
+          return send(res, error.status === 413 ? 413 : 400, {
+            error: error.status === 413 ? "Task progress event is too large." : "Invalid task progress event."
+          });
+        }
+        if (!isValidTaskProgressEvent(event)) return send(res, 400, { error: "Invalid task progress event." });
+        if (!taskEventHub.publish(taskId, event)) return send(res, 429, { error: "Task progress capacity is full." });
+        return send(res, 202, { ok: true });
+      }
+      if (req.method !== "GET") return send(res, 405, { error: "Method not allowed." });
+      const lastEventIdHeader = req.headers["last-event-id"] || "0";
+      if (!/^(0|[1-9]\d{0,15})$/.test(lastEventIdHeader) || !Number.isSafeInteger(Number(lastEventIdHeader))) {
+        return send(res, 400, { error: "Invalid event cursor." });
+      }
+      const pendingEvents = [];
+      let streamReady = false;
+      const writeTaskEvent = event => {
+        if (res.destroyed || res.writableEnded) return;
+        res.write("id: " + event.id + "\nevent: task-progress\ndata: " + JSON.stringify(event) + "\n\n");
+      };
+      const subscription = taskEventHub.subscribe(taskId, Number(lastEventIdHeader), event => {
+        if (streamReady) writeTaskEvent(event);
+        else pendingEvents.push(event);
+      });
+      if (!subscription) return send(res, 429, { error: "Task progress capacity is full." });
+      res.writeHead(200, {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-store",
+        "connection": "keep-alive",
+        "x-accel-buffering": "no",
+        "x-content-type-options": "nosniff"
+      });
+      res.write(": connected\n\n");
+      streamReady = true;
+      for (const event of pendingEvents) writeTaskEvent(event);
+      res.on("close", () => subscription.unsubscribe());
+      return;
     }
     if (url.pathname === "/api/audit/events") {
       if (!isLoopbackAddress(getClientAddress(req))) {

@@ -61,6 +61,26 @@ Request `Content-Type: application/json`. The body is limited to 4 KiB and must 
 
 Success: HTTP 201 `{"ok":true}`. Invalid events return 400, non-JSON content types return 415, oversized bodies return 413, non-loopback peers return 403, and write failures return 500. The route does not support GET or HEAD.
 
+## Task progress events
+
+The in-process runtime exposes `runtime.tasks.start(plan, { approved })`, `approve(id)`, `deny(id)`, `approveStep(id, stepId, approved)`, `pause(id)`, `resume(id)`, `cancel(id)`, `get(id)`, `list()` and `wait(id)`. Plans keep the existing tool allow-list and may include `{ "type":"approval", "id":"confirm-send", "message":"Confirm this step." }`. The orchestrator waits at that step until the matching approval decision arrives. Pause takes effect at the next tool boundary; cancellation passes an `AbortSignal` to the tool handler as its second argument. Task snapshots omit tool inputs and results.
+
+The browser runtime posts progress to `/api/tasks/{taskId}/events`, and local clients can subscribe to the same path using Server-Sent Events.
+
+### `POST /api/tasks/{taskId}/events`
+
+The socket peer must be loopback and any supplied Origin must match the request Host. The JSON body is limited to 4 KiB and accepts only `type`, `status`, `totalSteps`, and optional `step` and `tool` fields. Task IDs and tool names are validated; raw inputs, results, approval messages and extra fields are rejected. Progress is kept in memory only, with a 100-event replay window per task and a bounded 128-task hub.
+
+```json
+{"type":"step-started","status":"running","step":1,"totalSteps":2,"tool":"notes.read"}
+```
+
+Success: HTTP 202 `{"ok":true}`. Invalid JSON or fields return 400, non-JSON content types return 415, oversized bodies return 413, non-loopback peers return 403, and exhausted in-memory capacity returns 429.
+
+### `GET /api/tasks/{taskId}/events`
+
+Requires a loopback socket peer and returns `Content-Type: text/event-stream`. An optional numeric `Last-Event-ID` header resumes after that event. Events use the `task-progress` event name and include a server-assigned event ID, task ID, timestamp, and the allowlisted progress fields. Streams remain open until the client disconnects; no polling or heartbeat timer is used. The route does not support HEAD. Event history is in memory and is cleared when the server restarts.
+
 ## `POST /api/chat`
 
 Request `Content-Type: application/json`.

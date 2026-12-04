@@ -6,6 +6,8 @@ import { getIdentityProfile } from "../ai/identity-profiles.js";
 import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
 import { createConversationEngine } from "../ai/conversation-engine.js";
 import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
+import { createTaskManager } from "../agents/task-manager.js";
+import { createTaskEventClient } from "../agents/task-event-client.js";
 import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { createStudyWorkspace } from "../study/study-workspace.js";
@@ -23,6 +25,8 @@ const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8, auditLog });
+const taskEventClient = createTaskEventClient();
+const taskManager = createTaskManager({ orchestrator: agents, onEvent: event => taskEventClient.append(event) });
 const studyWorkspace = createStudyWorkspace();
 
 tools.register("runtime.capabilities", () => detectCapabilities(), "Read browser capabilities without requesting permissions.");
@@ -73,6 +77,18 @@ const runtime = Object.freeze({
   agents: Object.freeze({
     createPlan: steps => agents.createPlan(steps),
     execute: (plan, options) => agents.execute(plan, options)
+  }),
+  tasks: Object.freeze({
+    start: (plan, options) => taskManager.start(plan, options),
+    approve: id => taskManager.approve(id),
+    deny: id => taskManager.deny(id),
+    approveStep: (id, stepId, approved) => taskManager.approveStep(id, stepId, approved),
+    pause: id => taskManager.pause(id),
+    resume: id => taskManager.resume(id),
+    cancel: id => taskManager.cancel(id),
+    get: id => taskManager.get(id),
+    list: () => taskManager.list(),
+    wait: id => taskManager.wait(id)
   })
 });
 

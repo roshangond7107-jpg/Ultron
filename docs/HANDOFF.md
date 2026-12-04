@@ -1,5 +1,15 @@
 # Shared handoff and request board
 
+## RESUME HERE — FREEZE (2026-12-04)
+
+- Freeze instruction: do not start another task or merge new work. The only unpushed work branch is `a/A-042-044-045-task-controls-sse`, based on main commit `2f54eac93368ea1ff23a7de4d4ebbf2c82a6e5cb` (tree `5f363005a171b4e84afe8195c48700f0283c8f75`).
+- This unmerged branch contains in-progress A-042/A-044/A-045 work: in-memory task controls, approval steps, local task-progress SSE, runtime wiring, tests, and API documentation. It must remain a draft until CI and browser smoke pass. No merge is authorized under the freeze.
+- Publication is currently blocked: the GitHub connector is not installed in this session and `git push` cannot obtain credentials. No remote branch or PR exists yet. A patch and Git bundle are saved in the workspace `outputs` folder so the commit can be restored without this session.
+- Focused local behavior run: 18 passed, 0 failed. The latest full local run on this branch was 109 passed and 1 failed; the sole failure was `the committed service-worker cache matches actual precache file contents` (`sw:cache` is `oracle-10aa1036b4f7`, while the local check expected `oracle-53100e127709`). On local `main`, 95 of 96 tests passed with the same cache-consistency failure. An earlier branch run also hit loopback `EACCES`; the later run completed the server tests. No CI or browser smoke ran for this unpublished branch.
+- `docs/LAST-GOOD.md` currently records `557e702caacf3b682aa95c9a009e0f8c61419c63`; this is behind latest main and must be reconciled before any future merge.
+- After the A-042/A-044/A-045 draft is verified, continue with A-047, A-091, A-102, then A-103. The user explicitly approved encrypting new contacts by default for A-103. Do not touch ChatGPT-B-owned files.
+- The 118-task audit and per-task evidence are in the workspace artifact `outputs/oracle-platform-audit-118.md`; its current counts describe merged main, not this unmerged branch.
+
 Append one row for every completed task. Keep request rows open until the owner records a response.
 
 ## ChatGPT-A task log
