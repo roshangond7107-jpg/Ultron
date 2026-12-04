@@ -4,7 +4,7 @@
  * Providers are unavailable until explicitly registered and enabled.
  */
 const PROVIDER_ID = /^[a-z][a-z0-9._-]{1,39}$/i;
-const TASKS = new Set(["general", "reasoning", "coding", "research", "fast", "vision", "local"]);
+const TASKS = new Set(["general", "reasoning", "coding", "research", "fast"]);
 
 export function inferProviderTask(input) {
   const text = String(input || "").toLowerCase();
