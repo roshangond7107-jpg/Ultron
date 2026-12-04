@@ -244,7 +244,7 @@ export function createAppServer({
     }
     if (url.pathname === "/api/providers") {
       if (req.method !== "GET") return send(res, 405, { error: "Method not allowed." });
-      return send(res, 200, { providers: providerRegistry.configured() });
+      return send(res, 200, { providers: providerRegistry.configured(), routing: providerRegistry.routing() });
     }
     if (url.pathname === "/api/chat") {
       if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
