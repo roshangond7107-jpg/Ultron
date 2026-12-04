@@ -11,7 +11,7 @@ export function inferProviderTask(input) {
   if (/\b(code|coding|program|debug|javascript|python|sql|compile)\b/.test(text)) return "coding";
   if (/\b(research|sources|compare studies|latest|investigate|find evidence)\b/.test(text)) return "research";
   if (/\b(image|photo|picture|screenshot|see this|visual)\b/.test(text)) return "vision";
-  if (/\b(reason|prove|derive|complex|analy[sz]e|strategy|why does)\b/.test(text)) return "reasoning";
+  if (/\b(reason|proof|prove|derive|complex|analy[sz]e|strategy|why|explain why)\b/.test(text)) return "reasoning";
   if (/\b(quick|brief|short|fast|one line)\b/.test(text)) return "fast";
   return "general";
 }
