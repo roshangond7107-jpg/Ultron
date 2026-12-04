@@ -8,6 +8,7 @@ import { createTaskManager } from "./task-manager.js";
  * pauses, or cancels a task.
  */
 const TASK_ID = /^task-[a-z0-9-]{1,48}$/i;
+const TOOL_NAME = /^[a-z][a-z0-9._-]{1,48}$/i;
 const EVENT_TYPES = new Set([
   "created", "started", "approval-required", "approval-granted", "approval-denied",
   "step-started", "step-completed", "step-failed", "pause-requested", "paused",
@@ -35,12 +36,15 @@ const STATUS_BY_EVENT = Object.freeze({
 });
 
 function validEvent(event) {
-  return !!event && typeof event === "object" && !Array.isArray(event) &&
-    typeof event.taskId === "string" && TASK_ID.test(event.taskId) &&
+  if (!event || typeof event !== "object" || Array.isArray(event)) return false;
+  const allowedKeys = new Set(["taskId", "eventId", "type", "status", "totalSteps", "step", "tool"]);
+  if (Object.keys(event).some(key => !allowedKeys.has(key))) return false;
+  return typeof event.taskId === "string" && TASK_ID.test(event.taskId) &&
     Number.isSafeInteger(event.eventId) && event.eventId > 0 &&
     EVENT_TYPES.has(event.type) && EVENT_STATUSES.has(event.status) &&
     Number.isInteger(event.totalSteps) && event.totalSteps >= 1 && event.totalSteps <= 8 &&
-    (event.step === undefined || Number.isInteger(event.step) && event.step >= 1 && event.step <= event.totalSteps);
+    (event.step === undefined || Number.isInteger(event.step) && event.step >= 1 && event.step <= event.totalSteps) &&
+    (event.tool === undefined || typeof event.tool === "string" && TOOL_NAME.test(event.tool));
 }
 
 export function createTaskJournalEventSink({ journal, maxTrackedTasks = 500 } = {}) {
