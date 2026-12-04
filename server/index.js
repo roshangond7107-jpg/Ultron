@@ -167,7 +167,7 @@ export function createAppServer({
         return send(res, 403, { error: "Audit log is available only to local clients." });
       }
       if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
-      if (!/^application\/json(?:\\s*;|$)/i.test(req.headers["content-type"] || "")) {
+      if (!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || "")) {
         return send(res, 415, { error: "Audit event must be JSON." });
       }
       let event;
