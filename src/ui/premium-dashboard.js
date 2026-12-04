@@ -5,9 +5,50 @@ const backdrop=document.createElement("div");backdrop.id="drawerBackdrop";
 const drawer=document.createElement("aside");drawer.id="dashboardDrawer";drawer.setAttribute("aria-label","ORACLE workspace panels");drawer.setAttribute("aria-hidden","true");
 drawer.innerHTML='<div class="drawer-head"><span class="drawer-title">ORACLE WORKSPACE</span><button class="drawer-close" type="button" aria-label="Close panel">✕</button></div><div class="drawer-tabs" role="tablist"><button class="drawer-tab" data-tab="systems" aria-selected="true">Live Systems</button><button class="drawer-tab" data-tab="study" aria-selected="false">Study Hub</button><button class="drawer-tab" data-tab="memory" aria-selected="false">Memory</button><button class="drawer-tab" data-tab="settings" aria-selected="false">Settings</button><button class="drawer-tab" data-tab="diagnostics" aria-selected="false">Diagnostics</button><button class="drawer-tab" data-tab="privacy" aria-selected="false">Privacy</button></div><section class="drawer-section active" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device and runtime status. No AI API required.</p><div id="systemsMount"></div></div></section><section class="drawer-section" data-section="study"><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: priority tasks, revision, exams, flashcards, analytics and PDF progress.</p><div id="studyMount"></div></div></section><section class="drawer-section" data-section="memory"><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section><section class="drawer-section" data-section="settings"><div class="drawer-card"><h3>VOICE & DISPLAY</h3><p>Voice language and reply language controls.</p><div id="settingsMount"></div><button class="drawer-action" data-command="enable notifications">Enable notifications</button><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section><section class="drawer-section" data-section="diagnostics"><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div><button class="drawer-action" id="runDiagnostics">Run diagnostics</button></div></section><section class="drawer-section" data-section="privacy"><div class="drawer-card"><h3>PRIVACY & PERMISSIONS</h3><p>Study data is stored in this browser on this device. No cloud sync is enabled. Permissions are requested only after an explicit action.</p><div id="privacyMount"></div><button class="drawer-action" data-command="enable notifications">Request notification permission</button><button class="drawer-action" data-command="back up my data">Export legacy assistant data</button></div></section>';
 document.body.append(backdrop,drawer);
+
+// Give the shared workspace the correct identity and complete tab semantics.
+const workspaceTitle=drawer.querySelector(".drawer-title");
+function syncWorkspaceIdentity(){
+ const ultron=document.documentElement.dataset.assistantMode==="ultron";
+ if(workspaceTitle)workspaceTitle.textContent=ultron?"ULTRON COMMAND DECK":"ORACLE WORKSPACE";
+ drawer.setAttribute("aria-label",ultron?"ULTRON command deck panels":"ORACLE workspace panels");
+}
+drawer.querySelectorAll("[data-tab]").forEach(tab=>{
+ tab.setAttribute("role","tab");
+ tab.id="workspace-tab-"+tab.dataset.tab;
+ tab.setAttribute("aria-controls","workspace-panel-"+tab.dataset.tab);
+});
+drawer.querySelectorAll("[data-section]").forEach(section=>{
+ section.id="workspace-panel-"+section.dataset.section;
+ section.setAttribute("role","tabpanel");
+ section.setAttribute("aria-labelledby","workspace-tab-"+section.dataset.section);
+});
+syncWorkspaceIdentity();
+new MutationObserver(syncWorkspaceIdentity).observe(document.documentElement,{attributes:true,attributeFilter:["data-assistant-mode"]});
+
+// Surface mount failures in the app instead of leaving a silent blank panel.
+let runtimeNotice;
+function showRuntimeNotice(message){
+ if(!runtimeNotice){runtimeNotice=document.createElement("div");runtimeNotice.id="oracle-runtime-notice";runtimeNotice.setAttribute("role","status");runtimeNotice.setAttribute("aria-live","polite");document.body.append(runtimeNotice);}
+ runtimeNotice.textContent=String(message||"A workspace component could not load.").slice(0,240);
+ runtimeNotice.hidden=false;
+}
+window.addEventListener("ultron:mount-error",event=>showRuntimeNotice(event.detail?.message||"A workspace component could not load."));
+window.addEventListener("oracle:mount-error",event=>showRuntimeNotice(event.detail?.message||"A workspace component could not load."));
+
 const toggle=makeButton("PANELS","dashboard-toggle",()=>setOpen(true));toggle.id="dashboardToggle";toggle.setAttribute("aria-expanded","false");$("modeToggle").insertAdjacentElement("beforebegin",toggle);
 function setOpen(open){drawer.classList.toggle("open",open);backdrop.classList.toggle("open",open);drawer.setAttribute("aria-hidden",String(!open));toggle.setAttribute("aria-expanded",String(open));if(open)drawer.querySelector(".drawer-close").focus();else toggle.focus();}
-drawer.querySelector(".drawer-close").addEventListener("click",()=>setOpen(false));backdrop.addEventListener("click",()=>setOpen(false));document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawer.classList.contains("open"))setOpen(false)});
+drawer.querySelector(".drawer-close").addEventListener("click",()=>setOpen(false));backdrop.addEventListener("click",()=>setOpen(false));document.addEventListener("keydown",e=>{
+ if(!drawer.classList.contains("open"))return;
+ if(e.key==="Escape"){setOpen(false);return;}
+ if(e.key==="Tab"){
+  const items=[...drawer.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(node=>node.getClientRects().length);
+  if(!items.length)return;
+  const first=items[0],last=items[items.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+ }
+});
 drawer.querySelectorAll("[data-tab]").forEach(tab=>tab.addEventListener("click",()=>{drawer.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x===tab)));drawer.querySelectorAll("[data-section]").forEach(x=>x.classList.toggle("active",x.dataset.section===tab.dataset.tab));}));
 function mountExisting(){const telemetry=$("ultron-telemetry");if(telemetry&&!$("systemsMount").contains(telemetry))$("systemsMount").append(telemetry);const memory=document.querySelector(".memory-dashboard");if(memory&&!$("memoryMount").contains(memory))$("memoryMount").append(memory);const controls=telemetry?.querySelector(".telemetry-controls");if(controls){const diagnostics=controls.querySelector("button:last-of-type");if(diagnostics&&!$("diagnosticsMount").contains(diagnostics))$("diagnosticsMount").append(diagnostics);const provider=controls.querySelector("[data-ai-provider-status]");if(provider&&!$("systemsMount").contains(provider))$("systemsMount").append(provider);const memoryButton=controls.querySelector("button");if(memoryButton&&!$("memoryMount").contains(memoryButton))$("memoryMount").append(memoryButton);}}
 new MutationObserver(mountExisting).observe(document.body,{childList:true,subtree:true});mountExisting();
