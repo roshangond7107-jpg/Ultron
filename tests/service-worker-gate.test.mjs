@@ -67,6 +67,7 @@ test("service worker claims existing clients when activated", async () => {
   const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
   const listeners = new Map();
   let claimed = false;
+  const deleted = [];
   const sandbox = {
     URL,
     Response,
@@ -78,7 +79,7 @@ test("service worker claims existing clients when activated", async () => {
       addEventListener: (type, listener) => listeners.set(type, listener),
       skipWaiting: async () => {}
     },
-    caches: { open: async () => ({}) },
+    caches: { open: async () => ({}), keys: async () => ["oracle-old", "oracle-settings", "oracle-current"], delete: async name => { deleted.push(name); return true; } },
     fetch: async () => new Response("ok")
   };
   vm.runInNewContext(source, sandbox);
@@ -86,4 +87,5 @@ test("service worker claims existing clients when activated", async () => {
   listeners.get("activate")({ waitUntil(promise) { activation = promise; } });
   await activation;
   assert.equal(claimed, true);
+  assert.deepEqual(deleted, ["oracle-old"], "activation removes obsolete app caches but preserves settings and the current cache");
 });
