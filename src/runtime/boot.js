@@ -173,11 +173,23 @@ function mountTelemetry() {
   connectSameOriginAI().then(updateProviderStatus);
 }
 
+export function publishRuntimeBeforePanels(targetWindow, targetDocument, mountPanels = mountTelemetry) {
+  Object.defineProperty(targetWindow, "ULTRON", { value: runtime, configurable: false, writable: false });
+  targetWindow.dispatchEvent(new targetWindow.CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
+  const mountSafely = () => {
+    try { mountPanels(); }
+    catch {
+      targetWindow.dispatchEvent(new targetWindow.CustomEvent("ultron:mount-error", {
+        detail: { message: "Optional runtime panels could not mount." }
+      }));
+    }
+  };
+  if (targetDocument.readyState === "loading") targetDocument.addEventListener("DOMContentLoaded", mountSafely, { once: true });
+  else mountSafely();
+}
+
 if (typeof window !== "undefined") {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountTelemetry, { once: true });
-  else mountTelemetry();
-  Object.defineProperty(window, "ULTRON", { value: runtime, configurable: false, writable: false });
-  window.dispatchEvent(new CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
+  publishRuntimeBeforePanels(window, document);
   applyServiceWorkerNetworkMode(runtime.getNetworkMode() === "offline");
 }
 
