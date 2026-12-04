@@ -9,13 +9,20 @@ import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
 import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { createStudyWorkspace } from "../study/study-workspace.js";
+import { createSessionRegistry } from "../security/session-registry.js";
+import { createEmergencyLock } from "../security/emergency-lock.js";
+import { createAuditClient } from "../security/audit-client.js";
 
 const memory = createMemoryStore({ namespace: "ultron" });
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
-const tools = createToolRegistry();
+const auditLog = createAuditClient();
+const tools = createToolRegistry({ auditLog });
+const sessions = createSessionRegistry();
+const runtimeSession = sessions.open();
+const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
-const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
+const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8, auditLog });
 const studyWorkspace = createStudyWorkspace();
 
 tools.register("runtime.capabilities", () => detectCapabilities(), "Read browser capabilities without requesting permissions.");
@@ -43,11 +50,18 @@ const runtime = Object.freeze({
     clear: () => conversation.clear()
   }),
   listTools: () => tools.list(),
-  runTool: (name, input) => tools.invoke(name, input),
+  runTool: async (name, input) => {
+    if (!sessions.isActive(runtimeSession)) throw new Error("Runtime session revoked by the emergency lock.");
+    return await tools.invoke(name, input);
+  },
+  emergencyLock: () => emergencyLock.engage(),
+  isEmergencyLocked: () => emergencyLock.isLocked(),
   capabilities: () => detectCapabilities(),
   diagnostics: () => runDiagnostics(),
   ai: Object.freeze({
-    ask: (input, options) => ai.ask(input, options),
+    ask: (input, options) => sessions.isActive(runtimeSession)
+      ? ai.ask(input, options)
+      : Promise.resolve({ ok: false, code: "session-revoked", text: "This runtime session has been revoked by the emergency lock." }),
     status: () => ai.status()
   }),
   memoryContext: Object.freeze({
@@ -69,7 +83,7 @@ function applyServiceWorkerNetworkMode(offline) {
   navigator.serviceWorker.ready.then(registration=>registration.active?.postMessage(message)).catch(()=>{});
 }
 async function connectSameOriginAI() {
-  if (runtime.getNetworkMode() === "offline" || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
+  if (runtime.getNetworkMode() === "offline" || navigator.onLine === false || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
   try {
     const health = await fetch("/api/health", { headers: { accept: "application/json" } });
     if (!health.ok || !(await health.json()).aiConfigured) return false;
@@ -159,11 +173,23 @@ function mountTelemetry() {
   connectSameOriginAI().then(updateProviderStatus);
 }
 
+export function publishRuntimeBeforePanels(targetWindow, targetDocument, mountPanels = mountTelemetry) {
+  Object.defineProperty(targetWindow, "ULTRON", { value: runtime, configurable: false, writable: false });
+  targetWindow.dispatchEvent(new targetWindow.CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
+  const mountSafely = () => {
+    try { mountPanels(); }
+    catch {
+      targetWindow.dispatchEvent(new targetWindow.CustomEvent("ultron:mount-error", {
+        detail: { message: "Optional runtime panels could not mount." }
+      }));
+    }
+  };
+  if (targetDocument.readyState === "loading") targetDocument.addEventListener("DOMContentLoaded", mountSafely, { once: true });
+  else mountSafely();
+}
+
 if (typeof window !== "undefined") {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountTelemetry, { once: true });
-  else mountTelemetry();
-  Object.defineProperty(window, "ULTRON", { value: runtime, configurable: false, writable: false });
-  window.dispatchEvent(new CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
+  publishRuntimeBeforePanels(window, document);
   applyServiceWorkerNetworkMode(runtime.getNetworkMode() === "offline");
 }
 

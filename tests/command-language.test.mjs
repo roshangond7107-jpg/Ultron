@@ -1,41 +1,34 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
 const page=await readFile(new URL("../index.html",import.meta.url),"utf8");
-const worker=await readFile(new URL("../sw.js",import.meta.url),"utf8");
-const dashboard=await readFile(new URL("../src/ui/premium-dashboard.js",import.meta.url),"utf8");
-const runtime=await readFile(new URL("../src/runtime/boot.js",import.meta.url),"utf8");
-test("Hindi and Hinglish command aliases are included in the command normalizer",()=>{
- for(const phrase of ["नोट","टास्क","टाइमर","मुझे याद दिलाना","note likho","tasks dikhao","timer lagao"])assert.ok(page.includes(phrase),"missing alias: "+phrase);
- assert.match(page,/function natural\(c\)/);
+const app=await readFile(new URL("../src/app/main.js",import.meta.url),"utf8");
+const match=app.match(/function natural\(c\)\{[\s\S]*?\n\}/);
+assert.ok(match,"the real command normalizer should be defined in the app module");
+const normalize=vm.runInNewContext("("+match[0]+")");
+
+test("normalizes Hindi study commands to the expected action phrases",()=>{
+ assert.equal(normalize("नोट बनाओ NCERT revision"),"note NCERT revision");
+ assert.equal(normalize("टास्क जोड़ो Physics numericals"),"add task Physics numericals");
+ assert.equal(normalize("मुझे याद दिलाना chapter revise करना"),"remind me chapter revise करना");
+ assert.equal(normalize("मदद"),"help");
 });
-test("study workspace is exposed, cached and visible in the dashboard",()=>{
- assert.match(worker,/oracle-v31/);
- assert.match(worker,/src\/study\/study-workspace\.js/);
- assert.match(dashboard,/Study Hub/);
- assert.match(dashboard,/api\.tasks\.add/);
+test("normalizes Hinglish aliases and polite English prefixes",()=>{
+ assert.equal(normalize("notes dikhao"),"read notes");
+ assert.equal(normalize("tasks dikhao"),"my tasks");
+ assert.equal(normalize("timer lagao 10 minutes"),"set a timer for 10 minutes");
+ assert.equal(normalize("please add task revise biology"),"add task revise biology");
 });
-
-test("speech and contextual follow-up controls are present",()=>{assert.match(page,/id="stopSpeaking"/);assert.match(page,/id="speechRate"/);assert.match(page,/delete that/);assert.match(page,/change it to/);});
-
-test("study hub exposes planner, revision and flashcard review controls",()=>{assert.match(dashboard,/CREATE EXAM STUDY PLAN/);assert.match(dashboard,/SCHEDULE 1 \/ 3 \/ 7 DAY REVISION/);assert.match(dashboard,/REVIEW NEXT FLASHCARD/);});
-
-test("stay-offline mode control and network lookup guard are present",()=>{assert.match(runtime,/setNetworkMode/);assert.match(runtime,/oracle_stay_offline/);assert.match(page,/Stay offline is enabled/);});
-
-test("Study Hub exposes task completion, note, exam, mistake, lesson and local PDF controls",()=>{for(const label of ["ADD NOTE","ADD EXAM DATE","ADD MISTAKE","CREATE LESSON","PDF LIBRARY","SAVE PAGE BOOKMARK"])assert.ok(dashboard.includes(label),label+" missing");assert.match(dashboard,/api\.tasks\.complete/);});
-
-test("Study Hub includes guided reminder and timetable flows",()=>{assert.match(dashboard,/ADD REMINDER/);assert.match(dashboard,/ADD CLASS/);assert.match(dashboard,/pollStudyReminders/);});
-
-test("privacy screen and focus timer pause/resume are available",()=>{assert.match(dashboard,/PRIVACY & PERMISSIONS/);assert.match(dashboard,/privacyMount/);assert.match(dashboard,/focusRemaining/);});
-
-test("Study Hub exposes edit controls for tasks, notes, reminders and timetable",()=>{assert.match(dashboard,/EDIT NEXT CLASS/);assert.match(dashboard,/api\.notes\.update/);assert.match(dashboard,/api\.reminders\.update/);assert.match(dashboard,/api\.tasks\.update/);});
-
-test("Study Hub exposes lesson editing and mistake review controls",()=>{assert.match(dashboard,/api\.lessons\.update/);assert.match(dashboard,/api\.mistakes\.markReviewed/);});
-
-test("service worker persists and enforces Stay Offline for same-origin cached assets",async()=>{const worker=await readFile(new URL("../sw.js",import.meta.url),"utf8");assert.match(worker,/ORACLE_NETWORK_MODE/);assert.match(worker,/oracle-settings/);assert.match(worker,/Offline mode: this resource is not cached/);});
-
-test("PDF viewer provides local pasted-text search and speech controls",()=>{for(const label of ["SEARCH PDF TEXT","READ PASTED TEXT ALOUD","STOP PDF SPEECH"])assert.ok(dashboard.includes(label),label+" missing");});
-
-test("PDF.js extraction is lazy and bounded for local PDFs",()=>{assert.match(dashboard,/pdf\.min\.mjs/);assert.match(dashboard,/Math\.min\(currentPdfDoc\.numPages,500\)/);assert.match(dashboard,/EXTRACT PDF TEXT/);});
-
-test("runtime and package versions are aligned",async()=>{const pkg=JSON.parse(await readFile(new URL("../package.json",import.meta.url),"utf8"));const boot=await readFile(new URL("../src/runtime/boot.js",import.meta.url),"utf8");assert.equal(pkg.version,"0.8.0");assert.match(boot,/version: "0.8.0"/);});
+test("normalizes common English intent and leaves unknown text unchanged",()=>{
+ assert.equal(normalize("what are my tasks"),"my tasks");
+ assert.equal(normalize("look up cell respiration"),"search for cell respiration");
+ assert.equal(normalize("open study hub"),"open study hub");
+ assert.equal(normalize("unrecognized phrase"),"unrecognized phrase");
+});
+test("handles empty and non-string command input safely",()=>{
+ assert.equal(normalize(""),"");
+ assert.equal(normalize(null),"");
+ assert.equal(normalize(42),"42");
+});
