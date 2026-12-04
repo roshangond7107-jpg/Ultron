@@ -3,6 +3,9 @@ import { createConversationStore } from "../memory/conversation-store.js";
 import { createToolRegistry } from "../tools/tool-registry.js";
 import { detectCapabilities, captureCameraFrame, requestNotificationPermission } from "./device-capabilities.js";
 import { getIdentityProfile } from "../ai/identity-profiles.js";
+import { createProviderRouter } from "../ai/provider-router.js";
+import { createDeviceProfile } from "./device-profile.js";
+import { mountApprovalCenter } from "../ui/approval-center.js";
 import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
 import { createConversationEngine } from "../ai/conversation-engine.js";
 import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
@@ -30,9 +33,13 @@ const runtimeSession = sessions.open();
 const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
+const providerRouter = createProviderRouter();
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
 const taskEventClient = createTaskEventClient();
-const taskManager = createTaskManager({ orchestrator: agents, onEvent: event => taskEventClient.append(event) });
+const taskManager = createTaskManager({ orchestrator: agents, onEvent: event => {
+  taskEventClient.append(event);
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:task-update", { detail: { taskId: event.taskId, type: event.type } }));
+} });
 const studyWorkspace = createStudyWorkspace();
 const windowsAgent = createWindowsAgentClient();
 const notifyWindows = result => {
@@ -113,8 +120,10 @@ const runtime = Object.freeze({
     ask: (input, options) => sessions.isActive(runtimeSession)
       ? ai.ask(input, options)
       : Promise.resolve({ ok: false, code: "session-revoked", text: "This runtime session has been revoked by the emergency lock." }),
-    status: () => ai.status()
+    status: () => ai.status(),
+    providers: Object.freeze({ list: () => providerRouter.list(), selected: () => providerRouter.selected() })
   }),
+  deviceProfile: () => createDeviceProfile(),
   memoryContext: Object.freeze({
     enable: () => memoryContext.enable(),
     disable: () => memoryContext.disable(),
@@ -156,7 +165,7 @@ async function connectSameOriginAI() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ mode: request.mode, language: request.language, preferences: request.preferences, messages: request.messages }),
+        body: JSON.stringify({ mode: request.mode || "ORACLE", language: request.language || "en", preferences: request.preferences || {}, messages: request.messages || [{ role: "user", content: request.input }] }),
         signal: request.signal
       });
       if (!response.ok) throw new Error("AI gateway request failed");
@@ -241,7 +250,7 @@ function mountTelemetry() {
   }
   mountMemoryDashboard();
   mountRuntimeControls(panel);
-  mountWindowsAgentPanel(runtime, panel);
+  mountWindowsAgentPanel(runtime, panel);\n  mountApprovalCenter(runtime, panel);
   connectSameOriginAI().then(updateProviderStatus);
   window.addEventListener("oracle:network-mode", update);
 }
