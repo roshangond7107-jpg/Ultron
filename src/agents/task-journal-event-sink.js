@@ -1,3 +1,5 @@
+import { createTaskManager } from "./task-manager.js";
+
 /**
  * Bridges the existing task-manager event callback to the local task journal.
  *
@@ -94,4 +96,19 @@ export function createTaskJournalEventSink({ journal, maxTrackedTasks = 500 } = 
     handle,
     onEvent(event) { handle(event); }
   });
+}
+
+/**
+ * Compose the existing task manager with the local journal observer.
+ * This is opt-in: callers must explicitly use this factory.
+ */
+export function createJournaledTaskManager({
+  orchestrator,
+  journal,
+  maxTasks = 100,
+  maxTrackedTasks = 500
+} = {}) {
+  const sink = createTaskJournalEventSink({ journal, maxTrackedTasks });
+  const manager = createTaskManager({ orchestrator, maxTasks, onEvent: sink.onEvent });
+  return Object.freeze({ manager, sink });
 }
