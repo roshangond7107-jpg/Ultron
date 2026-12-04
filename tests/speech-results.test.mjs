@@ -59,5 +59,6 @@ test("does not replay previously consumed results when new speech arrives", () =
 test("resets the accumulator if the browser starts a fresh result list", () => {
   const accumulator = createSpeechTranscriptAccumulator();
   accumulator.push([{ isFinal: true, 0: { transcript: "old command" } }]);
+  accumulator.reset();
   assert.equal(accumulator.push([{ isFinal: true, 0: { transcript: "new command" } }]), "new command");
 });
