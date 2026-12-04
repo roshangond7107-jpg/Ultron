@@ -9,11 +9,12 @@ test("offline fetch gate blocks cross-origin requests and permits them only whil
     location: { href: "https://app.example/" },
     async fetch(input) { calls.push(String(input)); return "ok"; }
   };
-  installOfflineFetchGate({ target, isOnline: () => online });
+  installOfflineFetchGate({ target, isOnline: () => online, allowedOrigins: ["http://127.0.0.1:4317"] });
 
   await assert.rejects(target.fetch("https://outside.example/data"), /Network access is offline/);
+  assert.equal(await target.fetch("http://127.0.0.1:4317/health"), "ok", "the explicitly allow-listed local helper remains reachable offline");
   assert.equal(await target.fetch("/api/health"), "ok", "same-origin requests continue to the service worker gate");
-  assert.deepEqual(calls, ["/api/health"]);
+  assert.deepEqual(calls, ["/api/health", "http://127.0.0.1:4317/health"]);
 
   online = true;
   assert.equal(await target.fetch("https://outside.example/data"), "ok");
