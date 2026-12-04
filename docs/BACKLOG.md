@@ -148,6 +148,11 @@ Task checkboxes below reflect the latest inspected PR/repository state on 2026-1
 
 ## Dependency and safety gates
 
+## Progress notes — 2026-12-04 (recovered task controls)
+
+- Recovered A-042, A-044 and A-045 work is in PR #138: task pause/resume/cancel, bounded progress events, and explicit per-step approval. The PR is synchronized with PR #17. Local Windows behavior tests (205/205), service-worker cache verification and fresh-context Playwright passed; fresh GitHub checks and merge are pending. Keep these A tasks pending until the PR merges.
+- The A-044/A-042/A-045 backends will unblock B-006, B-007 and B-019 after PR #138 merges; those B tasks remain open because their UI work is not implemented here.
+
 1. Complete S tasks before starting B feature work.
 2. Keep one short branch per task or genuinely small group; do not force-push.
 3. If an A dependency is not merged, build only the permitted mock UI and mark the dependency as waiting in HANDOFF.

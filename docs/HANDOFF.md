@@ -6,16 +6,17 @@ Append one row for every completed task. Keep request rows open until the owner 
 
 ## Codex continuation — 2026-12-04
 
-- PR #16 is merged into `main` at `140eb8862fa6963b0905e611b99e40ef85d5b82d`; required test and Chromium smoke checks passed on the verified PR head. Branches remain preserved pending approval of the branch inventory.
+- PR #16 is merged into `main` at `140eb8862fa6963b0905e611b99e40ef85d5b82d`; PR #17 is now merged as `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c`. Its required test #47328268043, Chromium smoke #47328268102, local Windows suite (191/191), and cache fingerprint check passed. Branches remain preserved pending approval of the branch inventory.
 - PR #17 review found that the service worker alone could not guarantee cross-origin `fetch()` blocking in Chromium. The app now gates cross-origin fetch calls directly, while the worker gates same-origin traffic, serializes/revisions mode updates, caches only same-origin GETs, and claims clients on activation. The behavior test verifies blocked requests never reach a local probe server.
-- The PR branch was merged with current main while preserving the module-based app, A-011 server audit integration, B-018 emergency lock, and runtime publication safeguard. Final local verification: `npm test` 191/191, service-worker cache check passed, and fresh-context Playwright passed mode switching, denied microphone, Study Hub persistence, settings, 390px layout, offline reload, network gate, and emergency lock.
+- PR #17 preserved the module-based app and B-018 emergency lock/runtime publication safeguard. Its final local checks were `npm test` 191/191, service-worker cache check, and fresh-context Playwright including network gate and emergency lock.
+- PR #138 (recovered A-042/A-044/A-045 task controls, progress events, and per-step approval) is synchronized with #17. Permission-contract approval forwarding and AbortSignal delivery are covered by behavior tests. Fresh local verification passed `npm test` 205/205, cache fingerprint check, and Playwright; fresh GitHub checks are pending.
 
 | Task | Branch | Tests / result | Owner check or follow-up |
 | --- | --- | --- | --- |
 | Repository rules | `codex/agents-rules` | Added root `AGENTS.md` with RULES, PRIORITIES, ASK-ME LIST, CHECKPOINT RULE, and REPORTING. Documentation-only; CI pending. | Merge after required checks pass. |
 | S-01 | `a/S-shared-phase0` | Baseline `node --test`: 67 passed, 0 failed on main commit `d6160f4659204ca9de8eaa10093d207221dea19b`; `npm` is unavailable locally. | Confirm `npm test` on CI. |
 | S-02 | `a/S-shared-phase0` | PR #6 is merged; main contains merge commit `51067283d1a7d3f7bb1b77ffa813cefdfe7580a3`. | None. |
-| S-03 | `a/S-shared-phase0` | PR #2 closed as superseded by #6. PRs #7–#16 are merged in order; PR #17 is synchronized with current main and now extends the modular app. | Branch inventory approval remains pending; preserve all branches. |
+| S-03 | `a/S-shared-phase0` | PR #2 closed as superseded by #6. PRs #7–#17 are merged in order. | Branch inventory approval remains pending; preserve all branches. |
 | S-04 | `a/S-shared-phase0` | Added `docs/OWNERSHIP.md`; documentation-only. | ChatGPT-B: confirm the ownership map. |
 | S-05 | `a/S-shared-phase0` | Created this shared handoff board. | Keep the task rows current. |
 | S-09 | `a/S-shared-phase0` | Current main has `server/index.js` with static hosting plus `/api/health` and `/api/chat`; tests are in `tests/server.test.mjs`. `agents/windows/src` currently contains only `actions/action-error.js` and `util/windows-env.js`; the full helper remains in PRs #7–#16. | Review the Windows-helper PR chain before integrating it. |
@@ -93,9 +94,8 @@ Keep these requests open until the A owner records a response in this board.
 ## PR triage decisions
 
 - **PR #2:** closed with a note because merged PR #6 already contains the reply-language work.
-- **PR #7, #8, #10–#16:** retain as a staged merge chain. Their latest CI runs succeeded; merge in dependency order only after the `main` CI requirement and app-load checks are verified.
-- **PR #9:** rebase/resolve its merge conflict without force-pushing; keep it unmerged until GitHub reports it mergeable and CI remains green.
-- **PR #17:** synchronized with current `main`; local unit, cache, and Playwright checks pass. Await fresh required GitHub checks before merge.
+- **PRs #7–#17:** merged to `main` in dependency order; PR #17 is `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c`.
+- **PR #138:** synchronized with current `main`; awaiting fresh required GitHub checks before merge.
 - **PR #21:** merged shared Phase 0 documentation and ignore updates after CI and local app-load checks passed.
 - **PR #22:** merged the localhost-only audit route after its required CI job passed and the local browser loaded the application without console errors.
 
@@ -145,5 +145,5 @@ PRs #131, #132 and #134 remain draft and unmerged. CI passed for all three; owne
 - PR #13 (tamper-evident local audit logging, A-076) merged as `6d0525cba4eaa7007b816fbaa49edd48bbc32a40`, preserving its branch. Its audit log, CLI, format documentation and behavior tests are the only PR-specific changes. Audit behavior tests passed 5/5; full suite passed 147/147; cache check and local Playwright passed. GitHub `test` #47322186514, Chromium smoke #47322186061 and Windows helper #47322186537 passed.
 - PR #14 (deny-by-default action approval flow, A-078) merged as `e0db200aac1496c1511840908967edc9a4c23af2`, preserving its branch. The example config keeps clipboard reads blocked by default; an approval regression test verifies explicitly approved `clipboardRead` passes its flag to the handler. Focused approval/auth/server tests passed 23/23; full suite passed 160/160; cache check and local Playwright passed. GitHub `test` #47322837460, Chromium smoke #47322837512 and Windows helper #47322837597 passed.
 - PR #15 (startup safety/reliability controls, A-079) merged as `093862f94c6e4bf6d6b95a7909f236bf77105146`, preserving its branch. Startup checks, emergency stop, setup/launch scripts, config/server changes and behavior tests were included. The approval manager retains the clipboard-read confirmation fix. Focused approval/auth/startup/reliability tests passed 32/32; full suite passed 169/169; cache check and local Playwright passed. GitHub `test` #47323294521, Chromium smoke #47323294680 and Windows helper #47323294649 passed.
-- PR #16 (Windows helper integration review, A-080) has been synchronized with main. The clipboard changes add strict UTF-8 decoding and a minimal child-process environment while preserving the public result shape, safe error codes and A-078 approval flag. Clipboard reads default to `ask`, filter secret-like contents, and are not retained in the approval queue; clipboard writes are checked before entering the queue. Focused adapter/clipboard/approval/environment tests passed 24/24; full suite passed 181/181; cache check and local Playwright passed. Fresh GitHub checks remain pending.
+- PR #16 (Windows helper integration review, A-080) merged as part of the sequential Windows chain. Its clipboard changes add strict UTF-8 decoding and a minimal child-process environment while preserving the public result shape, safe error codes and A-078 approval flag. Clipboard reads default to `ask`, filter secret-like contents, and are not retained in the approval queue; clipboard writes are checked before entering the queue. Focused adapter/clipboard/approval/environment tests passed 24/24; full suite passed 181/181; cache check and local Playwright passed. GitHub test #47324109731, Chromium smoke #47324109761, and Windows helper #47324109811 passed on its verified head.
 - Branch inventory approval is still pending; preserve all integration branches until the owner approves the inventory table.

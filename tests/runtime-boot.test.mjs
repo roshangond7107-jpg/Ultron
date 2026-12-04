@@ -10,4 +10,9 @@ test("runtime boot module loads and exposes its allow-listed tools", () => {
     "device.camera-frame",
     "device.notification-permission"
   ]);
+  assert.equal(typeof runtime.tasks.start, "function");
+  assert.equal(typeof runtime.tasks.pause, "function");
+  assert.equal(typeof runtime.tasks.resume, "function");
+  assert.equal(typeof runtime.tasks.cancel, "function");
+  assert.equal(typeof runtime.tasks.approveStep, "function");
 });

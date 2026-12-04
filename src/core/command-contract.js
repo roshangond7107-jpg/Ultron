@@ -35,7 +35,7 @@ export function createCommandContract({ permissions, auditLog } = {}) {
       return Object.freeze({ status: "approval-required", command: commandName });
     }
     try {
-      const result = await command.handler(input);
+      const result = await command.handler(input, options);
       auditLog.append({ command: commandName, permissionLevel, outcome: "completed" });
       return Object.freeze({ status: "completed", command: commandName, result });
     } catch (error) {
