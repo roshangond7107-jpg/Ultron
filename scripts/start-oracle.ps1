@@ -6,7 +6,13 @@ $HelperUrl = "http://127.0.0.1:4317/health"
 function Test-Endpoint([string]$Url) {
   try {
     $response = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 2
-    return ($response.StatusCode -ge 200 -and $response.StatusCode -lt 300)
+    if ($response.StatusCode -lt 200 -or $response.StatusCode -ge 300) { return $false }
+    try {
+      $body = $response.Content | ConvertFrom-Json
+      return ($body.ok -eq $true)
+    } catch {
+      return $false
+    }
   } catch {
     return $false
   }
