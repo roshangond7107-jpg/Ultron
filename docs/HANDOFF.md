@@ -1,14 +1,12 @@
 # Shared handoff and request board
 
-## RESUME HERE — FREEZE (2026-12-04)
+## RESUME HERE — Codex consolidation (2026-12-04)
 
-- Freeze instruction: do not start another task or merge new work. The only unpushed work branch is `a/A-042-044-045-task-controls-sse`, based on main commit `2f54eac93368ea1ff23a7de4d4ebbf2c82a6e5cb` (tree `5f363005a171b4e84afe8195c48700f0283c8f75`).
-- This unmerged branch contains in-progress A-042/A-044/A-045 work: in-memory task controls, approval steps, local task-progress SSE, runtime wiring, tests, and API documentation. It must remain a draft until CI and browser smoke pass. No merge is authorized under the freeze.
-- Publication is currently blocked: the GitHub connector is not installed in this session and `git push` cannot obtain credentials. No remote branch or PR exists yet. A patch and Git bundle are saved in the workspace `outputs` folder so the commit can be restored without this session.
-- Focused local behavior run: 18 passed, 0 failed. The latest full local run on this branch was 109 passed and 1 failed; the sole failure was `the committed service-worker cache matches actual precache file contents` (`sw:cache` is `oracle-10aa1036b4f7`, while the local check expected `oracle-53100e127709`). On local `main`, 95 of 96 tests passed with the same cache-consistency failure. An earlier branch run also hit loopback `EACCES`; the later run completed the server tests. No CI or browser smoke ran for this unpublished branch.
-- `docs/LAST-GOOD.md` currently records `557e702caacf3b682aa95c9a009e0f8c61419c63`; this is behind latest main and must be reconciled before any future merge.
-- After the A-042/A-044/A-045 draft is verified, continue with A-047, A-091, A-102, then A-103. The user explicitly approved encrypting new contacts by default for A-103. Do not touch ChatGPT-B-owned files.
-- The 118-task audit and per-task evidence are in the workspace artifact `outputs/oracle-platform-audit-118.md`; its current counts describe merged main, not this unmerged branch.
+- Access is verified: `gh auth status` succeeded with `repo` and `workflow` scopes; a throwaway branch was pushed and deleted; `gh pr list`, `gh pr merge --help`, and `gh run list` succeeded. Local checkout is `main` at `4f7d3f3503852353ef6ef71530d5d8da24d82dd6` before task work.
+- The A-042/A-044/A-045 commit was recovered from the preserved bundle and applied as `c0a4024` on `codex/a042-044-045-freeze`. The patch, bundle, and audit originals remain untouched.
+- Windows validation: `npm test` passed on current `main` (100/100) and on the recovered branch (114/114). The cross-platform service-worker fingerprint normalization is already in `main`; the recovered modules were added to the precache and the fingerprint regenerated.
+- Next: push the recovered branch and open a draft PR; verify B-002 in a fresh Playwright profile; update LAST-GOOD and create the root AGENTS.md on a separate branch before continuing the inventory.
+- The audit is preserved at the provided outputs path; counts describe the audit snapshot and must be reconciled against current main and open PRs before reporting.
 
 Append one row for every completed task. Keep request rows open until the owner records a response.
 
@@ -16,6 +14,7 @@ Append one row for every completed task. Keep request rows open until the owner 
 
 | Task | Branch | Tests / result | Owner check or follow-up |
 | --- | --- | --- | --- |
+| A-042, A-044, A-045 | `codex/a042-044-045-freeze` | Recovered commit `56fb930` as `c0a4024`; `tests/task-manager.test.mjs` covers pause/resume/cancel and approval, `tests/task-events-api.test.mjs` / `tests/task-events.test.mjs` cover live and replayed progress, and `tests/agent-orchestrator.test.mjs` covers per-step approval. Full Windows `npm test`: 114 passed, 0 failed. | CI and Playwright smoke pending; keep PR draft until both pass. |
 | S-01 | `a/S-shared-phase0` | Baseline `node --test`: 67 passed, 0 failed on main commit `d6160f4659204ca9de8eaa10093d207221dea19b`; `npm` is unavailable locally. | Confirm `npm test` on CI. |
 | S-02 | `a/S-shared-phase0` | PR #6 is merged; main contains merge commit `51067283d1a7d3f7bb1b77ffa813cefdfe7580a3`. | None. |
 | S-03 | `a/S-shared-phase0` | PR #2 closed as superseded by #6. PRs #7–#16 form a sequential Windows-helper chain; all latest CI runs succeeded, but #9 is not mergeable. PR #17 also passes CI and is mergeable. | Resolve #9 without force-push; merge the Windows chain only after main protection and app-load checks. Request ChatGPT-B review of #17 because it changes `index.html`. |
