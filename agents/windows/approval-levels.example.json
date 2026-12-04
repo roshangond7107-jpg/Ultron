@@ -5,7 +5,7 @@
   "listFolder": "ask",
   "fileInfo": "ask",
   "takeScreenshot": "ask",
-  "clipboardRead": "blocked",
+  "clipboardRead": "ask",
   "clipboardWrite": "ask",
   "clipboardClear": "ask"
 }

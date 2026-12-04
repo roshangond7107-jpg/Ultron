@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { normalizeWindowsPath } from "./security/path-safety.js";
 
 export const DEFAULT_CONFIG = Object.freeze({
   host: "127.0.0.1",

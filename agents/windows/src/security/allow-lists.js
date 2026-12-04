@@ -1,11 +1,10 @@
 import { normalizeWindowsPath } from "./path-safety.js";
 
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
 const APP_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
-const BLOCKED_NAMES = [
-  "bank", "banking", "password manager", "password vault", "authenticator",
-  "one-time password", "otp", "bitwarden", "1password", "lastpass", "keepass",
-  "authy", "google authenticator", "microsoft authenticator"
-];
+const BLOCKED_NAMES = Object.freeze(require("../../blocked-names.json"));
 
 export function isBlockedName(value, blockedNames = BLOCKED_NAMES) {
   const normalized = String(value ?? "").normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

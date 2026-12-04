@@ -2,7 +2,8 @@ import { randomUUID as nodeRandomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { basename, win32 } from "node:path";
+import { win32 } from "node:path";
+import { looksLikeSecret, MAX_CLIPBOARD_TEXT_LENGTH } from "../actions/clipboard.js";
 
 const LEVELS = new Set(["allow", "ask", "blocked"]);
 const APPROVAL_REQUIRED_ACTIONS = new Set(["takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear"]);
@@ -93,6 +94,9 @@ export function createApprovalManager({
     expirePending();
     pruneTerminal();
     if (queue.size >= maxQueueEntries) throw new ApprovalError("NOT_ALLOWED", "Approval queue is full; finish or expire pending requests first.");
+    if (action === "clipboardWrite" && (typeof args.text !== "string" || args.text.length > MAX_CLIPBOARD_TEXT_LENGTH || looksLikeSecret(args.text))) {
+      throw new ApprovalError("BLOCKED", "Clipboard text was refused before it could enter the approval queue.");
+    }
     const level = safeLevels[action] || "blocked";
     if (level === "blocked") throw new ApprovalError("BLOCKED", "This action is blocked by the current action-level policy.");
     if (level === "allow") {
@@ -138,9 +142,11 @@ export function createApprovalManager({
     item.args = null;
     item.status = "executing";
     try {
-      item.result = await dispatch(item.action, args);
+      const result = await dispatch(item.action, args);
+      // Clipboard text is returned once to the caller but is never retained in the approval queue.
+      item.result = item.action === "clipboardRead" ? null : result;
       item.status = "executed";
-      return { executed: true, result: item.result };
+      return { executed: true, result };
     } catch (error) {
       item.status = "failed";
       item.result = { code: error?.code || "NOT_ALLOWED", message: "Approved action failed." };
