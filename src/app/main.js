@@ -595,7 +595,7 @@ Pending reminders: ${e.length}.`);
   if ((m = c.match(/^(?:what is the )?weather(?: in| at)? ?(.*)$/i))) return openUrl('Here is the weather search.', 'https://www.google.com/search?q=' + encodeURIComponent('weather ' + m[1]));
   if ((m = c.match(/^(?:directions|navigate) to (.+)$/i))) return openUrl('Directions to ' + m[1], 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(m[1]));
   const assistantRuntime = window.ULTRON;
-  const appCommand = c.match(/^(?:open|launch|start)\\s+(notepad|calculator)$/i);
+  const appCommand = c.match(/^(?:open|launch|start)\s+(notepad|calculator)$/i);
   const folderListCommand = c.match(/^list (?:files|contents) in (.+)$/i);
   const fileOpenCommand = c.match(/^open file (.+)$/i);
   const folderOpenCommand = c.match(/^open folder (.+)$/i);
