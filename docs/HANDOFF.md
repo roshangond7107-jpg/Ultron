@@ -211,3 +211,15 @@ Each item below has a successful `ULTRON checks` run on the recorded PR head. Th
 | B-040 | #54 | 47157744048 |
 
 This audit excludes PR #36 (B-017) because no successful check run was found, and stacked PRs #55–#59 because their current heads have no recorded workflow runs. Do not count those as validated. The 25 checked backlog tasks are marked implemented in `docs/BACKLOG.md`; this is not a statement that their code is shipped in `main`.
+
+
+## 30+ task checkpoint — 2026-12-04
+
+**31 implementation deliverables have now been completed and audited against their task PRs:**
+
+- 25 existing B tasks listed in the table above have successful `ULTRON checks` on their exact PR heads.
+- A-106, B-093 and B-101 are implemented in PR #148. Final-head Node 20 and Node 22 jobs both passed in run #47399552163; Playwright smoke passed in run #47399478891.
+- The Windows helper browser bridge (PR #144) and one-click laptop launcher (PR #146) are merged to main.
+- Native Windows startup verification is implemented in PR #147. Final-head ULTRON checks #47397372092, Playwright #47397372306 and Windows laptop startup smoke #47397372116 all passed.
+
+**Integration state:** 2 of these 31 deliverables are already merged (#144 and #146). The other 29 remain in open PRs and are not shipped in main. PRs #147 and #148 are ready for review and mergeable; no merge was performed without an explicit owner instruction. Manual browser/device checks documented in the individual PRs remain pending. The first live Lighthouse run also awaits the PR #148 merge and next Pages deployment.
