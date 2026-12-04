@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "sw:cache": "node scripts/bump-sw-cache.mjs",
+    "sw:cache:check": "node scripts/bump-sw-cache.mjs --check"
   }
 }

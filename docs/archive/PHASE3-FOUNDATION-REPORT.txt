@@ -1,0 +1,9 @@
+ULTRON Phase 3 — Modular foundation
+
+Added:
+- Framework-free mode manager module.
+- Namespaced local memory adapter.
+- Explicit allow-listed tool registry.
+- Module documentation with integration status and limitations.
+
+These modules are scaffolding and are not yet imported by index.html. The legacy app remains the active runtime to preserve working features. Integration should happen incrementally after browser regression tests.

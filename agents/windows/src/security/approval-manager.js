@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { basename, win32 } from "node:path";
 
 const LEVELS = new Set(["allow", "ask", "blocked"]);
-const APPROVAL_REQUIRED_ACTIONS = new Set(["takeScreenshot", "clipboardWrite", "clipboardClear"]);
+const APPROVAL_REQUIRED_ACTIONS = new Set(["takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear"]);
 const DEFAULT_LEVELS_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../approval-levels.json");
 
 export class ApprovalError extends Error {
