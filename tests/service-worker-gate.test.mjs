@@ -68,6 +68,8 @@ test("service worker claims existing clients when activated", async () => {
   const listeners = new Map();
   let claimed = false;
   const deleted = [];
+  const currentCache = source.split("const C = '")[1]?.split("'")[0];
+  assert.ok(currentCache, "service worker must declare its current cache");
   const sandbox = {
     URL,
     Response,
@@ -79,7 +81,7 @@ test("service worker claims existing clients when activated", async () => {
       addEventListener: (type, listener) => listeners.set(type, listener),
       skipWaiting: async () => {}
     },
-    caches: { open: async () => ({}), keys: async () => ["oracle-old", "oracle-settings", "oracle-current"], delete: async name => { deleted.push(name); return true; } },
+    caches: { open: async () => ({}), keys: async () => ["oracle-old", "oracle-settings", currentCache], delete: async name => { deleted.push(name); return true; } },
     fetch: async () => new Response("ok")
   };
   vm.runInNewContext(source, sandbox);
