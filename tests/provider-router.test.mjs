@@ -36,6 +36,17 @@ test("validates provider identifiers, task types and input size", async () => {
   assert.equal((await router.ask("img", { task: "vision" })).code, "unsupported-task");
 });
 
+
+test("manual and configured routes cannot exceed provider task capabilities", async () => {
+  const router = createProviderRouter();
+  router.register("general-only", async () => "incorrect capability", { enabled: true, consented: true, tasks: ["general"] });
+  router.configureRouting({ routes: { research: "general-only" } });
+  assert.equal((await router.ask("Find latest sources")).code, "provider-not-configured");
+  router.select("general-only");
+  assert.equal((await router.ask("Find latest sources")).code, "provider-not-configured");
+  assert.equal((await router.ask("Hello")).text, "incorrect capability");
+});
+
 test("infers task classes for provider selection", () => {
   assert.equal(inferProviderTask("Please debug this JavaScript function"), "coding");
   assert.equal(inferProviderTask("Research latest evidence and sources"), "research");
