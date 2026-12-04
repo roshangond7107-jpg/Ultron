@@ -3,7 +3,7 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** 2eafc332dc35b49460f7ba1d1f3935da4b4fca46
+**Reviewed commit:** ce4a130a3e2eb8cdcfb19ccd04a686f48329aaf7
 **Application version in package/runtime:** 0.8.0  
 **Review date:** 2026-12-05
 
@@ -15,7 +15,7 @@ The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-IN
 
 ## Verified repository baseline
 
-- `main` points to `2eafc332dc35b49460f7ba1d1f3935da4b4fca46` after PR #152.
+- `main` points to `ce4a130a3e2eb8cdcfb19ccd04a686f48329aaf7` after PR #153.
 - The root contains `index.html`, `src/`, `server/`, `agents/windows/`, `tests/`, `sw.js`, `package.json`, and GitHub workflows.
 - `package.json` reports version `0.8.0`, uses ES modules, and defines `npm test` as `node --test`.
 - `index.html` loads the modular app entry point in `src/app/main.js` and runtime modules in `src/runtime/boot.js`.
@@ -117,4 +117,5 @@ The earlier dated progress sections below this executive summary are historical 
 - PR #150 merged the consent-aware multi-provider router, server adapters for OpenAI/Claude/Gemini/Grok, task/device approval inbox, per-command permission controls and passive device profiles.
 - PR #151 merged per-provider, exact-model opt-in/revocation. No configured provider is enabled by default. Node 20/22, service-worker/PWA and Chromium Playwright checks passed on the merged PR head.
 - PR #152 merged the honest local-active / remote-not-paired status panel and more accurate iPad/Android-tablet detection. It does not implement account pairing, encrypted sync, Android agent software or wearable connections; keep those marked incomplete until a later integration.
+- PR #153 aligned the status and last-known-good documentation with the merged device-readiness baseline.
 - Automated browser checks use mocked provider responses. Real provider API calls remain untested until an operator configures credentials and explicitly enables a provider. Physical Windows/Android/wearable validation remains manual.
