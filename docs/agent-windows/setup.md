@@ -19,6 +19,8 @@ From the repository folder, double-click `agents/windows/SETUP-AGENT.bat` or run
 It creates ignored local files:
 - `agents/windows/config.json`
 - `agents/windows/approval-levels.json`
+
+The generated `config.json` defaults `appOrigin` to `http://127.0.0.1:3000`. Keep this exact unless ORACLE is intentionally opened at a different HTTP loopback origin.
 - `agents/windows/apps.json`
 
 The sample app list contains only Notepad and Calculator. The approved-folders file is intentionally not created automatically: create a folder you own, then create `agents/windows/approved-folders.json` containing its exact absolute path. For example:
@@ -73,7 +75,17 @@ Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:4317/approve/$id" -Headers
 
 The helper asks before executing actions. You can deny a pending request with `POST /deny/:id`. A short cancel window follows approval.
 
-## 6. Stop and emergency-stop
+## 6. Connect from ORACLE
+
+1. Keep the ORACLE app open at `http://127.0.0.1:3000`.
+2. Start the Windows helper in its own terminal window.
+3. Copy the token from `agents/windows/pairing-token` into ORACLE's **LIVE SYSTEMS → WINDOWS OPERATING LAYER** password field.
+4. Select **CONNECT WINDOWS HELPER**. The token stays in page memory only and is cleared when you disconnect or reload the page.
+5. Try `open notepad` or `open calculator`, or use the panel buttons. Review and approve/deny every request in the panel.
+
+The helper allows browser requests only from the exact configured loopback `appOrigin`; it does not allow wildcard CORS or LAN origins.
+
+## 7. Stop and emergency-stop
 
 Press Ctrl+C in the helper window for graceful shutdown.
 
@@ -85,7 +97,7 @@ agents/windows/EMERGENCY_STOP
 
 Remove that file to allow actions again.
 
-## 7. Audit log
+## 8. Audit log
 
 From the repository root:
 
