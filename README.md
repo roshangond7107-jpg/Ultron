@@ -89,6 +89,7 @@ External links and browser speech services may send the information needed for t
 
 - [Master Project Brief v2.0](docs/MASTER-BRIEF-v2.0.md)
 - [Current project status and feature inventory](docs/STATUS.md)
+- [Beginner manual testing guide](docs/BEGINNER-TESTING.md)
 - [Prioritized task backlog](docs/BACKLOG.md)
 - [Shared A/B handoff board](docs/HANDOFF.md)
 - [API contract](docs/API-CONTRACT.md)
