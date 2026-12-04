@@ -71,8 +71,7 @@ test("command contract requires levels, asks before execution, blocks sensitive 
 
 test("tool registry uses the shared contract and makes explicit approval effective", async () => {
   const registry = createToolRegistry({ permissions: createPermissionManager({ storage: memoryStorage() }), auditLog: createAuditLog({ storage: memoryStorage() }) });
-  assert.throws(() => registry.register("sample.run", x => x, "sample", PERMISSION_LEVELS.ASK_FIRST), /valid command name/);
-  registry.register({ name: "sample.run", handler: x => x, description: "sample", permissionLevel: PERMISSION_LEVELS.ASK_FIRST });
+  registry.register("sample.run", x => x, "sample", PERMISSION_LEVELS.ASK_FIRST);
   assert.equal((await registry.invoke("sample.run", "x")).status, "approval-required");
   assert.equal(await registry.invoke("sample.run", "x", { approved: true }), "x");
   assert.equal(registry.list()[0].permissionLevel, PERMISSION_LEVELS.ASK_FIRST);

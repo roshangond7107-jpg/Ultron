@@ -1,24 +1,45 @@
-const C = 'oracle-v33';
+const C = 'oracle-ddb8b6d9ff5e';
+let networkModeUpdates = Promise.resolve();
 self.addEventListener('message', e => {
   if (!e.data || e.data.type !== 'ORACLE_NETWORK_MODE') return;
-  e.waitUntil(caches.open('oracle-settings').then(async c => {
+  const update = async () => {
+    const c = await caches.open('oracle-settings');
     const key = new URL('__oracle_network_mode__', self.registration.scope).toString();
-    const onlineUntil = Number(e.data.onlineUntil);
-    if (e.data.offline || !Number.isFinite(onlineUntil) || onlineUntil <= Date.now()) await c.delete(key);
-    else await c.put(key, new Response(String(onlineUntil)));
-  }));
+    const current = await c.match(key);
+    let currentRevision = 0;
+    if (current) {
+      try { currentRevision = Number((await current.json()).revision) || 0; }
+      catch { currentRevision = 0; }
+    }
+    const revision = Number(e.data.revision) || Date.now() * 1000;
+    if (revision < currentRevision) return;
+    const requestedUntil = Number(e.data.onlineUntil);
+    const onlineUntil = !e.data.offline && Number.isFinite(requestedUntil) && requestedUntil > Date.now() ? requestedUntil : 0;
+    await c.put(key, new Response(JSON.stringify({ revision, onlineUntil })));
+  };
+  networkModeUpdates = networkModeUpdates.then(update, update);
+  e.waitUntil(networkModeUpdates);
 });
-self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./','index.html','manifest.json','icon-192.png','icon-512.png','src/runtime/boot.js','src/study/study-workspace.js','src/runtime/device-capabilities.js','src/runtime/diagnostics.js','src/ai/identity-profiles.js','src/ai/conversation-engine.js','src/agents/agent-orchestrator.js','src/memory/memory-store.js','src/memory/conversation-store.js','src/memory/context-retrieval.js','src/tools/tool-registry.js','src/security/permissions.js','src/security/audit-log.js','src/security/offline-gate.js','src/core/command-contract.js','src/ui/futuristic.css','src/ui/memory-dashboard.js','src/ui/premium-dashboard.css','src/ui/premium-dashboard.js'])).then(() => self.skipWaiting())));
+self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./','index.html','manifest.json','icon-192.png','icon-512.png','src/runtime/boot.js','src/study/study-workspace.js','src/runtime/device-capabilities.js','src/runtime/diagnostics.js','src/ai/identity-profiles.js','src/ai/conversation-engine.js','src/agents/agent-orchestrator.js','src/memory/memory-store.js','src/memory/conversation-store.js','src/memory/context-retrieval.js','src/tools/tool-registry.js','src/security/permissions.js','src/security/audit-log.js','src/security/offline-gate.js','src/security/fetch-gate.js','src/security/session-registry.js','src/security/emergency-lock.js','src/core/command-contract.js','src/ui/futuristic.css','src/ui/memory-dashboard.js','src/ui/emergency-lock-control.js','src/ui/premium-dashboard.css','src/ui/premium-dashboard.js','src/app/main.js','src/app/legacy-store.js','src/app/mode-manager.js','src/app/safe-calculator.js'])).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   e.respondWith((async () => {
+    await networkModeUpdates;
     const settings = await caches.open('oracle-settings');
     const key = new URL('__oracle_network_mode__', self.registration.scope).toString();
     const mode = await settings.match(key);
-    const onlineUntil = mode ? Number(await mode.text()) : 0;
+    let onlineUntil = 0;
+    if (mode) {
+      const raw = await mode.text();
+      try {
+        const parsed = JSON.parse(raw);
+        onlineUntil = parsed && typeof parsed === 'object' ? Number(parsed.onlineUntil) : Number(parsed);
+      }
+      catch { onlineUntil = Number(raw); }
+    }
     const online = Number.isFinite(onlineUntil) && onlineUntil > Date.now();
-    if (!online && mode) await settings.delete(key);
+    if (!online && mode) await settings.put(key, new Response(JSON.stringify({ revision: Date.now() * 1000, onlineUntil: 0 })));
     if (!online) {
       if (url.origin !== location.origin || e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return new Response('Offline mode: network requests are blocked.', { status: 503 });
       return (await caches.match(e.request)) || new Response('Offline mode: this resource is not cached.', { status: 503 });

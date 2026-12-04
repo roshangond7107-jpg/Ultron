@@ -1,0 +1,192 @@
+import { spawn as nodeSpawn } from "node:child_process";
+import { ActionError } from "./action-error.js";
+import { createScreenshotAction } from "./screenshot.js";
+import { createClipboardActions } from "./clipboard.js";
+import { readdir, stat, unlink } from "node:fs/promises";
+import { win32 } from "node:path";
+import { isBlockedName } from "../security/allow-lists.js";
+import { PathSafetyError, normalizeWindowsPath, resolveApprovedPath } from "../security/path-safety.js";
+
+function withTimeout(operation, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new ActionError("TIMEOUT", "The action exceeded its time limit."));
+    }, timeoutMs);
+
+    Promise.resolve().then(operation).then(value => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    }, error => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
+}
+
+function safeError(error) {
+  if (error instanceof ActionError) return error;
+  if (error instanceof PathSafetyError) return new ActionError(error.code, error.message);
+  if (error?.code === "ENOENT") return new ActionError("NOT_FOUND", "The requested item was not found.");
+  if (error?.code === "EACCES" || error?.code === "EPERM") return new ActionError("NOT_ALLOWED", "Windows denied access to the requested item.");
+  return new ActionError("NOT_ALLOWED", "The requested action could not be completed safely.");
+}
+
+function spawnAndWait(spawner, executable, args, timeoutMs) {
+  return withTimeout(() => new Promise((resolve, reject) => {
+    let child;
+    let spawned = false;
+    try {
+      child = spawner(executable, args, { shell: false, windowsHide: true, stdio: "ignore" });
+    } catch {
+      reject(new ActionError("NOT_ALLOWED", "The process could not be started."));
+      return;
+    }
+    child.once("error", () => reject(new ActionError("NOT_FOUND", "The approved application could not be started.")));
+    child.once("spawn", () => {
+      spawned = true;
+      resolve({ pid: Number.isInteger(child.pid) ? child.pid : null });
+    });
+    child.once("close", () => {
+      if (!spawned) reject(new ActionError("NOT_FOUND", "The approved application exited before starting."));
+    });
+  }), timeoutMs);
+}
+
+export function createActionDispatcher({
+  apps = [],
+  approvedFolders = [],
+  spawner = nodeSpawn,
+  fs = { readdir, stat, unlink },
+  realpath,
+  explorerPath = "C:\\Windows\\explorer.exe",
+  timeoutMs = 5000,
+  maxEntries = 100,
+  screenshotOptions = {},
+  clipboardOptions = {},
+  isEmergencyStopped = async () => false
+} = {}) {
+  const appMap = new Map(apps.map(app => [app.id, app]));
+  const folderList = [...approvedFolders];
+  const options = realpath ? { realpath } : {};
+  const screenshot = createScreenshotAction({ spawner, fs, realpath, approvedFolders, ...screenshotOptions });
+  const clipboard = createClipboardActions({ spawner, ...clipboardOptions });
+
+  async function ensureNotStopped() {
+    if (await isEmergencyStopped()) throw new ActionError("BLOCKED", "Emergency stop is active; all actions are disabled.");
+  }
+
+  async function approvedPath(path) {
+    try {
+      return await resolveApprovedPath(path, folderList, options);
+    } catch (error) {
+      throw safeError(error);
+    }
+  }
+
+  async function openApp(id, { dryRun = false } = {}) {
+    await ensureNotStopped();
+    const app = appMap.get(id);
+    if (!app || isBlockedName(app.id) || isBlockedName(app.displayName)) {
+      throw new ActionError("NOT_ALLOWED", "That application is not on the approved apps list.");
+    }
+    let executablePath;
+    try { executablePath = normalizeWindowsPath(app.executablePath); }
+    catch { throw new ActionError("NOT_ALLOWED", "The approved app executable path is not a safe absolute local path."); }
+    if (dryRun) return { dryRun: true, action: "openApp", appId: app.id, executablePath };
+    const process = await spawnAndWait(spawner, executablePath, [], timeoutMs);
+    return { opened: true, appId: app.id, pid: process.pid };
+  }
+
+  async function openFolder(path, { dryRun = false } = {}) {
+    await ensureNotStopped();
+    const safePath = await approvedPath(path);
+    if (dryRun) return { dryRun: true, action: "openFolder", path: safePath };
+    const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
+    if (!info.isDirectory()) throw new ActionError("NOT_ALLOWED", "The approved path is not a folder.");
+    const process = await spawnAndWait(spawner, explorerPath, [safePath], timeoutMs);
+    return { opened: true, pid: process.pid };
+  }
+
+  async function openFile(path, { dryRun = false } = {}) {
+    await ensureNotStopped();
+    const safePath = await approvedPath(path);
+    if (dryRun) return { dryRun: true, action: "openFile", path: safePath };
+    const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
+    if (!info.isFile()) throw new ActionError("NOT_ALLOWED", "The approved path is not a file.");
+    const process = await spawnAndWait(spawner, explorerPath, [safePath], timeoutMs);
+    return { opened: true, pid: process.pid };
+  }
+
+  async function listFolder(path, { dryRun = false } = {}) {
+    await ensureNotStopped();
+    const safePath = await approvedPath(path);
+    if (dryRun) return { dryRun: true, action: "listFolder", path: safePath, limit: maxEntries };
+    const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
+    if (!info.isDirectory()) throw new ActionError("NOT_ALLOWED", "The approved path is not a folder.");
+    const entries = await withTimeout(() => fs.readdir(safePath, { withFileTypes: true }), timeoutMs);
+    const result = [];
+    for (const entry of entries.slice(0, maxEntries)) {
+      const childPath = win32.join(safePath, entry.name);
+      if (entry.isSymbolicLink()) await approvedPath(childPath);
+      let type = entry.isDirectory() ? "directory" : entry.isFile() ? "file" : entry.isSymbolicLink() ? "symlink" : "other";
+      let size = null;
+      if (type === "file" || type === "symlink") {
+        const childInfo = await withTimeout(() => fs.stat(childPath), timeoutMs);
+        type = childInfo.isDirectory() ? "directory" : childInfo.isFile() ? "file" : "other";
+        size = type === "file" ? childInfo.size : null;
+      }
+      result.push({ name: entry.name, type, size });
+    }
+    return { entries: result, truncated: entries.length > maxEntries };
+  }
+
+  async function fileInfo(path, { dryRun = false } = {}) {
+    await ensureNotStopped();
+    const safePath = await approvedPath(path);
+    if (dryRun) return { dryRun: true, action: "fileInfo", path: safePath };
+    const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
+    if (!info.isFile()) throw new ActionError("NOT_ALLOWED", "File information is available for files only.");
+    return { size: info.size, modifiedAt: info.mtime.toISOString() };
+  }
+
+  async function takeScreenshot(args) { await ensureNotStopped(); return screenshot.takeScreenshot(args); }
+  async function clipboardRead(args) { await ensureNotStopped(); return clipboard.clipboardRead(args); }
+  async function clipboardWrite(text, args) { await ensureNotStopped(); return clipboard.clipboardWrite(text, args); }
+  async function clipboardClear(args) { await ensureNotStopped(); return clipboard.clipboardClear(args); }
+
+  const handlers = { openApp, openFolder, openFile, listFolder, fileInfo, takeScreenshot, clipboardRead, clipboardWrite, clipboardClear };
+
+  return Object.freeze({
+    async dispatch(action, args = {}) {
+      const handler = handlers[action];
+      if (!handler) throw new ActionError("NOT_ALLOWED", "This action is not available.");
+      try {
+        const invocation = action === "takeScreenshot" || action === "clipboardRead" || action === "clipboardClear"
+          ? () => handler({ approved: args.approved === true, dryRun: args.dryRun === true })
+          : action === "clipboardWrite"
+            ? () => handler(args.text, { approved: args.approved === true, dryRun: args.dryRun === true })
+            : () => handler(args.id ?? args.path, { dryRun: args.dryRun === true });
+        return await withTimeout(invocation, timeoutMs * 2);
+      } catch (error) {
+        throw safeError(error);
+      }
+    },
+    openApp,
+    openFolder,
+    openFile,
+    listFolder,
+    fileInfo,
+    takeScreenshot,
+    clipboardRead,
+    clipboardWrite,
+    clipboardClear,
+    clipboardMetadata: clipboard.metadata
+  });
+}

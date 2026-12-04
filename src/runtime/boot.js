@@ -12,12 +12,18 @@ import { createStudyWorkspace } from "../study/study-workspace.js";
 import { PERMISSION_LEVELS, createPermissionManager } from "../security/permissions.js";
 import { createAuditLog } from "../security/audit-log.js";
 import { createOfflineGate } from "../security/offline-gate.js";
+import { installOfflineFetchGate } from "../security/fetch-gate.js";
+import { createSessionRegistry } from "../security/session-registry.js";
+import { createEmergencyLock } from "../security/emergency-lock.js";
 
 const memory = createMemoryStore({ namespace: "ultron" });
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
 const permissions = createPermissionManager();
 const auditLog = createAuditLog();
 const tools = createToolRegistry({ permissions, auditLog });
+const sessions = createSessionRegistry();
+const runtimeSession = sessions.open();
+const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
@@ -33,6 +39,8 @@ const offlineGate = createOfflineGate({ onChange: online => {
   updateProviderStatus();
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:network-mode", { detail: { mode: online ? "online" : "offline" } }));
 } });
+if (typeof window !== "undefined") installOfflineFetchGate({ target: window, isOnline: () => offlineGate.isOnline(), baseUrl: window.location.href });
+let networkModeRevision = 0;
 
 const runtime = Object.freeze({
   version: "0.8.0",
@@ -59,7 +67,12 @@ const runtime = Object.freeze({
     clear: () => conversation.clear()
   }),
   listTools: () => tools.list(),
-  runTool: (name, input, options) => tools.invoke(name, input, options),
+  runTool: async (name, input, options) => {
+    if (!sessions.isActive(runtimeSession)) throw new Error("Runtime session revoked by the emergency lock.");
+    return await tools.invoke(name, input, options);
+  },
+  emergencyLock: () => emergencyLock.engage(),
+  isEmergencyLocked: () => emergencyLock.isLocked(),
   security: Object.freeze({
     permissions: Object.freeze({ get: action => permissions.getPermission(action), set: (action, level) => permissions.setPermission(action, level), list: () => permissions.list() }),
     audit: Object.freeze({ list: () => auditLog.list(), clear: () => auditLog.clear() })
@@ -67,7 +80,9 @@ const runtime = Object.freeze({
   capabilities: () => detectCapabilities(),
   diagnostics: () => runDiagnostics(),
   ai: Object.freeze({
-    ask: (input, options) => ai.ask(input, options),
+    ask: (input, options) => sessions.isActive(runtimeSession)
+      ? ai.ask(input, options)
+      : Promise.resolve({ ok: false, code: "session-revoked", text: "This runtime session has been revoked by the emergency lock." }),
     status: () => ai.status()
   }),
   memoryContext: Object.freeze({
@@ -84,9 +99,11 @@ const runtime = Object.freeze({
 
 function applyServiceWorkerNetworkMode(offline) {
   if (!("serviceWorker" in navigator)) return;
-  const message={type:"ORACLE_NETWORK_MODE",offline:!!offline,onlineUntil:offline?0:Date.now()+offlineGate.remainingMs()};
-  navigator.serviceWorker.controller?.postMessage(message);
-  navigator.serviceWorker.ready.then(registration=>registration.active?.postMessage(message)).catch(()=>{});
+  networkModeRevision=Math.max(networkModeRevision+1,Date.now()*1000);
+  const message={type:"ORACLE_NETWORK_MODE",offline:!!offline,onlineUntil:offline?0:Date.now()+offlineGate.remainingMs(),revision:networkModeRevision};
+  const controller=navigator.serviceWorker.controller;
+  if(controller) controller.postMessage(message);
+  else navigator.serviceWorker.ready.then(registration=>registration.active?.postMessage(message)).catch(()=>{});
 }
 async function connectSameOriginAI() {
   if (!offlineGate.isOnline() || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
@@ -186,11 +203,23 @@ function mountTelemetry() {
   window.addEventListener("oracle:network-mode", update);
 }
 
+export function publishRuntimeBeforePanels(targetWindow, targetDocument, mountPanels = mountTelemetry) {
+  Object.defineProperty(targetWindow, "ULTRON", { value: runtime, configurable: false, writable: false });
+  targetWindow.dispatchEvent(new targetWindow.CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
+  const mountSafely = () => {
+    try { mountPanels(); }
+    catch {
+      targetWindow.dispatchEvent(new targetWindow.CustomEvent("ultron:mount-error", {
+        detail: { message: "Optional runtime panels could not mount." }
+      }));
+    }
+  };
+  if (targetDocument.readyState === "loading") targetDocument.addEventListener("DOMContentLoaded", mountSafely, { once: true });
+  else mountSafely();
+}
+
 if (typeof window !== "undefined") {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountTelemetry, { once: true });
-  else mountTelemetry();
-  Object.defineProperty(window, "ULTRON", { value: runtime, configurable: false, writable: false });
-  window.dispatchEvent(new CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
+  publishRuntimeBeforePanels(window, document);
   applyServiceWorkerNetworkMode(true);
 }
 

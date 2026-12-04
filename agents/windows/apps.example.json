@@ -1,0 +1,12 @@
+[
+  {
+    "id": "notepad",
+    "displayName": "Notepad",
+    "executablePath": "C:\\Windows\\System32\\notepad.exe"
+  },
+  {
+    "id": "calculator",
+    "displayName": "Calculator",
+    "executablePath": "C:\\Windows\\System32\\calc.exe"
+  }
+]

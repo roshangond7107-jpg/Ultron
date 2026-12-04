@@ -1,0 +1,11 @@
+{
+  "openApp": "ask",
+  "openFolder": "ask",
+  "openFile": "ask",
+  "listFolder": "ask",
+  "fileInfo": "ask",
+  "takeScreenshot": "ask",
+  "clipboardRead": "ask",
+  "clipboardWrite": "ask",
+  "clipboardClear": "ask"
+}
