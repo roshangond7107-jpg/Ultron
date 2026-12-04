@@ -8,8 +8,9 @@ test("records a bounded routine run without storing execution output",()=>{
   const entry=recordRoutineRun({name:"Study block",steps:["my tasks","timetable today","set a timer for 25 minutes"],output:"private output"},{storage,now:()=>now});
   assert.equal(entry.name,"Study block");
   assert.equal(entry.status,"executed");
-  assert.deepEqual(readRoutineHistory({storage})[0].steps,["my tasks","timetable today","set a timer for 25 minutes"]);
+  assert.equal(readRoutineHistory({storage})[0].stepCount,3);
   assert.equal(JSON.stringify(readRoutineHistory({storage})).includes("private output"),false);
+  assert.equal(JSON.stringify(readRoutineHistory({storage})).includes("timetable today"),false);
 });
 
 test("ignores malformed history and invalid routine records",()=>{
