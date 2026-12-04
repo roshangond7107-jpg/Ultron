@@ -158,7 +158,7 @@ function applyServiceWorkerNetworkMode(offline) {
   if(controller) controller.postMessage(message);
   else navigator.serviceWorker.ready.then(registration=>registration.active?.postMessage(message)).catch(()=>{});
 }
-async function connectSameOriginAI() {
+async function connectSameOriginAI({ renderConsent = true } = {}) {
   if (!offlineGate.isOnline() || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
   try {
     const health = await fetch("/api/health", { headers: { accept: "application/json" } });
@@ -186,7 +186,7 @@ async function connectSameOriginAI() {
       }, { enabled: providerConsent.has(provider.id, provider.model), consented: providerConsent.has(provider.id, provider.model), tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
     }
     providerRouter.configureRouting(data.routing || {});
-    renderProviderConsentControls(configured);
+    if (renderConsent) renderProviderConsentControls(configured);
     const selected = providerRouter.selected();
     if (selected && !providerRouter.list().some(item => item.id === selected && item.enabled)) providerRouter.select(null);
     refreshProviderSelector();
@@ -253,7 +253,7 @@ function renderProviderConsentControls(providers) {
     checkbox.addEventListener("change", async () => {
       checkbox.disabled = true;
       providerConsent.set(provider.id, provider.model, checkbox.checked);
-      try { await connectSameOriginAI(); }
+      try { await connectSameOriginAI({ renderConsent: false }); }
       finally { checkbox.disabled = false; }
     });
     label.append(checkbox, description);
