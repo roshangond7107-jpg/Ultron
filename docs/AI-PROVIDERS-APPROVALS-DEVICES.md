@@ -27,12 +27,12 @@ The approval panel does not display raw clipboard contents, passwords, tokens or
 
 ## Device profiles and future hardware
 
-`createDeviceProfile()` passively reports platform, form factor, viewport, available browser APIs and suggested roles:
+`createDeviceProfile()` passively reports platform, form factor, viewport, available browser APIs and suggested roles. The Live Systems panel separately labels the current browser session as local/active and remote devices as not paired; it never displays a fabricated connected state. Device classes include Windows/macOS/Linux desktops, Android/iOS phones and tablets. Suggested roles are:
 - Desktop: primary runtime, orchestration and workspace
 - Mobile: companion, capture and notifications
 - Tablet: companion and workspace
 
-Detection does not request camera, microphone, location, Bluetooth, USB or notification permissions. It creates no unique device identifier and does not pair devices.
+Detection does not request camera, microphone, location, Bluetooth, USB or notification permissions. It creates no unique device identifier and does not pair devices. The visible panel is readiness/status UI only; account authentication, pairing, encrypted sync, device revocation and task handoff remain future work.
 
 Future pocket, glasses and pen integrations should use a separately authenticated device-pairing protocol, least-privilege capability manifests, short-lived sessions, explicit capture indicators and per-action approval. A wearable should send only the minimum requested capture/task payload to the paired ORACLE runtime. Never grant a wearable unrestricted laptop or phone control.
 
