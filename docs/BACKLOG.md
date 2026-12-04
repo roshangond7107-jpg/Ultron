@@ -1,0 +1,207 @@
+# ORACLE / ULTRON — Prioritized Backlog
+
+**Backlog version:** 1.4  
+**Source of truth:** [Master Project Brief v2.0](MASTER-BRIEF-v2.0.md)  
+**Experience lane:** ChatGPT-B owns UI, voice/language UI, Study Hub UI, document intelligence UI, knowledge-brain UI, communication UI, README and user-facing docs/tests.  
+**Dependency rule:** Items marked `needs A-xxx` wait for the corresponding ChatGPT-A backend task. Build UI against a clearly labeled mock only when the task list permits it. Do not edit A-owned files.
+
+## Priority model
+
+- **P0 — Baseline and release hygiene:** required before broad feature development.
+- **P1 — Core Experience:** foundational UI, accessibility, Study Hub preservation and everyday interaction.
+- **P2 — Document and knowledge capabilities:** substantial user-facing capabilities with storage, performance and privacy dependencies.
+- **P3 — Advanced integrations and automation UX:** only after dependencies, permissions and safe confirmation flows are ready.
+
+Task checkboxes below reflect the latest inspected PR/repository state on 2026-12-03. A checked box means the task deliverable is implemented and documented, not necessarily merged; merge and manual verification are tracked separately. The order below preserves the owner's requested sequence: complete S tasks first, then B tasks in order.
+
+## P0 — S tasks (do first, in order)
+
+- [x] **S-06** Consolidate all `PHASE*.md` and `PHASE*.txt` reports into `docs/STATUS.md`; archive originals under `docs/archive/`, never delete them.
+- [x] **S-07** Inventory the 67 baseline tests and distinguish behavior tests from feature-presence/source checks.
+- [x] **S-08** Create a 13-section feature inventory marked Done / Partial / Stub / Missing with file references.
+- [x] **S-12** Maintain this prioritized, versioned backlog from the owner task list.
+
+## P1 — Core Experience (B-001 to B-045)
+
+### UI / UX
+- [x] **B-001** Audit `index.html` size/structure and propose a safe module-splitting plan.
+- [ ] **B-002** Split `index.html` into ES modules without changing behavior. *(PR #20 open; CI previously passed; browser/device and Study Hub regression checks pending.)*
+- [ ] **B-003** Permission prompt with approve, deny and remembered scope. *(PR #23 open, stacked on #20; CI previously passed 83/83; browser checks and A-owned runtime enforcement pending.)*
+- [ ] **B-004** Device connection status panel (**needs A-091**).
+- [ ] **B-005** Persistent ORACLE/ULTRON switch, accent and voice profile.
+- [ ] **B-006** Task dashboard for running / queued / done tasks (**needs A-044**).
+- [ ] **B-007** Background task manager with pause / resume / cancel (**needs A-042**).
+- [ ] **B-008** Activity history with filters and export (**needs A-005**). *(A-005 audit endpoint merged in PR #22; UI task still open.)*
+- [ ] **B-009** Error components with suggested fixes (**needs A-027**).
+- [ ] **B-010** Offline / online status banner.
+- [ ] **B-011** Five-step beginner onboarding wizard.
+- [ ] **B-012** Accessibility pass.
+- [ ] **B-013** Themes and font-size controls.
+- [ ] **B-014** Phone layouts at 360 / 390 / 414 px with no horizontal overflow.
+- [ ] **B-015** Settings panel.
+- [ ] **B-016** Settings import / export.
+- [ ] **B-017** Permission center with revoke.
+- [x] **B-018** Emergency lock button (**needs A-011**). *(PR #131, stacked on PR #36; runtime API publication is now resilient to optional UI mount failures and a confirmation-gated lock control is wired. Browser verification pending; GitHub Actions run #47242593725 passed.)*
+- [ ] **B-019** Task approval inbox (**needs A-045**).
+- [ ] **B-020** Notification preferences.
+
+### Voice and language
+- [ ] **B-021** UI language-detection module (**needs A-023**).
+- [ ] **B-022** Voice input with live transcript and cancel.
+- [ ] **B-023** Voice-to-text preview.
+- [ ] **B-024** Voice picker and saved speech speed.
+- [ ] **B-025** Hinglish test set of 100 commands.
+- [ ] **B-026** Push-to-talk default and optional wake phrase.
+- [ ] **B-027** Per-message reply-language override.
+- [ ] **B-028** Mixed-script tests.
+- [ ] **B-029** Microphone-denied fallback UI.
+- [ ] **B-030** Voice-command help sheet.
+
+### Study Hub — preserve existing features
+- [ ] **B-031** Add regression tests pinning every existing Study Hub feature before modifying study code.
+- [ ] **B-032** Move study logic into `src/study/` modules without data loss.
+- [ ] **B-033** Study overview.
+- [ ] **B-034** Exam planner that auto-schedules from countdowns.
+- [ ] **B-035** SM-2 spaced repetition and safe data migration.
+- [ ] **B-036** Generate flashcards from selected notes.
+- [x] **B-037** Generate flashcards from PDF selection (**needs B-049**). *(PR #132, stacked on PR #64; selected extracted PDF text creates a local flashcard with document/page provenance when available. Browser verification pending; CI does not run on stacked PR bases.)*
+- [ ] **B-038** Link mistake notebook entries to topics and flashcards.
+- [ ] **B-039** Weak-topic chart.
+- [ ] **B-040** Quiz generator from notes (rules-first; AI optional).
+- [ ] **B-041** Focus timer with logs and streaks.
+- [ ] **B-042** Next-class widget and CSV timetable import.
+- [ ] **B-043** Study analytics CSV export.
+- [ ] **B-044** Reminders with snooze, repeat and quiet hours.
+- [ ] **B-045** Versioned backups with migration tests.
+
+## P2 — Documents and knowledge (B-046 to B-077)
+
+### Document intelligence
+- [ ] **B-046** Bundle PDF.js locally and remove CDN dependency.
+- [ ] **B-047** Remove the 500-page extraction ceiling using chunked extraction and progress reporting; protect low-end devices.
+- [ ] **B-048** Store extracted text in IndexedDB instead of localStorage.
+- [ ] **B-049** Chunk PDF text with page references.
+- [ ] **B-050** Define source/page citation format for document answers.
+- [ ] **B-051** Reading-position and bookmark sync-ready schema.
+- [ ] **B-052** Local DOCX reader.
+- [ ] **B-053** PPTX reader.
+- [ ] **B-054** XLSX / CSV reader with table extraction.
+- [ ] **B-055** TXT / Markdown readers.
+- [ ] **B-056** Local Tesseract.js OCR for scanned PDFs/images in Hindi and English.
+- [ ] **B-057** OCR progress and quality score.
+- [ ] **B-058** Explain a selected paragraph simply.
+- [ ] **B-059** Summarize a document or section.
+- [ ] **B-060** Extract tables to CSV / XLSX.
+- [ ] **B-061** Compare documents by section.
+- [ ] **B-062** Search approved folders through the File System Access API.
+- [ ] **B-063** Folder approval UI with revoke.
+- [ ] **B-064** Evaluate local semantic-search size and speed; report before adoption.
+- [ ] **B-065** Export notes/reports to PDF / DOCX / XLSX without modifying originals.
+
+### Personal knowledge brain
+- [ ] **B-066** Schema for source, type, verified, inferred and unknown.
+- [ ] **B-067** Ingest notes, PDFs, study records and links.
+- [ ] **B-068** Chunk and embedding store in IndexedDB.
+- [ ] **B-069** Hybrid keyword / semantic retrieval.
+- [ ] **B-070** Answers with citations only from saved sources.
+- [x] **B-071** Verified / inferred / unknown labels.
+- [x] **B-072** Per-collection permissions.
+- [x] **B-073** Related-items graph.
+- [x] **B-074** “Why this answer?” source panel.
+- [x] **B-075** Forget / delete source with cascade and explicit confirmation.
+- [x] **B-076** Knowledge export / import.
+- [x] **B-077** 50-question retrieval evaluation set.
+
+## P3 — Advanced automation and communication UX (B-078 to B-092)
+
+### App control and automation UX
+- [x] **B-078** Command palette.
+- [ ] **B-079** Multi-step routine builder UI (**needs A-047**).
+- [ ] **B-080** Routine templates for morning study and exam week.
+- [x] **B-081** Routine history and dry-run preview (**needs A-018**). *(PR #134, stacked on B-018 PR #131; routine runs are logged locally and registered-tool effects are previewed through the A-018 dry-run API without execution. CI run #47244461696 passed; browser verification pending.)*
+- [x] **B-082** Preview-only form-fill helper.
+- [x] **B-083** Opt-in screen-understanding flow (UI only).
+- [ ] **B-084** Clipboard-sharing UI between devices (**needs A-077, A-091**).
+- [x] **B-085** Customizable quick actions.
+- [x] **B-086** YouTube search command with selectable results.
+- [x] **B-087** Browser search command with provider choice.
+
+### Communication UI
+- [ ] **B-088** Contact picker with consent flags (**needs A-103**).
+- [ ] **B-089** Message compose preview and explicit send confirmation (**needs A-102**).
+- [x] **B-090** Draft history.
+- [x] **B-091** Voice dictation for messages.
+- [x] **B-092** Call / SMS handoff confirmation dialog.
+
+## P0/P1 — Documentation and quality (B-093 to B-102)
+
+- [ ] **B-093** Keep `docs/STATUS.md` current after every merge.
+- [x] **B-094** Maintain `docs/BACKLOG.md` priorities and versions.
+- [x] **B-095** Rewrite README to reflect the true state of `main`.
+- [x] **B-096** Beginner testing guide.
+- [x] **B-097** Playwright end-to-end smoke tests.
+- [x] **B-098** Replace B-lane feature-presence checks with behavior tests.
+- [x] **B-099** Define a performance budget for a low-end laptop.
+- [x] **B-100** Automate service-worker cache-version bumps.
+- [ ] **B-101** Lighthouse PWA CI check (coordinate with ChatGPT-A through HANDOFF).
+- [x] **B-102** Changelog automation from merged tasks.
+
+## Dependency and safety gates
+
+1. Complete S tasks before starting B feature work.
+2. Keep one short branch per task or genuinely small group; do not force-push.
+3. If an A dependency is not merged, build only the permitted mock UI and mark the dependency as waiting in HANDOFF.
+4. Run `npm test` and relevant targeted checks before proposing a merge. A failed or unavailable check blocks merge.
+5. Check `docs/LAST-GOOD.md` before every merge. If it is missing, request an owner-approved value in HANDOFF.
+6. Preserve existing Study Hub data and all original files. Any migration must be tested with backup/restore and rollback coverage.
+7. No paid API, subscription or purchase without owner approval. Keep secrets out of source.
+8. Assess feasibility, dependencies, privacy, security, cost and low-end-device compatibility before implementation.
+
+
+## Progress notes — 2026-12-03 (quality and communications continuation)
+
+- B-090, B-091 and B-092 are implemented in PRs #111, #112 and #114: local draft history, opt-in browser voice dictation, and explicit call/SMS handoff confirmation. All three latest CI runs passed; actual device/browser permission and protocol-handler checks remain manual.
+- B-095–B-100 are implemented in stacked PRs #115, #116, #118, #120, #121 and #122: README refresh, beginner test guide, Chromium Playwright smoke, behavior-focused tests, low-end laptop performance budget and content-aware service-worker cache automation. PR #122 was rebase-merged into its existing parent branch (#121) as commit `70fcdececffb9e70503eb220b5c70ca52086fd94`; B-099 and B-100 are carried by PR #121 for main integration. Automated checks passed where applicable; PR #116 is documentation-only.
+- B-102 is implemented in PR #123. The unit and Chromium smoke workflows passed; the actual changelog write path is intentionally exercised only after a future PR is merged into main.
+- B-101 Lighthouse CI remains blocked pending the required ChatGPT-A handoff/coordination. No workflow was invented without that dependency.
+- B-079/B-080 still wait for A-047; B-081 waits for A-018; B-084 waits for A-077/A-091; B-088/B-089 wait for A-103/A-102.
+- Duplicate PRs #110, #113 and #119 were closed in favor of #109, #111 and #115 respectively. No Experience-lane implementation has landed on main; #122 is merged only into its existing parent branch (#121) and remains unshipped. Keep merged-to-parent distinct from merged-to-main.
+
+## Progress notes — 2026-12-03 (Quick Tools continuation)
+
+- B-082, B-083, B-085, B-086 and B-087 are implemented and documented in draft PRs #105–#109. Latest CI runs passed; manual browser verification remains pending.
+- B-082 adds preview-only field/value mapping; it does not type into or submit external forms and rejects credential/payment fields.
+- B-083 adds a user-selected screenshot preview with explicit opt-in, in-memory object URL revocation, and no capture/upload/analysis.
+- B-085 adds up to 12 local navigation shortcuts; B-086 opens official YouTube search and lets users manually paste/select video URLs; B-087 opens provider-selected search URLs for Google, Bing, DuckDuckGo and Brave.
+- PR #110 was closed as a duplicate of #109; #109 is the retained, rebased browser-search implementation. PRs #105–#109 remain draft and unmerged.
+- B-079 and B-080 still wait for A-047; B-081 waits for A-018/PR #27; B-084 waits for A-077 and A-091; B-088 and B-089 wait for A-103 and A-102. No fake provider integrations were added.
+- Next independent Experience tasks include B-090 draft history, B-091 browser voice dictation and B-092 call/SMS handoff confirmation; these still require explicit user actions and must not send anything automatically.
+
+## Progress notes — 2026-12-03 (Experience-lane continuation)
+
+- B-071 through B-078 are implemented and documented in stacked draft PRs #96–#103. Each latest PR head passed the `ULTRON checks` GitHub Actions job; all remain unmerged and require owner browser/device verification.
+- B-071–B-078 implementation details: truth-state labels (#96); collection permission enforcement and revocation (#97); related-item graph (#98); source provenance panel (#99); explicit source deletion cascade (#100); JSON knowledge backup/import (#101); 50-query bilingual retrieval evaluation (#102); keyboard command palette (#103).
+- B-072 search and answer paths now use collection-filtered reads; source moves cascade to linked items. B-075 removes chunks, embeddings and source-owned items, and downgrades claims that lose evidence. B-076 imports are ID-merge-only and reset collection permissions to denied unless the user opts in to restoring them.
+- B-077's synthetic lexical baseline retrieves all 50 fixture questions within the top five. This is a regression fixture, not a real-world accuracy claim.
+- B-079 and B-080 are waiting for A-047; B-081 is waiting for A-018/PR #27 to become mergeable and the runtime API to be browser-verified. B-084 is waiting for A-077 and A-091; B-088 and B-089 are waiting for A-103 and A-102. Do not build fake integrations for these blocked tasks.
+- B-082, B-083, B-085, B-086 and B-087 remain independent Experience-lane candidates, subject to the task order and existing permission/confirmation rules.
+- No PRs #96–#103 have been merged. Manual browser testing, screen-reader checks, low-end-device performance and IndexedDB migration verification remain outstanding.
+
+## Progress notes — 2026-12-03
+
+- S-06, S-07, S-08 and S-12 are completed in this documentation branch; do not count them as integrated until this PR merges.
+- B-001 audit deliverable is complete in PR #19; PR remains open.
+- B-002 and B-003 are implemented on open PRs #20 and #23, respectively, but remain release-gated by browser checks and dependency order.
+- A-005 (audit API) and A-011 (emergency-lock core) are merged in PRs #22 and #24. Their Experience UI tasks remain open.
+- B-031 must precede Study Hub refactoring or feature changes. No Study Hub data migration should be attempted before regression coverage is added.
+- Continue in small branches; do not mark tasks complete based only on static source checks.
+
+
+## Progress notes — 2026-12-04 (runtime and PDF study continuation)
+
+- B-018 is implemented in draft PR #131, stacked on B-017 PR #36. It publishes `window.ULTRON` before optional telemetry mounting, reports UI mount failures, and adds a confirmation-gated emergency-lock control. The session/tool revocation backend hunks are handed to ChatGPT-A; B-lane will keep the boot initialization-order fix and UI wiring. The lock is in-memory and resets on page reload; browser verification remains pending.
+- B-037 is implemented in draft PR #132, stacked on B-049 PR #64. A student can select text in the local extracted/pasted PDF text editor, supply a flashcard question, and save the selected passage as the answer. Document ID/name and page provenance are retained when a matching page chunk is available.
+- PRs #131 and #132 remain draft and unmerged. PR #132 passed CI run #47242593725; PR #131 passed #47243625285; PR #133 passed #47242773901 and is handed to ChatGPT-A as recorded in HANDOFF. PR #60 was closed as superseded.
+
+
+- B-081 implementation is in draft PR #134, stacked on PR #131. A-018 dry-run support is synchronized into the B-018 branch; preview history is local-only and stores tool names/effect descriptions, not raw inputs or command output.
