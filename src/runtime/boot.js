@@ -9,10 +9,16 @@ import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
 import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { createStudyWorkspace } from "../study/study-workspace.js";
+import { createSessionRegistry } from "../security/session-registry.js";
+import { createEmergencyLock } from "../security/emergency-lock.js";
+import { publishRuntime } from "./publish-runtime.js";
 
 const memory = createMemoryStore({ namespace: "ultron" });
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
 const tools = createToolRegistry();
+const sessions = createSessionRegistry();
+const runtimeSession = sessions.open();
+const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
@@ -43,11 +49,18 @@ const runtime = Object.freeze({
     clear: () => conversation.clear()
   }),
   listTools: () => tools.list(),
-  runTool: (name, input) => tools.invoke(name, input),
+  runTool: async (name, input) => {
+    if (!sessions.isActive(runtimeSession)) throw new Error("Runtime session revoked by the emergency lock.");
+    return await tools.invoke(name, input);
+  },
+  emergencyLock: () => emergencyLock.engage(),
+  isEmergencyLocked: () => emergencyLock.isLocked(),
   capabilities: () => detectCapabilities(),
   diagnostics: () => runDiagnostics(),
   ai: Object.freeze({
-    ask: (input, options) => ai.ask(input, options),
+    ask: (input, options) => sessions.isActive(runtimeSession)
+      ? ai.ask(input, options)
+      : Promise.resolve({ ok: false, code: "session-revoked", text: "This runtime session has been revoked by the emergency lock." }),
     status: () => ai.status()
   }),
   memoryContext: Object.freeze({
@@ -127,7 +140,34 @@ function mountRuntimeControls(panel) {
     const old = controls.querySelector("pre");
     if (old) old.replaceWith(output); else controls.appendChild(output);
   });
-  controls.append(provider, memoryButton, diagnosticsButton);
+  const lockButton = document.createElement("button");
+  lockButton.type = "button";
+  lockButton.className = "telemetry-action";
+  lockButton.textContent = "EMERGENCY LOCK";
+  lockButton.setAttribute("aria-label", "Lock the current ORACLE runtime and revoke active sessions");
+  const lockStatus = document.createElement("p");
+  lockStatus.className = "telemetry-note";
+  lockStatus.setAttribute("role", "status");
+  lockStatus.setAttribute("aria-live", "polite");
+  const renderLockState = () => {
+    const locked = runtime.isEmergencyLocked();
+    lockButton.disabled = locked;
+    lockButton.textContent = locked ? "RUNTIME LOCKED" : "EMERGENCY LOCK";
+    lockStatus.textContent = locked ? "Runtime is locked. Reloading starts a new in-memory session." : "Locks tool access and revokes the current runtime sessions. This cannot be undone without reloading the page.";
+  };
+  lockButton.addEventListener("click", () => {
+    if (runtime.isEmergencyLocked()) return renderLockState();
+    if (typeof window.confirm !== "function") {
+      lockStatus.textContent = "Confirmation is unavailable; the runtime was not locked.";
+      return;
+    }
+    if (!window.confirm("Engage the emergency lock? Active runtime sessions will be revoked, and tool/AI actions will be blocked until this page is reloaded.")) return;
+    const result = runtime.emergencyLock();
+    renderLockState();
+    lockStatus.textContent = "Emergency lock engaged. " + Number(result?.revokedSessions || 0) + " active session(s) revoked. Reloading starts a new in-memory session.";
+  });
+  renderLockState();
+  controls.append(provider, memoryButton, diagnosticsButton, lockButton, lockStatus);
   panel.appendChild(controls);
 }
 
@@ -160,10 +200,21 @@ function mountTelemetry() {
 }
 
 if (typeof window !== "undefined") {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountTelemetry, { once: true });
-  else mountTelemetry();
-  Object.defineProperty(window, "ULTRON", { value: runtime, configurable: false, writable: false });
-  window.dispatchEvent(new CustomEvent("ultron:ready", { detail: { version: runtime.version } }));
+  const mountSafely = () => {
+    try { mountTelemetry(); }
+    catch (error) {
+      console.error("ORACLE telemetry failed to mount after runtime publication.", error);
+      window.dispatchEvent(new CustomEvent("ultron:mount-error", { detail: { message: String(error?.message || error) } }));
+    }
+  };
+  publishRuntime({
+    windowRef: window,
+    runtime,
+    mount: () => {
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountSafely, { once: true });
+      else mountSafely();
+    }
+  });
   applyServiceWorkerNetworkMode(runtime.getNetworkMode() === "offline");
 }
 
