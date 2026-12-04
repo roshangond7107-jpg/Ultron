@@ -1,5 +1,5 @@
-const DEVANAGARI = /[\\u0900-\\u097F]/u;
-const HINGLISH_MARKERS = /\\b(kya|kaise|hai|hain|mujhe|mera|meri|kr|karo|karna|btao|batao|nahi|nahin|haan|achha|theek|kyu|kyun|tum|aap|abhi|kuch|kro|ka|ki|ko|se|mein|mai)\\b/i;
+const DEVANAGARI = /[\u0900-\u097F]/u;
+const HINGLISH_MARKERS = /\b(kya|kaise|hai|hain|mujhe|mera|meri|kr|karo|karna|btao|batao|nahi|nahin|haan|achha|theek|kyu|kyun|tum|aap|abhi|kuch|kro|ka|ki|ko|se|mein|mai)\b/i;
 
 /**
  * Detect the language of a short user message for reply-language selection.
