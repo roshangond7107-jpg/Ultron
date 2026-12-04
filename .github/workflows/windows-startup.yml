@@ -8,6 +8,8 @@ on:
       - "SETUP-ORACLE.bat"
       - "scripts/start-oracle.ps1"
       - "agents/windows/**"
+      - "sw.js"
+      - "tests/sw-cache-version.test.mjs"
       - ".github/workflows/windows-startup.yml"
   workflow_dispatch:
 
