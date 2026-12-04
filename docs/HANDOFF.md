@@ -50,3 +50,4 @@ Append one row for every completed task. Keep request rows open until the owner 
 
 | S-06/S-07/S-08/S-12 | `b/S-06-12-docs-refresh` / PR #25 | Merged to main as `68a6ac9ebde89a411b30e6fefa65c04661742be0`; PR Actions run 47145157910 passed. | Status/backlog now live on main; update after each merge. |
 | B-005 | `b/B-005-mode-voice-profiles` / PR #26 | Added per-mode voice language/speed persistence, migration from the legacy voice-language key, mode-change callback and tests. CI/browser verification pending. | Stacked on PR #23/#20; do not merge independently. Owner browser check must verify mode switch, accent, voice settings and refresh persistence. |
+| A-003 | `a/A-003-audit-log` / PR #130 | Added server-side append-only JSONL writer with the required fields and summary/result redaction; focused tests passed in CI run #809. | A-004 will connect the writer to tool execution, approval and denial events; keep this log local and verify its privacy controls. |
