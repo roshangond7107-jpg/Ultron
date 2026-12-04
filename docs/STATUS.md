@@ -3,19 +3,19 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** c995a1bd6d512f8290dcdc4b8498cd09a6f0ca5e
+**Reviewed commit:** 2eafc332dc35b49460f7ba1d1f3935da4b4fca46
 **Application version in package/runtime:** 0.8.0  
 **Review date:** 2026-12-05
 
 ## Executive status
 
-The current main branch contains a modular browser-based PWA, a Node.js same-origin AI gateway with OpenAI/Claude/Gemini/Grok adapters, task-aware routing and explicit per-provider opt-in, a local-first Study Hub, an approval centre for task/device actions, per-command allow/ask-first/block controls, a temporary offline-by-default network gate, and a confirmation-gated emergency lock. The Windows helper browser bridge and Windows 11 one-click launcher are integrated. The latest merged provider-consent PR #151 is `c995a1bd6d512f8290dcdc4b8498cd09a6f0ca5e`; its Node 20/22, PWA, service-worker and Chromium Playwright checks passed. The preceding PR #150 adds passive device profiles and approval-centre integration. Device profiles are readiness metadata only: account pairing, encrypted sync, Android agents, wearable pairing and task handoff are not implemented. Live external provider calls are not validated because no provider credentials are configured. Durable background recovery, universal document parsing/OCR, semantic knowledge storage and specialised agents remain unimplemented or partial.
+The current main branch contains a modular browser-based PWA, a Node.js same-origin AI gateway with OpenAI/Claude/Gemini/Grok adapters, task-aware routing and explicit per-provider opt-in, a local-first Study Hub, an approval centre for task/device actions, per-command allow/ask-first/block controls, a temporary offline-by-default network gate, and a confirmation-gated emergency lock. The Windows helper browser bridge and Windows 11 one-click launcher are integrated. PR #151 merged provider-specific consent, and PR #152 merged the device-readiness panel. PR #152 is `2eafc332dc35b49460f7ba1d1f3935da4b4fca46`; its Node 20/22, PWA, service-worker and Chromium Playwright checks passed. PR #150 adds the multi-provider router, approval-centre integration and passive device profiles. Device profiles are readiness metadata only: account pairing, encrypted sync, Android agents, wearable pairing and task handoff are not implemented. Live external provider calls are not validated because no provider credentials are configured. Durable background recovery, universal document parsing/OCR, semantic knowledge storage and specialised agents remain unimplemented or partial.
 
 The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); it is not the current test count. PR #146's Windows launcher checks Node.js 20+, starts/reuses the app and helper, and waits for health endpoints. A native Windows CI workflow has tested the launcher on a GitHub-hosted Windows runner. The owner's physical Windows laptop, real Android installation, microphone/camera permissions and wearable hardware have not been tested. No claim is made that all project requirements are complete.
 
 ## Verified repository baseline
 
-- `main` points to `c995a1bd6d512f8290dcdc4b8498cd09a6f0ca5e` after PR #151.
+- `main` points to `2eafc332dc35b49460f7ba1d1f3935da4b4fca46` after PR #152.
 - The root contains `index.html`, `src/`, `server/`, `agents/windows/`, `tests/`, `sw.js`, `package.json`, and GitHub workflows.
 - `package.json` reports version `0.8.0`, uses ES modules, and defines `npm test` as `node --test`.
 - `index.html` loads the modular app entry point in `src/app/main.js` and runtime modules in `src/runtime/boot.js`.
@@ -116,5 +116,5 @@ The earlier dated progress sections below this executive summary are historical 
 - PR #149 merged ORACLE/ULTRON identity polish, dashboard stability and service-worker cache handling.
 - PR #150 merged the consent-aware multi-provider router, server adapters for OpenAI/Claude/Gemini/Grok, task/device approval inbox, per-command permission controls and passive device profiles.
 - PR #151 merged per-provider, exact-model opt-in/revocation. No configured provider is enabled by default. Node 20/22, service-worker/PWA and Chromium Playwright checks passed on the merged PR head.
-- The current device-readiness branch adds an honest local-active / remote-not-paired status panel and more accurate iPad/Android-tablet detection. It does not implement account pairing, encrypted sync, Android agent software or wearable connections; keep those marked incomplete until a later integration.
+- PR #152 merged the honest local-active / remote-not-paired status panel and more accurate iPad/Android-tablet detection. It does not implement account pairing, encrypted sync, Android agent software or wearable connections; keep those marked incomplete until a later integration.
 - Automated browser checks use mocked provider responses. Real provider API calls remain untested until an operator configures credentials and explicitly enables a provider. Physical Windows/Android/wearable validation remains manual.
