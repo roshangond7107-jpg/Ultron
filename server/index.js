@@ -7,10 +7,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { isIP } from "node:net";
 import { fileURLToPath } from "node:url";
+import { createAuditLog } from "./audit-log.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_AUDIT_LOG_PATH = path.join(ROOT, ".oracle-local", "audit.jsonl");
 const MAX_AUDIT_LOG_BYTES = 1024 * 1024;
+const MAX_AUDIT_EVENT_BYTES = 4096;
 const LANGUAGE_INSTRUCTIONS = {
   hinglish: "Reply in natural conversational Hinglish (Roman Hindi mixed with familiar English words). Keep the language consistent and easy to understand.",
   hi: "Reply in natural, clear Hindi using Devanagari script. Keep technical terms in English only when that is clearer.",
@@ -114,6 +116,16 @@ async function readJson(req, limit = 48000) {
   catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
 }
 
+function isValidAuditEvent(event) {
+  if (!event || typeof event !== "object" || Array.isArray(event)) return false;
+  const keys = Object.keys(event);
+  if (keys.length !== 4 || keys.some(key => !["actor", "tool", "argsSummary", "result"].includes(key))) return false;
+  return ["assistant", "user", "system"].includes(event.actor) &&
+    typeof event.tool === "string" && /^[a-z][a-z0-9._-]{1,48}$/i.test(event.tool) &&
+    typeof event.argsSummary === "string" && Buffer.byteLength(event.argsSummary, "utf8") <= 500 &&
+    typeof event.result === "string" && event.result.trim().length > 0 && Buffer.byteLength(event.result, "utf8") <= 160;
+}
+
 function safeProviderConfig(env) {
   if (!env.AI_API_KEY || !env.AI_BASE_URL || !env.AI_MODEL) return null;
   let base;
@@ -128,8 +140,11 @@ export function createAppServer({
   fetchImpl = globalThis.fetch,
   staticRoot = ROOT,
   auditLogPath = DEFAULT_AUDIT_LOG_PATH,
+  auditLog: suppliedAuditLog,
   getClientAddress = request => request.socket.remoteAddress
 } = {}) {
+  const auditLog = suppliedAuditLog || createAuditLog({ path: auditLogPath });
+  if (typeof auditLog.append !== "function") throw new TypeError("Audit log writer is required.");
   const limits = new Map();
   const server = http.createServer(async (req, res) => {
     res.setHeader("x-content-type-options", "nosniff");
@@ -146,6 +161,27 @@ export function createAppServer({
     const url = new URL(req.url || "/", "http://localhost");
     if (url.pathname === "/api/health" && req.method === "GET") {
       return send(res, 200, { ok: true, aiConfigured: Boolean(safeProviderConfig(env)) });
+    }
+    if (url.pathname === "/api/audit/events") {
+      if (!isLoopbackAddress(getClientAddress(req))) {
+        return send(res, 403, { error: "Audit log is available only to local clients." });
+      }
+      if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
+      if (!/^application\/json(?:\\s*;|$)/i.test(req.headers["content-type"] || "")) {
+        return send(res, 415, { error: "Audit event must be JSON." });
+      }
+      let event;
+      try { event = await readJson(req, MAX_AUDIT_EVENT_BYTES); }
+      catch (error) {
+        return send(res, error.status === 413 ? 413 : 400, { error: error.status === 413 ? "Audit event is too large." : "Invalid audit event." });
+      }
+      if (!isValidAuditEvent(event)) return send(res, 400, { error: "Invalid audit event." });
+      try {
+        await auditLog.append(event);
+        return send(res, 201, { ok: true });
+      } catch {
+        return send(res, 500, { error: "Audit event could not be recorded." });
+      }
     }
     if (url.pathname === "/api/audit") {
       if (!isLoopbackAddress(getClientAddress(req))) {
