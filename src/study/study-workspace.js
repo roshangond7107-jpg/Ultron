@@ -57,6 +57,15 @@ export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Da
    const topic=note.tags?.[0]||"General";
    return pairs.slice(0,20).map(([front,back])=>flashcards.add(front,back,topic));
   },
+  fromPdfSelection:(front,selectedText,source={})=>{
+   const back=String(selectedText??"").trim().slice(0,2000);
+   if(back.length<8)throw TypeError("Select at least 8 characters of PDF text.");
+   const documentId=clean(source.documentId).slice(0,160)||null;
+   const documentName=clean(source.documentName)||"PDF selection";
+   const rawPage=Number(source.pageNumber),sourcePage=Number.isInteger(rawPage)&&rawPage>0?rawPage:null;
+   const topic=documentName+(sourcePage?" · p. "+sourcePage:"");
+   return add("flashcards",{front:title(front),back,topic,dueAt:now(),intervalDays:0,reviews:0,easeFactor:2.5,repetitions:0,algorithmVersion:2,sourceType:"pdf-selection",sourceDocumentId:documentId,sourceDocumentName:documentName,sourcePage});
+  },
   remove:id=>remove("flashcards",id)
  });
  const mistakes=Object.freeze({
