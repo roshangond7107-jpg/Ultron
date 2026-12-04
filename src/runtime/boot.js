@@ -186,7 +186,15 @@ async function connectSameOriginAI() {
       }, { enabled: providerConsent.has(provider.id, provider.model), consented: providerConsent.has(provider.id, provider.model), tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
     }
     providerRouter.configureRouting(data.routing || {});
-    if (!providerRouter.list().some(item => item.enabled)) return false;
+    renderProviderConsentControls(configured);
+    const selected = providerRouter.selected();
+    if (selected && !providerRouter.list().some(item => item.id === selected && item.enabled)) providerRouter.select(null);
+    refreshProviderSelector();
+    if (!providerRouter.list().some(item => item.enabled && item.consented)) {
+      ai.clearProvider();
+      updateProviderStatus();
+      return false;
+    }
     const providerSelect = document.querySelector('[aria-label="Choose AI provider"]');
     if (providerSelect) {
       const selected = providerRouter.selected() || "";
