@@ -595,6 +595,30 @@ Pending reminders: ${e.length}.`);
   if ((m = c.match(/^(?:what is the )?weather(?: in| at)? ?(.*)$/i))) return openUrl('Here is the weather search.', 'https://www.google.com/search?q=' + encodeURIComponent('weather ' + m[1]));
   if ((m = c.match(/^(?:directions|navigate) to (.+)$/i))) return openUrl('Directions to ' + m[1], 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(m[1]));
   const assistantRuntime = window.ULTRON;
+  const appCommand = c.match(/^(?:open|launch|start)\\s+(notepad|calculator)$/i);
+  const folderListCommand = c.match(/^list (?:files|contents) in (.+)$/i);
+  const fileOpenCommand = c.match(/^open file (.+)$/i);
+  const folderOpenCommand = c.match(/^open folder (.+)$/i);
+  const windowsAction = appCommand
+    ? ["openApp", { id: appCommand[1].toLowerCase() }]
+    : folderListCommand ? ["listFolder", { path: folderListCommand[1].trim() }]
+    : fileOpenCommand ? ["openFile", { path: fileOpenCommand[1].trim() }]
+    : folderOpenCommand ? ["openFolder", { path: folderOpenCommand[1].trim() }]
+    : null;
+  if (windowsAction) {
+    if (!assistantRuntime?.windows?.status?.().connected) {
+      return say("Windows helper is not connected. Open LIVE SYSTEMS, connect the local helper, then repeat this command.");
+    }
+    assistantRuntime.windows.submit(windowsAction[0], windowsAction[1]).then(result => {
+      if (!result.ok) return say(result.message || "Windows action could not be submitted.");
+      if (result.code === "APPROVAL_REQUIRED") {
+        say("Approval required: " + (result.data?.readBack || "Review the pending Windows action in LIVE SYSTEMS."));
+      } else {
+        say(result.message || "Windows action completed.");
+      }
+    }).catch(() => say("Windows action could not be completed."));
+    return;
+  }
   if (assistantRuntime?.ai?.status().configured) {
     add('Thinking with ' + modeManager.get() + '…');
     $('mic').dataset.state = 'thinking';
