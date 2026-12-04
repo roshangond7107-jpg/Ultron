@@ -3,7 +3,7 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** c995a1bd6d512f8290dcdc4b8498cd09a6f0ca5e
+**Reviewed commit:** 2eafc332dc35b49460f7ba1d1f3935da4b4fca46
 **Application version in package/runtime:** 0.8.0  
 **Review date:** 2026-12-05
 
@@ -15,7 +15,7 @@ The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-IN
 
 ## Verified repository baseline
 
-- `main` points to `c995a1bd6d512f8290dcdc4b8498cd09a6f0ca5e` after PR #151.
+- `main` points to `2eafc332dc35b49460f7ba1d1f3935da4b4fca46` after PR #152.
 - The root contains `index.html`, `src/`, `server/`, `agents/windows/`, `tests/`, `sw.js`, `package.json`, and GitHub workflows.
 - `package.json` reports version `0.8.0`, uses ES modules, and defines `npm test` as `node --test`.
 - `index.html` loads the modular app entry point in `src/app/main.js` and runtime modules in `src/runtime/boot.js`.
@@ -116,5 +116,5 @@ The earlier dated progress sections below this executive summary are historical 
 - PR #149 merged ORACLE/ULTRON identity polish, dashboard stability and service-worker cache handling.
 - PR #150 merged the consent-aware multi-provider router, server adapters for OpenAI/Claude/Gemini/Grok, task/device approval inbox, per-command permission controls and passive device profiles.
 - PR #151 merged per-provider, exact-model opt-in/revocation. No configured provider is enabled by default. Node 20/22, service-worker/PWA and Chromium Playwright checks passed on the merged PR head.
-- The current device-readiness branch adds an honest local-active / remote-not-paired status panel and more accurate iPad/Android-tablet detection. It does not implement account pairing, encrypted sync, Android agent software or wearable connections; keep those marked incomplete until a later integration.
+- PR #152 merged the honest local-active / remote-not-paired status panel and more accurate iPad/Android-tablet detection. It does not implement account pairing, encrypted sync, Android agent software or wearable connections; keep those marked incomplete until a later integration.
 - Automated browser checks use mocked provider responses. Real provider API calls remain untested until an operator configures credentials and explicitly enables a provider. Physical Windows/Android/wearable validation remains manual.
