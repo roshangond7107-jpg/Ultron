@@ -183,6 +183,7 @@ async function connectSameOriginAI() {
         return result.json();
       }, { enabled: true, consented: true, tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
     }
+    providerRouter.configureRouting(data.routing || {});
     if (!providerRouter.list().some(item => item.enabled)) return false;
     const providerSelect = document.querySelector('[aria-label="Choose AI provider"]');
     if (providerSelect) {
