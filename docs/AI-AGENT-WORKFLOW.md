@@ -13,18 +13,25 @@ Codex is no longer a required development tool. Existing Codex-authored commits,
 
 | Role | Tool | Use |
 | --- | --- | --- |
-| Primary implementation agent | Gemini CLI | Explore the repository, implement one assigned task, run checks, and report exact files changed |
-| Independent backup / model router | OpenCode | Continue tasks when the primary tool reaches a quota; use a supported model/provider configured by the developer |
-| IDE-based implementation and review | Cline | Small, approval-driven changes and review inside VS Code |
-| Optional specialist | Claude Code | Larger multi-file refactors or a second-opinion review when access is available |
+| Primary coordinator and coding workspace | OpenCode | One project-aware interface for planning, implementation, provider switching, and specialist subagents |
+| Free hosted model option | OpenCode Zen free models, when listed as Free | Try first; availability, model IDs, and limits can change. Select only models explicitly marked Free |
+| API-connected model | Google AI Studio Gemini API free tier, if the account dashboard currently shows free quota | Connect directly in OpenCode with a Gemini API key; never route personal Gemini CLI OAuth through a third-party plugin |
+| Separate CLI assistant | Antigravity CLI (`agy`), only if the user's account exposes a useful model | Use as an independent second worker on a separate branch/worktree; the current account may expose only Hydrogen, so this is optional rather than a dependency |
+| Local fallback | Ollama | Optional only after measuring laptop performance; local inference is not assumed to be fast on low-end hardware |
 
-Tool availability, model access, and usage limits depend on the developer's account and provider. The assistant application may be free while the model/API usage is paid. Check current provider terms before enabling paid usage.
+**Connection preference: both.** Use OpenCode's native provider/API connections for model selection and use a separately installed CLI assistant only for isolated tasks. A CLI login is not automatically an OpenCode provider. Never assume two tools share context, credentials, sessions, or file changes.
 
-Official documentation:
-- Gemini CLI: https://github.com/google-gemini/gemini-cli
-- OpenCode: https://opencode.ai/
-- Cline: https://cline.bot/
-- Claude Code: https://code.claude.com/docs/en/overview
+**Free-only rule:** OpenCode itself is free/open source, but hosted inference is not automatically free. Do not add a card, enable billing, use pay-as-you-go, or select a paid model. Check the provider's current price/quota screen before each new provider is enabled. If no clearly free model is available, stop and wait rather than silently falling back to paid usage.
+
+Google CLI status is easy to confuse: the current Gemini CLI project README distinguishes the enterprise-oriented `gemini` CLI from Antigravity CLI for personal/free and Google AI plan users. Do not use unofficial OAuth bridge plugins to make Gemini CLI credentials work inside OpenCode; Google's own FAQ warns against third-party use of Gemini CLI OAuth. Use a supported API key connection for OpenCode instead.
+
+Official references:
+- OpenCode: https://opencode.ai/docs
+- OpenCode providers: https://opencode.ai/docs/providers
+- OpenCode agents: https://opencode.ai/docs/agents
+- Antigravity CLI / Google tooling: https://github.com/google-gemini/gemini-cli
+- Google Gemini CLI FAQ: https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/faq.md
+- Google AI Studio: https://aistudio.google.com/
 
 ## Working rules
 
