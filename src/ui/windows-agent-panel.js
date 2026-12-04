@@ -52,6 +52,9 @@ export function mountWindowsAgentPanel(runtime, host) {
       const approve = button("APPROVE", async () => {
         const response = await runtime.windows.approve(item.id);
         status.textContent = response.message;
+        if (response.ok && response.data?.result !== undefined) {
+          status.textContent += " · " + JSON.stringify(response.data.result).slice(0, 1200);
+        }
         await refreshApprovals();
       });
       const deny = button("DENY", async () => {
@@ -84,6 +87,9 @@ export function mountWindowsAgentPanel(runtime, host) {
     status.textContent = result.ok
       ? (result.code === "APPROVAL_REQUIRED" ? result.data?.readBack || "Approval required." : result.message)
       : result.message;
+    if (result.ok && result.code !== "APPROVAL_REQUIRED" && result.data?.result !== undefined) {
+      status.textContent += " · " + JSON.stringify(result.data.result).slice(0, 1200);
+    }
     await refreshApprovals();
   }
 
