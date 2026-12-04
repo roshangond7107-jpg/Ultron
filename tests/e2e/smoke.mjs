@@ -190,6 +190,7 @@ try {
     const deniedBeforeOptIn = await consentPage.evaluate(() => window.ULTRON.ai.ask("Explain gravity"));
     assert.equal(deniedBeforeOptIn.code, "provider-not-configured", "configured provider must remain disabled until explicit consent");
     assert.equal(providerCalls.length, 0, "no provider request may be sent before consent");
+    await consentToggle.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
     await consentToggle.check();
     await consentPage.waitForFunction(() => window.ULTRON?.ai?.status?.().configured === true);
     const allowedAfterOptIn = await consentPage.evaluate(() => window.ULTRON.ai.ask("Explain gravity"));
