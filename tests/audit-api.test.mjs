@@ -121,3 +121,64 @@ test("GET /api/audit rejects invalid UTF-8 instead of returning replacement text
     });
   });
 });
+
+
+test("POST /api/audit/events appends only validated and redacted events", async () => {
+  await withTempDirectory(async directory => {
+    const auditLogPath = path.join(directory, "audit.jsonl");
+    await withServer({ auditLogPath }, async base => {
+      const response = await fetch(base + "/api/audit/events", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          actor: "assistant",
+          tool: "files.read",
+          argsSummary: "token=example-secret",
+          result: "execution-succeeded password=secret-value"
+        })
+      });
+      assert.equal(response.status, 201);
+      assert.deepEqual(await response.json(), { ok: true });
+
+      const read = await fetch(base + "/api/audit");
+      const entries = (await read.json()).entries;
+      assert.equal(entries.length, 1);
+      assert.equal(entries[0].actor, "assistant");
+      assert.equal(entries[0].tool, "files.read");
+      assert.match(entries[0].argsSummary, /token=\\[REDACTED\\]/);
+      assert.match(entries[0].result, /password=\\[REDACTED\\]/);
+      assert.doesNotMatch(JSON.stringify(entries), /example-secret|secret-value/);
+    });
+  });
+});
+
+test("/api/audit/events is local-only, POST-only, bounded, and rejects extra fields", async () => {
+  await withServer({ getClientAddress: () => "203.0.113.7" }, async base => {
+    const remote = await fetch(base + "/api/audit/events", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ actor: "user", tool: "notes.read", argsSummary: "", result: "approval-denied" })
+    });
+    assert.equal(remote.status, 403);
+  });
+
+  await withServer({}, async base => {
+    const headers = { "content-type": "application/json" };
+    const get = await fetch(base + "/api/audit/events");
+    assert.equal(get.status, 405);
+
+    const extra = await fetch(base + "/api/audit/events", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ actor: "user", tool: "notes.read", argsSummary: "", result: "approval-denied", args: "raw input" })
+    });
+    assert.equal(extra.status, 400);
+
+    const oversized = await fetch(base + "/api/audit/events", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ actor: "user", tool: "notes.read", argsSummary: "x".repeat(5000), result: "approval-denied" })
+    });
+    assert.equal(oversized.status, 413);
+  });
+});
