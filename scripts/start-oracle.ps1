@@ -1,3 +1,8 @@
+param(
+  [switch]$NoBrowser,
+  [switch]$NoPause
+)
+
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $AppUrl = "http://127.0.0.1:3000"
@@ -36,13 +41,13 @@ $node = Get-Command node -ErrorAction SilentlyContinue
 $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
 if (-not $node -or -not $npm) {
   Write-Host "Node.js 20 LTS or newer (including npm) is required. Install it from https://nodejs.org/ and reopen this launcher." -ForegroundColor Red
-  Read-Host "Press Enter to close"
+  if (-not $NoPause) { Read-Host "Press Enter to close" }
   exit 1
 }
 $nodeMajor = [int]((& node --version).Trim().TrimStart("v").Split(".")[0])
 if ($nodeMajor -lt 20) {
   Write-Host "Node.js 20 or newer is required. Detected: $(& node --version)" -ForegroundColor Red
-  Read-Host "Press Enter to close"
+  if (-not $NoPause) { Read-Host "Press Enter to close" }
   exit 1
 }
 
@@ -51,7 +56,7 @@ if (-not (Test-Path (Join-Path $Root "node_modules"))) {
   & npm.cmd install
   if ($LASTEXITCODE -ne 0) {
     Write-Host "Dependency installation failed. No project files were deleted." -ForegroundColor Red
-    Read-Host "Press Enter to close"
+    if (-not $NoPause) { Read-Host "Press Enter to close" }
     exit 1
   }
 }
@@ -64,7 +69,7 @@ if (-not (Test-Endpoint "$AppUrl/api/health")) {
   if (-not (Wait-ForEndpoint "$AppUrl/api/health" 30)) {
     Write-Host "ORACLE did not become ready at $AppUrl within 30 seconds." -ForegroundColor Red
     Write-Host "Check the minimized ORACLE Server window for the error. If port 3000 is already used, close the other local server and retry."
-    Read-Host "Press Enter to close"
+    if (-not $NoPause) { Read-Host "Press Enter to close" }
     exit 1
   }
 } else {
@@ -104,5 +109,5 @@ if (Test-Path (Join-Path $helperDirectory "src\server.js")) {
 Write-Host ""
 Write-Host "ORACLE is ready: $AppUrl" -ForegroundColor Green
 Write-Host "Keep the ORACLE Server and Windows Helper windows open while using desktop actions."
-Start-Process $AppUrl
-Read-Host "Press Enter to close this launcher"
+if (-not $NoBrowser) { Start-Process $AppUrl }
+if (-not $NoPause) { Read-Host "Press Enter to close this launcher" }
