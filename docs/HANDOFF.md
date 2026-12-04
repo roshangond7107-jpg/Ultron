@@ -176,3 +176,38 @@ PRs #131, #132 and #134 remain draft and unmerged. CI passed for all three; owne
 | Windows launch docs alignment | `agent/30-task-quality-sprint` | README, beginner testing guide, Windows setup and manual checklist now describe the root launcher as the normal path and distinguish hosted CI from owner laptop testing. | Owner-side Windows 11 checklist remains open. |
 
 The above changes are on a feature branch and are **not merged**. Do not treat branch-only implementation as shipped.
+
+
+## Audit of existing Experience task PRs — 2026-12-04
+
+Each item below has a successful `ULTRON checks` run on the recorded PR head. The implementation and tests exist on the named PR branch; they are **not merged to main** and still require ordered integration plus the listed manual owner checks in the original PR descriptions.
+
+| Task | PR | CI run |
+| --- | ---: | ---: |
+| B-005 | #26 | 47146277744 |
+| B-008 | #29 | 47146802033 |
+| B-010 | #30 | 47147158876 |
+| B-011 | #31 | 47147643452 |
+| B-012 | #32 | 47147911543 |
+| B-013 | #33 | 47148252692 |
+| B-014 | #34 | 47148522733 |
+| B-016 | #35 | 47148893080 |
+| B-020 | #37 | 47149842893 |
+| B-022 | #38 | 47150223602 |
+| B-023 | #39 | 47150567958 |
+| B-024 | #40 | 47151088086 |
+| B-025 | #41 | 47156651662 |
+| B-026 | #43 | 47152709890 |
+| B-027 | #44 | 47153597921 |
+| B-028 | #45 | 47153694660 |
+| B-029 | #46 | 47154819590 |
+| B-030 | #47 | 47154833957 |
+| B-031 | #48 | 47155023852 |
+| B-032 | #49 | 47155220666 |
+| B-035 | #50 | 47156048285 |
+| B-036 | #51 | 47156092176 |
+| B-038 | #52 | 47157382428 |
+| B-039 | #53 | 47157409106 |
+| B-040 | #54 | 47157744048 |
+
+This audit excludes PR #36 (B-017) because no successful check run was found, and stacked PRs #55–#59 because their current heads have no recorded workflow runs. Do not count those as validated. The 25 checked backlog tasks are marked implemented in `docs/BACKLOG.md`; this is not a statement that their code is shipped in `main`.
