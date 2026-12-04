@@ -29,12 +29,8 @@ Make development as automated, fast, accurate and repeatable as practical while 
 
 ## Automation responsibilities
 
-- **ChatGPT (current project conversation):** primary developer and coordinator for roadmap, implementation, integration and reporting.
-- **OpenCode:** optional provider-neutral local coding workspace for isolated tasks; use a free model, task-specific agents, and explicit permission prompts when it is available.
-- **Separate CLI assistants:** optional independent workers for isolated tasks only; each receives a written handoff and its own branch/worktree. Never run two writers on the same files.
-- **Independent reviewer:** a read-only agent checks the diff, behavior tests, secrets, regressions, and task scope; it must not edit the implementation branch.
-- **Provider access:** connect API providers through OpenCode's supported `/connect` flow and launch CLI assistants separately. Do not assume CLI OAuth credentials can be reused by third-party tools. No paid model, API, subscription, or billing fallback without owner approval.
-- **Setup guide:** follow `docs/OPENCODE-MULTI-AI.md`; the current development roster is recorded in `docs/AI-AGENT-WORKFLOW.md`.
+- **Primary developer (ChatGPT in the current project conversation):** owns project planning, implementation coordination, GitHub changes, tests, integration and progress reporting.
+- **Optional coding assistants:** OpenCode, Gemini/Antigravity CLI or other assistants may be used for isolated tasks only, on separate branches/worktrees with explicit handoffs. They are not required for development and do not share credentials or context automatically.
 - **GitHub:** source control, branches, commits, pull requests and review history.
 - **GitHub Actions:** automatically run tests and future quality gates on pushes and pull requests.
 - **Test suite:** protect existing behavior and verify new features; prefer deterministic tests for core logic and API boundaries.
