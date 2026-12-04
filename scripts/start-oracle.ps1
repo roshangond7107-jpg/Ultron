@@ -33,7 +33,7 @@ Write-Host "ORACLE / ULTRON laptop launcher" -ForegroundColor Cyan
 Write-Host "Project: $Root"
 
 $node = Get-Command node -ErrorAction SilentlyContinue
-$npm = Get-Command npm -ErrorAction SilentlyContinue
+$npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
 if (-not $node -or -not $npm) {
   Write-Host "Node.js 20 LTS or newer (including npm) is required. Install it from https://nodejs.org/ and reopen this launcher." -ForegroundColor Red
   Read-Host "Press Enter to close"
@@ -48,7 +48,7 @@ if ($nodeMajor -lt 20) {
 
 if (-not (Test-Path (Join-Path $Root "node_modules"))) {
   Write-Host "First run: installing project dependencies..."
-  & npm install
+  & npm.cmd install
   if ($LASTEXITCODE -ne 0) {
     Write-Host "Dependency installation failed. No project files were deleted." -ForegroundColor Red
     Read-Host "Press Enter to close"
@@ -59,7 +59,7 @@ if (-not (Test-Path (Join-Path $Root "node_modules"))) {
 if (-not (Test-Endpoint "$AppUrl/api/health")) {
   Write-Host "Starting the local ORACLE server..."
   $escapedRoot = $Root.Replace("'", "''")
-  $serverArguments = "-NoExit -NoProfile -Command `"Set-Location -LiteralPath '$escapedRoot'; npm start`""
+  $serverArguments = "-NoExit -NoProfile -Command `"Set-Location -LiteralPath '$escapedRoot'; npm.cmd start`""
   Start-Process -FilePath "powershell.exe" -ArgumentList $serverArguments -WorkingDirectory $Root -WindowStyle Minimized
   if (-not (Wait-ForEndpoint "$AppUrl/api/health" 30)) {
     Write-Host "ORACLE did not become ready at $AppUrl within 30 seconds." -ForegroundColor Red
