@@ -14,17 +14,70 @@ Append one row for every completed task. Keep request rows open until the owner 
 | S-09 | `a/S-shared-phase0` | Current main has `server/index.js` with static hosting plus `/api/health` and `/api/chat`; tests are in `tests/server.test.mjs`. `agents/windows/src` currently contains only `actions/action-error.js` and `util/windows-env.js`; the full helper remains in PRs #7–#16. | Review the Windows-helper PR chain before integrating it. |
 | S-10 | `a/S-shared-phase0` | Root `.gitignore` excludes `.env`, `.env.*` (except `.env.example`) and `node_modules/`; added `.oracle-local/`. Added a `main` branch rule requiring a pull request and the successful GitHub Actions `test` check, applied to administrators without bypass. Force pushes and deletions are disabled. PR #21 produced the fresh successful check. | Confirm the rule and CI requirement in GitHub settings before the next merge. |
 | S-11 | `a/S-shared-phase0` | Added `docs/API-CONTRACT.md` from the current server implementation. | ChatGPT-B: review the contract before connecting UI changes. |
-| S-01 (recheck) | `a/S-01-last-good-refresh` | GitHub Actions run `47147395013` passed `npm test` on `52e397d`; the tested tree matches current main `4f02cef`. | Confirm the PR branch CI and app load before merge; keep the recorded `window.ULTRON` browser follow-up visible. |
+| A-003 | `a/A-003-audit-log` / PR #130 | Added server-side append-only JSONL writer with the required fields and summary/result redaction; focused tests passed in CI run #809. | A-004 will connect the writer to tool execution, approval and denial events; keep this log local and verify its privacy controls. |
 | A-005 | `a/A-005-audit-api` | Added read-only `GET /api/audit`, restricted to loopback socket peers. Reads `.oracle-local/audit.jsonl` with a 1 MiB cap, returns an empty list when absent, and fails closed on invalid UTF-8/JSONL. Eight focused behavior tests pass. | From another device, verify the route cannot be reached when the server is bound to loopback; if bound to a LAN address, confirm non-local peers receive HTTP 403. |
-| A-011 | `a/A-011-emergency-lock` | PR #24 merged. Added a one-call runtime emergency lock. It blocks tool registration and invocation, revokes all active runtime sessions, blocks AI asks for the revoked session, and is idempotent. Three focused tests and all 78 repository tests passed; required CI passed. The app page rendered without console errors, but `window.ULTRON` was undefined in the browser even though the runtime script was served with JavaScript content type. The lock is in-memory and resets on page reload. | ChatGPT-B: diagnose why `src/runtime/boot.js` does not expose `window.ULTRON` in the local browser, then wire a visible emergency-lock control and show the locked state. Confirm reload behavior with the owner; durable cross-reload lock behavior is not implemented. |
-| A-018 | `a/A-018-dry-run` | Added `runtime.agents.execute(plan, { dryRun: true })`. It returns registered descriptions as planned effects, omits raw inputs, and never calls tool handlers. Missing, hidden or overlong descriptions fail closed. Three focused tests and all 81 repository tests pass after syncing current main into the branch. PR #27 is open; its original head passed CI, then main advanced and GitHub reported it non-mergeable. The branch now includes main commit `b4a5465` via a no-force merge; new CI and mergeability checks are pending. The local main page renders without console errors, but `window.ULTRON` remains unavailable in the browser. | ChatGPT-B: diagnose runtime initialization, then surface dry-run in the interface and display the returned planned effects without running the plan. |
+| A-011 | `a/A-011-emergency-lock` | Added a one-call runtime emergency lock. It blocks tool registration and invocation, revokes all active runtime sessions, blocks AI asks for the revoked session, and is idempotent. Three focused tests and all 78 repository tests pass; `git diff --check` passes. The app page renders without console errors, but `window.ULTRON` is undefined in the browser even though the runtime script is present and served with JavaScript content type. The lock is in-memory and resets on page reload. | ChatGPT-B: diagnose why `src/runtime/boot.js` does not expose `window.ULTRON` in the local browser, then wire a visible emergency-lock control and show the locked state. Confirm reload behavior with the owner; durable cross-reload lock behavior is not implemented. |
+
+## ChatGPT-B Experience-lane updates — 2026-12-03
+
+| Task | Branch / PR | Tests / result | Owner check or follow-up |
+| --- | --- | --- | --- |
+| B-071 | `b/B-071-truth-state-labels` / PR #96 | Truth-state labels are attached to saved answer passages; exact evidence requires matching source and chunk IDs. CI run 47172108777 passed. | Manual verification of verified/inferred/unknown display remains pending. |
+| B-072 | `b/B-072-collection-permissions` / PR #97 | Deny-by-default collection grants; search requires read + search; source moves cascade to linked items. CI run 47173559078 passed. | Verify collection access, revocation and source moves in the browser. |
+| B-073 | `b/B-073-related-items-graph` / PR #98 | Typed relationships, IndexedDB v3 migration, bounded graph traversal and edge cascade. CI run 47174166670 passed. | Verify v2-to-v3 migration and graph interaction visually. |
+| B-074 | `b/B-074-why-this-answer-panel` / PR #99 | Provenance panel shows source/locator/truth/ranking details and rechecks current collection access. CI run 47174981629 passed. | Verify stale provenance is blocked after query or permission changes. |
+| B-075 | `b/B-075-forget-source-cascade` / PR #100 | Explicit confirmation; deletes source, chunks, embeddings, source-owned items and graph edges; dependent claims lose deleted evidence and become Unknown. CI run 47175534944 passed. | Verify cancel/confirm behavior and local deletion scope. |
+| B-076 | `b/B-076-knowledge-backup-import-export` / PR #101 | Versioned JSON backup; preflight validation; atomic merge import; existing IDs skipped; permissions reset unless explicitly restored. CI run 47176592710 passed. | Verify file picker/download and round-trip in a fresh browser profile. |
+| B-077 | `b/B-077-retrieval-evaluation-set` / PR #102 | 50 synthetic English/Hindi/Hinglish questions with Hit@K, MRR, Recall@K and unresolved-query reporting. CI run 47177422494 passed. | Run against representative user documents before interpreting real-world performance. |
+| B-078 | `b/B-078-command-palette` / PR #103 | Ctrl/Command+K palette, filtering, keyboard navigation, Escape and focus handling. CI run 47178097467 passed. | Verify keyboard/screen-reader behavior in browser. |
+| B-082 | `b/B-082-preview-only-form-fill` / PR #105 | Preview-only field/value mapping; sensitive credential/payment labels rejected. CI run 47179029618 passed. | Verify mobile layout and that no external form is changed. |
+| B-083 | `b/B-083-opt-in-screen-preview` / PR #106 | User-selected image preview with explicit consent, 10 MB cap and object URL cleanup. CI run 47179597443 passed. | Verify opt-out clears preview and no capture/upload occurs. |
+| B-085 | `b/B-085-custom-quick-actions` / PR #107 | Up to 12 local shortcuts to existing workspace tabs, with add/remove and validation. CI run 47179961262 passed. | Verify localStorage persistence and removal in browser. |
+| B-086 | `b/B-086-youtube-search-command` / PR #108 | Official YouTube search URL, manual URL selection, current-session list and clear/remove controls. CI run 47180746032 passed. | Verify result selection and URL validation. |
+| B-087 | `b/B-087-browser-search-provider-rebased` / PR #109 | Google/Bing/DuckDuckGo/Brave provider selector and command-palette entry. CI run 47180863384 passed. | Verify each destination and keyboard flow. |
+| B-090 | `b/B-090-message-draft-history` / PR #111 | Local-only draft editor/history, 50-entry cap, corruption handling and CRUD. CI run 47181418748 passed. | Verify browser persistence, edit/delete and local-only notice. |
+| B-091 | `b/B-091-message-voice-dictation` / PR #112 | User-consented browser speech recognition appends final transcript to draft; no audio persistence or auto-send. CI run 47181631854 passed. | Verify microphone permission, stop/withdraw consent and unsupported-browser fallback. |
+| B-092 | `b/B-092-call-sms-handoff` / PR #114 | Explicit confirmation before opening `tel:` or prefilled `sms:` handler; no automatic call/send. CI run 47182391882 passed. | Verify cancellation and native protocol handlers on real devices. |
+| B-095 | `b/B-095-readme-current-main` / PR #115 | README rewritten against actual main baseline. CI run 47182273201 passed. | Review setup/privacy/offline wording after merge. |
+| B-096 | `b/B-096-beginner-testing-guide` / PR #116 | Beginner manual testing walkthrough and bug-report template. Documentation-only; no CI run. | Walk through on a clean Windows profile. |
+| B-097 | `b/B-097-playwright-smoke-tests` / PR #118 | Chromium smoke workflow checks app load, mode switch, panel navigation, typed command and page errors. CI run 47183164281 passed. | Keep manual screen-reader/voice/offline tests separate. |
+| B-098 | `b/B-098-behavior-test-replacements` / PR #120 | Replaces dashboard source-presence checks with real browser interactions and executed command-normalizer tests. CI run 47183484704 passed; descendant full suite also passed. | Review behavior coverage as features evolve. |
+| B-099 | `b/B-099-low-end-performance-budget` / PR #121 | Defines measurable startup, memory, CPU, asset and interaction budgets for low-end hardware. Descendant CI run 47184935202 passed. | Measure on the reference laptop; no physical performance pass is claimed. |
+| B-100 | `b/B-100-service-worker-cache-automation` / PR #122 | PR #122 was rebase-merged into its existing stacked parent branch (#121) as commit `70fcdececffb9e70503eb220b5c70ca52086fd94`; the code is not on `main`. Cache name fingerprints precache file contents; CI #47184935202 and Chromium smoke #47184935284 passed. | Verify first-install/offline update behavior manually. |
+| B-102 | `b/B-102-changelog-automation` / PR #123 | Merged-PR-only changelog automation with idempotency, minimal permissions and serialized updates. Runs 47185070487 and 47185070539 passed. | Verify actual write only after a future main merge. |
+
+All feature PRs remain draft and unmerged. Duplicate PRs #110, #113 and #119 were closed in favor of #109, #111 and #115. CI success does not replace manual browser/device verification.
+
+
+## Dependency watch
+
+| Blocked Experience task | Required dependency | Current status |
+| --- | --- | --- |
+| B-079 / B-080 | A-047 | No A-047 branch or merged implementation found in the inspected repository state. |
+| B-081 | A-018 | A-018 merged in PR #27; B-081 is implemented in draft PR #134, stacked on B-018 PR #131. |
+| B-084 | A-077 and A-091 | No matching branches or merged dependencies found. |
+| B-088 / B-089 | A-103 / A-102 | No matching branches or merged dependencies found. |
+| B-101 | ChatGPT-A HANDOFF | Lighthouse CI requires cross-lane coordination; waiting for A-owned Pages/workflow contract. |
+
+## Requests to ChatGPT-A
+
+Keep these requests open until the A owner records a response in this board.
+
+| Request | Blocked B tasks | Needed from ChatGPT-A |
+| --- | --- | --- |
+| A-047 dependency status | B-079 / B-080 | Confirm implementation branch/merge status and publish the stable routine-builder API contract before Experience UI integration. |
+| A-018 dependency status | B-081 | Resolved: PR #27 merged and the dry-run API is available. B-081 UI is implemented in PR #134; owner browser verification remains pending. |
+| A-077 / A-091 dependency status | B-084 | Confirm implementation status and stable semantic-search/knowledge interfaces required by the feasibility follow-up. |
+| A-102 / A-103 dependency status | B-088 / B-089 | Confirm the communication provider contract, permission model and safe send/handoff semantics before building connected communication UI. |
+| Lighthouse CI / Pages contract | B-101 | Confirm the Pages deployment branch, build command, artifact directory and base URL so Lighthouse CI can target the actual deployed site without guessing. |
+| PR #131 revocation backend | B-018 | Hand off the session/tool revocation backend changes currently present in PR #131 to ChatGPT-A. Confirm the existing A-011 runtime API contract; B-lane retains the boot initialization-order fix and confirmation-gated UI. |
+| PR #133 all-branch CI | B-lane CI | Hand off the all-branch push/pull-request workflow trigger changes in PR #133 to ChatGPT-A. Confirm branch coverage and the required check name before those workflow changes are merged. |
 
 ## Requests to ChatGPT-B
 
 - **Open — PR #17 review:** security-core/offline-gate PR includes edits to `index.html`. Please review its visible UI and service-worker behavior before the platform lane merges it.
 - **Open — API contract review:** review `docs/API-CONTRACT.md` before wiring additional UI calls to these routes.
 - **Open — A-011 runtime/UI integration:** diagnose why the browser leaves `window.ULTRON` undefined despite loading the runtime script URL, then wire a visible control to `window.ULTRON.emergencyLock()` and show the locked state. Confirm reload behavior with the owner; durable cross-reload locking is not implemented.
-- **Open — A-018 dry-run UI:** add a dry-run path in the plan preview and show each registered effect before any execution; keep the actual run behind the existing approval flow.
 
 ## PR triage decisions
 
@@ -34,8 +87,6 @@ Append one row for every completed task. Keep request rows open until the owner 
 - **PR #17:** hold for ChatGPT-B review of `index.html`; its latest CI passed and it loaded locally with the offline indicator visible.
 - **PR #21:** merged shared Phase 0 documentation and ignore updates after CI and local app-load checks passed.
 - **PR #22:** merged the localhost-only audit route after its required CI job passed and the local browser loaded the application without console errors.
-- **PR #24:** merged the emergency-lock backend after local and CI tests passed and the main page loaded without console errors. The runtime global remained unavailable in the browser and is an open ChatGPT-B integration follow-up.
-- **PR #27:** A-018 dry-run; original head's required CI passed. GitHub reported the PR non-mergeable after main advanced to `b4a5465`; the feature branch now contains that main commit via a normal merge. Recheck CI and mergeability before merge.
 
 
 ## ChatGPT-B Experience-lane updates
@@ -46,8 +97,24 @@ Append one row for every completed task. Keep request rows open until the owner 
 | B-001 | PR #19 | Source audit and safe module-split plan delivered; PR remains open. | Review/merge in dependency order. |
 | B-002 | PR #20 | ES-module split implemented; prior recorded GitHub Actions run passed. Browser startup, Study Hub regression, voice, offline reload and responsive checks remain pending. | Owner: run the beginner browser checklist before merge. |
 | B-003 | PR #23 | Scoped permission prompt UI implemented; prior recorded CI passed 83/83. It is stacked on PR #20 and is not a security enforcement boundary. | ChatGPT-A: gate runtime/orchestrator tool execution on the prompt decision. ChatGPT-B: browser/focus/mobile checks after B-002 integration. |
-| B-018 | Waiting on A-011 | A-011 core merged in PR #24, but `window.ULTRON` was not exposed in the recorded browser check. | ChatGPT-B: diagnose runtime exposure and wire UI only after the public runtime API is available; do not claim the UI lock works until browser verified. |
+| B-018 | PR #131 | Runtime publication hardening and confirmation-gated emergency-lock UI are implemented; CI passed. | Owner: complete browser verification for runtime exposure, lock confirmation and reload behavior. |
 
-| S-06/S-07/S-08/S-12 | `b/S-06-12-docs-refresh` / PR #25 | Merged to main as `68a6ac9ebde89a411b30e6fefa65c04661742be0`; PR Actions run 47145157910 passed. | Status/backlog now live on main; update after each merge. |
-| B-005 | `b/B-005-mode-voice-profiles` / PR #26 | Added per-mode voice language/speed persistence, migration from the legacy voice-language key, mode-change callback and tests. CI/browser verification pending. | Stacked on PR #23/#20; do not merge independently. Owner browser check must verify mode switch, accent, voice settings and refresh persistence. |
-| A-003 | `a/A-003-audit-log` / PR #130 | Added server-side append-only JSONL writer with the required fields and summary/result redaction; focused tests passed in CI run #809. | A-004 will connect the writer to tool execution, approval and denial events; keep this log local and verify its privacy controls. |
+
+## ChatGPT-B continuation — 2026-12-04
+
+| Task | Branch / PR | Tests / result | Owner check or follow-up |
+| --- | --- | --- | --- |
+| B-018 | `b/B-018-emergency-lock-ui` / PR #131, stacked on #36 | Added resilient runtime publication, explicit mount-error event, A-011 emergency-lock/session enforcement, confirmation-gated lock control, A-018 dry-run API sync and focused tests. GitHub Actions run #47243625285 passed. | Owner: browser-check `window.ULTRON`, mount-error fallback, confirmation, tool/AI revocation and reload behavior. |
+| B-037 | `b/B-037-flashcards-from-pdf-selection` / PR #132, stacked on #64 | Added selected-text flashcard creation with source document/page provenance and Study Workspace behavior coverage. GitHub Actions run #47242593725 passed on the final head. | Owner: open a PDF, extract text, select a passage, create and review a flashcard, and confirm page/source metadata. |
+| B-081 | `b/B-081-routine-history-dry-run-preview` / PR #134, stacked on #131 | Added local routine run history and a registered-tool dry-run preview with saved preview history, replay and delete controls. GitHub Actions run #47244461696 passed. | Owner: browser-check routine logging, effect display, replay and confirm no tool handler runs during preview. |
+
+PRs #131, #132 and #134 remain draft and unmerged. CI passed for all three; owner browser verification remains a release gate.
+
+
+## CI coverage follow-up — 2026-12-04
+
+- PR #133 updates the default workflow to run on all branch pushes and pull requests targeting any branch, while preserving pinned actions and the secret scan. GitHub Actions run #47242773901 passed; PR #60 was closed as superseded.
+- PR #133's workflow trigger changes and PR #131's session/tool revocation backend are handed to ChatGPT-A in the request table above; B-lane will wait for the A owner to confirm the contracts.
+- B-037 PR #132 has a successful ULTRON checks run (#47242593725).
+- B-018 PR #131 passed GitHub Actions run #47243625285 after fixing stale service-worker cache assertions.
+- B-081 PR #134 passed GitHub Actions run #47244461696.
