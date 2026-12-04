@@ -1,0 +1,699 @@
+/**
+ * Interactive Study Hub drawer panel.
+ * Replaces blocking prompt()/alert() popups with inline forms, flip-card reviews,
+ * and persistent Focus Timer / PDF containers that survive list updates.
+ */
+export function mountStudyHubPanel({
+  mount,
+  study,
+  confirmAction = message => (typeof globalThis.confirm === "function" ? globalThis.confirm(message) : true),
+  documentRef = globalThis.document,
+  createObjectUrl = file => URL.createObjectURL(file),
+  revokeObjectUrl = url => URL.revokeObjectURL(url)
+} = {}) {
+  if (!mount || !study || !documentRef || mount.dataset.ready === "true") return null;
+  mount.dataset.ready = "true";
+
+  const el = (tag, props = {}, children = []) => {
+    const node = documentRef.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (value === undefined || value === null) continue;
+      if (key === "className") node.className = value;
+      else if (key === "textContent") node.textContent = value;
+      else if (key === "dataset") Object.assign(node.dataset, value);
+      else if (key.startsWith("aria-") || key === "role" || key === "type" || key === "placeholder" || key === "accept" || key === "min" || key === "value" || key === "title" || key === "open") {
+        if (key === "open" && typeof value === "boolean") {
+          if (value) node.setAttribute("open", "");
+        } else {
+          node.setAttribute(key, String(value));
+          if (key === "value" && "value" in node) node.value = String(value);
+        }
+      } else {
+        node[key] = value;
+      }
+    }
+    for (const child of Array.isArray(children) ? children : [children]) {
+      if (child !== undefined && child !== null) node.append(child);
+    }
+    return node;
+  };
+
+  const button = (label, cls, handler) => {
+    const b = el("button", { type: "button", className: cls || "drawer-action", textContent: label });
+    b.addEventListener("click", handler);
+    return b;
+  };
+
+  const section = (heading, { open = false, id } = {}) => {
+    const details = el("details", { className: "study-section", open, id });
+    details.append(el("summary", { textContent: heading }));
+    const body = el("div");
+    details.append(body);
+    return { details, body };
+  };
+
+  const formatLocalDatetimeInput = timestamp => {
+    const d = new Date(timestamp);
+    const pad = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  // 1. Persistent Overview & Focus Timer (survives list re-renders)
+  const overviewWrap = el("div", { dataset: { studyOverview: "true" } });
+  const statGrid = el("div", { className: "study-stat-grid" });
+  const analyticsBox = el("div", { className: "study-inline-form", hidden: true });
+  const refreshOverview = () => {
+    const summary = study.dailySummary();
+    const week = study.weeklyAnalytics();
+    statGrid.replaceChildren(
+      el("div", { className: "study-stat" }, [el("small", { textContent: "TODAY TASKS" }), el("strong", { textContent: String(summary.completedTasks) })]),
+      el("div", { className: "study-stat" }, [el("small", { textContent: "TODAY MIN" }), el("strong", { textContent: String(summary.studyMinutes) })]),
+      el("div", { className: "study-stat" }, [el("small", { textContent: "WEEK MIN" }), el("strong", { textContent: String(week.studyMinutes) })])
+    );
+    const subjectEntries = Object.entries(week.bySubject || {});
+    analyticsBox.replaceChildren(
+      el("p", { textContent: `7-day total: ${week.studyMinutes} min across ${week.sessions} session(s) · ${week.quizCount} quiz(zes)` }),
+      el("p", { textContent: subjectEntries.length ? "By subject: " + subjectEntries.map(([s, m]) => `${s} (${m}m)`).join(", ") : "No logged study sessions this week." }),
+      el("p", { textContent: week.weakTopics?.length ? "Weak topics (<60%): " + week.weakTopics.join(", ") : "No weak quiz topics flagged." })
+    );
+  };
+  const analyticsToggle = button("WEEKLY ANALYTICS", "drawer-action", () => {
+    refreshOverview();
+    analyticsBox.hidden = !analyticsBox.hidden;
+    analyticsToggle.textContent = analyticsBox.hidden ? "WEEKLY ANALYTICS" : "HIDE ANALYTICS";
+  });
+  overviewWrap.append(statGrid, analyticsToggle, analyticsBox);
+
+  const focusBox = el("div", { id: "studyFocusBox", className: "study-inline-form" });
+  let focusTimerId = null;
+  let focusDeadline = 0;
+  let focusPhase = "focus";
+  let focusRemaining = 25 * 60000;
+  const focusDisplay = el("p", { className: "study-status-msg", "aria-live": "polite", textContent: "FOCUS 25:00" });
+  const focusBtn = button("START 25 / 5 FOCUS", "drawer-action drawer-action-primary", () => {
+    if (focusTimerId) {
+      focusRemaining = Math.max(0, focusDeadline - Date.now());
+      clearInterval(focusTimerId);
+      focusTimerId = null;
+      focusDisplay.textContent = "TIMER PAUSED";
+      focusBtn.textContent = "RESUME 25 / 5 FOCUS";
+      return;
+    }
+    if (focusBtn.textContent.startsWith("RESUME")) {
+      focusDeadline = Date.now() + focusRemaining;
+    } else {
+      focusPhase = "focus";
+      focusRemaining = 25 * 60000;
+      focusDeadline = Date.now() + focusRemaining;
+    }
+    focusBtn.textContent = "PAUSE FOCUS";
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((focusDeadline - Date.now()) / 1000));
+      focusDisplay.textContent = (focusPhase === "focus" ? "FOCUS " : "BREAK ") + String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+      if (left === 0 && focusTimerId) {
+        if (focusPhase === "focus") {
+          focusPhase = "break";
+          focusRemaining = 5 * 60000;
+          focusDeadline = Date.now() + focusRemaining;
+          focusDisplay.textContent = "BREAK 05:00";
+        } else {
+          clearInterval(focusTimerId);
+          focusTimerId = null;
+          focusBtn.textContent = "START 25 / 5 FOCUS";
+          focusDisplay.textContent = "SESSION COMPLETE";
+        }
+      }
+    };
+    tick();
+    focusTimerId = setInterval(tick, 1000);
+  });
+  const resetFocusBtn = button("RESET TIMER", "drawer-action", () => {
+    if (focusTimerId) { clearInterval(focusTimerId); focusTimerId = null; }
+    focusPhase = "focus";
+    focusRemaining = 25 * 60000;
+    focusBtn.textContent = "START 25 / 5 FOCUS";
+    focusDisplay.textContent = "FOCUS 25:00";
+  });
+  focusBox.append(focusDisplay, focusBtn, resetFocusBtn);
+
+  // 2. Tasks & Exam Planner (open by default for fast entry and Playwright contract)
+  const tasksSec = section("TASKS & EXAM PLANNER", { open: true });
+  const taskInput = el("input", { className: "ui-field", placeholder: "Add a study task", "aria-label": "New study task" });
+  const dueInput = el("input", { className: "ui-field", type: "date", "aria-label": "Task due date" });
+  const prioritySelect = el("select", { className: "ui-field", "aria-label": "Task priority" }, [
+    el("option", { value: "medium", textContent: "Medium priority" }),
+    el("option", { value: "high", textContent: "High priority" }),
+    el("option", { value: "low", textContent: "Low priority" })
+  ]);
+  const taskStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const taskListWrap = el("div");
+  const examStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const examListWrap = el("div");
+  const examSelect = el("select", { className: "ui-field", "aria-label": "Select exam for plan" });
+
+  const renderTasksAndExams = () => {
+    refreshOverview();
+    taskListWrap.replaceChildren();
+    const activeTasks = study.tasks.list().filter(t => !t.done);
+    if (!activeTasks.length) {
+      taskListWrap.append(el("p", { textContent: "No pending study tasks." }));
+    } else {
+      for (const task of activeTasks.slice(-10)) {
+        const row = el("div", { className: "study-row" });
+        const label = el("span", {
+          className: "study-row-text",
+          textContent: `${task.title} · ${task.priority}${task.dueAt ? " · " + new Date(task.dueAt).toLocaleDateString() : ""}`
+        });
+        const editBox = el("div", { className: "study-inline-form", hidden: true });
+        const editTitle = el("input", { className: "ui-field", value: task.title, "aria-label": "Edit task title" });
+        const editPriority = el("select", { className: "ui-field", "aria-label": "Edit task priority" }, [
+          el("option", { value: "low", textContent: "low" }),
+          el("option", { value: "medium", textContent: "medium" }),
+          el("option", { value: "high", textContent: "high" })
+        ]);
+        editPriority.value = task.priority;
+        editBox.append(
+          editTitle,
+          editPriority,
+          button("SAVE", "drawer-action drawer-action-primary", () => {
+            if (!editTitle.value.trim()) return;
+            study.tasks.update(task.id, { title: editTitle.value.trim(), priority: editPriority.value });
+            renderTasksAndExams();
+          }),
+          button("CANCEL", "drawer-action", () => { editBox.hidden = true; })
+        );
+        const editBtn = button("EDIT", "drawer-action", () => { editBox.hidden = !editBox.hidden; });
+        const doneBtn = button("DONE", "drawer-action", () => {
+          study.tasks.complete(task.id);
+          taskStatus.textContent = `Completed: ${task.title}`;
+          renderTasksAndExams();
+        });
+        row.append(label, editBtn, doneBtn);
+        taskListWrap.append(row, editBox);
+      }
+    }
+
+    const exams = study.exams.list();
+    examListWrap.replaceChildren();
+    examSelect.replaceChildren();
+    if (!exams.length) {
+      examListWrap.append(el("p", { textContent: "No exams added yet." }));
+      examSelect.append(el("option", { value: "", textContent: "Add an exam first" }));
+    } else {
+      for (const exam of exams) {
+        examListWrap.append(el("div", { className: "study-row" }, [
+          el("span", { className: "study-row-text", textContent: `${exam.title} · ${study.exams.countdown(exam.id)} days left` }),
+          button("DELETE", "drawer-action", () => {
+            if (!confirmAction(`Delete exam ${exam.title}?`)) return;
+            study.exams.remove(exam.id);
+            renderTasksAndExams();
+          })
+        ]));
+        examSelect.append(el("option", { value: exam.id, textContent: exam.title }));
+      }
+    }
+  };
+
+  const addTaskBtn = button("ADD TASK", "drawer-action drawer-action-primary", () => {
+    const value = taskInput.value.trim();
+    if (!value) { taskStatus.textContent = "Enter a task title first."; return; }
+    study.tasks.add(value, {
+      priority: prioritySelect.value,
+      dueAt: dueInput.value ? new Date(dueInput.value + "T23:59:00").getTime() : null
+    });
+    taskInput.value = "";
+    dueInput.value = "";
+    taskStatus.textContent = "Task added.";
+    renderTasksAndExams();
+  });
+
+  const examTitleInput = el("input", { className: "ui-field", placeholder: "Exam name", "aria-label": "Exam name" });
+  const examDateInput = el("input", { className: "ui-field", type: "date", "aria-label": "Exam date" });
+  const addExamBtn = button("ADD EXAM DATE", "drawer-action", () => {
+    const title = examTitleInput.value.trim();
+    const parsed = examDateInput.value ? new Date(examDateInput.value + "T09:00:00") : null;
+    if (!title || !parsed || Number.isNaN(parsed.getTime())) {
+      examStatus.textContent = "Enter an exam name and valid date.";
+      return;
+    }
+    study.exams.add(title, parsed.getTime());
+    examTitleInput.value = "";
+    examDateInput.value = "";
+    examStatus.textContent = "Exam saved.";
+    renderTasksAndExams();
+  });
+
+  const planTopicsInput = el("input", { className: "ui-field", placeholder: "Topics for study plan (comma separated)", "aria-label": "Exam plan topics" });
+  const planBtn = button("CREATE EXAM STUDY PLAN", "drawer-action", () => {
+    const examId = examSelect.value;
+    const topics = planTopicsInput.value.split(",").map(x => x.trim()).filter(Boolean);
+    if (!examId) { examStatus.textContent = "Add an exam before creating a plan."; return; }
+    if (!topics.length) { examStatus.textContent = "Enter comma-separated topics."; return; }
+    try {
+      const created = study.planner.create(examId, topics);
+      planTopicsInput.value = "";
+      examStatus.textContent = `Created ${created.length} planned revision task(s).`;
+      renderTasksAndExams();
+    } catch (error) {
+      examStatus.textContent = error.message || "Could not create plan.";
+    }
+  });
+
+  const revisionTopicInput = el("input", { className: "ui-field", placeholder: "Topic for 1 / 3 / 7 day revision", "aria-label": "Revision topic" });
+  const revisionBtn = button("SCHEDULE 1 / 3 / 7 DAY REVISION", "drawer-action", () => {
+    const topic = revisionTopicInput.value.trim();
+    if (!topic) { examStatus.textContent = "Enter a topic to schedule revision."; return; }
+    study.revision.schedule(topic);
+    revisionTopicInput.value = "";
+    examStatus.textContent = `Revision scheduled for ${topic} (1, 3 & 7 days).`;
+    renderTasksAndExams();
+  });
+
+  tasksSec.body.append(
+    taskInput, dueInput, prioritySelect, addTaskBtn, taskStatus, taskListWrap,
+    el("div", { className: "study-inline-form" }, [
+      examTitleInput, examDateInput, addExamBtn, examListWrap,
+      examSelect, planTopicsInput, planBtn,
+      revisionTopicInput, revisionBtn, examStatus
+    ])
+  );
+
+  // 3. Flashcards (interactive flip card) & Mistakes
+  const cardsSec = section("FLASHCARDS & MISTAKES");
+  const cardFrontInput = el("input", { className: "ui-field", placeholder: "Flashcard question / front", "aria-label": "Flashcard front" });
+  const cardBackInput = el("input", { className: "ui-field", placeholder: "Flashcard answer / back", "aria-label": "Flashcard back" });
+  const cardTopicInput = el("input", { className: "ui-field", placeholder: "Topic (optional)", "aria-label": "Flashcard topic" });
+  const cardStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const dueCardHost = el("div");
+  const mistakeQInput = el("input", { className: "ui-field", placeholder: "Question or mistake", "aria-label": "Mistake question" });
+  const mistakeAInput = el("input", { className: "ui-field", placeholder: "Correct concept / answer", "aria-label": "Mistake answer" });
+  const mistakeTInput = el("input", { className: "ui-field", placeholder: "Topic (optional)", "aria-label": "Mistake topic" });
+  const mistakeListHost = el("div");
+
+  const renderCardsAndMistakes = () => {
+    dueCardHost.replaceChildren();
+    const due = study.flashcards.due();
+    dueCardHost.append(el("p", { textContent: `FLASHCARDS DUE: ${due.length}` }));
+    if (due.length) {
+      const card = due[0];
+      const box = el("div", { className: "study-flashcard" });
+      const answerBox = el("div", { className: "study-flashcard-a", hidden: true, textContent: card.back });
+      const ratings = el("div", { className: "study-rating-row", hidden: true });
+      const ratingLabels = ["0 Forgot", "1 Hard", "2 Weak", "3 Good", "4 Easy", "5 Perfect"];
+      ratingLabels.forEach((lbl, score) => {
+        ratings.append(button(lbl, "drawer-action", () => {
+          study.flashcards.review(card.id, score);
+          cardStatus.textContent = `Reviewed card (${lbl}).`;
+          renderCardsAndMistakes();
+        }));
+      });
+      const revealBtn = button("SHOW ANSWER", "drawer-action drawer-action-primary", () => {
+        answerBox.hidden = false;
+        ratings.hidden = false;
+        revealBtn.hidden = true;
+      });
+      box.append(
+        el("div", { className: "study-flashcard-topic", textContent: card.topic || "General" }),
+        el("div", { className: "study-flashcard-q", textContent: card.front }),
+        revealBtn,
+        answerBox,
+        ratings
+      );
+      dueCardHost.append(box);
+    }
+
+    mistakeListHost.replaceChildren();
+    const mistakes = study.mistakes.list();
+    mistakeListHost.append(el("p", { textContent: `MISTAKE NOTEBOOK: ${mistakes.length} saved · ${mistakes.filter(x => !x.reviewed).length} pending` }));
+    for (const m of mistakes.slice(-5)) {
+      const row = el("div", { className: "study-row" }, [
+        el("span", { className: "study-row-text", textContent: `${m.question} · ${m.topic} · ${m.reviewed ? "reviewed" : "pending"}` })
+      ]);
+      if (!m.reviewed) {
+        row.append(button("MARK REVIEWED", "drawer-action", () => {
+          study.mistakes.markReviewed(m.id);
+          renderCardsAndMistakes();
+        }));
+      }
+      mistakeListHost.append(row);
+    }
+  };
+
+  cardsSec.body.append(
+    el("div", { className: "study-inline-form" }, [
+      cardFrontInput, cardBackInput, cardTopicInput,
+      button("ADD FLASHCARD", "drawer-action drawer-action-primary", () => {
+        if (!cardFrontInput.value.trim() || !cardBackInput.value.trim()) {
+          cardStatus.textContent = "Enter both front and back text.";
+          return;
+        }
+        study.flashcards.add(cardFrontInput.value.trim(), cardBackInput.value.trim(), cardTopicInput.value.trim() || "General");
+        cardFrontInput.value = ""; cardBackInput.value = ""; cardTopicInput.value = "";
+        cardStatus.textContent = "Flashcard saved.";
+        renderCardsAndMistakes();
+      }),
+      cardStatus,
+      dueCardHost
+    ]),
+    el("div", { className: "study-inline-form" }, [
+      mistakeQInput, mistakeAInput, mistakeTInput,
+      button("ADD MISTAKE", "drawer-action", () => {
+        if (!mistakeQInput.value.trim()) return;
+        study.mistakes.add(mistakeQInput.value.trim(), mistakeAInput.value.trim(), mistakeTInput.value.trim() || "General");
+        mistakeQInput.value = ""; mistakeAInput.value = ""; mistakeTInput.value = "";
+        renderCardsAndMistakes();
+      }),
+      mistakeListHost
+    ])
+  );
+
+  // 4. Notes, Lessons & Search (all inline, zero alert/prompt)
+  const notesSec = section("NOTES, LESSONS & SEARCH");
+  const noteTitleIn = el("input", { className: "ui-field", placeholder: "Note title", "aria-label": "Note title" });
+  const noteBodyIn = el("input", { className: "ui-field", placeholder: "Note content (optional)", "aria-label": "Note content" });
+  const noteTagsIn = el("input", { className: "ui-field", placeholder: "Tags (comma separated)", "aria-label": "Note tags" });
+  const noteSearch = el("input", { className: "ui-field", placeholder: "Search saved notes", "aria-label": "Search notes" });
+  const noteResultsHost = el("div");
+  const notesListHost = el("div");
+
+  const lessonTitleIn = el("input", { className: "ui-field", placeholder: "Lesson title", "aria-label": "Lesson title" });
+  const lessonContentIn = el("input", { className: "ui-field", placeholder: "Lesson notes (optional)", "aria-label": "Lesson notes" });
+  const lessonsListHost = el("div");
+
+  const quizHistoryHost = el("div");
+  const globalSearchInput = el("input", { className: "ui-field", placeholder: "Search all study data", "aria-label": "Search all study data" });
+  const globalResultsHost = el("div");
+
+  const renderNotesAndLessons = () => {
+    notesListHost.replaceChildren();
+    for (const note of study.notes.list().slice(-5)) {
+      const row = el("div", { className: "study-row" }, [
+        el("span", { className: "study-row-text", textContent: `${note.title}${note.tags?.length ? " · " + note.tags.join(", ") : ""}` })
+      ]);
+      const editBox = el("div", { className: "study-inline-form", hidden: true });
+      const eTitle = el("input", { className: "ui-field", value: note.title, "aria-label": "Edit note title" });
+      const eBody = el("input", { className: "ui-field", value: note.body || "", "aria-label": "Edit note content" });
+      const eTags = el("input", { className: "ui-field", value: (note.tags || []).join(", "), "aria-label": "Edit note tags" });
+      editBox.append(
+        eTitle, eBody, eTags,
+        button("SAVE NOTE", "drawer-action drawer-action-primary", () => {
+          if (!eTitle.value.trim()) return;
+          study.notes.update(note.id, {
+            title: eTitle.value.trim(),
+            body: eBody.value.trim(),
+            tags: eTags.value.split(",").map(x => x.trim()).filter(Boolean)
+          });
+          renderNotesAndLessons();
+        }),
+        button("CANCEL", "drawer-action", () => { editBox.hidden = true; })
+      );
+      row.append(
+        button("EDIT", "drawer-action", () => { editBox.hidden = !editBox.hidden; }),
+        button("DELETE", "drawer-action", () => {
+          if (!confirmAction(`Delete note ${note.title}?`)) return;
+          study.notes.remove(note.id);
+          renderNotesAndLessons();
+        })
+      );
+      notesListHost.append(row, editBox);
+    }
+
+    lessonsListHost.replaceChildren();
+    for (const lesson of study.lessons.list().slice(-5)) {
+      const row = el("div", { className: "study-row" }, [
+        el("span", { className: "study-row-text", textContent: `LESSON: ${lesson.title}` })
+      ]);
+      const editBox = el("div", { className: "study-inline-form", hidden: true });
+      const eTitle = el("input", { className: "ui-field", value: lesson.title, "aria-label": "Edit lesson title" });
+      const eContent = el("input", { className: "ui-field", value: lesson.content || "", "aria-label": "Edit lesson content" });
+      editBox.append(
+        eTitle, eContent,
+        button("SAVE LESSON", "drawer-action drawer-action-primary", () => {
+          if (!eTitle.value.trim()) return;
+          study.lessons.update(lesson.id, { title: eTitle.value.trim(), content: eContent.value.trim() });
+          renderNotesAndLessons();
+        }),
+        button("CANCEL", "drawer-action", () => { editBox.hidden = true; })
+      );
+      row.append(
+        button("EDIT", "drawer-action", () => { editBox.hidden = !editBox.hidden; }),
+        button("DELETE", "drawer-action", () => {
+          if (!confirmAction(`Delete lesson ${lesson.title}?`)) return;
+          study.lessons.remove(lesson.id);
+          renderNotesAndLessons();
+        })
+      );
+      lessonsListHost.append(row, editBox);
+    }
+
+    const history = study.quiz.history();
+    quizHistoryHost.replaceChildren(
+      el("p", { textContent: history.length ? "Quiz history:" : "No quiz results yet." })
+    );
+    if (history.length) {
+      const ul = el("ul", { className: "study-list" });
+      for (const q of history.slice(-6)) {
+        ul.append(el("li", { textContent: `${q.topic}: ${q.score}/${q.total} (${q.percent}%)` }));
+      }
+      quizHistoryHost.append(ul);
+    }
+  };
+
+  notesSec.body.append(
+    el("div", { className: "study-inline-form" }, [
+      noteTitleIn, noteBodyIn, noteTagsIn,
+      button("ADD NOTE", "drawer-action drawer-action-primary", () => {
+        if (!noteTitleIn.value.trim()) return;
+        study.notes.add(noteTitleIn.value.trim(), noteBodyIn.value.trim(), noteTagsIn.value.split(",").map(x => x.trim()).filter(Boolean));
+        noteTitleIn.value = ""; noteBodyIn.value = ""; noteTagsIn.value = "";
+        renderNotesAndLessons();
+      }),
+      noteSearch,
+      button("SEARCH NOTES", "drawer-action", () => {
+        const term = noteSearch.value.trim().toLowerCase();
+        const found = study.notes.list().filter(n => (n.title + " " + n.body + " " + (n.tags || []).join(" ")).toLowerCase().includes(term));
+        noteResultsHost.replaceChildren();
+        if (!found.length) {
+          noteResultsHost.append(el("p", { textContent: "No matching notes." }));
+        } else {
+          const ul = el("ul", { className: "study-list" });
+          for (const n of found) ul.append(el("li", { textContent: `${n.title}${n.tags?.length ? " [" + n.tags.join(", ") + "]" : ""}${n.body ? ": " + n.body : ""}` }));
+          noteResultsHost.append(ul);
+        }
+      }),
+      noteResultsHost,
+      notesListHost
+    ]),
+    el("div", { className: "study-inline-form" }, [
+      lessonTitleIn, lessonContentIn,
+      button("CREATE LESSON", "drawer-action", () => {
+        if (!lessonTitleIn.value.trim()) return;
+        study.lessons.add(lessonTitleIn.value.trim(), lessonContentIn.value.trim());
+        lessonTitleIn.value = ""; lessonContentIn.value = "";
+        renderNotesAndLessons();
+      }),
+      lessonsListHost
+    ]),
+    quizHistoryHost,
+    el("div", { className: "study-inline-form" }, [
+      globalSearchInput,
+      button("SEARCH STUDY DATA", "drawer-action", () => {
+        const results = study.search(globalSearchInput.value);
+        globalResultsHost.replaceChildren();
+        if (!results.length) {
+          globalResultsHost.append(el("p", { textContent: "No matches found." }));
+        } else {
+          const ul = el("ul", { className: "study-list" });
+          for (const r of results.slice(0, 20)) {
+            ul.append(el("li", { textContent: `${r.collection}: ${r.item.title || r.item.name || r.item.question || r.item.front || "Saved item"}` }));
+          }
+          globalResultsHost.append(ul);
+        }
+      }),
+      globalResultsHost
+    ])
+  );
+
+  // 5. Timetable, Reminders, Persistent PDF Library & Backups
+  const scheduleSec = section("TIMETABLE, REMINDERS, PDF & BACKUP");
+  const scheduleListHost = el("div");
+  const classTitleIn = el("input", { className: "ui-field", placeholder: "Class / subject", "aria-label": "Class subject" });
+  const classWhenIn = el("input", { className: "ui-field", type: "datetime-local", "aria-label": "Class date and time" });
+  const reminderTitleIn = el("input", { className: "ui-field", placeholder: "Reminder title", "aria-label": "Reminder title" });
+  const reminderWhenIn = el("input", { className: "ui-field", type: "datetime-local", "aria-label": "Reminder date and time" });
+  const reminderRepeatIn = el("select", { className: "ui-field", "aria-label": "Reminder repeat" }, [
+    el("option", { value: "none", textContent: "Repeat: none" }),
+    el("option", { value: "daily", textContent: "Repeat: daily" }),
+    el("option", { value: "weekly", textContent: "Repeat: weekly" })
+  ]);
+  const scheduleStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+
+  const renderSchedule = () => {
+    scheduleListHost.replaceChildren();
+    const nextClass = study.timetable.next();
+    scheduleListHost.append(el("p", { textContent: "NEXT CLASS: " + (nextClass ? `${nextClass.title} · ${new Date(nextClass.startsAt).toLocaleString()}` : "Not scheduled") }));
+    if (nextClass) {
+      const editBox = el("div", { className: "study-inline-form", hidden: true });
+      const cTitle = el("input", { className: "ui-field", value: nextClass.title, "aria-label": "Edit class title" });
+      const cTime = el("input", { className: "ui-field", type: "datetime-local", value: formatLocalDatetimeInput(nextClass.startsAt), "aria-label": "Edit class date and time" });
+      editBox.append(
+        cTitle, cTime,
+        button("SAVE CLASS", "drawer-action drawer-action-primary", () => {
+          const dt = new Date(cTime.value);
+          if (!cTitle.value.trim() || Number.isNaN(dt.getTime())) return;
+          study.timetable.update(nextClass.id, { title: cTitle.value.trim(), startsAt: dt.getTime() });
+          renderSchedule();
+        })
+      );
+      scheduleListHost.append(button("EDIT NEXT CLASS", "drawer-action", () => { editBox.hidden = !editBox.hidden; }), editBox);
+    }
+
+    for (const r of study.reminders.list().slice(-5)) {
+      const row = el("div", { className: "study-row" });
+      const text = el("span", { className: "study-row-text", textContent: `${r.title} · ${new Date(r.at).toLocaleString()} · ${r.repeat}` });
+      const editBox = el("div", { className: "study-inline-form", hidden: true });
+      const rTitle = el("input", { className: "ui-field", value: r.title, "aria-label": "Edit reminder title" });
+      const rTime = el("input", { className: "ui-field", type: "datetime-local", value: formatLocalDatetimeInput(r.at), "aria-label": "Edit reminder time" });
+      const rRepeat = el("select", { className: "ui-field", "aria-label": "Edit reminder repeat" }, [
+        el("option", { value: "none", textContent: "none" }),
+        el("option", { value: "daily", textContent: "daily" }),
+        el("option", { value: "weekly", textContent: "weekly" })
+      ]);
+      rRepeat.value = r.repeat;
+      editBox.append(
+        rTitle, rTime, rRepeat,
+        button("SAVE REMINDER", "drawer-action drawer-action-primary", () => {
+          const dt = new Date(rTime.value);
+          if (!rTitle.value.trim() || Number.isNaN(dt.getTime())) return;
+          study.reminders.update(r.id, { title: rTitle.value.trim(), at: dt.getTime(), repeat: rRepeat.value });
+          renderSchedule();
+        })
+      );
+      row.append(
+        text,
+        button("SNOOZE 10M", "drawer-action", () => { study.reminders.snooze(r.id, 10); renderSchedule(); }),
+        button("EDIT", "drawer-action", () => { editBox.hidden = !editBox.hidden; }),
+        button("DELETE", "drawer-action", () => {
+          if (!confirmAction(`Delete reminder ${r.title}?`)) return;
+          study.reminders.remove(r.id);
+          renderSchedule();
+        })
+      );
+      scheduleListHost.append(row, editBox);
+    }
+  };
+
+  // Persistent PDF container (never stacks or resets when lists change)
+  const pdfBox = el("div", { id: "studyPdfBox", className: "study-inline-form" });
+  const pdfLabel = el("p", { textContent: "PDF LIBRARY · local PDFs open in your browser built-in viewer. PDF search and read-aloud are unavailable until a local PDF.js copy is added." });
+  const pdfInput = el("input", { className: "ui-field", type: "file", accept: "application/pdf,.pdf", "aria-label": "Choose a PDF file" });
+  const pdfControlsHost = el("div");
+  const pdfStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  let currentPdfUrl = null;
+  let currentPdfRecord = null;
+  const pageInput = el("input", { className: "ui-field", type: "number", min: "1", value: "1", "aria-label": "PDF page number" });
+  const goPageBtn = button("GO TO PDF PAGE", "drawer-action", () => {
+    const n = Math.max(1, Number(pageInput.value) || 1);
+    const frame = pdfControlsHost.querySelector('iframe[title="Local PDF preview"]');
+    if (frame && currentPdfUrl) frame.src = currentPdfUrl + "#page=" + n;
+  });
+  const saveBookmarkBtn = button("SAVE PAGE BOOKMARK", "drawer-action", () => {
+    if (!currentPdfRecord) return;
+    const n = Math.max(1, Number(pageInput.value) || 1);
+    study.pdf.setPage(currentPdfRecord.id, n);
+    study.pdf.bookmark(currentPdfRecord.id, n);
+    pdfStatus.textContent = `Page ${n} bookmark saved.`;
+  });
+  pdfInput.addEventListener("change", () => {
+    const file = pdfInput.files?.[0];
+    if (!file) return;
+    if (currentPdfUrl) revokeObjectUrl(currentPdfUrl);
+    currentPdfUrl = createObjectUrl(file);
+    currentPdfRecord = study.pdf.add(file.name, 0);
+    pageInput.value = String(currentPdfRecord.lastPage || 1);
+    const frame = el("iframe", { title: "Local PDF preview", className: "study-pdf-frame" });
+    frame.src = currentPdfUrl;
+    pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn);
+    pdfStatus.textContent = `Loaded ${file.name}`;
+  });
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus);
+
+  const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const backupBtn = button(study.backupReminderDue() ? "BACKUP REMINDER · EXPORT NOW" : "EXPORT STUDY BACKUP", "drawer-action", () => {
+    const blob = new Blob([study.backup()], { type: "application/json" });
+    const url = createObjectUrl(blob);
+    const a = el("a", { href: url, download: "oracle-study-backup-" + new Date().toISOString().slice(0, 10) + ".json" });
+    a.click();
+    revokeObjectUrl(url);
+    study.markBackupDone();
+    backupBtn.textContent = "BACKUP EXPORTED";
+  });
+  const restoreInput = el("input", { className: "ui-field", type: "file", accept: ".json,application/json", "aria-label": "Restore study backup" });
+  restoreInput.addEventListener("change", async () => {
+    const file = restoreInput.files?.[0];
+    if (!file) return;
+    if (!confirmAction("Replace the Study Hub data with this backup?")) return;
+    try {
+      study.restore(await file.text());
+      backupStatus.textContent = "Study backup restored.";
+      renderTasksAndExams();
+      renderCardsAndMistakes();
+      renderNotesAndLessons();
+      renderSchedule();
+    } catch {
+      backupStatus.textContent = "This backup file could not be restored.";
+    }
+  });
+
+  scheduleSec.body.append(
+    el("div", { className: "study-inline-form" }, [
+      classTitleIn, classWhenIn,
+      button("ADD CLASS", "drawer-action", () => {
+        const dt = new Date(classWhenIn.value);
+        if (!classTitleIn.value.trim() || Number.isNaN(dt.getTime())) {
+          scheduleStatus.textContent = "Enter class name and valid date/time.";
+          return;
+        }
+        study.timetable.add(classTitleIn.value.trim(), dt.getTime());
+        classTitleIn.value = ""; classWhenIn.value = "";
+        scheduleStatus.textContent = "Class added.";
+        renderSchedule();
+      }),
+      reminderTitleIn, reminderWhenIn, reminderRepeatIn,
+      button("ADD REMINDER", "drawer-action", () => {
+        const dt = new Date(reminderWhenIn.value);
+        if (!reminderTitleIn.value.trim() || Number.isNaN(dt.getTime())) {
+          scheduleStatus.textContent = "Enter reminder text and valid date/time.";
+          return;
+        }
+        study.reminders.add(reminderTitleIn.value.trim(), dt.getTime(), reminderRepeatIn.value);
+        reminderTitleIn.value = ""; reminderWhenIn.value = "";
+        scheduleStatus.textContent = "Reminder saved (keep ORACLE open for alerts).";
+        renderSchedule();
+      }),
+      scheduleStatus,
+      scheduleListHost
+    ]),
+    pdfBox,
+    el("div", { className: "study-inline-form" }, [
+      el("p", { textContent: "PRIVACY: " + (study.dataStatus().localOnly ? "LOCAL-ONLY STORAGE · NO CLOUD SYNC" : "Storage status unavailable") }),
+      backupBtn,
+      restoreInput,
+      backupStatus
+    ])
+  );
+
+  mount.append(overviewWrap, focusBox, tasksSec.details, cardsSec.details, notesSec.details, scheduleSec.details);
+  renderTasksAndExams();
+  renderCardsAndMistakes();
+  renderNotesAndLessons();
+  renderSchedule();
+  return Object.freeze({
+    refresh: () => {
+      renderTasksAndExams();
+      renderCardsAndMistakes();
+      renderNotesAndLessons();
+      renderSchedule();
+    }
+  });
+}

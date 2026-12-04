@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mountWindowsAgentPanel } from "../src/ui/windows-agent-panel.js";
+
+class FakeDomNode {
+  constructor(tagName) {
+    this.tagName = tagName.toUpperCase();
+    this.children = [];
+    this.attrs = {};
+    this.dataset = {};
+    this.handlers = {};
+    this.textContent = "";
+    this.value = "";
+    this.className = "";
+  }
+  setAttribute(name, value) { this.attrs[name] = String(value); }
+  getAttribute(name) { return this.attrs[name] ?? null; }
+  addEventListener(name, handler) { (this.handlers[name] ||= []).push(handler); }
+  focus() {}
+  click() { for (const h of this.handlers.click || []) h({ currentTarget: this }); }
+  append(...nodes) { for (const n of nodes) if (typeof n !== "string") this.children.push(n); }
+  appendChild(node) { this.append(node); return node; }
+  replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+  findAll(predicate) {
+    const out = [];
+    for (const child of this.children) {
+      if (predicate(child)) out.push(child);
+      out.push(...child.findAll(predicate));
+    }
+    return out;
+  }
+  querySelector(selector) {
+    if (selector === "[data-windows-agent-panel]") return this.findAll(n => n.dataset.windowsAgentPanel === "true")[0] || null;
+    return null;
+  }
+}
+
+test("Windows panel submits folder actions from the inline path field without blocking prompts", async () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  globalThis.document = { createElement: tag => new FakeDomNode(tag) };
+  globalThis.window = { addEventListener() {} };
+  const calls = [];
+  try {
+    const host = new FakeDomNode("div");
+    const runtime = {
+      windows: {
+        status: () => ({ connected: true }),
+        connect: async () => ({ ok: true }),
+        disconnect: () => {},
+        listApprovals: async () => ({ ok: true, data: [] }),
+        submit: async (action, args) => { calls.push({ action, args }); return { ok: true, message: "Listed." }; },
+        approve: async () => ({ ok: true, message: "ok" }),
+        deny: async () => ({ ok: true, message: "ok" })
+      }
+    };
+    mountWindowsAgentPanel(runtime, host);
+    const pathField = host.findAll(n => n.getAttribute("aria-label") === "Approved Windows path")[0];
+    const listBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "LIST APPROVED FOLDER")[0];
+    assert.ok(pathField && listBtn);
+    pathField.value = "C:\\Users\\Student\\Documents";
+    listBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.deepEqual(calls, [{ action: "listFolder", args: { path: "C:\\Users\\Student\\Documents" } }]);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+});

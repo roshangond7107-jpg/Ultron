@@ -1,103 +1,347 @@
 import { mountEmergencyLockControl } from "./emergency-lock-control.js";
+import { mountStudyHubPanel } from "./study-hub-panel.js";
+
 const $ = id => document.getElementById(id);
-function makeButton(label, cls, action){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",action);return b;}
-const backdrop=document.createElement("div");backdrop.id="drawerBackdrop";
-const drawer=document.createElement("aside");drawer.id="dashboardDrawer";drawer.setAttribute("aria-label","ORACLE workspace panels");drawer.setAttribute("aria-hidden","true");
-drawer.innerHTML='<div class="drawer-head"><span class="drawer-title">ORACLE WORKSPACE</span><button class="drawer-close" type="button" aria-label="Close panel">✕</button></div><div class="drawer-tabs" role="tablist"><button class="drawer-tab" data-tab="systems" aria-selected="true">Live Systems</button><button class="drawer-tab" data-tab="study" aria-selected="false">Study Hub</button><button class="drawer-tab" data-tab="memory" aria-selected="false">Memory</button><button class="drawer-tab" data-tab="settings" aria-selected="false">Settings</button><button class="drawer-tab" data-tab="diagnostics" aria-selected="false">Diagnostics</button><button class="drawer-tab" data-tab="privacy" aria-selected="false">Privacy</button></div><section class="drawer-section active" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device and runtime status. No AI API required.</p><div id="systemsMount"></div></div></section><section class="drawer-section" data-section="study"><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: priority tasks, revision, exams, flashcards, analytics and PDF progress.</p><div id="studyMount"></div></div></section><section class="drawer-section" data-section="memory"><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section><section class="drawer-section" data-section="settings"><div class="drawer-card"><h3>VOICE & DISPLAY</h3><p>Voice language and reply language controls.</p><div id="settingsMount"></div><button class="drawer-action" data-command="enable notifications">Enable notifications</button><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section><section class="drawer-section" data-section="diagnostics"><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div><button class="drawer-action" id="runDiagnostics">Run diagnostics</button></div></section><section class="drawer-section" data-section="privacy"><div class="drawer-card"><h3>PRIVACY & PERMISSIONS</h3><p>Study data is stored in this browser on this device. No cloud sync is enabled. Permissions are requested only after an explicit action.</p><div id="privacyMount"></div><button class="drawer-action" data-command="enable notifications">Request notification permission</button><button class="drawer-action" data-command="back up my data">Export legacy assistant data</button></div></section>';
-document.body.append(backdrop,drawer);
-const toggle=makeButton("PANELS","dashboard-toggle",()=>setOpen(true));toggle.id="dashboardToggle";toggle.setAttribute("aria-expanded","false");$("modeToggle").insertAdjacentElement("beforebegin",toggle);
-function setOpen(open){drawer.classList.toggle("open",open);backdrop.classList.toggle("open",open);drawer.setAttribute("aria-hidden",String(!open));toggle.setAttribute("aria-expanded",String(open));if(open)drawer.querySelector(".drawer-close").focus();else toggle.focus();}
-drawer.querySelector(".drawer-close").addEventListener("click",()=>setOpen(false));backdrop.addEventListener("click",()=>setOpen(false));document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawer.classList.contains("open"))setOpen(false)});
-drawer.querySelectorAll("[data-tab]").forEach(tab=>tab.addEventListener("click",()=>{drawer.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x===tab)));drawer.querySelectorAll("[data-section]").forEach(x=>x.classList.toggle("active",x.dataset.section===tab.dataset.tab));}));
-function mountExisting(){const telemetry=$("ultron-telemetry");if(telemetry&&!$("systemsMount").contains(telemetry))$("systemsMount").append(telemetry);const memory=document.querySelector(".memory-dashboard");if(memory&&!$("memoryMount").contains(memory))$("memoryMount").append(memory);const controls=telemetry?.querySelector(".telemetry-controls");if(controls){const diagnostics=controls.querySelector("button:last-of-type");if(diagnostics&&!$("diagnosticsMount").contains(diagnostics))$("diagnosticsMount").append(diagnostics);const provider=controls.querySelector("[data-ai-provider-status]");if(provider&&!$("systemsMount").contains(provider))$("systemsMount").append(provider);const memoryButton=controls.querySelector("button");if(memoryButton&&!$("memoryMount").contains(memoryButton))$("memoryMount").append(memoryButton);}}
-new MutationObserver(mountExisting).observe(document.body,{childList:true,subtree:true});mountExisting();
-const voice=$("voiceLanguage"),response=$("responseLanguage");if(voice)$("settingsMount").append(voice.parentElement);if(response)$("settingsMount").append(response.parentElement);
-const rate=$("speechRate"),stopSpeech=$("stopSpeaking");if(rate)$("settingsMount").append(rate.parentElement);if(stopSpeech)$("settingsMount").append(stopSpeech);
-const prefsKey="oracle_reply_preferences";let prefs={humour:"off",responseLength:"balanced"};try{prefs={...prefs,...JSON.parse(localStorage.getItem(prefsKey)||"{}")}}catch{}
-const prefWrap=document.createElement("div");prefWrap.style.cssText="display:grid;gap:8px;margin-top:10px";
-function prefSelect(label,key,options){const l=document.createElement("label");l.textContent=label;const s=document.createElement("select");s.setAttribute("aria-label",label);s.style.cssText="display:block;width:100%;padding:8px;margin-top:4px;background:#170d0f;color:#fff;border:1px solid #713039;border-radius:8px";for(const [v,t] of options){const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o)}s.value=prefs[key];s.addEventListener("change",()=>{prefs[key]=s.value;try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{}});l.append(s);prefWrap.append(l)}
-prefSelect("Humour level","humour",[["off","Off"],["low","Low"],["high","High"]]);prefSelect("Reply length","responseLength",[["short","Short"],["balanced","Balanced"],["detailed","Detailed"]]);$("settingsMount").append(prefWrap);
-const networkStatus=document.createElement("p");networkStatus.setAttribute("aria-live","polite");networkStatus.dataset.networkMode="true";networkStatus.textContent="Network: OFFLINE";$("settingsMount").append(networkStatus);
-const goOnline=makeButton("GO ONLINE (15 MINUTES)","drawer-action",()=>command("go online"));goOnline.title="Type the exact phrase to enable temporary network access.";$("settingsMount").append(goOnline);
-const goOffline=makeButton("GO OFFLINE NOW","drawer-action",()=>command("go offline"));$("settingsMount").append(goOffline);
+document.documentElement.classList.add("dashboard-ready");
 
-
-function command(value){const input=$("t"),form=$("f");if(!input||!form)return;input.value=value;form.requestSubmit();setOpen(false);}
-drawer.querySelectorAll("[data-command]").forEach(b=>b.addEventListener("click",()=>command(b.dataset.command)));
-$("runDiagnostics").addEventListener("click",()=>{const api=window.ULTRON;const data=api?.diagnostics?.()||{runtime:"not ready"};$("diagnosticsMount").querySelector("pre")?.remove();const pre=document.createElement("pre");pre.textContent=Object.entries(data).map(([k,v])=>k+": "+v).join("\n");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;color:#f4dfe0;font-size:11px";$("diagnosticsMount").append(pre);});
-const quick=[["Tasks","my tasks"],["Reminders","my reminders"],["Lessons","my lessons"],["Study","study summary"],["Calendar","calendar today"]];
-const chips=$("chips");chips.replaceChildren();for(const [label,cmd] of quick){const b=makeButton(label,"",()=>command(cmd));chips.append(b);}
-const mic=$("mic");if(mic){const observer=new MutationObserver(()=>{const state=mic.classList.contains("on")?"LISTENING":"IDLE";mic.dataset.state=state;});observer.observe(mic,{attributes:true,attributeFilter:["class"]});}
-window.addEventListener("ultron:ready",mountExisting);
-window.addEventListener("ultron:ready",()=>mountEmergencyLockControl({mount:$("systemsMount"),runtime:window.ULTRON,confirmAction:message=>window.confirm(message)}));
-
-let focusTimerId=null,focusDeadline=0,focusPhase="focus",focusRemaining=25*60000;
-function renderFocusTimer(node){const left=Math.max(0,Math.ceil((focusDeadline-Date.now())/1000));node.textContent=(focusPhase==="focus"?"FOCUS ":"BREAK ")+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");if(left===0&&focusTimerId){if(focusPhase==="focus"){focusPhase="break";focusRemaining=5*60000;focusDeadline=Date.now()+focusRemaining;node.textContent="BREAK 05:00";}else{clearInterval(focusTimerId);focusTimerId=null;node.textContent="SESSION COMPLETE";}}}
-function mountPrivacy(){
- const node=$("privacyMount");if(!node)return;node.replaceChildren();
- const rows=[["Storage","Local browser storage"],["Cloud sync","Disabled"],["Notifications",("Notification" in window?Notification.permission:"unsupported")],["Camera","Not requested automatically"],["Network mode",window.ULTRON?.getNetworkMode?.()||"auto"]];
- for(const [k,v] of rows){const p=document.createElement("p");p.textContent=k+": "+v;node.append(p);}
- const auditLabel=document.createElement("h4");auditLabel.textContent="LOCAL SECURITY AUDIT";node.append(auditLabel);
- const auditOutput=document.createElement("pre");auditOutput.setAttribute("aria-live","polite");auditOutput.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:#f4dfe0";auditOutput.textContent="Select View Audit Log to see recent local activity.";node.append(auditOutput);
- const viewAudit=makeButton("VIEW AUDIT LOG","drawer-action",()=>{const entries=window.ULTRON?.security?.audit?.list?.()||[];auditOutput.textContent=entries.length?entries.map(x=>new Date(x.at).toLocaleString()+" · "+x.command+" · "+x.outcome).join("\n"):"No audit entries.";});node.append(viewAudit);
- const clearAudit=makeButton("CLEAR AUDIT LOG","drawer-action",()=>{if(!confirm("Clear the local security audit history on this device?"))return;window.ULTRON?.security?.audit?.clear?.();auditOutput.textContent="Audit history cleared.";});node.append(clearAudit);
- const permissionHeading=document.createElement("h4");permissionHeading.textContent="COMMAND PERMISSIONS";node.append(permissionHeading);
- const permissionList=document.createElement("ul");permissionList.style.cssText="padding-left:20px;font-size:11px;overflow-wrap:anywhere";
- for(const command of window.ULTRON?.listTools?.()||[]){const item=document.createElement("li");item.textContent=command.name+" · "+command.permissionLevel;permissionList.append(item);}
- node.append(permissionList);
- const clearNote=document.createElement("p");clearNote.textContent="To remove saved data, use the app's own clear commands or browser site-data settings. Export a backup before restoring or clearing.";node.append(clearNote);
+function makeButton(label, cls, action) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = cls;
+  b.textContent = label;
+  b.addEventListener("click", action);
+  return b;
 }
-function mountStudyHub(){
- const mount=$("studyMount"),api=window.ULTRON?.study;if(!mount||!api||mount.dataset.ready)return;mount.dataset.ready="true";
- const summary=api.dailySummary(),week=api.weeklyAnalytics(),p=document.createElement("p");p.textContent="Today: "+summary.completedTasks+" completed tasks · "+summary.studyMinutes+" study min · "+summary.quizCount+" quizzes. Week: "+week.studyMinutes+" min across "+week.sessions+" sessions.";mount.append(p);
- const input=document.createElement("input");input.placeholder="Add a study task";input.setAttribute("aria-label","New study task");input.style.cssText="width:100%;min-height:40px;margin:6px 0;padding:8px;background:#100b0c;color:#fff;border:1px solid #713039;border-radius:8px";
- const dueInput=document.createElement("input");dueInput.type="date";dueInput.setAttribute("aria-label","Task due date");dueInput.style.cssText=input.style.cssText;mount.append(dueInput);
- const priority=document.createElement("select");priority.setAttribute("aria-label","Task priority");priority.innerHTML='<option value="medium">Medium priority</option><option value="high">High priority</option><option value="low">Low priority</option>';priority.style.cssText=input.style.cssText;mount.append(input,priority);
- const add=makeButton("ADD TASK","drawer-action",()=>{if(!input.value.trim())return;api.tasks.add(input.value,{priority:priority.value,dueAt:dueInput.value?new Date(dueInput.value+"T23:59:00").getTime():null});mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});mount.append(add);
- const stats=makeButton("WEEKLY ANALYTICS","drawer-action",()=>alert(JSON.stringify(api.weeklyAnalytics(),null,2)));mount.append(stats);
- const plannerBtn=makeButton("CREATE EXAM STUDY PLAN","drawer-action",()=>{const exams=api.exams.list();if(!exams.length){alert("Add an exam first using the Study Workspace API.");return;}const exam=exams[0];const raw=prompt("Topics to distribute before "+exam.title+" (comma separated):");if(!raw)return;try{const created=api.planner.create(exam.id,raw.split(",").map(x=>x.trim()).filter(Boolean));alert("Created "+created.length+" planned revision tasks.");mount.dataset.ready="";mount.replaceChildren();mountStudyHub();}catch(e){alert(e.message||"Could not create plan.");}});mount.append(plannerBtn);
- const revisionBtn=makeButton("SCHEDULE 1 / 3 / 7 DAY REVISION","drawer-action",()=>{const topic=prompt("Topic or chapter to revise:");if(!topic)return;api.revision.schedule(topic);alert("Revision tasks scheduled for 1, 3 and 7 days.");mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});mount.append(revisionBtn);
- const flashBtn=makeButton("ADD FLASHCARD","drawer-action",()=>{const front=prompt("Question / front of card:");if(!front)return;const back=prompt("Answer / back of card:");if(!back)return;const topic=prompt("Topic (optional):")||"General";api.flashcards.add(front,back,topic);alert("Flashcard saved.");});mount.append(flashBtn);
- const dueCards=api.flashcards.due();const dueLabel=document.createElement("p");dueLabel.textContent="FLASHCARDS DUE: "+dueCards.length;mount.append(dueLabel);
- if(dueCards.length){const card=dueCards[0];const review=makeButton("REVIEW NEXT FLASHCARD","drawer-action",()=>{const reveal=confirm(card.front+"\\n\\nShow answer?");if(reveal){alert(card.back);const q=Number(prompt("How well did you recall it? Enter 0–5:", "4"));if(Number.isFinite(q))api.flashcards.review(card.id,q);mount.dataset.ready="";mount.replaceChildren();mountStudyHub();}});mount.append(review);}
- const exams=api.exams.list();if(exams.length){const examList=document.createElement("p");examList.textContent="EXAMS: "+exams.map(e=>e.title+" · "+api.exams.countdown(e.id)+" days").join(" | ");mount.append(examList);}
- const mistakes=api.mistakes.list();const mistakeInfo=document.createElement("p");mistakeInfo.textContent="MISTAKE NOTEBOOK: "+mistakes.length+" saved · "+mistakes.filter(x=>!x.reviewed).length+" pending review";mount.append(mistakeInfo);
- const noteSearch=document.createElement("input");noteSearch.placeholder="Search saved notes";noteSearch.setAttribute("aria-label","Search notes");noteSearch.style.cssText=input.style.cssText;mount.append(noteSearch);
- const searchNotes=makeButton("SEARCH NOTES","drawer-action",()=>{const found=api.notes.list().filter(n=>(n.title+" "+n.body+" "+(n.tags||[]).join(" ")).toLowerCase().includes(noteSearch.value.toLowerCase()));alert(found.length?found.map(n=>n.title+" ["+(n.tags||[]).join(", ")+"]\\n"+n.body).join("\\n\\n"):"No matching notes.");});mount.append(searchNotes);
- api.notes.list().slice(-5).forEach(n=>{const row=document.createElement("p");row.textContent=n.title+" · "+(n.tags||[]).join(", ");const edit=makeButton("EDIT","drawer-action",()=>{const title=prompt("Note title:",n.title);if(title===null)return;const body=prompt("Note content:",n.body)||"";const tags=(prompt("Tags, comma separated:",(n.tags||[]).join(", "))||"").split(",").map(x=>x.trim()).filter(Boolean);api.notes.update(n.id,{title,body,tags});alert("Note updated.");});const remove=makeButton("DELETE","drawer-action",()=>{if(!confirm("Delete note "+n.title+"?"))return;api.notes.remove(n.id);mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});row.append(" ",edit,remove);mount.append(row);});
 
- const nextClass=api.timetable.next();const classInfo=document.createElement("p");classInfo.textContent="NEXT CLASS: "+(nextClass?nextClass.title+" · "+new Date(nextClass.startsAt).toLocaleString():"Not scheduled");mount.append(classInfo);
- if(nextClass){const editClass=makeButton("EDIT NEXT CLASS","drawer-action",()=>{const title=prompt("Class title:",nextClass.title);if(title===null)return;const when=prompt("New date/time (YYYY-MM-DD HH:MM):",new Date(nextClass.startsAt).toISOString().slice(0,16).replace("T"," "));if(!when)return;const date=new Date(when.replace(" ","T"));if(Number.isNaN(date.getTime()))return alert("Invalid date/time.");api.timetable.update(nextClass.id,{title,startsAt:date.getTime()});mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});mount.append(editClass);}
- const classBtn=makeButton("ADD CLASS","drawer-action",()=>{const name=prompt("Class / subject:");if(!name)return;const when=prompt("Date and time (YYYY-MM-DD HH:MM):");if(!when)return;const date=new Date(when.replace(" ","T"));if(Number.isNaN(date.getTime()))return alert("Invalid date/time.");api.timetable.add(name,date.getTime());alert("Class added.");mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});mount.append(classBtn);
- const reminderBtn=makeButton("ADD REMINDER","drawer-action",()=>{const title=prompt("Reminder:");if(!title)return;const when=prompt("Date and time (YYYY-MM-DD HH:MM):");if(!when)return;const date=new Date(when.replace(" ","T"));if(Number.isNaN(date.getTime()))return alert("Invalid date/time.");const repeat=prompt("Repeat: none, daily or weekly","none")||"none";api.reminders.add(title,date.getTime(),repeat);alert("Reminder saved. Keep ORACLE open for in-app alerts.");mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});mount.append(reminderBtn);
- const reminderList=api.reminders.list();reminderList.slice(-5).forEach(r=>{const line=document.createElement("p");line.textContent=r.title+" · "+new Date(r.at).toLocaleString()+" · "+r.repeat;const snooze=makeButton("SNOOZE 10M","drawer-action",()=>{api.reminders.snooze(r.id,10);line.textContent=r.title+" · snoozed 10 minutes";});const edit=makeButton("EDIT","drawer-action",()=>{const title=prompt("Reminder title:",r.title);if(title===null)return;const when=prompt("New date/time (YYYY-MM-DD HH:MM):",new Date(r.at).toISOString().slice(0,16).replace("T"," "));if(!when)return;const date=new Date(when.replace(" ","T"));if(Number.isNaN(date.getTime()))return alert("Invalid date/time.");const repeat=prompt("Repeat: none, daily or weekly",r.repeat)||r.repeat;api.reminders.update(r.id,{title,at:date.getTime(),repeat});mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});const remove=makeButton("DELETE","drawer-action",()=>{if(!confirm("Delete reminder "+r.title+"?"))return;api.reminders.remove(r.id);mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});line.append(" ",snooze,edit,remove);mount.append(line);});
- const quizBtn=makeButton("QUIZ SCORE HISTORY","drawer-action",()=>{const h=api.quiz.history();alert(h.length?h.map(x=>x.topic+": "+x.score+"/"+x.total+" ("+x.percent+"%)").join("\\n"):"No quiz results yet.");});mount.append(quizBtn);
- const globalSearch=document.createElement("input");globalSearch.placeholder="Search all study data";globalSearch.setAttribute("aria-label","Search all study data");globalSearch.style.cssText=input.style.cssText;mount.append(globalSearch);
- const globalSearchBtn=makeButton("SEARCH STUDY DATA","drawer-action",()=>{const results=api.search(globalSearch.value);alert(results.length?results.map(x=>x.collection+": "+(x.item.title||x.item.name||x.item.question||x.item.front||"Saved item")).join("\\n"):"No matches found.");});mount.append(globalSearchBtn);
+const backdrop = document.createElement("div");
+backdrop.id = "drawerBackdrop";
 
+const drawer = document.createElement("aside");
+drawer.id = "dashboardDrawer";
+drawer.setAttribute("aria-label", "ORACLE workspace panels");
+drawer.setAttribute("aria-hidden", "true");
+drawer.innerHTML =
+  '<div class="drawer-head">' +
+    '<span class="drawer-title">WORKSPACE</span>' +
+    '<div class="drawer-head-actions">' +
+      '<button class="drawer-dock-btn" id="dockWorkspaceBtn" type="button" aria-pressed="false">DOCK</button>' +
+      '<button class="drawer-close" type="button" aria-label="Close panel">✕</button>' +
+    '</div>' +
+  '</div>' +
+  '<div class="drawer-tabs" role="tablist" aria-label="Workspace sections">' +
+    '<button class="drawer-tab" id="tab-systems" role="tab" data-tab="systems" aria-controls="panel-systems" aria-selected="true" tabindex="0">Live Systems</button>' +
+    '<button class="drawer-tab" id="tab-study" role="tab" data-tab="study" aria-controls="panel-study" aria-selected="false" tabindex="-1">Study Hub</button>' +
+    '<button class="drawer-tab" id="tab-memory" role="tab" data-tab="memory" aria-controls="panel-memory" aria-selected="false" tabindex="-1">Memory</button>' +
+    '<button class="drawer-tab" id="tab-settings" role="tab" data-tab="settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">Settings</button>' +
+    '<button class="drawer-tab" id="tab-diagnostics" role="tab" data-tab="diagnostics" aria-controls="panel-diagnostics" aria-selected="false" tabindex="-1">Diagnostics</button>' +
+    '<button class="drawer-tab" id="tab-privacy" role="tab" data-tab="privacy" aria-controls="panel-privacy" aria-selected="false" tabindex="-1">Privacy</button>' +
+  '</div>' +
+  '<section class="drawer-section active" id="panel-systems" role="tabpanel" aria-labelledby="tab-systems" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device, Windows helper and runtime status. No AI API required.</p><div id="systemsMount"></div></div></section>' +
+  '<section class="drawer-section" id="panel-study" role="tabpanel" aria-labelledby="tab-study" data-section="study" hidden><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: tasks, focus timer, flashcards, notes, lessons, timetable and PDF reader.</p><div id="studyMount"></div></div></section>' +
+  '<section class="drawer-section" id="panel-memory" role="tabpanel" aria-labelledby="tab-memory" data-section="memory" hidden><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section>' +
+  '<section class="drawer-section" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" data-section="settings" hidden><div class="drawer-card"><h3>VOICE &amp; DISPLAY</h3><p>Voice language, reply style and temporary network access.</p><div id="settingsMount"></div><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section>' +
+  '<section class="drawer-section" id="panel-diagnostics" role="tabpanel" aria-labelledby="tab-diagnostics" data-section="diagnostics" hidden><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div></div></section>' +
+  '<section class="drawer-section" id="panel-privacy" role="tabpanel" aria-labelledby="tab-privacy" data-section="privacy" hidden><div class="drawer-card"><h3>PRIVACY &amp; PERMISSIONS</h3><p>Study data stays in this browser on this device. No cloud sync is enabled.</p><div id="privacyMount"></div><button class="drawer-action" data-command="enable notifications">Request notification permission</button></div></section>';
 
- const focusDisplay=document.createElement("p");focusDisplay.setAttribute("aria-live","polite");focusDisplay.textContent="FOCUS 25:00";mount.append(focusDisplay);
- const focusButton=makeButton("START 25 / 5 FOCUS","drawer-action",()=>{if(focusTimerId){focusRemaining=Math.max(0,focusDeadline-Date.now());clearInterval(focusTimerId);focusTimerId=null;focusDisplay.textContent="TIMER PAUSED";focusButton.textContent="RESUME 25 / 5 FOCUS";return;}if(focusButton.textContent.startsWith("RESUME"))focusDeadline=Date.now()+focusRemaining;else{focusPhase="focus";focusRemaining=25*60000;focusDeadline=Date.now()+focusRemaining;}focusButton.textContent="PAUSE FOCUS";renderFocusTimer(focusDisplay);focusTimerId=setInterval(()=>renderFocusTimer(focusDisplay),1000);});mount.append(focusButton);
- const privacy=document.createElement("p");privacy.textContent="PRIVACY: "+(api.dataStatus().localOnly?"LOCAL-ONLY STORAGE · NO CLOUD SYNC":"Storage status unavailable");mount.append(privacy);
- const backupBtn=makeButton(api.backupReminderDue()?"BACKUP REMINDER · EXPORT NOW":"EXPORT STUDY BACKUP","drawer-action",()=>{const blob=new Blob([api.backup()],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="oracle-study-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);api.markBackupDone();backupBtn.textContent="BACKUP EXPORTED";});mount.append(backupBtn);
- const restoreInput=document.createElement("input");restoreInput.type="file";restoreInput.accept=".json,application/json";restoreInput.setAttribute("aria-label","Restore study backup");restoreInput.style.cssText="width:100%;margin:8px 0;color:#ddd";restoreInput.addEventListener("change",async()=>{const file=restoreInput.files?.[0];if(!file)return;if(!confirm("Replace the Study Hub data with this backup?"))return;try{api.restore(await file.text());alert("Study backup restored.");mount.dataset.ready="";mount.replaceChildren();mountStudyHub();}catch{alert("This backup file could not be restored.");}});mount.append(restoreInput);
- const list=document.createElement("ul");list.style.cssText="padding-left:20px;color:#f5e7e8;font-size:12px";api.tasks.list().filter(x=>!x.done).slice(-8).forEach(x=>{const li=document.createElement("li");li.textContent=x.title+" · "+x.priority+(x.dueAt?" · "+new Date(x.dueAt).toLocaleDateString():"");const edit=makeButton("EDIT","drawer-action",()=>{const title=prompt("Task title:",x.title);if(title===null)return;const priority=prompt("Priority: low, medium or high",x.priority)||x.priority;api.tasks.update(x.id,{title,priority});mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});const done=makeButton("DONE","drawer-action",()=>{api.tasks.complete(x.id);mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});li.append(" ",edit,done);list.append(li)});mount.append(list);
- const notesBtn=makeButton("ADD NOTE","drawer-action",()=>{const title=prompt("Note title:");if(!title)return;const body=prompt("Note content (optional):")||"";const tags=(prompt("Tags separated by commas (optional):")||"").split(",").map(x=>x.trim()).filter(Boolean);api.notes.add(title,body,tags);alert("Note saved.");});mount.append(notesBtn);
- const examBtn=makeButton("ADD EXAM DATE","drawer-action",()=>{const title=prompt("Exam name:");if(!title)return;const date=prompt("Exam date (YYYY-MM-DD):");if(!date)return;const parsed=new Date(date+"T09:00:00");if(Number.isNaN(parsed.getTime()))return alert("Invalid date.");api.exams.add(title,parsed.getTime());alert("Exam saved.");mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});mount.append(examBtn);
- const mistakeBtn=makeButton("ADD MISTAKE","drawer-action",()=>{const question=prompt("Question or mistake:");if(!question)return;const answer=prompt("Correct concept / answer:")||"";const topic=prompt("Topic (optional):")||"General";api.mistakes.add(question,answer,topic);alert("Mistake saved.");});mount.append(mistakeBtn);
- const lessonBtn=makeButton("CREATE LESSON","drawer-action",()=>{const title=prompt("Lesson title:");if(!title)return;const content=prompt("Lesson notes (optional):")||"";api.lessons.add(title,content);alert("Lesson created.");});mount.append(lessonBtn);
- api.lessons.list().slice(-5).forEach(lesson=>{const row=document.createElement("p");row.textContent="LESSON: "+lesson.title;const edit=makeButton("EDIT","drawer-action",()=>{const title=prompt("Lesson title:",lesson.title);if(title===null)return;const content=prompt("Lesson notes:",lesson.content||"")||"";api.lessons.update(lesson.id,{title,content});mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});const remove=makeButton("DELETE","drawer-action",()=>{if(!confirm("Delete lesson "+lesson.title+"?"))return;api.lessons.remove(lesson.id);mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});row.append(" ",edit,remove);mount.append(row);});
- mistakes.slice(-5).forEach(m=>{const row=document.createElement("p");row.textContent="MISTAKE: "+m.question+" · "+m.topic+" · "+(m.reviewed?"reviewed":"pending");if(!m.reviewed){const review=makeButton("MARK REVIEWED","drawer-action",()=>{api.mistakes.markReviewed(m.id);mount.dataset.ready="";mount.replaceChildren();mountStudyHub();});row.append(" ",review);}mount.append(row);});
+document.body.append(backdrop, drawer);
 
- const pdfLabel=document.createElement("p");pdfLabel.textContent="PDF LIBRARY · local PDFs open in your browser built-in viewer. PDF search and read-aloud are unavailable until a local PDF.js copy is added.";mount.append(pdfLabel);
- const pdfInput=document.createElement("input");pdfInput.type="file";pdfInput.accept="application/pdf,.pdf";pdfInput.setAttribute("aria-label","Choose a PDF file");pdfInput.style.cssText="width:100%;margin:8px 0;color:#ddd";mount.append(pdfInput);
- let currentPdfUrl=null;
- const goPage=makeButton("GO TO PDF PAGE","drawer-action",()=>{const n=Math.max(1,Number(document.querySelector('[aria-label="PDF page number"]')?.value)||1);if(currentPdfUrl){const frame=mount.querySelector('iframe[title="Local PDF preview"]');if(frame)frame.src=currentPdfUrl+"#page="+n;}});mount.append(goPage);
- pdfInput.addEventListener("change",()=>{const file=pdfInput.files?.[0];if(!file)return;if(currentPdfUrl)URL.revokeObjectURL(currentPdfUrl);currentPdfUrl=URL.createObjectURL(file);const record=api.pdf.add(file.name,0);const frame=document.createElement("iframe");frame.title="Local PDF preview";frame.src=currentPdfUrl;frame.style.cssText="width:100%;height:360px;border:1px solid #713039;border-radius:8px";mount.append(frame);const page=document.createElement("input");page.type="number";page.min="1";page.value=String(record.lastPage||1);page.setAttribute("aria-label","PDF page number");page.style.cssText=input.style.cssText;mount.append(page);const bookmark=makeButton("SAVE PAGE BOOKMARK","drawer-action",()=>{const n=Math.max(1,Number(page.value)||1);api.pdf.setPage(record.id,n);api.pdf.bookmark(record.id,n);alert("Page bookmark saved.");});mount.append(bookmark);});
+const toggle = makeButton("PANELS", "dashboard-toggle", () => setOpen(true));
+toggle.id = "dashboardToggle";
+toggle.setAttribute("aria-expanded", "false");
+$("modeToggle").insertAdjacentElement("beforebegin", toggle);
 
+function isDocked() {
+  return document.body.classList.contains("workspace-docked") && window.innerWidth >= 1080;
 }
-function pollStudyReminders(){const api=window.ULTRON?.study;if(!api)return;for(const reminder of api.reminders.due()){api.reminders.markNotified(reminder.id);if("Notification" in window&&Notification.permission==="granted"){try{new Notification("ORACLE reminder",{body:reminder.title})}catch{}}if(typeof window.say==="function")window.say("Reminder: "+reminder.title);}}
-if(!window.__oracleReminderPoll)window.__oracleReminderPoll=setInterval(pollStudyReminders,15000);
-window.addEventListener("ultron:ready",()=>{mountStudyHub();mountPrivacy();});
-window.addEventListener("oracle:network-mode",event=>{const node=document.querySelector("[data-network-mode]");if(node)node.textContent=event.detail?.mode==="online"?"Network: ONLINE · "+Math.ceil((window.ULTRON?.remainingOnlineMs?.()||0)/60000)+" min remaining":"Network: OFFLINE";mountPrivacy();});
-setTimeout(()=>{mountStudyHub();mountPrivacy();},0);
+
+function setOpen(open) {
+  if (!open && isDocked()) {
+    document.body.classList.remove("workspace-docked");
+    const dockBtn = $("dockWorkspaceBtn");
+    if (dockBtn) { dockBtn.setAttribute("aria-pressed", "false"); dockBtn.textContent = "DOCK"; }
+  }
+  drawer.classList.toggle("open", open);
+  backdrop.classList.toggle("open", open && !isDocked());
+  drawer.setAttribute("aria-hidden", String(!open && !isDocked()));
+  toggle.setAttribute("aria-expanded", String(open || isDocked()));
+  if (open && !isDocked()) drawer.querySelector(".drawer-close")?.focus();
+  else if (!open) toggle.focus();
+}
+
+$("dockWorkspaceBtn")?.addEventListener("click", () => {
+  const next = !document.body.classList.contains("workspace-docked");
+  document.body.classList.toggle("workspace-docked", next);
+  const btn = $("dockWorkspaceBtn");
+  btn.setAttribute("aria-pressed", String(next));
+  btn.textContent = next ? "UNDOCK" : "DOCK";
+  backdrop.classList.toggle("open", drawer.classList.contains("open") && !next);
+  drawer.setAttribute("aria-hidden", String(!next && !drawer.classList.contains("open")));
+  toggle.setAttribute("aria-expanded", String(next || drawer.classList.contains("open")));
+});
+
+drawer.querySelector(".drawer-close").addEventListener("click", () => setOpen(false));
+backdrop.addEventListener("click", () => setOpen(false));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && drawer.classList.contains("open") && !isDocked()) setOpen(false);
+});
+
+const tabs = [...drawer.querySelectorAll("[data-tab]")];
+function selectTab(tab) {
+  for (const t of tabs) {
+    const selected = t === tab;
+    t.setAttribute("aria-selected", String(selected));
+    t.setAttribute("tabindex", selected ? "0" : "-1");
+  }
+  drawer.querySelectorAll("[data-section]").forEach(sec => {
+    const active = sec.dataset.section === tab.dataset.tab;
+    sec.classList.toggle("active", active);
+    sec.hidden = !active;
+  });
+}
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("keydown", e => {
+    let target = null;
+    if (e.key === "ArrowRight") target = tabs[(index + 1) % tabs.length];
+    else if (e.key === "ArrowLeft") target = tabs[(index - 1 + tabs.length) % tabs.length];
+    else if (e.key === "Home") target = tabs[0];
+    else if (e.key === "End") target = tabs[tabs.length - 1];
+    if (target) { e.preventDefault(); selectTab(target); target.focus(); }
+  });
+});
+
+function mountExisting() {
+  const telemetry = $("ultron-telemetry");
+  if (telemetry && !$("systemsMount").contains(telemetry)) $("systemsMount").append(telemetry);
+  const memory = document.querySelector(".memory-dashboard");
+  if (memory && !$("memoryMount").contains(memory)) $("memoryMount").append(memory);
+  const controls = telemetry?.querySelector("[data-runtime-controls]");
+  if (controls) {
+    const diagnostics = controls.querySelector("[data-diagnostics-btn]");
+    if (diagnostics && !$("diagnosticsMount").contains(diagnostics)) {
+      const diagOut = controls.querySelector(".telemetry-diagnostics");
+      $("diagnosticsMount").append(diagnostics);
+      if (diagOut) $("diagnosticsMount").append(diagOut);
+    }
+    const provider = controls.querySelector("[data-ai-provider-status]");
+    if (provider && !$("systemsMount").contains(provider)) $("systemsMount").append(provider);
+    const contextBtn = controls.querySelector("[data-local-context-btn]");
+    if (contextBtn && !$("memoryMount").contains(contextBtn)) $("memoryMount").append(contextBtn);
+  }
+  const clearChat = $("ultron-history-clear");
+  if (clearChat && !$("memoryMount").contains(clearChat)) $("memoryMount").append(clearChat);
+}
+new MutationObserver(mountExisting).observe(document.body, { childList: true, subtree: true });
+mountExisting();
+
+const voice = $("voiceLanguage");
+const response = $("responseLanguage");
+const rate = $("speechRate");
+if (voice) $("settingsMount").append(voice.parentElement);
+if (response) $("settingsMount").append(response.parentElement);
+if (rate) $("settingsMount").append(rate.parentElement);
+
+const prefsKey = "oracle_reply_preferences";
+let prefs = { humour: "off", responseLength: "balanced" };
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(prefsKey) || "{}") }; } catch {}
+const prefWrap = document.createElement("div");
+prefWrap.style.cssText = "display:grid;gap:8px;margin-top:10px";
+function prefSelect(label, key, options) {
+  const l = document.createElement("label");
+  l.textContent = label;
+  const s = document.createElement("select");
+  s.className = "ui-field";
+  s.setAttribute("aria-label", label);
+  for (const [v, t] of options) {
+    const o = document.createElement("option");
+    o.value = v; o.textContent = t;
+    s.append(o);
+  }
+  s.value = prefs[key];
+  s.addEventListener("change", () => {
+    prefs[key] = s.value;
+    try { localStorage.setItem(prefsKey, JSON.stringify(prefs)); } catch {}
+  });
+  l.append(s);
+  prefWrap.append(l);
+}
+prefSelect("Humour level", "humour", [["off", "Off"], ["low", "Low"], ["high", "High"]]);
+prefSelect("Reply length", "responseLength", [["short", "Short"], ["balanced", "Balanced"], ["detailed", "Detailed"]]);
+$("settingsMount").append(prefWrap);
+
+const networkStatus = document.createElement("p");
+networkStatus.setAttribute("aria-live", "polite");
+networkStatus.dataset.networkMode = "true";
+networkStatus.textContent = "Network: OFFLINE";
+$("settingsMount").append(networkStatus);
+const goOnline = makeButton("GO ONLINE (15 MINUTES)", "drawer-action", () => command("go online"));
+goOnline.title = "Enable temporary network access for 15 minutes.";
+const goOffline = makeButton("GO OFFLINE NOW", "drawer-action", () => command("go offline"));
+$("settingsMount").append(goOnline, goOffline);
+
+function command(value) {
+  const input = $("t"), form = $("f");
+  if (!input || !form) return;
+  input.value = value;
+  form.requestSubmit();
+  if (!isDocked()) setOpen(false);
+}
+drawer.querySelectorAll("[data-command]").forEach(b => b.addEventListener("click", () => command(b.dataset.command)));
+
+// Status strip wiring (posture, quick network toggle, compact HUD, lock & mount error banners)
+function syncIdentityPosture() {
+  const mode = (document.documentElement.dataset.assistantMode || "oracle").toUpperCase();
+  const posture = $("modePosture");
+  if (posture) {
+    posture.textContent = mode === "ULTRON"
+      ? "⚠ ULTRON · OVERRIDE ARMED"
+      : "ORACLE · ADVISORY";
+  }
+  const input = $("t");
+  if (input) {
+    input.placeholder = mode === "ULTRON"
+      ? "Enter directive or command…"
+      : "Say or type: help";
+  }
+  const drawerTitle = drawer.querySelector(".drawer-title");
+  if (drawerTitle) {
+    drawerTitle.textContent = mode === "ULTRON" ? "ULTRON COMMAND DECK" : "ORACLE WORKSPACE";
+  }
+}
+new MutationObserver(syncIdentityPosture).observe(document.documentElement, { attributes: true, attributeFilter: ["data-assistant-mode"] });
+syncIdentityPosture();
+
+function syncNetworkBar() {
+  const online = !!window.ULTRON?.isOnline?.();
+  const mins = Math.max(1, Math.ceil((window.ULTRON?.remainingOnlineMs?.() || 0) / 60000));
+  const pill = $("mainNetworkPill");
+  if (pill) {
+    pill.textContent = online ? `ONLINE · ${mins}M LEFT` : "OFFLINE · BLOCKED";
+    pill.classList.toggle("is-online", online);
+    pill.classList.toggle("is-offline", !online);
+  }
+  const qBtn = $("quickNetworkToggle");
+  if (qBtn) qBtn.textContent = online ? "Go offline" : "Go online";
+  if (networkStatus) {
+    networkStatus.textContent = online ? `Network: ONLINE · ${mins} min remaining` : "Network: OFFLINE";
+  }
+}
+
+$("quickNetworkToggle")?.addEventListener("click", () => {
+  command(window.ULTRON?.isOnline?.() ? "go offline" : "go online");
+});
+
+$("compactStageToggle")?.addEventListener("click", e => {
+  const active = document.documentElement.classList.toggle("hud-compact");
+  e.currentTarget.setAttribute("aria-pressed", String(active));
+  e.currentTarget.textContent = active ? "Expand HUD" : "Compact HUD";
+});
+
+window.addEventListener("oracle:emergency-lock", () => {
+  const banner = $("emergencyBanner");
+  if (banner) banner.hidden = false;
+});
+window.addEventListener("ultron:mount-error", event => {
+  const banner = $("mountErrorBanner");
+  if (!banner) return;
+  banner.textContent = event?.detail?.message || "Optional workspace panels could not mount.";
+  banner.hidden = false;
+});
+
+function mountPrivacy() {
+  const node = $("privacyMount");
+  if (!node) return;
+  node.replaceChildren();
+  const rows = [
+    ["Storage", "Local browser storage"],
+    ["Cloud sync", "Disabled"],
+    ["Notifications", ("Notification" in window ? Notification.permission : "unsupported")],
+    ["Camera", "Not requested automatically"],
+    ["Network mode", window.ULTRON?.getNetworkMode?.() || "offline"]
+  ];
+  for (const [k, v] of rows) {
+    const p = document.createElement("p");
+    p.textContent = k + ": " + v;
+    node.append(p);
+  }
+  const auditLabel = document.createElement("h4");
+  auditLabel.textContent = "LOCAL SECURITY AUDIT";
+  node.append(auditLabel);
+  const auditOutput = document.createElement("pre");
+  auditOutput.className = "telemetry-diagnostics";
+  auditOutput.setAttribute("aria-live", "polite");
+  auditOutput.textContent = "Select View Audit Log to see recent local activity.";
+  node.append(auditOutput);
+  const viewAudit = makeButton("VIEW AUDIT LOG", "drawer-action", () => {
+    const entries = window.ULTRON?.security?.audit?.list?.() || [];
+    auditOutput.textContent = entries.length
+      ? entries.map(x => new Date(x.at).toLocaleString() + " · " + x.command + " · " + x.outcome).join("\n")
+      : "No audit entries.";
+  });
+  const clearAudit = makeButton("CLEAR AUDIT LOG", "drawer-action", () => {
+    if (!confirm("Clear the local security audit history on this device?")) return;
+    window.ULTRON?.security?.audit?.clear?.();
+    auditOutput.textContent = "Audit history cleared.";
+  });
+  node.append(viewAudit, clearAudit);
+
+  const permissionHeading = document.createElement("h4");
+  permissionHeading.textContent = "COMMAND PERMISSIONS";
+  node.append(permissionHeading);
+  const permissionList = document.createElement("ul");
+  permissionList.className = "study-list";
+  for (const cmd of window.ULTRON?.listTools?.() || []) {
+    const item = document.createElement("li");
+    item.textContent = cmd.name + " · " + cmd.permissionLevel;
+    permissionList.append(item);
+  }
+  node.append(permissionList);
+  const clearNote = document.createElement("p");
+  clearNote.textContent = "To remove saved data, use the app's own clear commands or browser site-data settings. Export a backup before restoring or clearing.";
+  node.append(clearNote);
+}
+
+function mountStudyHub() {
+  const mount = $("studyMount");
+  const api = window.ULTRON?.study;
+  if (!mount || !api) return;
+  mountStudyHubPanel({ mount, study: api });
+}
+
+function pollStudyReminders() {
+  const api = window.ULTRON?.study;
+  if (!api) return;
+  for (const reminder of api.reminders.due()) {
+    api.reminders.markNotified(reminder.id);
+    if ("Notification" in window && Notification.permission === "granted") {
+      try { new Notification("ORACLE reminder", { body: reminder.title }); } catch {}
+    }
+    if (typeof window.say === "function") window.say("Reminder: " + reminder.title);
+  }
+}
+if (!window.__oracleReminderPoll) window.__oracleReminderPoll = setInterval(pollStudyReminders, 15000);
+if (!window.__oracleNetworkCountdownPoll) window.__oracleNetworkCountdownPoll = setInterval(() => {
+  if (window.ULTRON?.isOnline?.()) syncNetworkBar();
+}, 30000);
+
+window.addEventListener("ultron:ready", () => {
+  mountExisting();
+  mountEmergencyLockControl({ mount: $("systemsMount"), runtime: window.ULTRON, confirmAction: message => window.confirm(message) });
+  mountStudyHub();
+  mountPrivacy();
+  syncNetworkBar();
+  if (window.ULTRON?.isEmergencyLocked?.()) {
+    const banner = $("emergencyBanner");
+    if (banner) banner.hidden = false;
+  }
+});
+window.addEventListener("oracle:network-mode", () => {
+  syncNetworkBar();
+  mountPrivacy();
+});
+setTimeout(() => {
+  mountExisting();
+  mountStudyHub();
+  mountPrivacy();
+  syncNetworkBar();
+}, 0);

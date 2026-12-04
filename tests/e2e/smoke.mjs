@@ -37,9 +37,32 @@ try {
   assert.match(await page.title(), /Assistant/i, "page title should identify the assistant");
   await page.locator("#modeToggle").waitFor({ state: "visible", timeout: 10000 });
   assert.equal(await page.locator("#identity").textContent(), "ORACLE");
+  const oracleStyle = await page.evaluate(() => {
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const msgBtnRadius = getComputedStyle(document.querySelector("#f .btn")).borderRadius;
+    const identityColor = getComputedStyle(document.querySelector("#identity")).color;
+    return { bodyBg, msgBtnRadius, identityColor, posture: document.querySelector("#modePosture")?.textContent };
+  });
+  assert.match(oracleStyle.posture || "", /ORACLE/i);
+
   await page.locator("#modeToggle").click();
   await page.waitForFunction(() => document.querySelector("#identity")?.textContent === "ULTRON");
   assert.match(await page.locator("#modeToggle").textContent(), /ULTRON/);
+  const ultronStyle = await page.evaluate(() => {
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const msgBtnRadius = getComputedStyle(document.querySelector("#f .btn")).borderRadius;
+    const identityColor = getComputedStyle(document.querySelector("#identity")).color;
+    return { bodyBg, msgBtnRadius, identityColor, posture: document.querySelector("#modePosture")?.textContent };
+  });
+  assert.match(ultronStyle.posture || "", /ULTRON/i);
+  assert.notEqual(ultronStyle.identityColor, oracleStyle.identityColor, "ULTRON identity color must differ from ORACLE");
+  assert.notEqual(ultronStyle.msgBtnRadius, oracleStyle.msgBtnRadius, "ULTRON button geometry must differ from ORACLE");
+
+  await page.locator("#compactStageToggle").click();
+  const compactMicWidth = await page.evaluate(() => document.querySelector("#mic").getBoundingClientRect().width);
+  assert.ok(compactMicWidth <= 50, "Compact HUD should shrink the reactor orb");
+  await page.locator("#compactStageToggle").click();
+
   await page.locator("#modeToggle").click();
   await page.waitForFunction(() => document.querySelector("#identity")?.textContent === "ORACLE");
 
@@ -127,6 +150,7 @@ try {
   await emergencyLock.click();
   await page.waitForFunction(() => window.ULTRON?.isEmergencyLocked?.() === true);
   assert.match(await page.locator("[data-emergency-lock-status]").textContent(), /\d+ active session\(s\) revoked/);
+  assert.equal(await page.locator("#emergencyBanner").isVisible(), true, "emergency banner should surface in main HUD");
 
   assert.equal(pageErrors.length, 0, "page should not emit uncaught JavaScript errors: " + pageErrors.join("; "));
   assert.equal(consoleErrors.length, 0, "page should not emit console errors: " + consoleErrors.join("; "));
