@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { auditPwaReadiness } from "../scripts/check-pwa-readiness.mjs";
+
+test("current app passes the PWA manifest and offline-shell readiness checks", async () => {
+  const report = await auditPwaReadiness();
+  assert.equal(report.ok, true, report.checks.filter(item => !item.ok).map(item => item.id).join(", "));
+  assert.equal(report.passed, report.total);
+  assert.ok(report.total >= 15);
+});
+
+test("PWA audit rejects a manifest path that escapes the project root", async () => {
+  const root = await mkdtemp(join(tmpdir(), "oracle-pwa-"));
+  try {
+    await writeFile(join(root, "index.html"), '<meta name="viewport" content="width=device-width"><meta name="theme-color" content="#000"><link rel="manifest" href="../manifest.json">');
+    const report = await auditPwaReadiness({ root });
+    assert.equal(report.ok, false);
+    assert.equal(report.checks.find(item => item.id === "manifest-json").ok, false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("PWA audit reports missing worker and manifest requirements instead of passing silently", async () => {
+  const root = await mkdtemp(join(tmpdir(), "oracle-pwa-"));
+  try {
+    await writeFile(join(root, "index.html"), '<meta name="viewport" content="width=device-width"><meta name="theme-color" content="#000"><link rel="manifest" href="manifest.json">');
+    await writeFile(join(root, "manifest.json"), JSON.stringify({ name: "Test", short_name: "Test", start_url: "./", scope: "./", display: "browser", icons: [] }));
+    const report = await auditPwaReadiness({ root });
+    assert.equal(report.ok, false);
+    for (const id of ["manifest-display", "icon-192x192", "icon-512x512", "service-worker-registration"]) {
+      assert.equal(report.checks.find(item => item.id === id).ok, false, id);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
