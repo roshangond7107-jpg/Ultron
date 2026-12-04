@@ -108,3 +108,13 @@ A browser bridge is under development in PR `agent/windows-helper-browser-bridge
 - **Integrated:** PR #144 connects the local Windows helper to the browser UI; PR #146 adds the root one-click launcher and setup instructions.
 - **Automated evidence:** PR #146's required tests and Chromium smoke passed. PR #147's Windows runner parsed the PowerShell launcher, passed the project and helper test suites, and ran the actual launcher with both local health endpoints responding.
 - **Not yet verified:** the owner's physical Windows 11 laptop, its Node/npm installation, local security software, browser launch, and manual pairing. Keep these marked UNTESTED until the owner completes `docs/agent-windows/manual-checklist.md`.
+
+## Current integration update — 2026-12-05
+
+The earlier dated progress sections below this executive summary are historical records. The following is the current integration state:
+
+- PR #149 merged ORACLE/ULTRON identity polish, dashboard stability and service-worker cache handling.
+- PR #150 merged the consent-aware multi-provider router, server adapters for OpenAI/Claude/Gemini/Grok, task/device approval inbox, per-command permission controls and passive device profiles.
+- PR #151 merged per-provider, exact-model opt-in/revocation. No configured provider is enabled by default. Node 20/22, service-worker/PWA and Chromium Playwright checks passed on the merged PR head.
+- The current device-readiness branch adds an honest local-active / remote-not-paired status panel and more accurate iPad/Android-tablet detection. It does not implement account pairing, encrypted sync, Android agent software or wearable connections; keep those marked incomplete until a later integration.
+- Automated browser checks use mocked provider responses. Real provider API calls remain untested until an operator configures credentials and explicitly enables a provider. Physical Windows/Android/wearable validation remains manual.
