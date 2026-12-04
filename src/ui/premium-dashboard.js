@@ -3,6 +3,7 @@ import { createDisplayPreferences } from "./display-preferences.js";
 import { createOnboarding } from "./onboarding.js";
 import { getNetworkStatus } from "./network-status.js";
 import { filterAuditEntries, toAuditCsv } from "./activity-history.js";
+import { mountPlanPreview } from "./plan-preview.js";
 const $ = id => document.getElementById(id);
 function makeButton(label, cls, action){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",action);return b;}
 const backdrop=document.createElement("div");backdrop.id="drawerBackdrop";
@@ -410,6 +411,7 @@ function mountStudyHub(){
  const goPage=makeButton("GO TO PDF PAGE","drawer-action",()=>{const n=Math.max(1,Number(document.querySelector('[aria-label="PDF page number"]')?.value)||1);if(currentPdfUrl){const frame=mount.querySelector('iframe[title="Local PDF preview"]');if(frame)frame.src=currentPdfUrl+"#page="+n;}});mount.append(goPage);
  pdfInput.addEventListener("change",async()=>{const file=pdfInput.files?.[0];if(!file)return;currentPdfDoc=null;if(currentPdfUrl)URL.revokeObjectURL(currentPdfUrl);currentPdfUrl=URL.createObjectURL(file);const record=api.pdf.add(file.name,0);try{const pdfjs=await loadPdfJs();pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";currentPdfDoc=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;pdfText.placeholder="PDF loaded: "+currentPdfDoc.numPages+" pages. Select Extract PDF Text to search/read it aloud.";}catch{pdfText.placeholder="PDF viewer is open. PDF.js text extraction could not load; copy selectable text from the browser PDF viewer and paste here."; }const frame=document.createElement("iframe");frame.title="Local PDF preview";frame.src=currentPdfUrl;frame.style.cssText="width:100%;height:360px;border:1px solid #713039;border-radius:8px";mount.append(frame);const page=document.createElement("input");page.type="number";page.min="1";page.value=String(record.lastPage||1);page.setAttribute("aria-label","PDF page number");page.style.cssText=input.style.cssText;mount.append(page);const bookmark=makeButton("SAVE PAGE BOOKMARK","drawer-action",()=>{const n=Math.max(1,Number(page.value)||1);api.pdf.setPage(record.id,n);api.pdf.bookmark(record.id,n);alert("Page bookmark saved.");});mount.append(bookmark);});
 
+ mountPlanPreview(mount);
 }
 function pollStudyReminders(){const api=window.ULTRON?.study;if(!api)return;for(const reminder of api.reminders.due()){api.reminders.markNotified(reminder.id);if("Notification" in window&&Notification.permission==="granted"){try{new Notification("ORACLE reminder",{body:reminder.title})}catch{}}if(typeof window.say==="function")window.say("Reminder: "+reminder.title);}}
 if(!window.__oracleReminderPoll)window.__oracleReminderPoll=setInterval(pollStudyReminders,15000);
