@@ -1,6 +1,7 @@
 import { createLegacyStore, LEGACY_KEYS } from "./legacy-store.js";
 import { createModeManager } from "./mode-manager.js";
 import { safeCalculate } from "./safe-calculator.js";
+import { finalSpeechTranscript } from "./speech-results.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -695,9 +696,18 @@ function browserVoice(){
   const v = {
     start(){
       rec = new SR(); rec.lang = voiceLanguage.get();
-      rec.onresult = e => heard(e.results[0][0].transcript);
-      rec.onerror = e => {
-        if (e.error === 'no-speech' || e.error === 'aborted') return;
+      rec.onresult = e => {
+        const transcript = finalSpeechTranscript(e.results);
+        if (transcript) heard(transcript);
+        else {
+          const interim = Array.from(e.results || [])
+            .filter(result => !result.isFinal)
+            .map(result => result[0]?.transcript || "")
+            .join(" ").trim();
+          if (interim) status(interim);
+        }
+      };
+      rec.onerror = e => {        if (e.error === 'no-speech' || e.error === 'aborted') return;
         $('hands').checked = false;
         say(e.error === 'not-allowed' ? blocked : 'Microphone problem: ' + e.error);
       };
