@@ -33,7 +33,7 @@ test("validates provider identifiers, task types and input size", async () => {
   assert.throws(() => router.register("ok", async () => "x", { tasks: ["shell"] }), /task capability/);
   assert.throws(() => router.register("image", async () => "x", { tasks: ["vision"] }), /task capability/);
   assert.equal((await router.ask("longer")).code, "invalid-input");
-  assert.equal((await router.ask("analyze an image", { task: "vision" })).code, "unsupported-task");
+  assert.equal((await router.ask("img", { task: "vision" })).code, "unsupported-task");
 });
 
 test("infers task classes for provider selection", () => {
