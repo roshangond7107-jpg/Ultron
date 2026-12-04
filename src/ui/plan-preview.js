@@ -94,7 +94,7 @@ export function mountPlanPreview(mount, { runtimeProvider = () => window.ULTRON,
   else routineHistory.forEach(item => {
     const row = document.createElement("div");
     row.className = "study-topic-row";
-    row.textContent = item.name + " · " + new Date(item.ranAt).toLocaleString() + " · " + item.steps.join(" → ");
+    row.textContent = item.name + " · " + new Date(item.ranAt).toLocaleString() + " · " + item.stepCount + " step(s)";
     section.append(row);
   });
   if (!runtime?.agents || typeof runtime.listTools !== "function") {
