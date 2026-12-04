@@ -1,6 +1,6 @@
-# ORACLE — OpenCode multi-AI setup
+# ORACLE — Optional OpenCode multi-AI setup
 
-**Purpose:** configure a free-first development workspace for ORACLE. This is a developer toolchain, not ORACLE's in-app model router. It does not add provider credentials to the application.
+**Purpose:** configure an optional free-first coding workspace for ORACLE. ChatGPT is the project's primary developer and coordinator by the owner's current instruction; OpenCode is an optional local tool for isolated implementation tasks. This is not ORACLE's in-app model router and does not add provider credentials to the application.
 
 ## Architecture
 
@@ -24,7 +24,7 @@ OpenCode (primary coordinator / coding workspace)
 GitHub main <- reviewed pull requests <- isolated task branches
 ```
 
-OpenCode is the coordinator, not a magic bridge that makes every CLI login an API provider. API connections are configured inside OpenCode. CLI assistants run as separate processes and must receive a task brief explicitly.
+OpenCode is an optional coding workspace, not the project owner or a magic bridge that makes every CLI login an API provider. ChatGPT coordinates project scope and integration. API connections are configured inside OpenCode. CLI assistants run as separate processes and must receive a task brief explicitly.
 
 ## 1. Install OpenCode on Windows
 
@@ -89,7 +89,7 @@ OpenCode discovers project agents from `.opencode/agents/`. Select them through 
 ## 5. ORACLE task workflow
 
 1. Start from the latest `main`; read `AGENTS.md`, `docs/MASTER-BRIEF-v2.0.md`, `docs/OWNERSHIP.md`, `docs/BACKLOG.md`, `docs/STATUS.md`, and `docs/HANDOFF.md`.
-2. Ask the planner to identify the next unblocked task and acceptance criteria.
+2. If using OpenCode, ask its planner to identify the assigned task's dependencies and acceptance criteria.
 3. Create one task branch. Assign exactly one implementation agent as writer.
 4. Keep edits small and add behavior tests.
 5. Run `npm test`, `npm run sw:cache:check`, and the relevant browser checks when applicable.
