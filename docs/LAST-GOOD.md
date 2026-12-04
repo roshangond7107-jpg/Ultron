@@ -1,12 +1,12 @@
 # Last known-good main commit
 
-- Commit: `3580a76b3fc9698e7ff536230b2ac61670dd8e3b`
-- Tree: `53451285ddb9d1ee89331ed984c1c88dff20b8f5`
+- Commit: `1664f04ac09b0116519e9fe77842d3d7e8a59563`
+- Tree: `14d3598acc23ae42e79d06ff01c7236cfa69889a`
 - Date: 2026-12-04
 - Branch: `main`
-- Test evidence: The A-004 rebased pull request must pass the repository test and browser smoke workflows before merge; those workflows cover this main snapshot plus A-004. The last standalone `npm test` pass on main was run `47244155417` for the code at `43b266dd4669859c9cf68226acf2febffb679dab`. Main has since added the browser smoke workflow and related checks.
-- App-load evidence: The deployed ORACLE page rendered its title, dashboard, and command field with no browser console errors during the pre-merge check. The rebased pull request's browser smoke check remains a merge gate.
-- Previous recorded last-good: `52779aaf92193ec7d9f1d05393c92c25b1054265`.
-- Scope: records the main snapshot immediately before A-004 integration and excludes the A-004 feature branch.
+- Test evidence: GitHub Actions run `47251693004` passed the required `test` job on the A-004 merge tree. It included the full project test suite and secret scan. Playwright browser smoke run `47251692993` also passed on the same tree before merge.
+- App-load evidence: the Playwright smoke workflow started the local app and passed its Chromium smoke test; the deployed ORACLE page also rendered without browser console errors.
+- Previous recorded last-good: `3580a76b3fc9698e7ff536230b2ac61670dd8e3b`.
+- Scope: records verified main immediately before A-023; excludes the unmerged A-023 feature branch.
 
 Update this file to the verified main commit immediately before each merge. Never record an untested feature branch as the last-good commit.
