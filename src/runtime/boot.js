@@ -194,8 +194,12 @@ function mountTelemetry() {
   if (typeof MutationObserver !== "undefined") {
     new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ["data-assistant-mode"] });
   }
-  mountMemoryDashboard();
-  mountRuntimeControls(panel);
+  // Mount the safety control first. A nonessential memory widget must not
+  // prevent the emergency-lock control from appearing.
+  try { mountRuntimeControls(panel); }
+  catch (error) { console.error("ORACLE runtime controls failed to mount.", error); }
+  try { mountMemoryDashboard(); }
+  catch (error) { console.error("ORACLE memory dashboard failed to mount.", error); }
   connectSameOriginAI().then(updateProviderStatus);
 }
 
