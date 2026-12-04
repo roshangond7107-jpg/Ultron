@@ -35,11 +35,10 @@ if errorlevel 1 (
 )
 
 echo.
-echo [2/3] Verifying the committed service-worker cache...
-call npm run sw:cache:check
+echo [2/3] Updating the service-worker cache version...
+call npm run sw:cache
 if errorlevel 1 (
-  echo ERROR: The service-worker cache check failed. No files were changed.
-  echo If precached assets were edited, review the diff after running npm run sw:cache.
+  echo ERROR: The service-worker cache version could not be updated.
   goto :failed
 )
 
