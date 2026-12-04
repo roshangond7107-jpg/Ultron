@@ -62,7 +62,7 @@ export function createProviderRouter({ maxInputChars = 8000 } = {}) {
     const taskType = TASKS.has(task) ? task : "general";
     if (requested || selected) {
       const manual = providers.get(requested || selected);
-      return manual?.enabled && manual.tasks.has(taskType) ? [manual] : [];
+      return manual?.enabled ? [manual] : [];
     }
     const routed = taskRoutes[taskType];
     if (routed) {
