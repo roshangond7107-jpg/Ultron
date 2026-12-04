@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { computeServiceWorkerCacheName, extractPrecacheAssets, updateServiceWorkerCache } from "../scripts/sw-cache-utils.mjs";
+
+test("extracts a unique list of local precache assets",()=>{
+ const assets=extractPrecacheAssets("c.addAll(['./','index.html','src/app.js'])");
+ assert.deepEqual(assets,["./","index.html","src/app.js"]);
+});
+test("rejects duplicate, external, traversal and malformed precache paths",()=>{
+ assert.throws(()=>extractPrecacheAssets("c.addAll(['index.html','index.html'])"),/duplicate/);
+ assert.throws(()=>extractPrecacheAssets("c.addAll(['https://example.com/app.js'])"),/Invalid local/);
+ assert.throws(()=>extractPrecacheAssets("c.addAll(['src/../../secret'])"),/Invalid local/);
+ assert.throws(()=>extractPrecacheAssets("c.addAll([assetPath])"),/plain single-quoted/);
+});
+test("computes a deterministic content-aware cache name",()=>{
+ const source="c.addAll(['index.html','app.js'])";
+ const first=computeServiceWorkerCacheName(source,{"index.html":"one","app.js":"two"});
+ const reordered=computeServiceWorkerCacheName("c.addAll(['app.js','index.html'])",{"index.html":"one","app.js":"two"});
+ const changed=computeServiceWorkerCacheName(source,{"index.html":"changed","app.js":"two"});
+ assert.equal(first,reordered);
+ assert.notEqual(first,changed);
+ assert.match(first,/^oracle-[a-f0-9]{12}$/);
+});
+test("normalizes text line endings across operating systems and preserves binary assets",()=>{
+ const source="c.addAll(['app.js','icon.png'])";
+ const windows=computeServiceWorkerCacheName(source,{"app.js":Buffer.from("first\r\nsecond\r"),"icon.png":Buffer.from([13,10,0])});
+ const unix=computeServiceWorkerCacheName(source,{"app.js":Buffer.from("first\nsecond\n"),"icon.png":Buffer.from([13,10,0])});
+ const changedBinary=computeServiceWorkerCacheName(source,{"app.js":Buffer.from("first\nsecond\n"),"icon.png":Buffer.from([10,13,0])});
+ assert.equal(windows,unix,"text assets must have one cache fingerprint on Windows and Linux");
+ assert.notEqual(unix,changedBinary,"binary asset bytes must remain part of the fingerprint");
+ const rootWindows=computeServiceWorkerCacheName("c.addAll(['./'])",{"./":Buffer.from("<main>ok</main>\r\n")});
+ const rootUnix=computeServiceWorkerCacheName("c.addAll(['./'])",{"./":Buffer.from("<main>ok</main>\n")});
+ assert.equal(rootWindows,rootUnix,"the root precache alias must normalize like index.html");
+});
+test("updates the service-worker cache constant when assets change",()=>{
+ const source="const C = 'oracle-v1';\nself.addEventListener('install', e => c.addAll(['index.html','app.js']));";
+ const result=updateServiceWorkerCache(source,{assetContents:{"index.html":"a","app.js":"b"}});
+ assert.equal(result.changed,true);
+ assert.ok(result.content.includes("const C = '"+result.cacheName+"';"));
+});
+test("the committed service-worker cache matches actual precache file contents",async()=>{
+ const source=await readFile(new URL("../sw.js",import.meta.url),"utf8"),assetContents={};
+ for(const asset of extractPrecacheAssets(source)){
+  const relativePath=asset==="."||asset==="./"?"index.html":asset.replace(/^\.\//,"");
+  assetContents[asset]=await readFile(new URL("../"+relativePath,import.meta.url));
+ }
+ const result=updateServiceWorkerCache(source,{assetContents});
+ assert.equal(result.changed,false,"run npm run sw:cache after editing any precached file");
+});

@@ -113,7 +113,7 @@ function runFixedPowerShellCapture(spawner, executable, script, env, timeoutMs, 
       size += buffer.length;
       if (size > maxBytes) {
         try { child.kill?.(); } catch {}
-        finish(new ActionError("BLOCKED", "Clipboard text exceeds the allowed size."));
+        finish(new ActionError("TOO_LARGE", "Clipboard text exceeds the allowed size."));
         return;
       }
       chunks.push(buffer);
@@ -157,16 +157,16 @@ export function createClipboardActions({
       timeoutMs,
       maxLength * 4
     );
-    if (text.length > maxLength) throw new ActionError("BLOCKED", "Clipboard text exceeds the allowed size.");
-    if (looksLikeSecret(text)) throw new ActionError("BLOCKED", "Clipboard text resembles a code, credential or payment detail and will not be returned.");
-    return { text };
+    if (text.length > maxLength) throw new ActionError("TOO_LARGE", "Clipboard text exceeds the allowed size.");
+    if (looksLikeSecret(text)) throw new ActionError("SENSITIVE_CONTENT", "Clipboard text resembles a code, credential or payment detail and will not be returned.");
+    return { read: true, text };
   }
 
   async function clipboardWrite(text, { approved = false, dryRun = false } = {}) {
     if (approved !== true) throw new ActionError("NOT_ALLOWED", "Clipboard writing requires explicit approval.");
     if (typeof text !== "string") throw new ActionError("NOT_ALLOWED", "Clipboard text must be a string.");
-    if (text.length > maxLength) throw new ActionError("BLOCKED", `Clipboard text exceeds the ${maxLength}-character limit.`);
-    if (looksLikeSecret(text)) throw new ActionError("BLOCKED", "Text resembles a code, credential or payment detail and will not be copied.");
+    if (text.length > maxLength) throw new ActionError("TOO_LARGE", `Clipboard text exceeds the ${maxLength}-character limit.`);
+    if (looksLikeSecret(text)) throw new ActionError("SENSITIVE_CONTENT", "Text resembles a code, credential or payment detail and will not be copied.");
     if (dryRun) return { dryRun: true, action: "clipboardWrite", length: text.length };
     const env = minimalWindowsEnvironment(process.env, { ORACLE_CLIPBOARD_TEXT: text });
     await runFixedPowerShell(spawner, powershellPath, POWERSHELL_CLIPBOARD_WRITE_SCRIPT, env, timeoutMs);

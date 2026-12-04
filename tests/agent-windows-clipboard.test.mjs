@@ -44,7 +44,7 @@ test("clipboardRead returns harmless approved text without logging it", async ()
   const calls = [];
   const clipboard = createClipboardActions({ spawner: fakeSpawner(calls, "Biology revision notes") });
   const result = await clipboard.clipboardRead({ approved: true });
-  assert.deepEqual(result, { text: "Biology revision notes" });
+  assert.deepEqual(result, { read: true, text: "Biology revision notes" });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].options.shell, false);
   assert.deepEqual(calls[0].options.stdio, ["ignore", "pipe", "ignore"]);
@@ -56,7 +56,7 @@ test("clipboardRead rejects secret-like text without returning its contents", as
   const calls = [];
   const clipboard = createClipboardActions({ spawner: fakeSpawner(calls, secretText) });
   await assert.rejects(clipboard.clipboardRead({ approved: true }), error =>
-    error.code === "BLOCKED" && !error.message.includes(secretText)
+    error.code === "SENSITIVE_CONTENT" && !error.message.includes(secretText)
   );
   assert.equal(calls.length, 1);
 });
@@ -66,7 +66,7 @@ test("clipboardRead caps captured output before it is decoded or returned", asyn
   const calls = [];
   const clipboard = createClipboardActions({ spawner: fakeSpawner(calls, oversizedText), maxLength: 8 });
   await assert.rejects(clipboard.clipboardRead({ approved: true }), error =>
-    error.code === "BLOCKED" && !error.message.includes(oversizedText)
+    error.code === "TOO_LARGE" && !error.message.includes(oversizedText)
   );
   assert.equal(calls.length, 1);
 });
@@ -75,8 +75,8 @@ test("clipboardWrite requires approval, enforces length and blocks secret-like t
   const calls = [];
   const clipboard = createClipboardActions({ spawner: fakeSpawner(calls), maxLength: 20 });
   await assert.rejects(clipboard.clipboardWrite("notes", {}), { code: "NOT_ALLOWED" });
-  await assert.rejects(clipboard.clipboardWrite("x".repeat(21), { approved: true }), { code: "BLOCKED" });
-  await assert.rejects(clipboard.clipboardWrite("OTP 123456", { approved: true }), { code: "BLOCKED" });
+  await assert.rejects(clipboard.clipboardWrite("x".repeat(21), { approved: true }), { code: "TOO_LARGE" });
+  await assert.rejects(clipboard.clipboardWrite("OTP 123456", { approved: true }), { code: "SENSITIVE_CONTENT" });
   assert.equal(calls.length, 0);
 });
 
@@ -111,7 +111,7 @@ test("central dispatcher exposes clipboard methods with approval checks", async 
   const calls = [];
   const dispatcher = createActionDispatcher({ spawner: fakeSpawner(calls), approvedFolders: [] });
   await assert.rejects(dispatcher.dispatch("clipboardRead", {}), { code: "NOT_ALLOWED" });
-  assert.deepEqual(await dispatcher.dispatch("clipboardRead", { approved: true }), { text: "" });
+  assert.deepEqual(await dispatcher.dispatch("clipboardRead", { approved: true }), { read: true, text: "" });
   assert.equal(calls.length, 1);
   const result = await dispatcher.dispatch("clipboardWrite", { text: "class notes", approved: true, dryRun: true });
   assert.equal(result.dryRun, true);
