@@ -1,0 +1,81 @@
+name: Windows laptop startup smoke
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "START-ORACLE.bat"
+      - "SETUP-ORACLE.bat"
+      - "scripts/start-oracle.ps1"
+      - "agents/windows/**"
+      - ".github/workflows/windows-startup.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-startup:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse PowerShell launcher
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path "scripts/start-oracle.ps1"),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List
+            throw "PowerShell launcher contains syntax errors."
+          }
+      - name: Run project tests
+        run: |
+          npm run sw:cache:check
+          npm test
+      - name: Run Windows helper tests
+        run: node --test tests/agent-windows-*.test.mjs
+      - name: Smoke-test Windows app and helper processes
+        shell: pwsh
+        run: |
+          $app = $null
+          $helper = $null
+          try {
+            cmd /c agents\windows\SETUP-AGENT.bat
+            if ($LASTEXITCODE -ne 0) { throw "Windows helper setup failed." }
+
+            $app = Start-Process -FilePath "node" -ArgumentList "server/index.js" -WorkingDirectory $PWD -PassThru
+            $appReady = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:3000/api/health" -TimeoutSec 2
+                if ($health.ok -eq $true) { $appReady = $true; break }
+              } catch {}
+              Start-Sleep -Seconds 1
+            }
+            if (-not $appReady) { throw "ORACLE app health check failed on Windows." }
+
+            $helper = Start-Process -FilePath "node" -ArgumentList "agents/windows/src/server.js" -WorkingDirectory $PWD -PassThru
+            $helperReady = $false
+            for ($i = 0; $i -lt 20; $i++) {
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:4317/health" -TimeoutSec 2
+                if ($health.ok -eq $true) { $helperReady = $true; break }
+              } catch {}
+              Start-Sleep -Milliseconds 500
+            }
+            if (-not $helperReady) { throw "Windows helper health check failed on Windows." }
+            Write-Host "Windows app and helper health checks passed."
+          }
+          finally {
+            if ($helper -and -not $helper.HasExited) { Stop-Process -Id $helper.Id -Force -ErrorAction SilentlyContinue }
+            if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+          }
