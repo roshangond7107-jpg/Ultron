@@ -5,9 +5,9 @@
 export function parseChatGPTCommand(input) {
   const text = String(input ?? "").trim().replace(/[.?!]+$/g, "").trim();
   const patterns = [
-    /^(?:please\s+)?(?:can|could|would)\s+you\s+ask\s+(?:chat\s?gpt|gpt)\s+(?:to\s+)?(.+)$/i,
-    /^(?:please\s+)?(?:hey\s+)?ask\s+(?:chat\s?gpt|gpt)(?:\s+to)?\s+(.+)$/i,
-    /^(?:please\s+)?(?:chat\s?gpt|gpt)\s+(?:please\s+)?(?:to\s+)?(.+)$/i
+    /^(?:please\s+)?(?:can|could|would)\s+you\s+ask\s+(?:chat\s?gpt|gpt)(?:\s*[:,])?\s+(?:to\s+)?(.+)$/i,
+    /^(?:please\s+)?(?:hey\s+)?ask\s+(?:chat\s?gpt|gpt)(?:\s*[:,])?(?:\s+to)?\s+(.+)$/i,
+    /^(?:please\s+)?(?:chat\s?gpt|gpt)(?:\s*[:,])?\s+(?:please\s+)?(?:to\s+)?(.+)$/i
   ];
   for (const pattern of patterns) {
     const match = text.match(pattern);
