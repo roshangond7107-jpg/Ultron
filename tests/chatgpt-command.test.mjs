@@ -5,11 +5,14 @@ import { parseChatGPTCommand } from "../src/app/chatgpt-command.js";
 test("parses short spoken ask-chatgpt requests", () => {
   assert.equal(parseChatGPTCommand("ask chatgpt gravity"), "gravity");
   assert.equal(parseChatGPTCommand("Ask ChatGPT explain gravity"), "explain gravity");
+  assert.equal(parseChatGPTCommand("Ask ChatGPT: explain gravity"), "explain gravity");
+  assert.equal(parseChatGPTCommand("Ask ChatGPT, what is gravity"), "what is gravity");
 });
 
 test("parses polite and to-infinitive variants", () => {
   assert.equal(parseChatGPTCommand("please ask ChatGPT to explain gravity"), "explain gravity");
   assert.equal(parseChatGPTCommand("could you ask GPT to explain gravity?"), "explain gravity");
+  assert.equal(parseChatGPTCommand("could you ask ChatGPT: what is gravity?"), "what is gravity");
 });
 
 test("parses direct assistant-name requests", () => {
