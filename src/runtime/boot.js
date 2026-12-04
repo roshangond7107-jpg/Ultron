@@ -17,6 +17,8 @@ import { createOfflineGate } from "../security/offline-gate.js";
 import { installOfflineFetchGate } from "../security/fetch-gate.js";
 import { createSessionRegistry } from "../security/session-registry.js";
 import { createEmergencyLock } from "../security/emergency-lock.js";
+import { createWindowsAgentClient } from "./windows-agent-client.js";
+import { mountWindowsAgentPanel } from "../ui/windows-agent-panel.js";
 
 const memory = createMemoryStore({ namespace: "ultron" });
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
@@ -32,6 +34,11 @@ const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
 const taskEventClient = createTaskEventClient();
 const taskManager = createTaskManager({ orchestrator: agents, onEvent: event => taskEventClient.append(event) });
 const studyWorkspace = createStudyWorkspace();
+const windowsAgent = createWindowsAgentClient();
+const notifyWindows = result => {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:windows-agent-update"));
+  return result;
+};
 
 tools.register({ name: "runtime.capabilities", handler: () => detectCapabilities(), description: "Read browser capabilities without requesting permissions.", permissionLevel: PERMISSION_LEVELS.ALLOWED });
 tools.register({ name: "device.camera-frame", handler: () => captureCameraFrame(), description: "Capture one camera frame after an explicit user action.", permissionLevel: PERMISSION_LEVELS.ASK_FIRST });
@@ -43,7 +50,7 @@ const offlineGate = createOfflineGate({ onChange: online => {
   updateProviderStatus();
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:network-mode", { detail: { mode: online ? "online" : "offline" } }));
 } });
-if (typeof window !== "undefined") installOfflineFetchGate({ target: window, isOnline: () => offlineGate.isOnline(), baseUrl: window.location.href });
+if (typeof window !== "undefined") installOfflineFetchGate({ target: window, isOnline: () => offlineGate.isOnline(), baseUrl: window.location.href, allowedOrigins: ["http://127.0.0.1:4317"] });
 let networkModeRevision = 0;
 
 const runtime = Object.freeze({
@@ -55,6 +62,21 @@ const runtime = Object.freeze({
   remainingOnlineMs() { return offlineGate.remainingMs(); },
   setNetworkMode(mode, phrase) { if (mode === "offline") { offlineGate.goOffline(); return "offline"; } return mode === "online" && offlineGate.goOnline(phrase) ? "online" : "offline"; },
   study: studyWorkspace,
+  windows: Object.freeze({
+    connect: async token => notifyWindows(await windowsAgent.connect(token)),
+    disconnect: () => notifyWindows(windowsAgent.disconnect()),
+    status: () => windowsAgent.status(),
+    submit: async (action, args) => {
+      if (!sessions.isActive(runtimeSession) || emergencyLock.isLocked()) return { ok: false, code: "EMERGENCY_LOCKED", message: "Windows actions are disabled by the ORACLE emergency lock." };
+      return notifyWindows(await windowsAgent.submit(action, args));
+    },
+    listApprovals: async () => windowsAgent.listApprovals(),
+    approve: async id => {
+      if (!sessions.isActive(runtimeSession) || emergencyLock.isLocked()) return { ok: false, code: "EMERGENCY_LOCKED", message: "Windows approvals are disabled by the ORACLE emergency lock." };
+      return notifyWindows(await windowsAgent.approve(id));
+    },
+    deny: async id => notifyWindows(await windowsAgent.deny(id))
+  }),
   getIdentityProfile() { return getIdentityProfile(this.getMode()); },
   getMode() {
     try { return localStorage.getItem("oracle_mode") === "ULTRON" ? "ULTRON" : "ORACLE"; }
@@ -75,7 +97,11 @@ const runtime = Object.freeze({
     if (!sessions.isActive(runtimeSession)) throw new Error("Runtime session revoked by the emergency lock.");
     return await tools.invoke(name, input, options);
   },
-  emergencyLock: () => emergencyLock.engage(),
+  emergencyLock: () => {
+    const result = emergencyLock.engage();
+    windowsAgent.disconnect();
+    return result;
+  },
   isEmergencyLocked: () => emergencyLock.isLocked(),
   security: Object.freeze({
     permissions: Object.freeze({ get: action => permissions.getPermission(action), set: (action, level) => permissions.setPermission(action, level), list: () => permissions.list() }),
@@ -215,6 +241,7 @@ function mountTelemetry() {
   }
   mountMemoryDashboard();
   mountRuntimeControls(panel);
+  mountWindowsAgentPanel(runtime, panel);
   connectSameOriginAI().then(updateProviderStatus);
   window.addEventListener("oracle:network-mode", update);
 }

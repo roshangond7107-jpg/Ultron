@@ -6,7 +6,7 @@ The server listens only on `127.0.0.1`. Every route except `GET /health` require
 Authorization: Bearer <pairing-token>
 ```
 
-The helper accepts only loopback Host headers, caps request bodies at 8 KiB, sends no CORS headers and uses the response envelope:
+The helper accepts only loopback Host headers, caps request bodies at 8 KiB, and permits browser CORS only for the exact HTTP loopback `appOrigin` in `config.json` (default `http://127.0.0.1:3000`). Preflight permits GET/POST and Authorization/Content-Type only; wildcard origins and credentials are never enabled. Requests without an Origin header remain available to local CLI tools. The helper uses the response envelope:
 
 ```json
 {

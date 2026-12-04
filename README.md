@@ -31,7 +31,7 @@ Both identities share the current browser's local workspace and command engine. 
 ### Privacy and offline behavior
 - Local-first storage; cloud login and sync are not implemented.
 - The app does not request camera or notification permission automatically at startup.
-- The local server binds to the current laptop by default. The optional AI gateway requires private server-side configuration.
+- The local server binds to the current laptop by default. The optional AI gateway requires private server-side configuration. The separate Windows helper must be started manually, paired with its local token, and configured to allow the exact ORACLE loopback origin.
 - A service worker caches the static app shell and assets; availability of uncached resources still depends on network access.
 
 ## What is not complete
@@ -39,8 +39,8 @@ Both identities share the current browser's local workspace and command engine. 
 ORACLE is **not yet a finished universal personal assistant**. In particular, the main branch does not provide:
 - Account-based device pairing or cross-device synchronization.
 - A persistent background-job queue with restart recovery and pause/resume/cancel.
-- General-purpose control of Windows, Android or arbitrary installed applications.
-- An always-on autonomous agent or unrestricted shell/browser automation.
+- General-purpose control of Android or arbitrary installed applications. A separate local Windows helper can open allow-listed apps and approved files/folders, list approved folders and expose consent-gated clipboard/screenshot actions; it must be started and paired separately.
+- An always-on autonomous agent or unrestricted shell/browser automation. The Windows helper does not provide a general-purpose shell.
 - A complete semantic knowledge system with verified source-grounded answers.
 - A fully integrated communication platform or direct message delivery.
 - A release-verified experience across all browsers, phones and assistive technologies.
@@ -93,6 +93,7 @@ External links and browser speech services may send the information needed for t
 - [Current project status and feature inventory](docs/STATUS.md)
 - [Beginner manual testing guide](docs/BEGINNER-TESTING.md)
 - [Prioritized task backlog](docs/BACKLOG.md)
+- [Branch cleanup inventory (approval required)](docs/BRANCH-CLEANUP-INVENTORY.md)
 - [Shared A/B handoff board](docs/HANDOFF.md)
 - [API contract](docs/API-CONTRACT.md)
 - [Ownership boundaries](docs/OWNERSHIP.md)

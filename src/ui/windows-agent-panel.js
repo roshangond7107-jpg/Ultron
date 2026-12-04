@@ -1,0 +1,123 @@
+export function mountWindowsAgentPanel(runtime, host) {
+  if (!runtime?.windows || !host || host.querySelector("[data-windows-agent-panel]")) return null;
+
+  const panel = document.createElement("section");
+  panel.dataset.windowsAgentPanel = "true";
+  panel.className = "telemetry-controls";
+  panel.setAttribute("aria-label", "Windows operating assistant");
+
+  const title = document.createElement("strong");
+  title.textContent = "WINDOWS OPERATING LAYER";
+  const status = document.createElement("p");
+  status.setAttribute("aria-live", "polite");
+  const token = document.createElement("input");
+  token.type = "password";
+  token.autocomplete = "off";
+  token.spellcheck = false;
+  token.placeholder = "Paste local pairing token";
+  token.setAttribute("aria-label", "Windows helper pairing token");
+  token.style.cssText = "width:100%;min-width:0;padding:9px;background:#100709;color:#ffe9e9;border:1px solid #5c1318;border-radius:5px";
+
+  const approvals = document.createElement("div");
+  approvals.setAttribute("aria-label", "Pending Windows approvals");
+
+  function button(label, action) {
+    const control = document.createElement("button");
+    control.type = "button";
+    control.className = "telemetry-action";
+    control.textContent = label;
+    control.addEventListener("click", action);
+    return control;
+  }
+
+  async function refreshApprovals() {
+    approvals.replaceChildren();
+    if (!runtime.windows.status().connected) return;
+    const result = await runtime.windows.listApprovals();
+    if (!result.ok || !Array.isArray(result.data)) {
+      status.textContent = result.message || "Could not load approvals.";
+      return;
+    }
+    if (!result.data.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No pending approvals.";
+      approvals.appendChild(empty);
+      return;
+    }
+    for (const item of result.data) {
+      const row = document.createElement("div");
+      row.className = "telemetry-controls";
+      const readBack = document.createElement("p");
+      readBack.textContent = item.readBack || item.action || "Windows action";
+      const approve = button("APPROVE", async () => {
+        const response = await runtime.windows.approve(item.id);
+        status.textContent = response.message;
+        if (response.ok && response.data?.result !== undefined) {
+          status.textContent += " · " + JSON.stringify(response.data.result).slice(0, 1200);
+        }
+        await refreshApprovals();
+      });
+      const deny = button("DENY", async () => {
+        const response = await runtime.windows.deny(item.id);
+        status.textContent = response.message;
+        await refreshApprovals();
+      });
+      row.append(readBack, approve, deny);
+      approvals.appendChild(row);
+    }
+  }
+
+  const connect = button("CONNECT WINDOWS HELPER", async () => {
+    const value = token.value;
+    token.value = "";
+    status.textContent = "CONNECTING...";
+    const result = await runtime.windows.connect(value);
+    status.textContent = result.ok ? "CONNECTED · TOKEN HELD IN MEMORY ONLY" : result.message;
+    await refreshApprovals();
+  });
+  const disconnect = button("DISCONNECT", () => {
+    runtime.windows.disconnect();
+    approvals.replaceChildren();
+    status.textContent = "DISCONNECTED · TOKEN CLEARED";
+  });
+
+  async function submit(action, args) {
+    if (!args) return;
+    const result = await runtime.windows.submit(action, args);
+    status.textContent = result.ok
+      ? (result.code === "APPROVAL_REQUIRED" ? result.data?.readBack || "Approval required." : result.message)
+      : result.message;
+    if (result.ok && result.code !== "APPROVAL_REQUIRED" && result.data?.result !== undefined) {
+      status.textContent += " · " + JSON.stringify(result.data.result).slice(0, 1200);
+    }
+    await refreshApprovals();
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "telemetry-controls";
+  actions.append(
+    button("OPEN NOTEPAD", () => submit("openApp", { id: "notepad" })),
+    button("OPEN CALCULATOR", () => submit("openApp", { id: "calculator" })),
+    button("LIST APPROVED FOLDER", () => {
+      const path = window.prompt("Enter an approved folder path:");
+      if (path?.trim()) submit("listFolder", { path: path.trim() });
+    }),
+    button("OPEN APPROVED FILE", () => {
+      const path = window.prompt("Enter an approved file path:");
+      if (path?.trim()) submit("openFile", { path: path.trim() });
+    }),
+    button("OPEN APPROVED FOLDER", () => {
+      const path = window.prompt("Enter an approved folder path:");
+      if (path?.trim()) submit("openFolder", { path: path.trim() });
+    })
+  );
+
+  const refresh = button("REFRESH APPROVALS", refreshApprovals);
+  panel.append(title, status, token, connect, disconnect, actions, refresh, approvals);
+  host.appendChild(panel);
+  status.textContent = runtime.windows.status().connected
+    ? "CONNECTED · TOKEN HELD IN MEMORY ONLY"
+    : "DISCONNECTED · LOCAL HELPER";
+  window.addEventListener("oracle:windows-agent-update", refreshApprovals);
+  return panel;
+}

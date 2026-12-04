@@ -1,12 +1,13 @@
 # ORACLE Windows Helper
 
-A small, local-only Windows helper for explicitly approved desktop actions. It is being built in small, reviewable stages. The first stage is only the safe HTTP foundation; it does not launch programs or access personal files.
+A local-only Windows operating helper for explicitly approved desktop actions. ORACLE can connect to it from `http://127.0.0.1:3000` using the pairing token. Supported actions include opening allow-listed apps and approved files/folders, listing approved folders, file metadata, and consent-gated screenshot/clipboard operations.
 
 ## Safety defaults
 
 - Binds to IPv4 loopback only: `127.0.0.1`.
 - Has no outbound network client and uses only Node.js built-in modules.
-- `GET /health` is the only route in this foundation stage.
+- Browser access is restricted to the exact `appOrigin` configured in `config.json`; the default is `http://127.0.0.1:3000`.
+- CORS preflight permits only GET/POST and the Authorization/Content-Type headers; no wildcard origin or credentials are allowed.
 - Configuration is validated before the server starts.
 - Local configuration, pairing tokens and logs are ignored by Git.
 
@@ -64,7 +65,17 @@ Authorization: Bearer YOUR_LOCAL_PAIRING_TOKEN
 
 The token can be rotated with an authenticated `POST /auth/rotate`. The response contains the replacement token once. Save it safely; the previous token is invalid immediately. Repeated failed attempts cause a temporary lockout. Request bodies are capped at 8 KiB, Host headers must be loopback, and the server sends no CORS permission headers.
 
-The helper has no outbound network client. The local HTTP listener is for loopback requests only.
+The helper has no outbound network client. The local HTTP listener is for loopback requests only. ORACLE keeps the pairing token in memory only until disconnect or page reload. The browser bridge does not persist or send the token to an AI provider.
+
+## Connect ORACLE to the Windows helper
+
+1. Start the ORACLE app with `START-ORACLE.bat` and open `http://127.0.0.1:3000`.
+2. Start this helper with `START-AGENT.bat`.
+3. Copy the local token from `agents/windows/pairing-token` into the **Windows Operating Layer** panel in ORACLE's LIVE SYSTEMS panel.
+4. Use the Open Notepad / Open Calculator controls or type `open notepad` / `open calculator`.
+5. Review every pending request in the panel and explicitly approve or deny it. The token is held in page memory only.
+
+If ORACLE is opened from another local origin, change `appOrigin` in `config.json` to that exact HTTP loopback origin and restart the helper. Do not use a public or LAN origin.
 
 ## Full helper guide
 

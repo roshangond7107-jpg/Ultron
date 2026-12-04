@@ -96,3 +96,8 @@ This consolidated file supersedes them as the current status summary, but the ar
 - Keep the branch inventory and remote branches preserved until the owner approves the inventory table.
 - The user has a low-end Windows laptop; keep modules lightweight and avoid mandatory heavyweight dependencies.
 - No user data has been modified by this documentation work.
+
+
+## Primary developer update — 2026-12-04
+
+A browser bridge is under development in PR `agent/windows-helper-browser-bridge`. It connects the existing loopback Windows helper to ORACLE's LIVE SYSTEMS panel using a session-only pairing token and exact-origin CORS. It exposes approval-gated open-app, approved-file and approved-folder actions, plus natural commands for Notepad/Calculator and approved paths. This is not yet merged or physically verified on the owner's Windows laptop. Do not describe the Windows bridge as release-ready until CI, browser smoke and the owner's local helper pairing are verified.

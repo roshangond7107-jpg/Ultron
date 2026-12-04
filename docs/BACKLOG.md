@@ -2,8 +2,8 @@
 
 **Backlog version:** 1.4  
 **Source of truth:** [Master Project Brief v2.0](MASTER-BRIEF-v2.0.md)  
-**Experience lane:** ChatGPT-B owns UI, voice/language UI, Study Hub UI, document intelligence UI, knowledge-brain UI, communication UI, README and user-facing docs/tests.  
-**Dependency rule:** Items marked `needs A-xxx` wait for the corresponding ChatGPT-A backend task. Build UI against a clearly labeled mock only when the task list permits it. Do not edit A-owned files.
+**Ownership:** ChatGPT in the current project conversation is the primary developer for all lanes, by the owner's instruction on 2026-12-04. A/B labels below remain historical task/dependency labels only; they no longer assign separate owners.  
+**Dependency rule:** Items marked `needs A-xxx` wait for the corresponding backend task to be integrated and verified. Build UI against a clearly labeled mock only when the task list permits it.
 
 ## Priority model
 
