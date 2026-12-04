@@ -55,6 +55,12 @@ try {
   assert.match(await page.locator("[data-device-local-status]").textContent(), /ACTIVE LOCAL SESSION/);
   assert.match(await page.locator("[data-device-remote-status]").textContent(), /NOT PAIRED/);
   await page.locator('[aria-label="Permission for runtime.capabilities"]').waitFor({ state: "visible", timeout: 5000 });
+  const capabilityPermission = page.locator('[aria-label="Permission for runtime.capabilities"]');
+  await capabilityPermission.selectOption("blocked");
+  assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.get("runtime.capabilities")), "blocked");
+  assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.set("bank.transfer", "allowed")), "blocked",
+    "sensitive actions must remain blocked even if the UI/API requests allow");
+  assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.get("unknown.future-command")), "ask-first");
   await page.locator('[data-tab="study"]').click();
   await page.locator('#studyMount input[aria-label="New study task"]').waitFor({ state: "visible", timeout: 10000 });
   const taskName = "Playwright smoke task " + Date.now();
@@ -92,6 +98,8 @@ try {
     throw new Error("Study task did not survive reload: " + JSON.stringify(state) + " / " + error.message);
   }
   assert.equal(await page.evaluate(name => window.ULTRON.study.tasks.list().find(task => task.title === name)?.priority, taskName), "high");
+  assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.get("runtime.capabilities")), "blocked", "per-command permission must persist after reload");
+  assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.get("bank.transfer")), "blocked", "sensitive command must remain blocked after reload");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) {
