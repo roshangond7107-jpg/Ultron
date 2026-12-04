@@ -45,7 +45,8 @@ export function createProviderRouter({ maxInputChars = 8000 } = {}) {
     taskRoutes = {};
     if (routes && typeof routes === "object" && !Array.isArray(routes)) {
       for (const [task, id] of Object.entries(routes)) {
-        if (TASKS.has(task) && typeof id === "string" && providers.has(id)) taskRoutes[task] = id;
+        const provider = typeof id === "string" ? providers.get(id) : null;
+        if (TASKS.has(task) && provider?.tasks.has(task)) taskRoutes[task] = id;
       }
     }
     return Object.freeze({ defaultProvider: routingDefault, taskRoutes: { ...taskRoutes } });
