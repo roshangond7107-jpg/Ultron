@@ -33,6 +33,19 @@ test("approval waits through the cancel window before execution", async () => {
   assert.equal(calls[0].args.approved, true);
 });
 
+test("approved clipboardRead receives its explicit approval flag", async () => {
+  const calls = [];
+  const manager = createApprovalManager({
+    levels: { clipboardRead: "ask" },
+    cancelWindowMs: 0,
+    dispatch: async (action, args) => { calls.push({ action, args }); return { read: true, text: "notes" }; }
+  });
+  const request = await manager.submit("clipboardRead", {});
+  assert.equal(request.readBack, "Read clipboard contents");
+  await manager.approve(request.id);
+  assert.deepEqual(calls, [{ action: "clipboardRead", args: { approved: true } }]);
+});
+
 test("deny cancels pending requests and prevents execution", async () => {
   const calls = [];
   const manager = createApprovalManager({ levels, dispatch: async action => { calls.push(action); } });
