@@ -1,13 +1,14 @@
 # Last known-good main commit
 
-- Commit: `2eafc332dc35b49460f7ba1d1f3935da4b4fca46`
-- Tree: `f30e9935610daa4aefc826950477eaa605311e15`
+- Commit: `df4ee43fa6cec909d8902af900974e1e7a33ada5`
+- Tree: `e253d0486192e4544258f4880c5fa71b54b4badf`
 - Date: 2026-12-04
 - Branch: `main`
-- Scope: PR #152 (device ecosystem readiness UI, passive tablet detection, updated project status and documentation) merged on main.
-- Required test evidence: ULTRON checks run `47427018968` passed on PR #152 head `f8f8da9dc8f5b5a94b4dbdafd220c20c148d634e`, including Node 20, Node 22, service-worker cache and PWA checks.
-- Browser evidence: Playwright smoke run `47427018951` passed on the same PR head, including local-active and remote-not-paired UI assertions.
-- Real account pairing, encrypted sync, physical Android, wearable hardware and external AI provider calls remain untested or unimplemented.
-- Previous recorded last-good: `c995a1bd6d512f8290dcdc4b8498cd09a6f0ca5e`.
+- Scope: PR #154 (browser-level verification of per-command permission changes, hard blocks and persistence) merged on main.
+- Required test evidence: ULTRON checks run `47427599885` passed on PR #154 head `809e955687eb0a7f23e46fbe642542782ce0dd32`, including Node 20, Node 22, service-worker cache and PWA checks.
+- Browser evidence: Playwright smoke run `47427599877` passed on the same PR head, including per-command permission selection, sensitive-action hard blocks and persistence after reload.
+- The latest feature baseline includes PRs #149–#154: dashboard reliability, multi-provider routing, explicit provider consent, device readiness UI and permission-centre browser coverage.
+- Real provider credentials/calls, physical Windows/Android behavior, account pairing, encrypted sync and wearable hardware remain untested or unimplemented.
+- Previous recorded last-good: `ce4a130a3e2eb8cdcfb19ccd04a686f48329aaf7`.
 
 Update this file to the verified main commit immediately before each merge. Never record an untested feature branch as the last-good commit.
