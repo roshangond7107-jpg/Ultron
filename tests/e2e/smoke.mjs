@@ -50,6 +50,8 @@ try {
   await page.locator("#dashboardToggle").waitFor({ state: "visible", timeout: 10000 });
   await page.locator("#dashboardToggle").click();
   assert.equal(await page.locator("#dashboardDrawer").getAttribute("aria-hidden"), "false");
+  await page.locator("[data-approval-center]").waitFor({ state: "visible", timeout: 10000 });
+  await page.locator('[aria-label="Permission for runtime.capabilities"]').waitFor({ state: "visible", timeout: 5000 });
   await page.locator('[data-tab="study"]').click();
   await page.locator('#studyMount input[aria-label="New study task"]').waitFor({ state: "visible", timeout: 10000 });
   const taskName = "Playwright smoke task " + Date.now();
