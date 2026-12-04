@@ -83,7 +83,7 @@ function applyServiceWorkerNetworkMode(offline) {
   navigator.serviceWorker.ready.then(registration=>registration.active?.postMessage(message)).catch(()=>{});
 }
 async function connectSameOriginAI() {
-  if (runtime.getNetworkMode() === "offline" || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
+  if (runtime.getNetworkMode() === "offline" || navigator.onLine === false || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
   try {
     const health = await fetch("/api/health", { headers: { accept: "application/json" } });
     if (!health.ok || !(await health.json()).aiConfigured) return false;
