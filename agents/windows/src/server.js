@@ -68,10 +68,21 @@ export function createAgentServer({
   rotateToken = null,
   approvalManager = null,
   statusProvider = null,
-  maxRequestBytes = MAX_REQUEST_BYTES
+  maxRequestBytes = MAX_REQUEST_BYTES,
+  appOrigin = "http://127.0.0.1:3000"
 } = {}) {
   if (host !== LOOPBACK_HOST) {
     throw new Error('The Windows helper may bind only to "127.0.0.1".');
+  }
+
+  let allowedOrigin;
+  try {
+    const parsed = new URL(appOrigin);
+    if (parsed.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(parsed.hostname) ||
+        parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) throw new Error();
+    allowedOrigin = parsed.origin;
+  } catch {
+    throw new Error("The ORACLE app origin must be an HTTP loopback origin.");
   }
 
   const auth = authManager ?? createAuthManager({ token });
@@ -81,6 +92,36 @@ export function createAgentServer({
       const rejectedBody = await readRequestBody(request, maxRequestBytes, false);
       if (!rejectedBody.ok) return jsonResponse(response, { status: 413, ok: false, code: "REQUEST_TOO_LARGE", message: "Request body exceeds the allowed size." });
       return jsonResponse(response, { status: 403, ok: false, code: "HOST_NOT_ALLOWED", message: "Only loopback Host headers are accepted." });
+    }
+
+    const origin = request.headers.origin;
+    if (origin) {
+      if (origin !== allowedOrigin) {
+        request.resume();
+        return jsonResponse(response, { status: 403, ok: false, code: "ORIGIN_NOT_ALLOWED", message: "This browser origin is not approved." });
+      }
+      response.setHeader("access-control-allow-origin", allowedOrigin);
+      response.setHeader("vary", "Origin");
+    }
+
+    if (request.method === "OPTIONS") {
+      const requestedMethod = request.headers["access-control-request-method"];
+      const requestedHeaders = String(request.headers["access-control-request-headers"] || "")
+        .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+      if (origin !== allowedOrigin || !["GET", "POST"].includes(requestedMethod) ||
+          requestedHeaders.some(value => !["authorization", "content-type"].includes(value))) {
+        request.resume();
+        return jsonResponse(response, { status: 403, ok: false, code: "PREFLIGHT_NOT_ALLOWED", message: "The browser request is not allowed." });
+      }
+      response.writeHead(204, {
+        "access-control-allow-origin": allowedOrigin,
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-allow-headers": "Authorization, Content-Type",
+        "access-control-max-age": "300",
+        "vary": "Origin"
+      });
+      response.end();
+      return;
     }
 
     let pathname;
@@ -276,7 +317,8 @@ export async function startAgent({
     token,
     approvalManager,
     statusProvider: () => approvalManager.counts(),
-    rotateToken: () => rotateStoredToken(tokenOptions)
+    rotateToken: () => rotateStoredToken(tokenOptions),
+    appOrigin: settings.appOrigin
   });
 
   try {
