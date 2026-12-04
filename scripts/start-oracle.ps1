@@ -73,8 +73,10 @@ if (-not (Test-Endpoint "$AppUrl/api/health")) {
 
 $helperDirectory = Join-Path $Root "agents\windows"
 $helperConfig = Join-Path $helperDirectory "config.json"
+$helperPolicy = Join-Path $helperDirectory "approval-levels.json"
+$helperApps = Join-Path $helperDirectory "apps.json"
 if (Test-Path (Join-Path $helperDirectory "src\server.js")) {
-  if (-not (Test-Path $helperConfig)) {
+  if (-not (Test-Path $helperConfig) -or -not (Test-Path $helperPolicy) -or -not (Test-Path $helperApps)) {
     Write-Host "Creating the Windows helper's local configuration..."
     & (Join-Path $helperDirectory "SETUP-AGENT.bat")
     if ($LASTEXITCODE -ne 0) {
@@ -84,8 +86,9 @@ if (Test-Path (Join-Path $helperDirectory "src\server.js")) {
 
   if (-not (Test-Endpoint $HelperUrl)) {
     Write-Host "Starting the local Windows operating helper..."
-    $helperCommand = "Set-Location '$($Root.Replace("'", "''"))'; & '.\agents\windows\START-AGENT.bat'"
-    Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoExit", "-NoProfile", "-Command", $helperCommand) -WorkingDirectory $Root -WindowStyle Minimized
+    $escapedRoot = $Root.Replace("'", "''")
+    $helperArguments = "-NoExit -NoProfile -Command `"Set-Location -LiteralPath '$escapedRoot'; & '.\agents\windows\START-AGENT.bat'`""
+    Start-Process -FilePath "powershell.exe" -ArgumentList $helperArguments -WorkingDirectory $Root -WindowStyle Minimized
     if (-not (Wait-ForEndpoint $HelperUrl 15)) {
       Write-Host "Windows helper did not become ready. ORACLE chat and Study Workspace can still run; check the minimized helper window." -ForegroundColor Yellow
     } else {
