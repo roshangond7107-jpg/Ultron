@@ -162,9 +162,9 @@ async function connectSameOriginAI() {
   if (!offlineGate.isOnline() || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
   try {
     const health = await fetch("/api/health", { headers: { accept: "application/json" } });
-    if (!health.ok || !(await health.json()).aiConfigured) return false;
+    if (!health.ok || !(await health.json()).aiConfigured) { ai.clearProvider(); updateProviderStatus(); return false; }
     const response = await fetch("/api/providers", { headers: { accept: "application/json" } });
-    if (!response.ok) return false;
+    if (!response.ok) { ai.clearProvider(); updateProviderStatus(); return false; }
     const data = await response.json();
     const configured = Array.isArray(data.providers) ? data.providers : [];
     for (const provider of configured) {
@@ -214,6 +214,8 @@ async function connectSameOriginAI() {
     updateProviderStatus();
     return true;
   } catch {
+    ai.clearProvider();
+    updateProviderStatus();
     return false;
   }
 }
