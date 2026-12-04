@@ -29,7 +29,8 @@ Make development as automated, fast, accurate and repeatable as practical while 
 
 ## Automation responsibilities
 
-- **OpenCode / coding agent:** primary provider-neutral coding workspace and coordinator; use the selected free model, task-specific agents, and explicit permission prompts.
+- **ChatGPT (current project conversation):** primary developer and coordinator for roadmap, implementation, integration and reporting.
+- **OpenCode:** optional provider-neutral local coding workspace for isolated tasks; use a free model, task-specific agents, and explicit permission prompts when it is available.
 - **Separate CLI assistants:** optional independent workers for isolated tasks only; each receives a written handoff and its own branch/worktree. Never run two writers on the same files.
 - **Independent reviewer:** a read-only agent checks the diff, behavior tests, secrets, regressions, and task scope; it must not edit the implementation branch.
 - **Provider access:** connect API providers through OpenCode's supported `/connect` flow and launch CLI assistants separately. Do not assume CLI OAuth credentials can be reused by third-party tools. No paid model, API, subscription, or billing fallback without owner approval.
