@@ -43,6 +43,9 @@ Clipboard reading requires explicit per-request approval. The helper refuses tex
 
 ## 4. Start the helper
 
+For the normal laptop workflow, double-click the repository-root `START-ORACLE.bat`. It starts ORACLE, checks that the local API is responding, creates missing helper config files from safe examples, starts the Windows helper, checks its health route, and opens the browser. Keep both minimized terminal windows open. If you only want the browser app, you can still start it with `npm start`.
+
+
 Double-click `agents/windows/START-AGENT.bat`. Keep its terminal window open. It prints the local address but never prints your pairing token.
 
 Open:
