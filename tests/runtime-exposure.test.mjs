@@ -51,3 +51,5 @@ test("does not publish when a window or runtime is unavailable", () => {
   assert.equal(publishRuntime({ windowRef: null, runtime: {} }), false);
   assert.equal(publishRuntime({ windowRef: createWindow(), runtime: null }), false);
 });
+
+test("published runtime reference is immutable",()=>{const windowRef=createWindow();const runtime=Object.freeze({version:"immutable"});publishRuntime({windowRef,runtime});const descriptor=Object.getOwnPropertyDescriptor(windowRef,"ULTRON");assert.equal(descriptor.writable,false);assert.equal(descriptor.configurable,false);assert.throws(()=>{windowRef.ULTRON={version:"replacement"};},TypeError);});
