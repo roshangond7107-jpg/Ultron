@@ -31,7 +31,7 @@ test("audit logger appends the JSONL schema and redacts summaries and results", 
       logger.append({
         actor: "user\noperator",
         tool: "files.read",
-        argsSummary: "path=/Users/Alice/notes.txt token=example-token otp=123456",
+        argsSummary: "path=/Users/Alice/notes.txt token=example-token otp=123456 count=1234567",
         result: "allowed password=example-value",
         args: "raw private input"
       }),
