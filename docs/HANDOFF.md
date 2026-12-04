@@ -2,11 +2,11 @@
 
 ## RESUME HERE — Codex consolidation (2026-12-04)
 
-- Access is verified: `gh auth status` succeeded with `repo` and `workflow` scopes; a throwaway branch was pushed and deleted; `gh pr list`, `gh pr merge --help`, and `gh run list` succeeded. Local checkout is `main` at `4f7d3f3503852353ef6ef71530d5d8da24d82dd6` before task work.
-- The A-042/A-044/A-045 commit was recovered from the preserved bundle and applied as `c0a4024` on `codex/a042-044-045-freeze`. The patch, bundle, and audit originals remain untouched.
-- Windows validation: `npm test` passed on current `main` (100/100) and on the recovered branch (114/114). The cross-platform service-worker fingerprint normalization is already in `main`; the recovered modules were added to the precache and the fingerprint regenerated.
-- Next: push the recovered branch and open a draft PR; verify B-002 in a fresh Playwright profile; update LAST-GOOD and create the root AGENTS.md on a separate branch before continuing the inventory.
-- The audit is preserved at the provided outputs path; counts describe the audit snapshot and must be reconciled against current main and open PRs before reporting.
+- Access is verified: `gh auth status` succeeded with `repo` and `workflow` scopes; the throwaway access branch was pushed and removed; `gh pr list`, `gh pr merge --help`, and `gh run list` succeeded.
+- Current main is `bed68b902dd81753a3cbb4030cfe46f0cfc6b1c0`. PR #140 added this file's root `AGENTS.md` rules; PR #139 added and passed the six-check fresh-profile B-002 smoke.
+- Recovered A-042/A-044/A-045 from the preserved bundle on `codex/a042-044-045-freeze` (PR #138). Original patch, bundle, and audit files remain untouched. After syncing main, Windows `npm test` passed 114/114, `sw:cache:check` passed, and the six-check Playwright smoke passed; CI is rerunning.
+- GitHub auto-deleted the #140 and #139 head refs on merge. Those refs were restored, and repository `delete_branch_on_merge` is now disabled. Do not delete any branch until the user approves the inventory table.
+- Inventory report: `outputs/ultron-pr-branch-inventory-2026-12-04.md` (106 open PRs, 148 remote branches at snapshot). Continue with PR #138 after checks, then the planned CI/boot/Windows integration sequence.
 
 Append one row for every completed task. Keep request rows open until the owner records a response.
 
@@ -14,7 +14,8 @@ Append one row for every completed task. Keep request rows open until the owner 
 
 | Task | Branch | Tests / result | Owner check or follow-up |
 | --- | --- | --- | --- |
-| A-042, A-044, A-045 | `codex/a042-044-045-freeze` | Recovered commit `56fb930` as `c0a4024`; `tests/task-manager.test.mjs` covers pause/resume/cancel and approval, `tests/task-events-api.test.mjs` / `tests/task-events.test.mjs` cover live and replayed progress, and `tests/agent-orchestrator.test.mjs` covers per-step approval. Full Windows `npm test`: 114 passed, 0 failed. | CI and Playwright smoke pending; keep PR draft until both pass. |
+| A-042, A-044, A-045 | `codex/a042-044-045-freeze` / PR #138 | Recovered commit `56fb930` as `c0a4024`; `tests/task-manager.test.mjs` covers pause/resume/cancel and approval, `tests/task-events-api.test.mjs` / `tests/task-events.test.mjs` cover live and replayed progress, and `tests/agent-orchestrator.test.mjs` covers per-step approval. After syncing main: Windows `npm test` 114/114, `sw:cache:check` pass, six-check Playwright smoke pass. | CI rerun pending. |
+| Repository rules | `codex/agents-rules` / PR #140 | Added root `AGENTS.md` with RULES, PRIORITIES, ASK-ME LIST, CHECKPOINT RULE, and REPORTING. PR merged after test and Playwright checks passed. | None. |
 | S-01 | `a/S-shared-phase0` | Baseline `node --test`: 67 passed, 0 failed on main commit `d6160f4659204ca9de8eaa10093d207221dea19b`; `npm` is unavailable locally. | Confirm `npm test` on CI. |
 | S-02 | `a/S-shared-phase0` | PR #6 is merged; main contains merge commit `51067283d1a7d3f7bb1b77ffa813cefdfe7580a3`. | None. |
 | S-03 | `a/S-shared-phase0` | PR #2 closed as superseded by #6. PRs #7–#16 form a sequential Windows-helper chain; all latest CI runs succeeded, but #9 is not mergeable. PR #17 also passes CI and is mergeable. | Resolve #9 without force-push; merge the Windows chain only after main protection and app-load checks. Request ChatGPT-B review of #17 because it changes `index.html`. |
@@ -117,6 +118,7 @@ Keep these requests open until the A owner records a response in this board.
 
 | Task | Branch / PR | Tests / result | Owner check or follow-up |
 | --- | --- | --- | --- |
+| B-002 verification | `codex/b002-browser-smoke` / PR #139 | Fresh Playwright context passed on Windows: no console/page errors; ORACLE/ULTRON switch; Study Hub task persistence across reload; 390px no horizontal overflow; service-worker offline reload; denied-microphone handling. Smoke test now enforces all six in CI. `npm test`: 100 passed; `sw:cache:check` passed. | PR merged as `bed68b9`; checks #47314961433 and #47314961382 passed. |
 | B-018 | `b/B-018-emergency-lock-ui` / PR #131, stacked on #36 | Added resilient runtime publication, explicit mount-error event, A-011 emergency-lock/session enforcement, confirmation-gated lock control, A-018 dry-run API sync and focused tests. GitHub Actions run #47243625285 passed. | Owner: browser-check `window.ULTRON`, mount-error fallback, confirmation, tool/AI revocation and reload behavior. |
 | B-037 | `b/B-037-flashcards-from-pdf-selection` / PR #132, stacked on #64 | Added selected-text flashcard creation with source document/page provenance and Study Workspace behavior coverage. GitHub Actions run #47242593725 passed on the final head. | Owner: open a PDF, extract text, select a passage, create and review a flashcard, and confirm page/source metadata. |
 | B-081 | `b/B-081-routine-history-dry-run-preview` / PR #134, stacked on #131 | Added local routine run history and a registered-tool dry-run preview with saved preview history, replay and delete controls. GitHub Actions run #47244461696 passed. | Owner: browser-check routine logging, effect display, replay and confirm no tool handler runs during preview. |

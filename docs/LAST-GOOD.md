@@ -1,12 +1,12 @@
 # Last known-good main commit
 
-- Commit: `4f7d3f3503852353ef6ef71530d5d8da24d82dd6`
-- Tree: `8421f38652adae1b728507637acd66f4e6def674`
+- Commit: `bed68b902dd81753a3cbb4030cfe46f0cfc6b1c0`
+- Tree: `30b3b2138af3025218463a35bc411d89c16879dd`
 - Date: 2026-12-04
 - Branch: `main`
-- Test evidence: Windows `npm test` passed on this exact main commit: 100 tests passed, 0 failed. The service-worker cache fingerprint test and cross-platform line-ending normalization test both passed.
-- App-load evidence: B-002's Playwright smoke run [#47258960985](https://github.com/roshangond7107-jpg/Ultron/actions/runs/47258960985) passed on the B-002 PR head; fresh-profile manual verification against this exact main commit is pending.
-- Previous recorded last-good: `2f54eac93368ea1ff23a7de4d4ebbf2c82a6e5cb`.
-- Scope: current verified main before the recovered A-042/A-044/A-045 branch; not the unmerged feature branch.
+- Test evidence: PR #139's required test run [#47314961433](https://github.com/roshangond7107-jpg/Ultron/actions/runs/47314961433) passed on the exact tree integrated here (100 tests, 0 failures). Windows `npm test` and `sw:cache:check` also passed on the candidate before merge.
+- App-load evidence: PR #139's Playwright smoke run [#47314961382](https://github.com/roshangond7107-jpg/Ultron/actions/runs/47314961382) passed on the exact tree integrated here; it covered mode switch, Study Hub persistence, 390px layout, offline reload, microphone denial, and console/page errors.
+- Previous recorded last-good: `f02941f4b9ecf4e7716a37970bfc7f5d79bf5a8f`.
+- Scope: current verified main immediately before the recovered A-042/A-044/A-045 merge; excludes that unmerged feature branch.
 
 Update this file to the verified main commit immediately before each merge. Never record an untested feature branch as the last-good commit.
