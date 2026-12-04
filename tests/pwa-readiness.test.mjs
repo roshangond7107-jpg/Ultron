@@ -43,6 +43,7 @@ test("offline precache includes every new runtime dependency", async () => {
   const worker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
   for (const asset of [
     "src/ai/provider-router.js",
+    "src/ai/provider-consent.js",
     "src/runtime/device-profile.js",
     "src/ui/approval-center.js"
   ]) assert.ok(worker.includes("'" + asset + "'"), asset + " must be available after an offline reload");
