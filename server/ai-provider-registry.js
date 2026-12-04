@@ -7,11 +7,11 @@ const PROVIDERS = Object.freeze({
 
 const TASKS = new Set(["general", "reasoning", "coding", "research", "fast"]);
 const TASK_CAPABILITIES = Object.freeze({
-  openai: ["general", "reasoning", "coding", "fast"],
-  grok: ["general", "reasoning", "fast"],
-  anthropic: ["general", "reasoning", "coding", "research", "fast"],
-  gemini: ["general", "research", "fast"],
-  custom: ["general", "reasoning", "coding", "research", "fast"]
+  openai: Object.freeze(["general", "reasoning", "coding", "fast"]),
+  grok: Object.freeze(["general", "reasoning", "fast"]),
+  anthropic: Object.freeze(["general", "reasoning", "coding", "research", "fast"]),
+  gemini: Object.freeze(["general", "research", "fast"]),
+  custom: Object.freeze(["general", "reasoning", "coding", "research", "fast"])
 });
 const tasksFor = id => TASK_CAPABILITIES[id] || TASK_CAPABILITIES.custom;
 
@@ -93,7 +93,7 @@ export function createServerProviderRegistry({ env = process.env, fetchImpl = gl
     configured: () => orderedProviders.map(id => ({ id, kind: configs.get(id).kind, model: configs.get(id).model, tasks: [...tasksFor(id)] })),
     routing: () => ({
       defaultProvider: configs.has(env.AI_DEFAULT_PROVIDER) ? env.AI_DEFAULT_PROVIDER : null,
-      taskRoutes: Object.fromEntries(Object.entries(taskRoutes).filter(([task, id]) => ["general","reasoning","coding","research","fast"].includes(task) && configs.has(id)))
+      taskRoutes: Object.fromEntries(Object.entries(taskRoutes).filter(([task, id]) => TASKS.has(task) && configs.has(id) && tasksFor(id).includes(task)))
     }),
     hasAny: () => configs.size > 0,
     complete
