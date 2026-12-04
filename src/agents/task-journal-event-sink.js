@@ -19,6 +19,25 @@ const EVENT_STATUSES = new Set([
   "cancelling", "cancelled", "completed", "denied", "failed"
 ]);
 
+const EXPECTED_STATUSES = Object.freeze({
+  created: new Set(["queued", "waiting-approval"]),
+  started: new Set(["running"]),
+  "approval-required": new Set(["waiting-approval"]),
+  "approval-granted": new Set(["running"]),
+  "approval-denied": new Set(["waiting-approval"]),
+  "step-started": new Set(["running"]),
+  "step-completed": new Set(["running"]),
+  "step-failed": new Set(["running"]),
+  "pause-requested": new Set(["pause-requested"]),
+  paused: new Set(["paused"]),
+  resumed: new Set(["running"]),
+  "cancel-requested": new Set(["cancelling"]),
+  cancelled: new Set(["cancelled"]),
+  completed: new Set(["completed"]),
+  denied: new Set(["denied"]),
+  failed: new Set(["failed"])
+});
+
 const STATUS_BY_EVENT = Object.freeze({
   started: "running",
   "approval-required": "waiting-approval",
@@ -42,6 +61,7 @@ function validEvent(event) {
   return typeof event.taskId === "string" && TASK_ID.test(event.taskId) &&
     Number.isSafeInteger(event.eventId) && event.eventId > 0 &&
     EVENT_TYPES.has(event.type) && EVENT_STATUSES.has(event.status) &&
+    EXPECTED_STATUSES[event.type]?.has(event.status) === true &&
     Number.isInteger(event.totalSteps) && event.totalSteps >= 1 && event.totalSteps <= 8 &&
     (event.step === undefined || Number.isInteger(event.step) && event.step >= 1 && event.step <= event.totalSteps) &&
     (event.tool === undefined || typeof event.tool === "string" && TOOL_NAME.test(event.tool));
