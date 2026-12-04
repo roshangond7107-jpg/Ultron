@@ -76,7 +76,16 @@ try {
   assert.ok(overflow.document <= overflow.viewport && overflow.body <= overflow.viewport, "390px viewport must not overflow horizontally: " + JSON.stringify(overflow));
 
   await page.reload({ waitUntil: "networkidle" });
-  await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
+  try {
+    await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      runtimeReady: Boolean(window.ULTRON),
+      storedTasks: localStorage.getItem("oracle_study_tasks"),
+      taskCount: window.ULTRON?.study?.tasks?.list?.().length ?? null
+    })).catch(() => ({ runtimeReady: false, diagnostic: "page evaluation failed" }));
+    throw new Error("Study task did not survive reload: " + JSON.stringify(state) + " / " + error.message);
+  }
   assert.equal(await page.evaluate(name => window.ULTRON.study.tasks.list().find(task => task.title === name)?.priority, taskName), "high");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
