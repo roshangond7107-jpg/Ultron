@@ -47,7 +47,7 @@ jobs:
         shell: pwsh
         run: |
           try {
-            & .\\scripts\\start-oracle.ps1 -NoBrowser -NoPause
+            & ./scripts/start-oracle.ps1 -NoBrowser -NoPause
             if ($LASTEXITCODE -ne 0) { throw "ORACLE launcher returned a failure exit code." }
 
             $app = Invoke-RestMethod -Uri "http://127.0.0.1:3000/api/health" -TimeoutSec 5
