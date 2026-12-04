@@ -3,6 +3,9 @@ import { createConversationStore } from "../memory/conversation-store.js";
 import { createToolRegistry } from "../tools/tool-registry.js";
 import { detectCapabilities, captureCameraFrame, requestNotificationPermission } from "./device-capabilities.js";
 import { getIdentityProfile } from "../ai/identity-profiles.js";
+import { createProviderRouter } from "../ai/provider-router.js";
+import { createDeviceProfile } from "./device-profile.js";
+import { mountApprovalCenter } from "../ui/approval-center.js";
 import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
 import { createConversationEngine } from "../ai/conversation-engine.js";
 import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
@@ -30,9 +33,13 @@ const runtimeSession = sessions.open();
 const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
+const providerRouter = createProviderRouter();
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
 const taskEventClient = createTaskEventClient();
-const taskManager = createTaskManager({ orchestrator: agents, onEvent: event => taskEventClient.append(event) });
+const taskManager = createTaskManager({ orchestrator: agents, onEvent: event => {
+  taskEventClient.append(event);
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:task-update", { detail: { taskId: event.taskId, type: event.type } }));
+} });
 const studyWorkspace = createStudyWorkspace();
 const windowsAgent = createWindowsAgentClient();
 const notifyWindows = result => {
@@ -113,8 +120,10 @@ const runtime = Object.freeze({
     ask: (input, options) => sessions.isActive(runtimeSession)
       ? ai.ask(input, options)
       : Promise.resolve({ ok: false, code: "session-revoked", text: "This runtime session has been revoked by the emergency lock." }),
-    status: () => ai.status()
+    status: () => ai.status(),
+    providers: Object.freeze({ list: () => providerRouter.list(), selected: () => providerRouter.selected(), select: id => { const result = providerRouter.select(id); updateProviderStatus(); return result; } })
   }),
+  deviceProfile: () => createDeviceProfile(),
   memoryContext: Object.freeze({
     enable: () => memoryContext.enable(),
     disable: () => memoryContext.disable(),
@@ -152,15 +161,45 @@ async function connectSameOriginAI() {
   try {
     const health = await fetch("/api/health", { headers: { accept: "application/json" } });
     if (!health.ok || !(await health.json()).aiConfigured) return false;
-    ai.setProvider("same-origin-api", async request => {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ mode: request.mode, language: request.language, preferences: request.preferences, messages: request.messages }),
-        signal: request.signal
+    const response = await fetch("/api/providers", { headers: { accept: "application/json" } });
+    if (!response.ok) return false;
+    const data = await response.json();
+    const configured = Array.isArray(data.providers) ? data.providers : [];
+    for (const provider of configured) {
+      if (!provider || typeof provider.id !== "string") continue;
+      providerRouter.register(provider.id, async request => {
+        const result = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json" },
+          body: JSON.stringify({
+            provider: provider.id, task: request.task,
+            mode: request.mode || "ORACLE", language: request.language || "en",
+            preferences: request.preferences || {},
+            messages: request.messages || [{ role: "user", content: request.input }]
+          }),
+          signal: request.signal
+        });
+        if (!result.ok) throw new Error("AI provider request failed");
+        return result.json();
+      }, { enabled: true, consented: true, tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
+    }
+    providerRouter.configureRouting(data.routing || {});
+    if (!providerRouter.list().some(item => item.enabled)) return false;
+    const providerSelect = document.querySelector('[aria-label="Choose AI provider"]');
+    if (providerSelect) {
+      const selected = providerRouter.selected() || "";
+      providerSelect.replaceChildren(new Option("AUTO · ROUTE BY TASK", ""));
+      providerRouter.list().filter(item => item.enabled).forEach(item => providerSelect.add(new Option(item.label, item.id)));
+      providerSelect.value = selected;
+    }
+    ai.setProvider("multi-provider-router", async request => {
+      const latest = [...request.messages].reverse().find(message => message.role === "user")?.content || "";
+      const routed = await providerRouter.ask(latest, {
+        task: "auto", language: request.language, preferences: request.preferences,
+        mode: request.mode, messages: request.messages, signal: request.signal
       });
-      if (!response.ok) throw new Error("AI gateway request failed");
-      return response.json();
+      if (!routed.ok) throw new Error(routed.code);
+      return routed.text;
     });
     updateProviderStatus();
     return true;
@@ -172,7 +211,8 @@ async function connectSameOriginAI() {
 function updateProviderStatus() {
   const node = document.querySelector("[data-ai-provider-status]");
   if (!node) return;
-  node.textContent = ai.status().configured ? "AI GATEWAY · READY" : "AI GATEWAY · NOT CONFIGURED";
+  const selected = providerRouter.selected();
+  node.textContent = ai.status().configured ? "AI ROUTER · " + (selected || "AUTO TASK ROUTING").toUpperCase() : "AI ROUTER · NOT CONFIGURED";
 }
 
 function mountRuntimeControls(panel) {
@@ -181,9 +221,18 @@ function mountRuntimeControls(panel) {
   controls.dataset.runtimeControls = "true";
   controls.className = "telemetry-controls";
   const provider = document.createElement("p");
+  const device = document.createElement("p");
+  device.className = "telemetry-note";
+  const profile = runtime.deviceProfile();
+  device.textContent = "DEVICE ROLE · " + profile.platform.toUpperCase() + " / " + profile.formFactor.toUpperCase() + " · " + profile.roles.join(", ").toUpperCase();
   provider.className = "telemetry-note";
   provider.dataset.aiProviderStatus = "true";
   provider.textContent = "AI GATEWAY · CHECKING";
+  const providerSelect = document.createElement("select");
+  providerSelect.className = "telemetry-action";
+  providerSelect.setAttribute("aria-label", "Choose AI provider");
+  providerSelect.add(new Option("AUTO · ROUTE BY TASK", ""));
+  providerSelect.addEventListener("change", () => { try { providerRouter.select(providerSelect.value || null); updateProviderStatus(); } catch { providerSelect.value = ""; } });
   const memoryButton = document.createElement("button");
   memoryButton.type = "button";
   memoryButton.className = "telemetry-action";
@@ -206,7 +255,7 @@ function mountRuntimeControls(panel) {
     const old = controls.querySelector("pre");
     if (old) old.replaceWith(output); else controls.appendChild(output);
   });
-  controls.append(provider, memoryButton, diagnosticsButton);
+  controls.append(provider, providerSelect, device, memoryButton, diagnosticsButton);
   panel.appendChild(controls);
 }
 
@@ -242,7 +291,17 @@ function mountTelemetry() {
   mountMemoryDashboard();
   mountRuntimeControls(panel);
   mountWindowsAgentPanel(runtime, panel);
-  connectSameOriginAI().then(updateProviderStatus);
+  mountApprovalCenter(runtime, panel);
+  connectSameOriginAI().then(() => {
+    const selector = panel.querySelector('[aria-label="Choose AI provider"]');
+    if (selector) {
+      const selected = providerRouter.selected() || "";
+      selector.replaceChildren(new Option("AUTO · ROUTE BY TASK", ""));
+      providerRouter.list().filter(item => item.enabled).forEach(item => selector.add(new Option(item.label, item.id)));
+      selector.value = selected;
+    }
+    updateProviderStatus();
+  });
   window.addEventListener("oracle:network-mode", update);
 }
 
