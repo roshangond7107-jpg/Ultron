@@ -1,6 +1,6 @@
 # Repository instructions
 
-At the start of every session, read this file and the relevant project handoff and backlog documents. Coding assistants are replaceable; Git history, tests, backlog, and handoff are the source of truth. See `docs/AI-AGENT-WORKFLOW.md` and `docs/OPENCODE-MULTI-AI.md` for the provider-neutral development setup. Treat the user's current instructions as authoritative when they update an earlier instruction. Do not remove requirements or invent backlog tasks.
+At the start of every session, read this file and the relevant project handoff and backlog documents. The owner has assigned ChatGPT in the current conversation as primary developer; this supersedes the old ChatGPT-A / ChatGPT-B lane split. Keep one writer per task branch and use other assistants only as isolated, reviewable helpers. Treat the user's current instructions as authoritative when they update an earlier instruction. Do not remove requirements or invent backlog tasks.
 
 ## RULES
 
