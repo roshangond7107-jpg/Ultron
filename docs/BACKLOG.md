@@ -135,7 +135,7 @@ Task checkboxes below reflect the latest inspected PR/repository state on 2026-1
 
 ## P0/P1 — Documentation and quality (B-093 to B-102)
 
-- [ ] **B-093** Keep `docs/STATUS.md` current after every merge.
+- [x] **B-093** Keep `docs/STATUS.md` current after every merge. *(Updated against main `c2934944` in the Windows launcher quality sprint; physical laptop verification remains separate.)*
 - [x] **B-094** Maintain `docs/BACKLOG.md` priorities and versions.
 - [x] **B-095** Rewrite README to reflect the true state of `main`.
 - [x] **B-096** Beginner testing guide.
@@ -143,7 +143,7 @@ Task checkboxes below reflect the latest inspected PR/repository state on 2026-1
 - [x] **B-098** Replace B-lane feature-presence checks with behavior tests.
 - [x] **B-099** Define a performance budget for a low-end laptop.
 - [x] **B-100** Automate service-worker cache-version bumps.
-- [ ] **B-101** Lighthouse PWA CI check (coordinate with ChatGPT-A through HANDOFF).
+- [x] **B-101** Lighthouse/PWA CI check. *(Implemented in the quality sprint: custom manifest/service-worker readiness audit plus Lighthouse 13 performance, accessibility, best-practices and SEO budgets after Pages deployment. Lighthouse 12+ removed the legacy PWA category, so PWA-specific checks are implemented as project-owned audits. Merge and first deployment run remain pending.)*
 - [x] **B-102** Changelog automation from merged tasks.
 
 ## Dependency and safety gates
@@ -210,3 +210,10 @@ Task checkboxes below reflect the latest inspected PR/repository state on 2026-1
 
 
 - B-081 implementation is in draft PR #134, stacked on PR #131. A-018 dry-run support is synchronized into the B-018 branch; preview history is local-only and stores tool names/effect descriptions, not raw inputs or command output.
+
+
+## Progress notes — 2026-12-04 (Windows launch and PWA quality sprint)
+
+- PR #146 is merged to main as `c2934944a57ded6b749a0116e6892921308b6aaa`. The one-click Windows launcher and local helper startup are integrated; the owner's physical Windows laptop remains untested.
+- PR #147 adds a native Windows runner that parses PowerShell, runs the project/helper suites, and invokes the actual launcher with health checks. The initial run passed; its final head is being revalidated after adding non-interactive launcher flags.
+- The 30-task quality sprint is currently delivering B-093 and B-101 plus Node 20/22 CI coverage. Do not count any branch-only work as merged or release-ready.
