@@ -75,6 +75,7 @@ test("ignores duplicate, stale, malformed and out-of-order events", () => {
   assert.equal(sink.handle({ ...event(id, 4, "completed", "completed"), extra: "not allowed" }), false);
   assert.equal(sink.handle(event("../bad", 5, "completed", "completed")), false);
   assert.equal(sink.handle(event("task-events-1", 6, "completed", "unknown")), false);
+  assert.equal(sink.handle(event("task-events-1", 6, "completed", "running")), false);
 });
 
 test("does not recreate missing tasks from progress events", () => {
