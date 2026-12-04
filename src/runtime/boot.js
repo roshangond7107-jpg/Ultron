@@ -4,6 +4,7 @@ import { createToolRegistry } from "../tools/tool-registry.js";
 import { detectCapabilities, captureCameraFrame, requestNotificationPermission } from "./device-capabilities.js";
 import { getIdentityProfile } from "../ai/identity-profiles.js";
 import { createProviderRouter } from "../ai/provider-router.js";
+import { createProviderConsentStore } from "../ai/provider-consent.js";
 import { createDeviceProfile } from "./device-profile.js";
 import { mountApprovalCenter } from "../ui/approval-center.js";
 import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
@@ -34,6 +35,7 @@ const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const providerRouter = createProviderRouter();
+const providerConsent = createProviderConsentStore();
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
 const taskEventClient = createTaskEventClient();
 const taskManager = createTaskManager({ orchestrator: agents, onEvent: event => {
@@ -156,13 +158,13 @@ function applyServiceWorkerNetworkMode(offline) {
   if(controller) controller.postMessage(message);
   else navigator.serviceWorker.ready.then(registration=>registration.active?.postMessage(message)).catch(()=>{});
 }
-async function connectSameOriginAI() {
+async function connectSameOriginAI({ renderConsent = true } = {}) {
   if (!offlineGate.isOnline() || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
   try {
     const health = await fetch("/api/health", { headers: { accept: "application/json" } });
-    if (!health.ok || !(await health.json()).aiConfigured) return false;
+    if (!health.ok || !(await health.json()).aiConfigured) { ai.clearProvider(); updateProviderStatus(); return false; }
     const response = await fetch("/api/providers", { headers: { accept: "application/json" } });
-    if (!response.ok) return false;
+    if (!response.ok) { ai.clearProvider(); updateProviderStatus(); return false; }
     const data = await response.json();
     const configured = Array.isArray(data.providers) ? data.providers : [];
     for (const provider of configured) {
@@ -181,10 +183,18 @@ async function connectSameOriginAI() {
         });
         if (!result.ok) throw new Error("AI provider request failed");
         return result.json();
-      }, { enabled: true, consented: true, tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
+      }, { enabled: providerConsent.has(provider.id, provider.model), consented: providerConsent.has(provider.id, provider.model), tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
     }
     providerRouter.configureRouting(data.routing || {});
-    if (!providerRouter.list().some(item => item.enabled)) return false;
+    if (renderConsent) renderProviderConsentControls(configured);
+    const selected = providerRouter.selected();
+    if (selected && !providerRouter.list().some(item => item.id === selected && item.enabled)) providerRouter.select(null);
+    refreshProviderSelector();
+    if (!providerRouter.list().some(item => item.enabled && item.consented)) {
+      ai.clearProvider();
+      updateProviderStatus();
+      return false;
+    }
     const providerSelect = document.querySelector('[aria-label="Choose AI provider"]');
     if (providerSelect) {
       const selected = providerRouter.selected() || "";
@@ -204,15 +214,64 @@ async function connectSameOriginAI() {
     updateProviderStatus();
     return true;
   } catch {
+    ai.clearProvider();
+    updateProviderStatus();
     return false;
   }
 }
 
+function refreshProviderSelector() {
+  const select = document.querySelector('[aria-label="Choose AI provider"]');
+  if (!select) return;
+  const selected = providerRouter.selected() || "";
+  select.replaceChildren(new Option("AUTO · ROUTE BY TASK", ""));
+  providerRouter.list().filter(item => item.enabled && item.consented).forEach(item => select.add(new Option(item.label, item.id)));
+  select.value = selected;
+}
+
+function renderProviderConsentControls(providers) {
+  const list = document.querySelector("[data-provider-consent-list]");
+  if (!list) return;
+  list.replaceChildren();
+  if (!providers.length) {
+    const empty = document.createElement("p");
+    empty.className = "telemetry-note";
+    empty.textContent = "No AI providers are configured on this server.";
+    list.appendChild(empty);
+    return;
+  }
+  for (const provider of providers) {
+    if (!provider || typeof provider.id !== "string" || typeof provider.model !== "string") continue;
+    const label = document.createElement("label");
+    label.className = "telemetry-note";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = providerConsent.has(provider.id, provider.model);
+    checkbox.setAttribute("aria-label", "Enable " + provider.id + " provider");
+    const description = document.createElement("span");
+    description.textContent = "Enable " + provider.id + " · " + provider.model + " (may incur charges)";
+    checkbox.addEventListener("change", async () => {
+      checkbox.disabled = true;
+      providerConsent.set(provider.id, provider.model, checkbox.checked);
+      try { await connectSameOriginAI({ renderConsent: false }); }
+      finally { checkbox.disabled = false; }
+    });
+    label.append(checkbox, description);
+    list.appendChild(label);
+  }
+  const notice = document.createElement("p");
+  notice.className = "telemetry-note";
+  notice.textContent = "When enabled, chat messages may be sent to that provider. Usage may cost money. Uncheck to revoke this browser's consent.";
+  list.appendChild(notice);
+}
 function updateProviderStatus() {
   const node = document.querySelector("[data-ai-provider-status]");
   if (!node) return;
   const selected = providerRouter.selected();
-  node.textContent = ai.status().configured ? "AI ROUTER · " + (selected || "AUTO TASK ROUTING").toUpperCase() : "AI ROUTER · NOT CONFIGURED";
+  const configured = providerRouter.list();
+  const enabled = configured.some(item => item.enabled && item.consented);
+  node.textContent = ai.status().configured ? "AI ROUTER · " + (selected || "AUTO TASK ROUTING").toUpperCase()
+    : configured.length && !enabled ? "AI ROUTER · PROVIDER CONSENT REQUIRED" : "AI ROUTER · NOT CONFIGURED";
 }
 
 function mountRuntimeControls(panel) {
@@ -255,7 +314,14 @@ function mountRuntimeControls(panel) {
     const old = controls.querySelector("pre");
     if (old) old.replaceWith(output); else controls.appendChild(output);
   });
-  controls.append(provider, providerSelect, device, memoryButton, diagnosticsButton);
+  const consentHeading = document.createElement("h4");
+  consentHeading.textContent = "AI PROVIDER CONSENT";
+  const consentHint = document.createElement("p");
+  consentHint.className = "telemetry-note";
+  consentHint.textContent = "Provider calls are disabled until you explicitly enable one."; 
+  const consentList = document.createElement("div");
+  consentList.dataset.providerConsentList = "true";
+  controls.append(provider, providerSelect, consentHeading, consentHint, consentList, device, memoryButton, diagnosticsButton);
   panel.appendChild(controls);
 }
 

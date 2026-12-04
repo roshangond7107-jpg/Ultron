@@ -165,7 +165,47 @@ try {
     await mobileContext.close();
   }
 
-  process.stdout.write("Playwright behavior passed: mode, denied microphone, Study Hub persistence, settings, 360/390/414px layouts and Android emulation, offline reload, network gate, and emergency lock.\n");
+  const consentContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  try {
+    const providerCalls = [];
+    let healthRequests = 0;
+    await consentContext.route("**/api/health", route => { healthRequests++; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, aiConfigured: true }) }); });
+    await consentContext.route("**/api/providers", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      providers: [{ id: "openai", kind: "openai", model: "gpt-test", tasks: ["general", "reasoning"] }],
+      routing: { defaultProvider: "openai", taskRoutes: {} }
+    }) }));
+    await consentContext.route("**/api/chat", async route => {
+      providerCalls.push(route.request().postDataJSON());
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ text: "consent test response" }) });
+    });
+    const consentPage = await consentContext.newPage();
+    await consentPage.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 30000 });
+    await consentPage.locator("#dashboardToggle").click();
+    await consentPage.locator('[data-tab="systems"]').click();
+    await consentPage.locator("[data-provider-consent-list]").waitFor({ state: "attached", timeout: 10000 });
+    assert.equal(await consentPage.evaluate(() => window.ULTRON.goOnline("go online")), true);
+    await consentPage.waitForFunction(() => window.ULTRON?.isOnline());
+    await consentPage.waitForFunction(() => document.querySelector("[data-provider-consent-list]")?.children.length > 0, null, { timeout: 10000 });
+    assert.ok(healthRequests > 0, "online mode should query the same-origin AI health endpoint");
+    const consentToggle = consentPage.locator('[aria-label="Enable openai provider"]');
+    await consentToggle.waitFor({ state: "visible", timeout: 10000 });
+    const deniedBeforeOptIn = await consentPage.evaluate(() => window.ULTRON.ai.ask("Explain gravity"));
+    assert.equal(deniedBeforeOptIn.code, "provider-not-configured", "configured provider must remain disabled until explicit consent");
+    assert.equal(providerCalls.length, 0, "no provider request may be sent before consent");
+    await consentToggle.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    await consentToggle.check();
+    await consentPage.waitForFunction(() => window.ULTRON?.ai?.status?.().configured === true);
+    const allowedAfterOptIn = await consentPage.evaluate(() => window.ULTRON.ai.ask("Explain gravity"));
+    assert.equal(allowedAfterOptIn.text, "consent test response");
+    assert.equal(providerCalls.length, 1, "explicitly consented provider should receive the request");
+    await consentToggle.uncheck();
+    await consentPage.waitForFunction(() => window.ULTRON?.ai?.status?.().configured === false);
+    const deniedAfterRevoke = await consentPage.evaluate(() => window.ULTRON.ai.ask("Explain gravity"));
+    assert.equal(deniedAfterRevoke.code, "provider-not-configured", "revoking consent must disable the provider");
+    assert.equal(providerCalls.length, 1, "revoked provider must receive no further requests");
+  } finally { await consentContext.close(); }
+
+  process.stdout.write("Playwright behavior passed: modes, microphone-denial fallback, Study Hub persistence, settings, 360/390/414px layouts, Android emulation, offline reload, network gate, emergency lock, and explicit AI provider consent/revocation.\n");
 } finally {
   await context.close();
   await browser.close();

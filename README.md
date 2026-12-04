@@ -73,7 +73,7 @@ The server is intended for local use and binds to loopback by default. Do not ex
 
 ## Optional AI provider
 
-The AI gateway is disabled until an operator configures a compatible HTTPS endpoint and server-side environment variables. Provider use may incur charges depending on the service. Never place API keys in browser code, commit them to the repository, or paste them into chat. Local study and command features do not require an AI API key.
+The AI gateway is disabled until an operator configures a compatible HTTPS endpoint and server-side environment variables. Even after configuration, every provider requires a separate opt-in in the local AI Provider Consent panel before any chat is sent; consent is bound to the exact provider model and can be revoked there. The panel warns that messages may be shared with the selected provider and usage may incur charges. Never place API keys in browser code, commit them to the repository, or paste them into chat. Local study and command features do not require an AI API key.
 
 ## Local data and privacy
 
