@@ -7,3 +7,5 @@ pairing-token.*
 # Runtime output
 logs/
 *.log
+
+approval-levels.json
