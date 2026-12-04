@@ -36,6 +36,19 @@ test("validates provider identifiers, task types and input size", async () => {
   assert.equal((await router.ask("img", { task: "vision" })).code, "unsupported-task");
 });
 
+
+test("manual and configured routes cannot exceed provider task capabilities", async () => {
+  const router = createProviderRouter();
+  router.register("general-only", async () => "incorrect capability", { enabled: true, consented: true, tasks: ["general"] });
+  router.register("research-capable", async () => "valid research provider", { enabled: true, consented: true, tasks: ["research"] });
+  router.configureRouting({ routes: { research: "general-only" } });
+  assert.equal((await router.ask("Find latest sources")).provider, "research-capable",
+    "an invalid route should be ignored in favour of another capable provider");
+  router.select("general-only");
+  assert.equal((await router.ask("Find latest sources")).code, "provider-not-configured");
+  assert.equal((await router.ask("Hello")).text, "incorrect capability");
+});
+
 test("infers task classes for provider selection", () => {
   assert.equal(inferProviderTask("Please debug this JavaScript function"), "coding");
   assert.equal(inferProviderTask("Research latest evidence and sources"), "research");
@@ -53,5 +66,6 @@ test("uses configured task routes and respects manual provider selection", async
   assert.equal((await router.ask("Find latest sources")).provider, "research");
   assert.equal((await router.ask("Hello there")).provider, "fast");
   router.select("fast");
-  assert.equal((await router.ask("Find latest sources")).provider, "fast");
+  assert.equal((await router.ask("Find latest sources")).code, "provider-not-configured");
+  assert.equal((await router.ask("Hello there")).provider, "fast");
 });

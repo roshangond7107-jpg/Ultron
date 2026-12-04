@@ -133,10 +133,22 @@ try {
       });
     }
   });
+  await page.waitForFunction(() => typeof window.ULTRON?.isOnline === "function", null, { timeout: 10000 });
   assert.equal(await page.evaluate(() => window.ULTRON.isOnline()), false, "fresh profile must start offline");
   await page.locator("#t").fill("go online");
   await page.locator("#f button").click();
-  await page.waitForFunction(() => window.ULTRON.isOnline());
+  try {
+    await page.waitForFunction(() => Array.from(document.querySelectorAll("#log .m:not(.me)")).some(node => /Online access/.test(node.textContent)), null, { timeout: 10000 });
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      runtimeOnline: window.ULTRON?.isOnline?.() ?? null,
+      inputValue: document.querySelector("#t")?.value ?? null,
+      messages: Array.from(document.querySelectorAll("#log .m")).slice(-6).map(node => node.textContent)
+    })).catch(() => ({}));
+    throw new Error("Online command did not produce a response: " + JSON.stringify({ diagnostics, pageErrors, consoleErrors, cause: error.message }));
+  }
+  const onlineReply = await page.locator("#log .m:not(.me)").last().textContent();
+  assert.equal(await page.evaluate(() => window.ULTRON?.isOnline?.() === true), true, "go online command failed: " + onlineReply);
   await page.waitForTimeout(100);
   const allowedProbe = await page.evaluate(async url => {
     const response = await fetch(url);

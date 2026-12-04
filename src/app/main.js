@@ -1,6 +1,8 @@
 import { createLegacyStore, LEGACY_KEYS } from "./legacy-store.js";
 import { createModeManager } from "./mode-manager.js";
 import { safeCalculate } from "./safe-calculator.js";
+import { createSpeechTranscriptAccumulator } from "./speech-results.js";
+import { parseChatGPTCommand } from "./chatgpt-command.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -380,6 +382,8 @@ Tap the core and talk, or type "help".`;
 function run(raw){
   let c = raw.trim().replace(/^(hey |ok |okay )?oracle\b[,\s]*/i,'').replace(/\ba\.m\.?/gi,'am').replace(/\bp\.m\.?/gi,'pm').replace(/[.?!]+$/,'')
     .replace(/^(note|take a note|add note|add task|add question|add class),\s*/i,'$1 ');
+  const chatGPTQuestion = parseChatGPTCommand(c);
+  if (chatGPTQuestion) c = chatGPTQuestion;
   let l = c.toLowerCase();
   let m;
   if (!l) return say('Yes?');
@@ -695,9 +699,19 @@ function browserVoice(){
   const v = {
     start(){
       rec = new SR(); rec.lang = voiceLanguage.get();
-      rec.onresult = e => heard(e.results[0][0].transcript);
-      rec.onerror = e => {
-        if (e.error === 'no-speech' || e.error === 'aborted') return;
+      const transcriptAccumulator = createSpeechTranscriptAccumulator();
+      rec.onresult = e => {
+        const transcript = transcriptAccumulator.push(e.results);
+        if (transcript) heard(transcript);
+        else {
+          const interim = Array.from(e.results || [])
+            .filter(result => !result.isFinal)
+            .map(result => result[0]?.transcript || "")
+            .join(" ").trim();
+          if (interim) status(interim);
+        }
+      };
+      rec.onerror = e => {        if (e.error === 'no-speech' || e.error === 'aborted') return;
         $('hands').checked = false;
         say(e.error === 'not-allowed' ? blocked : 'Microphone problem: ' + e.error);
       };

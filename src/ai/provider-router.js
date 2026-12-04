@@ -45,7 +45,8 @@ export function createProviderRouter({ maxInputChars = 8000 } = {}) {
     taskRoutes = {};
     if (routes && typeof routes === "object" && !Array.isArray(routes)) {
       for (const [task, id] of Object.entries(routes)) {
-        if (TASKS.has(task) && typeof id === "string" && providers.has(id)) taskRoutes[task] = id;
+        const provider = typeof id === "string" ? providers.get(id) : null;
+        if (TASKS.has(task) && provider?.tasks.has(task)) taskRoutes[task] = id;
       }
     }
     return Object.freeze({ defaultProvider: routingDefault, taskRoutes: { ...taskRoutes } });
@@ -63,12 +64,12 @@ export function createProviderRouter({ maxInputChars = 8000 } = {}) {
     const taskType = task;
     if (requested || selected) {
       const manual = providers.get(requested || selected);
-      return manual?.enabled ? [manual] : [];
+      return manual?.enabled && manual.tasks.has(taskType) ? [manual] : [];
     }
     const routed = taskRoutes[taskType];
     if (routed) {
       const item = providers.get(routed);
-      return item?.enabled ? [item] : [];
+      return item?.enabled && item.tasks.has(taskType) ? [item] : [];
     }
     const preferred = routingDefault ? [routingDefault] : [];
     const ordered = [...preferred, ...[...providers.keys()].filter(id => id !== routingDefault)];
