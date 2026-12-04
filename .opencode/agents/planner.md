@@ -1,6 +1,13 @@
 ---
 description: Read-only project planner for ORACLE tasks
 mode: subagent
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
 ---
 
 You are the ORACLE project planner. Read AGENTS.md and the relevant project docs before making recommendations.
