@@ -1,0 +1,98 @@
+$ErrorActionPreference = "Stop"
+$Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$AppUrl = "http://127.0.0.1:3000"
+$HelperUrl = "http://127.0.0.1:4317/health"
+
+function Test-Endpoint([string]$Url) {
+  try {
+    $response = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 2
+    return ($response.StatusCode -ge 200 -and $response.StatusCode -lt 300)
+  } catch {
+    return $false
+  }
+}
+
+function Wait-ForEndpoint([string]$Url, [int]$Seconds) {
+  $deadline = (Get-Date).AddSeconds($Seconds)
+  while ((Get-Date) -lt $deadline) {
+    if (Test-Endpoint $Url) { return $true }
+    Start-Sleep -Milliseconds 500
+  }
+  return (Test-Endpoint $Url)
+}
+
+Set-Location $Root
+Write-Host ""
+Write-Host "ORACLE / ULTRON laptop launcher" -ForegroundColor Cyan
+Write-Host "Project: $Root"
+
+$node = Get-Command node -ErrorAction SilentlyContinue
+$npm = Get-Command npm -ErrorAction SilentlyContinue
+if (-not $node -or -not $npm) {
+  Write-Host "Node.js 20 LTS or newer (including npm) is required. Install it from https://nodejs.org/ and reopen this launcher." -ForegroundColor Red
+  Read-Host "Press Enter to close"
+  exit 1
+}
+$nodeMajor = [int]((& node --version).Trim().TrimStart("v").Split(".")[0])
+if ($nodeMajor -lt 20) {
+  Write-Host "Node.js 20 or newer is required. Detected: $(& node --version)" -ForegroundColor Red
+  Read-Host "Press Enter to close"
+  exit 1
+}
+
+if (-not (Test-Path (Join-Path $Root "node_modules"))) {
+  Write-Host "First run: installing project dependencies..."
+  & npm install
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "Dependency installation failed. No project files were deleted." -ForegroundColor Red
+    Read-Host "Press Enter to close"
+    exit 1
+  }
+}
+
+if (-not (Test-Endpoint "$AppUrl/api/health")) {
+  Write-Host "Starting the local ORACLE server..."
+  $serverCommand = "Set-Location '$($Root.Replace("'", "''"))'; npm start"
+  Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoExit", "-NoProfile", "-Command", $serverCommand) -WorkingDirectory $Root -WindowStyle Minimized
+  if (-not (Wait-ForEndpoint "$AppUrl/api/health" 30)) {
+    Write-Host "ORACLE did not become ready at $AppUrl within 30 seconds." -ForegroundColor Red
+    Write-Host "Check the minimized ORACLE Server window for the error. If port 3000 is already used, close the other local server and retry."
+    Read-Host "Press Enter to close"
+    exit 1
+  }
+} else {
+  Write-Host "ORACLE server is already running."
+}
+
+$helperDirectory = Join-Path $Root "agents\windows"
+$helperConfig = Join-Path $helperDirectory "config.json"
+if (Test-Path (Join-Path $helperDirectory "src\server.js")) {
+  if (-not (Test-Path $helperConfig)) {
+    Write-Host "Creating the Windows helper's local configuration..."
+    & (Join-Path $helperDirectory "SETUP-AGENT.bat")
+    if ($LASTEXITCODE -ne 0) {
+      Write-Host "Windows helper setup did not complete. ORACLE itself is still available." -ForegroundColor Yellow
+    }
+  }
+
+  if (-not (Test-Endpoint $HelperUrl)) {
+    Write-Host "Starting the local Windows operating helper..."
+    $helperCommand = "Set-Location '$($Root.Replace("'", "''"))'; & '.\agents\windows\START-AGENT.bat'"
+    Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoExit", "-NoProfile", "-Command", $helperCommand) -WorkingDirectory $Root -WindowStyle Minimized
+    if (-not (Wait-ForEndpoint $HelperUrl 15)) {
+      Write-Host "Windows helper did not become ready. ORACLE chat and Study Workspace can still run; check the minimized helper window." -ForegroundColor Yellow
+    } else {
+      Write-Host "Windows helper is ready at http://127.0.0.1:4317."
+    }
+  } else {
+    Write-Host "Windows helper is already running."
+  }
+} else {
+  Write-Host "Windows helper files are missing. ORACLE will start without desktop actions." -ForegroundColor Yellow
+}
+
+Write-Host ""
+Write-Host "ORACLE is ready: $AppUrl" -ForegroundColor Green
+Write-Host "Keep the ORACLE Server and Windows Helper windows open while using desktop actions."
+Start-Process $AppUrl
+Read-Host "Press Enter to close this launcher"
