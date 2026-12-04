@@ -3,6 +3,7 @@ on:
   push:
     branches: ["phase-4-9/mega-build"]
   pull_request:
+    branches: ["main"]
 jobs:
   test:
     runs-on: ubuntu-latest
