@@ -37,10 +37,14 @@ jobs:
             $errors | Format-List
             throw "PowerShell launcher contains syntax errors."
           }
-      - name: Run project tests
+      - name: Run the actual Windows setup script
+        shell: pwsh
         run: |
-          npm run sw:cache:check
-          npm test
+          $env:ORACLE_SETUP_NO_PAUSE = "1"
+          cmd.exe /d /c "SETUP-ORACLE.bat"
+          if ($LASTEXITCODE -ne 0) {
+            throw "SETUP-ORACLE.bat failed with exit code $LASTEXITCODE."
+          }
       - name: Run Windows helper tests
         run: node --test tests/agent-windows-*.test.mjs
       - name: Smoke-test the real one-click launcher
