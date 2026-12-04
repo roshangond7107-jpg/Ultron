@@ -1,8 +1,9 @@
 const KEY = "oracle_routine_history";
 const LIMIT = 30;
+const getStorage = () => { try { return globalThis.localStorage; } catch { return null; } };
 const clean = (value, max = 160) => String(value ?? "").trim().slice(0, max);
 
-export function readRoutineHistory({ storage = globalThis.localStorage, limit = LIMIT } = {}) {
+export function readRoutineHistory({ storage = getStorage(), limit = LIMIT } = {}) {
   try {
     const raw = JSON.parse(storage?.getItem(KEY) || "[]");
     if (!Array.isArray(raw)) return [];
