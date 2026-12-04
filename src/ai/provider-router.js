@@ -6,6 +6,16 @@
 const PROVIDER_ID = /^[a-z][a-z0-9._-]{1,39}$/i;
 const TASKS = new Set(["general","reasoning","coding","research","fast","vision","local"]);
 
+export function inferProviderTask(input) {
+  const text = String(input || "").toLowerCase();
+  if (/\\b(code|coding|program|debug|javascript|python|sql|compile)\\b/.test(text)) return "coding";
+  if (/\\b(research|sources|compare studies|latest|investigate|find evidence)\\b/.test(text)) return "research";
+  if (/\\b(image|photo|picture|screenshot|see this|visual)\\b/.test(text)) return "vision";
+  if (/\\b(reason|prove|derive|complex|analy[sz]e|strategy|why does)\\b/.test(text)) return "reasoning";
+  if (/\\b(quick|brief|short|fast|one line)\\b/.test(text)) return "fast";
+  return "general";
+}
+
 export function createProviderRouter({ defaultProvider = null, maxInputChars = 8000 } = {}) {
   const providers = new Map();
   let selected = defaultProvider;
@@ -43,16 +53,16 @@ export function createProviderRouter({ defaultProvider = null, maxInputChars = 8
     return ordered.map(id => providers.get(id)).filter(item => item?.enabled && item.tasks.has(taskType));
   }
 
-  async function ask(input, { task = "general", provider: requestedProvider = null, signal, ...context } = {}) {
+  async function ask(input, { task = "auto", provider: requestedProvider = null, signal, ...context } = {}) {
     if (typeof input !== "string" || !input.trim() || input.length > maxInputChars) {
       return { ok: false, code: "invalid-input", text: "Please send a valid message within the supported length." };
     }
     if (signal?.aborted) return { ok: false, code: "aborted", text: "The request was cancelled." };
-    const available = candidates(task, requestedProvider);
+    const taskType = task === "auto" ? inferProviderTask(input) : task;\n    const available = candidates(taskType, requestedProvider);
     if (!available.length) return { ok: false, code: "provider-not-configured", text: "No consent-enabled provider is available for this task. Nothing was sent." };
     const provider = available[0];
     try {
-      const result = await provider.handler({ input: input.trim(), task, signal, ...context });
+      const result = await provider.handler({ input: input.trim(), task: taskType, signal, ...context });
       if (signal?.aborted) return { ok: false, code: "aborted", text: "The request was cancelled." };
       const answer = typeof result === "string" ? result : result?.text;
       if (typeof answer !== "string" || !answer.trim()) return { ok: false, code: "invalid-provider-response", text: "The provider returned an invalid response." };
