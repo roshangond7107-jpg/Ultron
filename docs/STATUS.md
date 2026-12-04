@@ -3,7 +3,7 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** 96f241f3fc016fa0f3611fd8859c5b8621747117
+**Reviewed commit:** 7cea3e23f8b3c1c225bc09e8bb81ed99641f3ba5
 **Application version in package/runtime:** 0.8.0  
 **Review date:** 2026-12-05
 
@@ -15,7 +15,7 @@ The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-IN
 
 ## Verified repository baseline
 
-- `main` points to `96f241f3fc016fa0f3611fd8859c5b8621747117` after PR #158.
+- `main` points to `7cea3e23f8b3c1c225bc09e8bb81ed99641f3ba5` after PR #159.
 - The root contains `index.html`, `src/`, `server/`, `agents/windows/`, `tests/`, `sw.js`, `package.json`, and GitHub workflows.
 - `package.json` reports version `0.8.0`, uses ES modules, and defines `npm test` as `node --test`.
 - `index.html` loads the modular app entry point in `src/app/main.js` and runtime modules in `src/runtime/boot.js`.
@@ -120,5 +120,5 @@ The earlier dated progress sections below this executive summary are historical 
 - PR #153 aligned the status and last-known-good documentation with the merged device-readiness baseline.
 - PR #154 added browser-level checks proving per-command permission changes, sensitive-action hard blocks and persistence after reload.
 - PR #155 aligned the project status and last-known-good records with the verified permission-centre baseline.
-- PR #156 removed unsupported image/vision capability claims from the text-only AI gateway. Its first post-merge check exposed a test-fixture input-length mistake (not a runtime failure); PR #158 corrected the fixture and reran the full suite successfully. Keep the last-known-good pointer at the prior verified commit until PR #157 passes.
+- PR #156 removed unsupported image/vision capability claims from the text-only AI gateway. PR #158 corrected a test-fixture input-length mistake and reran the full suite successfully. PR #159 aligned status and last-known-good documentation with that verified baseline. Keep the last-known-good pointer at the prior verified commit until PR #157 passes.
 - Automated browser checks use mocked provider responses. Real provider API calls remain untested until an operator configures credentials and explicitly enables a provider. Physical Windows/Android/wearable validation remains manual.
