@@ -216,7 +216,11 @@ function mountRuntimeControls(panel) {
   provider.className = "telemetry-note";
   provider.dataset.aiProviderStatus = "true";
   provider.textContent = "AI GATEWAY · CHECKING";
-  const providerSelect = document.createElement("select");\n  providerSelect.className = "telemetry-action";\n  providerSelect.setAttribute("aria-label", "Choose AI provider");\n  providerSelect.add(new Option("AUTO · ROUTE BY TASK", ""));\n  providerSelect.addEventListener("change", () => { try { providerRouter.select(providerSelect.value || null); updateProviderStatus(); } catch { providerSelect.value = ""; } });
+  const providerSelect = document.createElement("select");
+  providerSelect.className = "telemetry-action";
+  providerSelect.setAttribute("aria-label", "Choose AI provider");
+  providerSelect.add(new Option("AUTO · ROUTE BY TASK", ""));
+  providerSelect.addEventListener("change", () => { try { providerRouter.select(providerSelect.value || null); updateProviderStatus(); } catch { providerSelect.value = ""; } });
   const memoryButton = document.createElement("button");
   memoryButton.type = "button";
   memoryButton.className = "telemetry-action";
@@ -278,7 +282,8 @@ function mountTelemetry() {
   mountApprovalCenter(runtime, panel);
   connectSameOriginAI().then(() => {
     const selector = panel.querySelector("[aria-label=\\"Choose AI provider\\"]");\n    if (selector) {
-      const selected = providerRouter.selected() || "";\n      selector.replaceChildren(new Option("AUTO · ROUTE BY TASK", ""));
+      const selected = providerRouter.selected() || "";
+      selector.replaceChildren(new Option("AUTO · ROUTE BY TASK", ""));
       providerRouter.list().filter(item => item.enabled).forEach(item => selector.add(new Option(item.label, item.id)));
       selector.value = selected;
     }
