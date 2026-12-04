@@ -4,6 +4,7 @@ import { createToolRegistry } from "../tools/tool-registry.js";
 import { detectCapabilities, captureCameraFrame, requestNotificationPermission } from "./device-capabilities.js";
 import { getIdentityProfile } from "../ai/identity-profiles.js";
 import { createProviderRouter } from "../ai/provider-router.js";
+import { createProviderConsentStore } from "../ai/provider-consent.js";
 import { createDeviceProfile } from "./device-profile.js";
 import { mountApprovalCenter } from "../ui/approval-center.js";
 import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
@@ -34,6 +35,7 @@ const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const providerRouter = createProviderRouter();
+const providerConsent = createProviderConsentStore();
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
 const taskEventClient = createTaskEventClient();
 const taskManager = createTaskManager({ orchestrator: agents, onEvent: event => {
