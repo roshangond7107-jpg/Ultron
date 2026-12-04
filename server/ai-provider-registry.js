@@ -5,6 +5,16 @@ const PROVIDERS = Object.freeze({
   gemini: { kind: "gemini", key: "AI_GEMINI_API_KEY", model: "AI_GEMINI_MODEL" }
 });
 
+const TASKS = new Set(["general", "reasoning", "coding", "research", "fast"]);
+const TASK_CAPABILITIES = Object.freeze({
+  openai: ["general", "reasoning", "coding", "fast"],
+  grok: ["general", "reasoning", "fast"],
+  anthropic: ["general", "reasoning", "coding", "research", "fast"],
+  gemini: ["general", "research", "fast"],
+  custom: ["general", "reasoning", "coding", "research", "fast"]
+});
+const tasksFor = id => TASK_CAPABILITIES[id] || ["general"];
+
 function safeBase(value) {
   try {
     const url = new URL(value);
@@ -39,8 +49,10 @@ export function createServerProviderRegistry({ env = process.env, fetchImpl = gl
   } catch {}
 
   function choose(requested, task = "general") {
+    if (!TASKS.has(task)) return null;
     const id = requested || taskRoutes[task] || env.AI_DEFAULT_PROVIDER || configured[0];
-    return configs.get(id) || null;
+    const config = configs.get(id);
+    return config && tasksFor(id).includes(task) ? config : null;
   }
 
   async function complete({ messages, mode, languageInstruction, preferenceInstruction, provider, task = "general", signal }) {
@@ -78,7 +90,7 @@ export function createServerProviderRegistry({ env = process.env, fetchImpl = gl
 
   const orderedProviders = [...configured].sort((a, b) => Number(b === env.AI_DEFAULT_PROVIDER) - Number(a === env.AI_DEFAULT_PROVIDER));
   return Object.freeze({
-    configured: () => orderedProviders.map(id => ({ id, kind: configs.get(id).kind, model: configs.get(id).model, tasks: id === "gemini" ? ["general","research","fast"] : id === "grok" ? ["general","reasoning","fast"] : id === "openai" ? ["general","reasoning","coding","fast"] : ["general","reasoning","coding","research","fast"] })),
+    configured: () => orderedProviders.map(id => ({ id, kind: configs.get(id).kind, model: configs.get(id).model, tasks: tasksFor(id) })),
     routing: () => ({
       defaultProvider: configs.has(env.AI_DEFAULT_PROVIDER) ? env.AI_DEFAULT_PROVIDER : null,
       taskRoutes: Object.fromEntries(Object.entries(taskRoutes).filter(([task, id]) => ["general","reasoning","coding","research","fast"].includes(task) && configs.has(id)))
