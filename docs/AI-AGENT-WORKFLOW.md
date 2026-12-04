@@ -1,6 +1,6 @@
 # ORACLE — Provider-Neutral AI Development Workflow
 
-**Status:** Proposed development workflow
+**Status:** Proposed optional coding-assistant workflow
 **Applies to:** Repository development only; this does not add AI providers to the ORACLE runtime.
 
 ## Decision
@@ -9,11 +9,13 @@ ORACLE must not depend on Codex, or on any single coding assistant, to continue 
 
 Codex is no longer a required development tool. Existing Codex-authored commits, pull requests, and historical handoff entries are retained as project history; do not rewrite or delete them merely to change the current workflow.
 
-## Recommended assistant roster
+## Project ownership and optional assistant roster
+
+**Primary developer:** ChatGPT in the current ORACLE project conversation, by the owner's instruction on 2026-12-04. ChatGPT owns roadmap decisions, task selection, integration and release coordination. OpenCode and CLI assistants are optional implementation/review tools; they do not replace the primary developer.
 
 | Role | Tool | Use |
 | --- | --- | --- |
-| Primary coordinator and coding workspace | OpenCode | One project-aware interface for planning, implementation, provider switching, and specialist subagents |
+| Optional coding workspace | OpenCode | A local project-aware interface for implementation, provider switching, and specialist subagents when useful |
 | Free hosted model option | OpenCode Zen free models, when listed as Free | Try first; availability, model IDs, and limits can change. Select only models explicitly marked Free |
 | API-connected model | Google AI Studio Gemini API free tier, if the account dashboard currently shows free quota | Connect directly in OpenCode with a Gemini API key; never route personal Gemini CLI OAuth through a third-party plugin |
 | Separate CLI assistant | Antigravity CLI (`agy`), only if the user's account exposes a useful model | Use as an independent second worker on a separate branch/worktree; the current account may expose only Hydrogen, so this is optional rather than a dependency |
@@ -48,8 +50,8 @@ Official references:
 
 ## Suggested task cycle
 
-1. The coordinator selects the next unblocked item from docs/BACKLOG.md.
-2. The implementation agent reads project instructions and relevant source/tests.
+1. The primary developer selects the next unblocked item from docs/BACKLOG.md.
+2. If a coding assistant is delegated, it reads project instructions and relevant source/tests.
 3. The agent uses a dedicated task branch and implements only that task.
 4. The agent runs tests and reports exact output.
 5. A different assistant reviews the diff and checks for regressions or scope creep.
