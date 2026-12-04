@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
 <meta name="theme-color" content="#000000">
 <style>body{margin:0 auto}</style>
 <title>Oracle Assistant</title>
@@ -65,7 +66,7 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 <div id="log" aria-live="polite"></div>
 <form id="f"><input type="text" id="t" aria-label="Command" placeholder="Say or type: help" autocomplete="off"><button class="btn">Send</button></form>
 <script type="module" src="src/app/main.js"></script>
-<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
+<script>if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js');</script>
 <script type="module" src="src/ui/premium-dashboard.js"></script>
 <script type="module" src="src/runtime/boot.js"></script>
 </html>
