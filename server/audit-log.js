@@ -56,7 +56,7 @@ export function createAuditLog({
       actor: requiredText("actor", event.actor, 80),
       tool: requiredText("tool", event.tool, 120),
       argsSummary: redactSummary(event.argsSummary),
-      result: requiredText("result", event.result, 160)
+      result: redactSummary(requiredText("result", event.result, 160)).slice(0, 160)
     };
     const line = JSON.stringify(record) + "\n";
     const directory = dirname(filePath);
