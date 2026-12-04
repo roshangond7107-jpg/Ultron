@@ -60,8 +60,17 @@ export function createProviderRouter({ maxInputChars = 8000 } = {}) {
 
   function candidates(task, requested) {
     const taskType = TASKS.has(task) ? task : "general";
-    const preferred = requested || selected || taskRoutes[taskType] || routingDefault;
-    const ordered = preferred ? [preferred] : [...providers.keys()];
+    if (requested || selected) {
+      const manual = providers.get(requested || selected);
+      return manual?.enabled && manual.tasks.has(taskType) ? [manual] : [];
+    }
+    const routed = taskRoutes[taskType];
+    if (routed) {
+      const item = providers.get(routed);
+      return item?.enabled ? [item] : [];
+    }
+    const preferred = routingDefault ? [routingDefault] : [];
+    const ordered = [...preferred, ...[...providers.keys()].filter(id => id !== routingDefault)];
     return ordered.map(id => providers.get(id)).filter(item => item?.enabled && item.tasks.has(taskType));
   }
 
