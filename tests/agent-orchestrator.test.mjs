@@ -69,3 +69,15 @@ test("approval step denial prevents later tools from running", async () => {
   assert.equal(result.status, "denied");
   assert.equal(calls, 0);
 });
+
+test("task cancellation signal reaches the registered tool handler", async () => {
+  const registry = createToolRegistry();
+  const controller = new AbortController();
+  let receivedSignal;
+  registry.register("test.signal", (_input, options) => { receivedSignal = options.signal; return "ok"; }, "Observe the task cancellation signal.");
+  const agents = createAgentOrchestrator({ registry });
+  const plan = agents.createPlan([{ tool: "test.signal" }]);
+  const result = await agents.execute(plan, { approved: true, signal: controller.signal });
+  assert.equal(result.status, "completed");
+  assert.equal(receivedSignal, controller.signal);
+});

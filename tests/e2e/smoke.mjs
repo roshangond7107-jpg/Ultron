@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { chromium } from "playwright";
 
 const launchOptions = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
@@ -7,6 +8,14 @@ const launchOptions = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
 const browser = await chromium.launch({ headless: true, ...launchOptions });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const page = await context.newPage();
+let probeRequests = 0;
+const probeServer = createServer((_request, response) => {
+  probeRequests += 1;
+  response.setHeader("Access-Control-Allow-Origin", "*");
+  response.end("local probe reached");
+});
+await new Promise(resolve => probeServer.listen(0, "127.0.0.1", resolve));
+const probeUrl = `http://127.0.0.1:${probeServer.address().port}/should-be-gated`;
 const pageErrors = [];
 const consoleErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
@@ -78,6 +87,31 @@ try {
       });
     }
   });
+  assert.equal(await page.evaluate(() => window.ULTRON.isOnline()), false, "fresh profile must start offline");
+  await page.locator("#t").fill("go online");
+  await page.locator("#f button").click();
+  await page.waitForFunction(() => window.ULTRON.isOnline());
+  await page.waitForTimeout(100);
+  const allowedProbe = await page.evaluate(async url => {
+    const response = await fetch(url);
+    return { status: response.status, text: await response.text() };
+  }, probeUrl);
+  assert.equal(allowedProbe.status, 200, "the explicit online command should temporarily permit cross-origin requests");
+  assert.equal(probeRequests, 1);
+  await page.locator("#t").fill("go offline");
+  await page.locator("#f button").click();
+  await page.waitForFunction(() => !window.ULTRON.isOnline());
+  await page.waitForTimeout(100);
+  const blockedProbe = await page.evaluate(async url => {
+    try { await fetch(url); return true; } catch { return false; }
+  }, probeUrl);
+  const workerState = await page.evaluate(async () => {
+    const cache = await caches.open("oracle-settings");
+    const mode = await cache.match(new URL("__oracle_network_mode__", navigator.serviceWorker.controller?.scriptURL || location.href));
+    return { controlled: !!navigator.serviceWorker.controller, mode: mode ? await mode.text() : null };
+  });
+  assert.equal(blockedProbe, false, "go offline should stop cross-origin fetches; worker=" + JSON.stringify(workerState));
+  assert.equal(probeRequests, 1, "blocked cross-origin request must not reach even the local probe server");
   await context.setOffline(true);
   const offlineResponse = await page.reload({ waitUntil: "domcontentloaded", timeout: 15000 });
   assert.ok(offlineResponse?.ok(), "offline reload should serve the cached app shell");
@@ -85,10 +119,20 @@ try {
   await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
   await context.setOffline(false);
 
+  await page.locator("#dashboardToggle").click();
+  await page.locator('[data-tab="systems"]').click();
+  const emergencyLock = page.locator("[data-emergency-lock]");
+  await emergencyLock.waitFor({ state: "visible", timeout: 10000 });
+  page.once("dialog", dialog => dialog.accept());
+  await emergencyLock.click();
+  await page.waitForFunction(() => window.ULTRON?.isEmergencyLocked?.() === true);
+  assert.match(await page.locator("[data-emergency-lock-status]").textContent(), /\d+ active session\(s\) revoked/);
+
   assert.equal(pageErrors.length, 0, "page should not emit uncaught JavaScript errors: " + pageErrors.join("; "));
   assert.equal(consoleErrors.length, 0, "page should not emit console errors: " + consoleErrors.join("; "));
-  process.stdout.write("Playwright behavior passed: mode, denied microphone, Study Hub persistence, settings, 390px layout, and offline reload.\n");
+  process.stdout.write("Playwright behavior passed: mode, denied microphone, Study Hub persistence, settings, 390px layout, offline reload, network gate, and emergency lock.\n");
 } finally {
   await context.close();
   await browser.close();
+  await new Promise(resolve => probeServer.close(resolve));
 }

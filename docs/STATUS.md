@@ -3,26 +3,26 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** 68a6ac9ebde89a411b30e6fefa65c04661742be0  
+**Reviewed commit:** b81d0318258f7f4a2f8f3114fa7f67d541a7e48c
 **Application version in package/runtime:** 0.8.0  
-**Review date:** 2026-12-03
+**Review date:** 2026-12-04
 
 ## Executive status
 
-The current main branch contains a browser-based PWA, a Node.js same-origin API gateway, modular runtime helpers, a local-first Study Hub, and a provider-neutral AI adapter. This is a meaningful foundation, not a complete universal assistant. Device pairing/synchronisation, native Windows and Android agents, general OS control, durable background jobs, universal document parsing/OCR, semantic knowledge storage, and specialised agents remain unimplemented or partial.
+The current main branch contains a modular browser-based PWA, a Node.js same-origin API gateway, a local-first Study Hub, a provider-neutral AI adapter, an explicit permission and audit core, a temporary offline-by-default network gate, and a confirmation-gated emergency lock. PRs #7–#17 are integrated in order. Durable task controls and progress streaming are in recovered PR #138 and are being revalidated against the permission and network gates. Device pairing/synchronisation, Android agents, general OS control, durable background recovery, universal document parsing/OCR, semantic knowledge storage, and specialised agents remain unimplemented or partial.
 
-The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); it is not the current test count. PR #22 (A-005 audit API) and PR #24 (A-011 emergency lock core) have since merged. Main is now at `68a6ac9ebde89a411b30e6fefa65c04661742be0`. PR #24's backend tests passed, but browser reachability of `window.ULTRON` remains unresolved. No claim is made that all 106 Experience tasks are complete.
+The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); it is not the current test count. PR #17 is main at `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c`; its 191-test local suite, cache check, required GitHub test, and Chromium smoke passed. The browser smoke covers runtime exposure and emergency lock. No claim is made that all Experience tasks are complete.
 
 ## Verified repository baseline
 
-- `main` points to `d6160f4659204ca9de8eaa10093d207221dea19b`.
+- `main` points to `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c` (tree `a5b2e59d297bf68eae3de6b915ddd32a244476ad`).
 - The root contains `index.html`, `src/`, `server/`, `agents/windows/`, `tests/`, `sw.js`, `package.json`, and GitHub workflows.
 - `package.json` reports version `0.8.0`, uses ES modules, and defines `npm test` as `node --test`.
-- The current UI is still primarily a large single-page `index.html` with supporting ES modules and styles.
+- `index.html` loads the modular app entry point in `src/app/main.js` and runtime modules in `src/runtime/boot.js`.
 - Study data is local-first and stored through localStorage in `src/study/study-workspace.js`; this is not IndexedDB or cross-device sync.
 - The server-side AI gateway is optional. No provider or paid API is enabled by default.
-- GitHub Actions test workflow: `.github/workflows/test.yml`. It triggers on pushes to `phase-4-9/mega-build` and pull requests targeting `main`; it does not trigger on pushes to arbitrary B-lane branches.
-- `docs/LAST-GOOD.md`, `docs/OWNERSHIP.md`, `docs/HANDOFF.md`, and `docs/API-CONTRACT.md` exist on main. `docs/STATUS.md`, `docs/BACKLOG.md`, `docs/TEST-INVENTORY.md`, and the consolidated archive are proposed by this branch.
+- GitHub Actions tests and Chromium smoke workflows run on pull requests to `main`; the Windows helper workflow covers the dedicated helper lane.
+- `docs/LAST-GOOD.md`, `docs/OWNERSHIP.md`, `docs/HANDOFF.md`, `docs/API-CONTRACT.md`, `docs/STATUS.md`, `docs/BACKLOG.md`, `docs/TEST-INVENTORY.md`, and the consolidated archive are present on main.
 
 ## Consolidated historical phase record
 
@@ -83,20 +83,16 @@ Original root reports are preserved verbatim under [archive/](archive/):
 This consolidated file supersedes them as the current status summary, but the archived reports remain historical evidence and have not been deleted.
 
 
-## Current Experience-lane PR state (reviewed 2026-12-03)
+## Recent integration status — 2026-12-04
 
-- PR #25 (S-06/S-07/S-08/S-12 docs consolidation) merged as `68a6ac9ebde89a411b30e6fefa65c04661742be0`; the status, backlog, test inventory, master brief and archive are now on main.
-
-- PR #19 (B-001 source audit): open; audit only.
-- PR #20 (B-002 ES-module split): open; automated tests previously passed; real browser, voice, offline, responsive and Study Hub regression checks remain outstanding.
-- PR #23 (B-003 permission prompt UI): open and stacked on PR #20; automated tests previously passed 83/83. Do not merge independently. It is UI only, not a security enforcement boundary until ChatGPT-A gates runtime execution on the prompt decision.
-- PR #26 (B-005 mode/voice profiles): open, stacked on PR #23/#20; adds separate persisted voice language/speed profiles per mode and behavior tests. CI and browser checks are pending.
-- PR #18 is the superseded documentation PR; this refresh is based on the current main head instead of attempting to merge its stale base.
-- PR #22 and #24 are already merged to main. A-005 added a loopback-only audit endpoint. A-011 added the in-memory emergency lock and session revocation core; browser runtime exposure remains unresolved.
+- PRs #7–#17 are merged to `main` in dependency order. PR #17 is `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c`.
+- B-002 fresh-context Playwright checks passed for mode switching, denied microphone, Study Hub persistence, settings, 390px layout and offline reload; PR #17's browser run also passed network-gate and emergency-lock behavior.
+- PR #138 carries recovered A-042, A-044 and A-045 task controls, progress streaming and per-step approval. It is synchronized with PR #17; local Windows behavior tests and browser smoke pass, while fresh GitHub checks and merge remain pending.
+- See [HANDOFF.md](HANDOFF.md) for check run identifiers and the staged integration record.
 
 ## Current release safety
 
-- Last known-good remains `00c4cfe28a95a87ef4f1506624498b2bc76b5914` (PR #22), not the newer PR #24 merge.
-- Do not merge the B-002/B-003 UI changes until a real browser check verifies app startup, Study Hub preservation, phone/laptop layouts, voice and offline reload.
+- Last known-good main is `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c` (PR #17); see [LAST-GOOD.md](LAST-GOOD.md) for exact checks.
+- Keep the branch inventory and remote branches preserved until the owner approves the inventory table.
 - The user has a low-end Windows laptop; keep modules lightweight and avoid mandatory heavyweight dependencies.
 - No user data has been modified by this documentation work.

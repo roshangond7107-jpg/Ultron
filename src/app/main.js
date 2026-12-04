@@ -83,7 +83,7 @@ function add(text, mine, url){
   const d = document.createElement('div');
   d.className = 'm' + (mine ? ' me' : '');
   d.textContent = text;
-  if (url){ const a = document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.textContent='Tap to open'; d.appendChild(a); }
+  if (url){ try { const target = new URL(url, location.href); if (['https:','http:','tel:','sms:','mailto:'].includes(target.protocol) && (!['https:','http:'].includes(target.protocol) || window.ULTRON?.isOnline?.())){ const a = document.createElement('a'); a.href=target.href; a.target='_blank'; a.rel='noopener'; a.textContent='Tap to open'; a.addEventListener('click', event => { if (!window.ULTRON?.isOnline?.() && ['https:','http:'].includes(target.protocol)){ event.preventDefault(); say("Network access is off. Say ‘go online’ to allow it temporarily, or keep working offline."); } }); d.appendChild(a); } } catch {} }
   $('log').appendChild(d);
   $('log').scrollTop = $('log').scrollHeight;
 }
@@ -102,7 +102,10 @@ function say(text, url){
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
-function openUrl(msg, url){ say(msg, url); }
+function openUrl(msg, url){
+  try { const target = new URL(url, location.href); if (!['https:','http:','tel:','sms:','mailto:'].includes(target.protocol)) return say('That link type is not allowed.'); if (['https:','http:'].includes(target.protocol) && !window.ULTRON?.isOnline?.()) return say("Network access is off. Say ‘go online’ to allow it temporarily, or keep working offline."); say(msg, target.href); }
+  catch { say('That link could not be opened safely.'); }
+}
 const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const clockText = d => d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
 const dateText = d => d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -248,7 +251,7 @@ const conversions = {
   'celsius>fahrenheit':v=>v*9/5+32,'fahrenheit>celsius':v=>(v-32)*5/9,'cm>inches':v=>v/2.54,'inches>cm':v=>v*2.54
 };
 async function lookup(topic){
-  if (localStorage.getItem("oracle_stay_offline") === "true") return say("Stay offline is enabled. Web lookup is paused until you switch Network Mode to Auto.");
+  if (!window.ULTRON?.isOnline?.()) return say("Network access is off. Say ‘go online’ to allow it temporarily, or keep working offline.");
   const page = 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(topic);
   add('Looking up ' + topic + '…');
   try {
@@ -263,6 +266,7 @@ let follow = null;
 function askFor(question, next){ follow = next; say(question); }
 function natural(c){
   let t = String(c || '').trim().replace(/^((please|can you|could you|would you|will you|i want you to|i need you to|kindly)[,\s]+)+/i,'').replace(/^what's\b/i,'what is').replace(/[,\s]+please$/i,'');
+  if (/^(go online|go offline)$/i.test(t)) return t.toLowerCase();
   const aliases = [
     [/^नोट (?:बनाओ|लिखो)\s+(.+)$/u,'note $1'],
     [/^(?:मेरे )?नोट्स (?:दिखाओ|पढ़ो)$/u,'read notes'],
@@ -351,6 +355,8 @@ function run(raw){
   let l = c.toLowerCase();
   let m;
   if (!l) return say('Yes?');
+  if (l === 'go online') { if (!window.ULTRON?.goOnline?.('go online')) return say('Online access could not be enabled. Network mode remains offline.'); return say('Online access is on for up to 15 minutes. It will turn off automatically; say ‘go offline’ to turn it off sooner.'); }
+  if (l === 'go offline') { window.ULTRON?.goOffline?.(); return say('Online access is off. ORACLE is offline.'); }
   if (/^(switch to |activate |enable )?ultron( mode)?$/.test(l) || l === 'switch to ultron mode'){
     if (modeManager.get() === 'ULTRON') return say('ULTRON mode is already active.');
     modeManager.set('ULTRON');

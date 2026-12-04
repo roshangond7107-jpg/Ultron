@@ -17,13 +17,15 @@ Both identities share the current browser's local workspace and command engine. 
 - Browser speech recognition and speech synthesis where supported, with user-selectable language and speech settings.
 - Optional same-origin Node.js AI gateway. No external AI provider is configured by default.
 - Allow-listed tool registry and approval-gated plan execution; this is not unrestricted desktop automation.
+- Runtime commands share an explicit permission contract (`allowed`, `ask-first`, `blocked`) and a bounded, local-only audit log. Unknown commands ask first; banking, OTP and password actions are blocked.
 - Read-only browser capability diagnostics and permission-on-action behavior.
+- Network access starts blocked. Saying `go online` grants temporary access for 15 minutes; `go offline` closes the window sooner. The app blocks cross-origin `fetch()` calls while offline, and its service worker gates same-origin network requests.
 
 ### Study and productivity
 - Local Study Workspace for tasks, notes, timetable, reminders, exams and countdowns.
 - Flashcards and spaced-repetition review, mistake records, lesson records, quiz history and study-session tracking.
 - Revision planning, daily/weekly summaries and local backup/restore.
-- User-selected PDF viewing and page/bookmark metadata. PDF text extraction is bounded (up to 500 pages) and uses a fixed-version PDF.js CDN asset on first use; a manual copy/paste fallback is available.
+- User-selected PDF viewing and page/bookmark metadata. PDF.js is not downloaded from the internet; text search and read-aloud remain unavailable until a reviewed local copy is added.
 - Study data is stored locally in this browser profile. It is not synced across devices.
 
 ### Privacy and offline behavior

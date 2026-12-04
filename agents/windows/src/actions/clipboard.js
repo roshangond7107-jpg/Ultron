@@ -1,5 +1,9 @@
 import { spawn as nodeSpawn } from "node:child_process";
+import { TextDecoder } from "node:util";
 import { ActionError } from "./action-error.js";
+import { minimalWindowsEnvironment } from "../util/windows-env.js";
+
+export const MAX_CLIPBOARD_TEXT_LENGTH = 4096;
 
 export const CLIPBOARD_ACTION_METADATA = Object.freeze({
   clipboardRead: Object.freeze({ approvalRequired: true, enabled: true }),
@@ -7,27 +11,28 @@ export const CLIPBOARD_ACTION_METADATA = Object.freeze({
   clipboardClear: Object.freeze({ approvalRequired: true, enabled: true })
 });
 
-export const POWERSHELL_CLIPBOARD_READ_SCRIPT = [
-  "$ErrorActionPreference = 'Stop'",
-  "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false",
-  "Add-Type -AssemblyName System.Windows.Forms",
-  "$text = [System.Windows.Forms.Clipboard]::GetText()",
-  "[Console]::Out.Write($text)"
-].join("\n");
+export const POWERSHELL_CLIPBOARD_WRITE_SCRIPT = String.raw`
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+$text = $env:ORACLE_CLIPBOARD_TEXT
+if ($null -eq $text) { exit 2 }
+[System.Windows.Forms.Clipboard]::SetText($text)
+`;
 
-export const POWERSHELL_CLIPBOARD_WRITE_SCRIPT = [
-  "$ErrorActionPreference = 'Stop'",
-  "Add-Type -AssemblyName System.Windows.Forms",
-  "$text = $env:ORACLE_CLIPBOARD_TEXT",
-  "if ($null -eq $text) { exit 2 }",
-  "[System.Windows.Forms.Clipboard]::SetText($text)"
-].join("\n");
+export const POWERSHELL_CLIPBOARD_READ_SCRIPT = String.raw`
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+$text = [System.Windows.Forms.Clipboard]::GetText()
+if ($null -eq $text) { $text = '' }
+[Console]::Out.Write($text)
+`;
 
-export const POWERSHELL_CLIPBOARD_CLEAR_SCRIPT = [
-  "$ErrorActionPreference = 'Stop'",
-  "Add-Type -AssemblyName System.Windows.Forms",
-  "[System.Windows.Forms.Clipboard]::Clear()"
-].join("\n");
+export const POWERSHELL_CLIPBOARD_CLEAR_SCRIPT = String.raw`
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.Clipboard]::Clear()
+`;
 
 export function looksLikeSecret(value) {
   if (typeof value !== "string") return true;
@@ -37,100 +42,96 @@ export function looksLikeSecret(value) {
   return digits.length >= 13 && digits.length <= 19;
 }
 
-function encodedCommand(script) {
-  return Buffer.from(script, "utf16le").toString("base64");
-}
-
 function runFixedPowerShell(spawner, executable, script, env, timeoutMs) {
   return new Promise((resolve, reject) => {
     let child;
-    let settled = false;
     let spawned = false;
     const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
       try { child?.kill?.(); } catch {}
-      reject(new ActionError("TIMEOUT"));
+      reject(new ActionError("TIMEOUT", "Clipboard action exceeded its time limit."));
     }, timeoutMs);
-    const finish = (error) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      if (error) reject(error);
-      else resolve();
-    };
+    const encodedScript = Buffer.from(script, "utf16le").toString("base64");
     try {
-      child = spawner(executable, ["-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodedCommand(script)], {
+      child = spawner(executable, ["-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodedScript], {
         shell: false, windowsHide: true, stdio: "ignore", env
       });
     } catch {
-      finish(new ActionError("UNAVAILABLE"));
+      clearTimeout(timer);
+      reject(new ActionError("NOT_ALLOWED", "Clipboard action could not start."));
       return;
     }
-    child.once("error", () => finish(new ActionError("UNAVAILABLE")));
+    child.once("error", () => {
+      clearTimeout(timer);
+      reject(new ActionError("NOT_ALLOWED", "Clipboard action failed to start."));
+    });
     child.once("spawn", () => { spawned = true; });
     child.once("close", code => {
-      if (!spawned || code !== 0) finish(new ActionError("UNAVAILABLE"));
-      else finish();
+      clearTimeout(timer);
+      if (!spawned || code !== 0) reject(new ActionError("NOT_ALLOWED", "Clipboard action did not complete successfully."));
+      else resolve();
     });
   });
 }
 
-function readFixedPowerShell(spawner, executable, script, timeoutMs, maxLength) {
+function runFixedPowerShellCapture(spawner, executable, script, env, timeoutMs, maxBytes) {
   return new Promise((resolve, reject) => {
     let child;
-    let settled = false;
     let spawned = false;
-    let bytes = 0;
+    let settled = false;
+    let size = 0;
     const chunks = [];
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      try { child?.kill?.(); } catch {}
-      reject(new ActionError("TIMEOUT"));
-    }, timeoutMs);
-    const finish = (error, value) => {
+    const finish = (error, output) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       if (error) reject(error);
-      else resolve(value);
+      else resolve(output);
     };
+    const timer = setTimeout(() => {
+      try { child?.kill?.(); } catch {}
+      finish(new ActionError("TIMEOUT", "Clipboard action exceeded its time limit."));
+    }, timeoutMs);
+    const encodedScript = Buffer.from(script, "utf16le").toString("base64");
+
     try {
-      child = spawner(executable, ["-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodedCommand(script)], {
-        shell: false, windowsHide: true, stdio: ["ignore", "pipe", "ignore"], env: process.env
+      child = spawner(executable, ["-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodedScript], {
+        shell: false, windowsHide: true, stdio: ["ignore", "pipe", "ignore"], env
       });
     } catch {
-      finish(new ActionError("UNAVAILABLE"));
+      finish(new ActionError("NOT_ALLOWED", "Clipboard action could not start."));
       return;
     }
+
     if (!child.stdout || typeof child.stdout.on !== "function") {
-      finish(new ActionError("UNAVAILABLE"));
       try { child.kill?.(); } catch {}
+      finish(new ActionError("NOT_ALLOWED", "Clipboard action could not capture text safely."));
       return;
     }
     child.stdout.on("data", chunk => {
       if (settled) return;
-      const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
-      bytes += data.length;
-      if (bytes > maxLength * 4) {
-        finish(new ActionError("TOO_LARGE"));
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += buffer.length;
+      if (size > maxBytes) {
         try { child.kill?.(); } catch {}
+        finish(new ActionError("TOO_LARGE", "Clipboard text exceeds the allowed size."));
         return;
       }
-      chunks.push(data);
+      chunks.push(buffer);
     });
-    child.once("error", () => finish(new ActionError("UNAVAILABLE")));
+    child.once("error", () => finish(new ActionError("NOT_ALLOWED", "Clipboard action failed to start.")));
     child.once("spawn", () => { spawned = true; });
     child.once("close", code => {
-      if (settled) return;
       if (!spawned || code !== 0) {
-        finish(new ActionError("UNAVAILABLE"));
+        finish(new ActionError("NOT_ALLOWED", "Clipboard action did not complete successfully."));
         return;
       }
-      const text = Buffer.concat(chunks).toString("utf8");
-      if (text.length > maxLength) finish(new ActionError("TOO_LARGE"));
-      else finish(null, text);
+      let output;
+      try { output = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)); }
+      catch {
+        finish(new ActionError("BLOCKED", "Clipboard text could not be read safely."));
+        return;
+      }
+      finish(null, output);
     });
   });
 }
@@ -139,32 +140,44 @@ export function createClipboardActions({
   spawner = nodeSpawn,
   powershellPath = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
   timeoutMs = 5000,
-  maxLength = 4096
+  maxLength = MAX_CLIPBOARD_TEXT_LENGTH
 } = {}) {
+  if (!Number.isInteger(maxLength) || maxLength < 1) {
+    throw new TypeError("Clipboard text limit must be a positive integer.");
+  }
+
   async function clipboardRead({ approved = false, dryRun = false } = {}) {
-    if (approved !== true) throw new ActionError("NOT_ALLOWED");
-    if (dryRun) return Object.freeze({ dryRun: true, action: "clipboardRead" });
-    const text = await readFixedPowerShell(spawner, powershellPath, POWERSHELL_CLIPBOARD_READ_SCRIPT, timeoutMs, maxLength);
-    if (looksLikeSecret(text)) throw new ActionError("SENSITIVE_CONTENT");
-    return Object.freeze({ read: true, text });
+    if (approved !== true) throw new ActionError("NOT_ALLOWED", "Clipboard access requires explicit approval.");
+    if (dryRun) return { dryRun: true, action: "clipboardRead" };
+    const text = await runFixedPowerShellCapture(
+      spawner,
+      powershellPath,
+      POWERSHELL_CLIPBOARD_READ_SCRIPT,
+      minimalWindowsEnvironment(),
+      timeoutMs,
+      maxLength * 4
+    );
+    if (text.length > maxLength) throw new ActionError("TOO_LARGE", "Clipboard text exceeds the allowed size.");
+    if (looksLikeSecret(text)) throw new ActionError("SENSITIVE_CONTENT", "Clipboard text resembles a code, credential or payment detail and will not be returned.");
+    return { read: true, text };
   }
 
   async function clipboardWrite(text, { approved = false, dryRun = false } = {}) {
-    if (approved !== true) throw new ActionError("NOT_ALLOWED");
-    if (typeof text !== "string") throw new ActionError("INVALID_INPUT");
-    if (text.length > maxLength) throw new ActionError("TOO_LARGE");
-    if (looksLikeSecret(text)) throw new ActionError("SENSITIVE_CONTENT");
-    if (dryRun) return Object.freeze({ dryRun: true, action: "clipboardWrite", length: text.length });
-    const env = { ...process.env, ORACLE_CLIPBOARD_TEXT: text };
+    if (approved !== true) throw new ActionError("NOT_ALLOWED", "Clipboard writing requires explicit approval.");
+    if (typeof text !== "string") throw new ActionError("NOT_ALLOWED", "Clipboard text must be a string.");
+    if (text.length > maxLength) throw new ActionError("TOO_LARGE", `Clipboard text exceeds the ${maxLength}-character limit.`);
+    if (looksLikeSecret(text)) throw new ActionError("SENSITIVE_CONTENT", "Text resembles a code, credential or payment detail and will not be copied.");
+    if (dryRun) return { dryRun: true, action: "clipboardWrite", length: text.length };
+    const env = minimalWindowsEnvironment(process.env, { ORACLE_CLIPBOARD_TEXT: text });
     await runFixedPowerShell(spawner, powershellPath, POWERSHELL_CLIPBOARD_WRITE_SCRIPT, env, timeoutMs);
-    return Object.freeze({ written: true });
+    return { written: true };
   }
 
   async function clipboardClear({ approved = false, dryRun = false } = {}) {
-    if (approved !== true) throw new ActionError("NOT_ALLOWED");
-    if (dryRun) return Object.freeze({ dryRun: true, action: "clipboardClear" });
-    await runFixedPowerShell(spawner, powershellPath, POWERSHELL_CLIPBOARD_CLEAR_SCRIPT, process.env, timeoutMs);
-    return Object.freeze({ cleared: true });
+    if (approved !== true) throw new ActionError("NOT_ALLOWED", "Clipboard clearing requires explicit approval.");
+    if (dryRun) return { dryRun: true, action: "clipboardClear" };
+    await runFixedPowerShell(spawner, powershellPath, POWERSHELL_CLIPBOARD_CLEAR_SCRIPT, minimalWindowsEnvironment(), timeoutMs);
+    return { cleared: true };
   }
 
   return Object.freeze({ clipboardRead, clipboardWrite, clipboardClear, metadata: CLIPBOARD_ACTION_METADATA });
