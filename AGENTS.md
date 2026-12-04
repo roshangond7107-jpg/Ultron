@@ -1,10 +1,10 @@
 # Repository instructions
 
-At the start of every session, read this file and the relevant project handoff and backlog documents. Treat the user's current instructions as authoritative when they update an earlier instruction. Do not remove requirements or invent backlog tasks.
+At the start of every session, read this file and the relevant project handoff and backlog documents. Coding assistants are replaceable; Git history, tests, backlog, and handoff are the source of truth. See `docs/AI-AGENT-WORKFLOW.md` and `docs/OPENCODE-MULTI-AI.md` for the provider-neutral development setup. Treat the user's current instructions as authoritative when they update an earlier instruction. Do not remove requirements or invent backlog tasks.
 
 ## RULES
 
-- Use one short branch per task, named `codex/<task-id>-name`, and delete it after merge.
+- Use one short branch per task, named `agent/<task-id>-name`, and delete it after merge.
 - Add behavior tests, not feature-presence checks. Mark a task complete only with evidence that names the file path and a test proving the behavior.
 - Merge only after required CI is green and the app loads. Never force-push. If a check fails, do not merge; after two failed fix attempts, ask the user.
 - Update `docs/LAST-GOOD.md` before each merge and `docs/HANDOFF.md` after each task. Keep `docs/STATUS.md` and the README accurate to `main`.
