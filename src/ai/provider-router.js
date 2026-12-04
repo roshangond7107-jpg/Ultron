@@ -4,7 +4,7 @@
  * Providers are unavailable until explicitly registered and enabled.
  */
 const PROVIDER_ID = /^[a-z][a-z0-9._-]{1,39}$/i;
-const TASKS = new Set(["general","reasoning","coding","research","fast","vision","local"]);
+const TASKS = new Set(["general", "reasoning", "coding", "research", "fast", "vision", "local"]);
 
 export function inferProviderTask(input) {
   const text = String(input || "").toLowerCase();
@@ -16,9 +16,11 @@ export function inferProviderTask(input) {
   return "general";
 }
 
-export function createProviderRouter({ defaultProvider = null, maxInputChars = 8000 } = {}) {
+export function createProviderRouter({ maxInputChars = 8000 } = {}) {
   const providers = new Map();
-  let selected = defaultProvider;
+  let selected = null;
+  let routingDefault = null;
+  let taskRoutes = {};
 
   function register(id, handler, { enabled = false, consented = false, tasks = ["general"], label = id } = {}) {
     if (typeof id !== "string" || !PROVIDER_ID.test(id) || typeof handler !== "function") {
@@ -37,7 +39,18 @@ export function createProviderRouter({ defaultProvider = null, maxInputChars = 8
     return item.enabled;
   }
 
-  function configureRouting({ defaultProvider = null, routes = {} } = {}) {\n    routingDefault = typeof defaultProvider === "string" && providers.has(defaultProvider) ? defaultProvider : null;\n    taskRoutes = {};\n    if (routes && typeof routes === "object" && !Array.isArray(routes)) {\n      for (const [task, id] of Object.entries(routes)) {\n        if (TASKS.has(task) && typeof id === "string" && providers.has(id)) taskRoutes[task] = id;\n      }\n    }\n    return Object.freeze({ defaultProvider: routingDefault, taskRoutes: { ...taskRoutes } });\n  }\n\n  function select(id) {
+  function configureRouting({ defaultProvider = null, routes = {} } = {}) {
+    routingDefault = typeof defaultProvider === "string" && providers.has(defaultProvider) ? defaultProvider : null;
+    taskRoutes = {};
+    if (routes && typeof routes === "object" && !Array.isArray(routes)) {
+      for (const [task, id] of Object.entries(routes)) {
+        if (TASKS.has(task) && typeof id === "string" && providers.has(id)) taskRoutes[task] = id;
+      }
+    }
+    return Object.freeze({ defaultProvider: routingDefault, taskRoutes: { ...taskRoutes } });
+  }
+
+  function select(id) {
     if (id !== null && (!providers.has(id) || !providers.get(id).enabled)) {
       throw new Error("Provider is not configured and consent-enabled.");
     }
@@ -48,8 +61,7 @@ export function createProviderRouter({ defaultProvider = null, maxInputChars = 8
   function candidates(task, requested) {
     const taskType = TASKS.has(task) ? task : "general";
     const preferred = requested || selected || taskRoutes[taskType] || routingDefault;
-    const ordered = preferred ? [preferred] : [];
-    if (!ordered.length) ordered.push(...providers.keys());
+    const ordered = preferred ? [preferred] : [...providers.keys()];
     return ordered.map(id => providers.get(id)).filter(item => item?.enabled && item.tasks.has(taskType));
   }
 
