@@ -6,6 +6,7 @@ Append one row for every completed task. Keep request rows open until the owner 
 
 | Task | Branch | Tests / result | Owner check or follow-up |
 | --- | --- | --- | --- |
+| Repository rules | `codex/agents-rules` | Added root `AGENTS.md` with RULES, PRIORITIES, ASK-ME LIST, CHECKPOINT RULE, and REPORTING. Documentation-only; CI pending. | Merge after required checks pass. |
 | S-01 | `a/S-shared-phase0` | Baseline `node --test`: 67 passed, 0 failed on main commit `d6160f4659204ca9de8eaa10093d207221dea19b`; `npm` is unavailable locally. | Confirm `npm test` on CI. |
 | S-02 | `a/S-shared-phase0` | PR #6 is merged; main contains merge commit `51067283d1a7d3f7bb1b77ffa813cefdfe7580a3`. | None. |
 | S-03 | `a/S-shared-phase0` | PR #2 closed as superseded by #6. PRs #7–#16 form a sequential Windows-helper chain; all latest CI runs succeeded, but #9 is not mergeable. PR #17 also passes CI and is mergeable. | Resolve #9 without force-push; merge the Windows chain only after main protection and app-load checks. Request ChatGPT-B review of #17 because it changes `index.html`. |
@@ -108,6 +109,7 @@ Keep these requests open until the A owner records a response in this board.
 
 | Task | Branch / PR | Tests / result | Owner check or follow-up |
 | --- | --- | --- | --- |
+| B-002 verification | `codex/b002-browser-smoke` / PR #139 | Fresh Playwright context passed on Windows: no console/page errors; ORACLE/ULTRON switch; Study Hub task persistence across reload; 390px no horizontal overflow; service-worker offline reload; denied-microphone handling. Smoke test now enforces all six in CI. `npm test`: 100 passed; `sw:cache:check` passed. | CI pending. |
 | B-018 | `b/B-018-emergency-lock-ui` / PR #131, stacked on #36 | Added resilient runtime publication, explicit mount-error event, A-011 emergency-lock/session enforcement, confirmation-gated lock control, A-018 dry-run API sync and focused tests. GitHub Actions run #47243625285 passed. | Owner: browser-check `window.ULTRON`, mount-error fallback, confirmation, tool/AI revocation and reload behavior. |
 | B-037 | `b/B-037-flashcards-from-pdf-selection` / PR #132, stacked on #64 | Added selected-text flashcard creation with source document/page provenance and Study Workspace behavior coverage. GitHub Actions run #47242593725 passed on the final head. | Owner: open a PDF, extract text, select a passage, create and review a flashcard, and confirm page/source metadata. |
 | B-081 | `b/B-081-routine-history-dry-run-preview` / PR #134, stacked on #131 | Added local routine run history and a registered-tool dry-run preview with saved preview history, replay and delete controls. GitHub Actions run #47244461696 passed. | Owner: browser-check routine logging, effect display, replay and confirm no tool handler runs during preview. |
