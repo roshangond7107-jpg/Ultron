@@ -25,13 +25,48 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: "."
+
   deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  lighthouse:
+    name: Lighthouse release audit
+    runs-on: ubuntu-latest
+    needs: deploy
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: Run Lighthouse on the deployed site
+        run: |
+          npx --yes lighthouse@13.5.0 "${{ needs.deploy.outputs.page_url }}" \
+            --chrome-flags="--headless --no-sandbox" \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --preset=desktop \
+            --output=json \
+            --output-path=./lighthouse-report.json
+      - name: Enforce score budgets
+        run: node scripts/assert-lighthouse-report.mjs ./lighthouse-report.json
+      - name: Preserve Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle-lighthouse-report
+          path: lighthouse-report.json
+          if-no-files-found: ignore
+          retention-days: 14
