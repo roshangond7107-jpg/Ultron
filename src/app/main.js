@@ -3,6 +3,7 @@ import { createModeManager } from "./mode-manager.js";
 import { safeCalculate } from "./safe-calculator.js";
 import { createPermissionPrompt } from "./permission-prompt.js";
 import { createVoiceProfileManager } from "./voice-profile.js";
+import { recordRoutineRun } from "./routine-history.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -480,6 +481,7 @@ Pending reminders: ${e.length}.`);
   if (routine && !nested){
     nested = true; const out = [], outer = capture; capture = out;
     try { routine.steps.forEach(run); } finally { capture = outer; nested = false; }
+    recordRoutineRun(routine);
     return say(out.join('\n'));
   }
   if (/^(back ?up|export)( my)?( data)?$/.test(l)) return backup();
