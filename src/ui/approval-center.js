@@ -23,7 +23,7 @@ export function mountApprovalCenter(runtime, parent) {
     button.textContent = label;
     button.addEventListener("click", async () => {
       button.disabled = true;
-      try { await handler(); await refresh(); }
+      try { const result = await handler(); if (result?.ok === false) throw new Error(result.code || "Approval failed"); await refresh(); }
       catch { summary.textContent = "The decision could not be completed. Refresh and try again."; }
       finally { button.disabled = false; }
     });
@@ -35,7 +35,7 @@ export function mountApprovalCenter(runtime, parent) {
     const tasks = runtime.tasks.list().filter(task => task.status === "waiting-approval" && task.pendingApproval);
     let windows = [];
     try { windows = await runtime.windows.listApprovals(); } catch {}
-    const pendingWindows = Array.isArray(windows) ? windows : [];
+    const pendingWindows = Array.isArray(windows) ? windows : Array.isArray(windows?.data) ? windows.data : Array.isArray(windows?.data?.approvals) ? windows.data.approvals : [];
     summary.textContent = tasks.length + " task approval(s) · " + pendingWindows.length + " device approval(s)";
     for (const task of tasks) {
       const item = document.createElement("div");
@@ -53,8 +53,8 @@ export function mountApprovalCenter(runtime, parent) {
       const description = document.createElement("p");
       description.textContent = String(approval.readBack || approval.action || "Device action") + " · " + String(approval.status || "pending");
       item.append(description,
-        actionButton("APPROVE DEVICE ACTION", async () => { await runtime.windows.approve(approval.id); }),
-        actionButton("DENY DEVICE ACTION", async () => { await runtime.windows.deny(approval.id); }));
+        actionButton("APPROVE DEVICE ACTION", async () => runtime.windows.approve(approval.id)),
+        actionButton("DENY DEVICE ACTION", async () => runtime.windows.deny(approval.id)));
       list.appendChild(item);
     }
     if (!tasks.length && !pendingWindows.length) {
