@@ -25,3 +25,10 @@ test("detects Android mobile companion role and reports capabilities passively",
   assert.deepEqual(profile.roles, ["companion", "capture", "notifications"]);
   assert.equal(profile.capabilities.camera, false);
 });
+
+test("unknown viewport does not get misclassified as a mobile device", () => {
+  const profile = createDeviceProfile({});
+  assert.equal(profile.platform, "unknown");
+  assert.equal(profile.formFactor, "unknown");
+  assert.deepEqual(profile.roles, ["workspace"]);
+});
