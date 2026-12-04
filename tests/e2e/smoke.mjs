@@ -133,6 +133,7 @@ try {
       });
     }
   });
+  await page.waitForFunction(() => typeof window.ULTRON?.isOnline === "function", null, { timeout: 10000 });
   assert.equal(await page.evaluate(() => window.ULTRON.isOnline()), false, "fresh profile must start offline");
   await page.locator("#t").fill("go online");
   await page.locator("#f button").click();
