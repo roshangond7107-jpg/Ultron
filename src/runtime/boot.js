@@ -66,9 +66,15 @@ const runtime = Object.freeze({
     connect: async token => notifyWindows(await windowsAgent.connect(token)),
     disconnect: () => notifyWindows(windowsAgent.disconnect()),
     status: () => windowsAgent.status(),
-    submit: async (action, args) => notifyWindows(await windowsAgent.submit(action, args)),
+    submit: async (action, args) => {
+      if (!sessions.isActive(runtimeSession) || emergencyLock.isLocked()) return { ok: false, code: "EMERGENCY_LOCKED", message: "Windows actions are disabled by the ORACLE emergency lock." };
+      return notifyWindows(await windowsAgent.submit(action, args));
+    },
     listApprovals: async () => windowsAgent.listApprovals(),
-    approve: async id => notifyWindows(await windowsAgent.approve(id)),
+    approve: async id => {
+      if (!sessions.isActive(runtimeSession) || emergencyLock.isLocked()) return { ok: false, code: "EMERGENCY_LOCKED", message: "Windows approvals are disabled by the ORACLE emergency lock." };
+      return notifyWindows(await windowsAgent.approve(id));
+    },
     deny: async id => notifyWindows(await windowsAgent.deny(id))
   }),
   getIdentityProfile() { return getIdentityProfile(this.getMode()); },
