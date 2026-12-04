@@ -47,13 +47,20 @@ test("service worker blocks cross-origin traffic while offline and allows it onl
   const crossOrigin = "http://127.0.0.1:43210/should-be-blocked";
   const offlineResponse = await request(crossOrigin);
   assert.equal(offlineResponse.status, 503);
-  assert.equal(fetchCalls, 0, "offline cross-origin request must never reach the network");
+  assert.equal(fetchCalls, 0, "offline cross-origin requests must never reach the network");
+
+  const helperResponse = await request("http://127.0.0.1:4317/status", "POST");
+  assert.equal(helperResponse.status, 200, "the exact loopback Windows helper remains available offline");
+  assert.equal(fetchCalls, 1);
+  const otherPort = await request("http://127.0.0.1:4318/status", "POST");
+  assert.equal(otherPort.status, 503, "other loopback ports remain blocked offline");
+  assert.equal(fetchCalls, 1);
 
   settingsData.set("https://app.example/__oracle_network_mode__", new Response(String(Date.now() + 60_000)));
   const onlineResponse = await request(crossOrigin);
   assert.equal(onlineResponse.status, 200);
   assert.equal(await onlineResponse.text(), "allowed");
-  assert.equal(fetchCalls, 1);
+  assert.equal(fetchCalls, 2);
 });
 
 test("service worker claims existing clients when activated", async () => {
