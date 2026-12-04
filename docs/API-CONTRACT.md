@@ -44,6 +44,23 @@ Known errors:
 
 The route does not support `HEAD`. Responses use the shared JSON headers and `Cache-Control: no-store`.
 
+## `POST /api/audit/events`
+
+Accepts one local audit event and appends it to the private JSONL file. The socket peer must be loopback, and any supplied Origin must match the request Host. The browser client sends only an allowlisted summary; the server stamps the time and applies the audit logger's redaction. This write route is separate from the read-only `GET /api/audit` route. Per-install tokens are not yet required; that is tracked by A-006.
+
+Request `Content-Type: application/json`. The body is limited to 4 KiB and must contain exactly these string fields:
+
+```json
+{"actor":"assistant","tool":"notes.read","argsSummary":"input=object; fieldCount=1","result":"execution-started"}
+```
+
+- `actor`: `assistant`, `user` or `system`.
+- `tool`: a tool-style identifier, or `unknown` for a blocked invalid name.
+- `argsSummary`: at most 500 UTF-8 bytes; raw input values are not accepted from the runtime client.
+- `result`: a status such as `approval-granted`, `approval-denied`, `execution-started`, `execution-succeeded` or `execution-failed`, at most 160 UTF-8 bytes.
+
+Success: HTTP 201 `{"ok":true}`. Invalid events return 400, non-JSON content types return 415, oversized bodies return 413, non-loopback peers return 403, and write failures return 500. The route does not support GET or HEAD.
+
 ## `POST /api/chat`
 
 Request `Content-Type: application/json`.

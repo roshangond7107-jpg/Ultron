@@ -11,16 +11,18 @@ import { runDiagnostics } from "./diagnostics.js";
 import { createStudyWorkspace } from "../study/study-workspace.js";
 import { createSessionRegistry } from "../security/session-registry.js";
 import { createEmergencyLock } from "../security/emergency-lock.js";
+import { createAuditClient } from "../security/audit-client.js";
 
 const memory = createMemoryStore({ namespace: "ultron" });
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
-const tools = createToolRegistry();
+const auditLog = createAuditClient();
+const tools = createToolRegistry({ auditLog });
 const sessions = createSessionRegistry();
 const runtimeSession = sessions.open();
 const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
-const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
+const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8, auditLog });
 const studyWorkspace = createStudyWorkspace();
 
 tools.register("runtime.capabilities", () => detectCapabilities(), "Read browser capabilities without requesting permissions.");
