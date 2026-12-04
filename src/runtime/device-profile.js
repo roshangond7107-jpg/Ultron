@@ -6,18 +6,20 @@
 export function createDeviceProfile(env = globalThis) {
   const nav = env.navigator || {};
   const ua = String(nav.userAgent || "");
-  const width = Number((env.screen || {}).width) || 0;\n  const height = Number((env.screen || {}).height) || 0;\n  const hasViewport = width > 0 && height > 0;\n  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (Number(nav.maxTouchPoints) > 1 && hasViewport && Math.min(width, height) < 700);
+  const width = Number((env.screen || {}).width) || 0;
+  const height = Number((env.screen || {}).height) || 0;
+  const hasViewport = width > 0 && height > 0;
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+    (Number(nav.maxTouchPoints) > 1 && hasViewport && Math.min(width, height) < 700);
   const platform = /Android/i.test(ua) ? "android"
+    : /iPhone|iPad|iPod/i.test(ua) ? "ios"
     : /Windows/i.test(ua) ? "windows"
     : /Macintosh|Mac OS/i.test(ua) ? "mac"
     : /Linux/i.test(ua) ? "linux"
-    : /iPhone|iPad|iPod/i.test(ua) ? "ios"
     : "unknown";
-  const screen = env.screen || {};
-  const width = Number(screen.width) || 0;
-  const height = Number(screen.height) || 0;
-  const formFactor = mobile || Math.min(width, height) < 700 ? "mobile"
-    : Math.max(width, height) >= 1200 ? "desktop" : "tablet";
+  const formFactor = mobile ? "mobile"
+    : hasViewport && Math.max(width, height) >= 1200 ? "desktop"
+    : hasViewport ? "tablet" : "unknown";
   const capabilities = {
     secureContext: Boolean(env.isSecureContext),
     touch: Number(nav.maxTouchPoints) > 0,
@@ -30,14 +32,13 @@ export function createDeviceProfile(env = globalThis) {
     serial: Boolean(nav.serial),
     notifications: Boolean(env.Notification)
   };
+  const roles = formFactor === "mobile" ? ["companion", "capture", "notifications"]
+    : formFactor === "desktop" ? ["primary-runtime", "orchestration", "workspace"]
+    : formFactor === "tablet" ? ["companion", "workspace"] : ["workspace"];
   return Object.freeze({
     platform, formFactor,
     viewport: Object.freeze({ width, height }),
     capabilities: Object.freeze(capabilities),
-    roles: Object.freeze(formFactor === "mobile"
-      ? ["companion", "capture", "notifications"]
-      : formFactor === "desktop"
-        ? ["primary-runtime", "orchestration", "workspace"]
-         : formFactor === "tablet" ? ["companion", "workspace"] : ["workspace"])
+    roles: Object.freeze(roles)
   });
 }
