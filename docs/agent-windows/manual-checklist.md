@@ -5,6 +5,9 @@
 Automated tests run on Linux with test doubles. They do not prove Windows PowerShell, Explorer, ACL or batch-file behavior.
 
 - [ ] Confirm Node.js 20+ is installed.
+- [ ] Double-click the repository-root `START-ORACLE.bat`; confirm the browser opens only after `/api/health` responds.
+- [ ] Confirm the launcher reuses an already-running local server instead of starting a duplicate.
+- [ ] Confirm the Windows helper starts in a separate minimized window and `http://127.0.0.1:4317/health` responds.
 - [ ] Run `SETUP-AGENT.bat`; confirm local config files are created and ignored by Git.
 - [ ] Confirm no token is printed in the terminal.
 - [ ] Inspect `agents/windows/pairing-token` Windows Security permissions. Restrict it to your Windows user.
