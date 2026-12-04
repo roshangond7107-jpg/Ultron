@@ -11,9 +11,33 @@ export function mountApprovalCenter(runtime, parent) {
   summary.className = "telemetry-note";
   summary.setAttribute("aria-live", "polite");
   summary.textContent = "Checking pending approvals…";
+  const permissionHeading = document.createElement("h4");
+  permissionHeading.textContent = "COMMAND PERMISSIONS";
+  const permissionList = document.createElement("div");
+  permissionList.dataset.permissionList = "true";
   const list = document.createElement("div");
   list.dataset.approvalList = "true";
-  panel.append(heading, summary, list);
+  panel.append(heading, summary, permissionHeading, permissionList, list);
+
+  for (const tool of runtime.listTools()) {
+    const row = document.createElement("label");
+    row.className = "telemetry-note";
+    const name = document.createElement("span");
+    name.textContent = tool.name;
+    const select = document.createElement("select");
+    select.className = "telemetry-action";
+    select.setAttribute("aria-label", "Permission for " + tool.name);
+    for (const [value, label] of [["allowed", "Allow"], ["ask-first", "Ask first"], ["blocked", "Block"]]) {
+      select.add(new Option(label, value));
+    }
+    select.value = runtime.security.permissions.get(tool.name);
+    select.addEventListener("change", () => {
+      try { runtime.security.permissions.set(tool.name, select.value); }
+      catch { select.value = runtime.security.permissions.get(tool.name); }
+    });
+    row.append(name, select);
+    permissionList.appendChild(row);
+  }
   parent.appendChild(panel);
 
   const actionButton = (label, handler) => {
