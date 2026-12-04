@@ -121,7 +121,7 @@ const runtime = Object.freeze({
       ? ai.ask(input, options)
       : Promise.resolve({ ok: false, code: "session-revoked", text: "This runtime session has been revoked by the emergency lock." }),
     status: () => ai.status(),
-    providers: Object.freeze({ list: () => providerRouter.list(), selected: () => providerRouter.selected() })
+    providers: Object.freeze({ list: () => providerRouter.list(), selected: () => providerRouter.selected(), select: id => { const result = providerRouter.select(id); updateProviderStatus(); return result; } })
   }),
   deviceProfile: () => createDeviceProfile(),
   memoryContext: Object.freeze({
@@ -161,15 +161,37 @@ async function connectSameOriginAI() {
   try {
     const health = await fetch("/api/health", { headers: { accept: "application/json" } });
     if (!health.ok || !(await health.json()).aiConfigured) return false;
-    ai.setProvider("same-origin-api", async request => {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ mode: request.mode || "ORACLE", language: request.language || "en", preferences: request.preferences || {}, messages: request.messages || [{ role: "user", content: request.input }] }),
-        signal: request.signal
+    const response = await fetch("/api/providers", { headers: { accept: "application/json" } });
+    if (!response.ok) return false;
+    const data = await response.json();
+    const configured = Array.isArray(data.providers) ? data.providers : [];
+    for (const provider of configured) {
+      if (!provider || typeof provider.id !== "string") continue;
+      providerRouter.register(provider.id, async request => {
+        const result = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json" },
+          body: JSON.stringify({
+            provider: provider.id, task: request.task,
+            mode: request.mode || "ORACLE", language: request.language || "en",
+            preferences: request.preferences || {},
+            messages: request.messages || [{ role: "user", content: request.input }]
+          }),
+          signal: request.signal
+        });
+        if (!result.ok) throw new Error("AI provider request failed");
+        return result.json();
+      }, { enabled: true, consented: true, tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
+    }
+    if (!providerRouter.list().some(item => item.enabled)) return false;
+    ai.setProvider("multi-provider-router", async request => {
+      const latest = [...request.messages].reverse().find(message => message.role === "user")?.content || "";
+      const routed = await providerRouter.ask(latest, {
+        task: "auto", language: request.language, preferences: request.preferences,
+        mode: request.mode, messages: request.messages, signal: request.signal
       });
-      if (!response.ok) throw new Error("AI gateway request failed");
-      return response.json();
+      if (!routed.ok) throw new Error(routed.code);
+      return routed.text;
     });
     updateProviderStatus();
     return true;
@@ -181,7 +203,7 @@ async function connectSameOriginAI() {
 function updateProviderStatus() {
   const node = document.querySelector("[data-ai-provider-status]");
   if (!node) return;
-  node.textContent = ai.status().configured ? "AI GATEWAY · READY" : "AI GATEWAY · NOT CONFIGURED";
+  const selected = providerRouter.selected();\n  node.textContent = ai.status().configured ? "AI ROUTER · " + (selected || "AUTO TASK ROUTING").toUpperCase() : "AI ROUTER · NOT CONFIGURED";
 }
 
 function mountRuntimeControls(panel) {
@@ -192,7 +214,7 @@ function mountRuntimeControls(panel) {
   const provider = document.createElement("p");
   provider.className = "telemetry-note";
   provider.dataset.aiProviderStatus = "true";
-  provider.textContent = "AI GATEWAY · CHECKING";
+  provider.textContent = "AI GATEWAY · CHECKING";\n  const providerSelect = document.createElement("select");\n  providerSelect.className = "telemetry-action";\n  providerSelect.setAttribute("aria-label", "Choose AI provider");\n  providerSelect.add(new Option("AUTO · ROUTE BY TASK", ""));\n  providerSelect.addEventListener("change", () => { try { providerRouter.select(providerSelect.value || null); updateProviderStatus(); } catch { providerSelect.value = ""; } });
   const memoryButton = document.createElement("button");
   memoryButton.type = "button";
   memoryButton.className = "telemetry-action";
@@ -215,7 +237,7 @@ function mountRuntimeControls(panel) {
     const old = controls.querySelector("pre");
     if (old) old.replaceWith(output); else controls.appendChild(output);
   });
-  controls.append(provider, memoryButton, diagnosticsButton);
+  controls.append(provider, providerSelect, memoryButton, diagnosticsButton);
   panel.appendChild(controls);
 }
 
@@ -251,7 +273,7 @@ function mountTelemetry() {
   mountMemoryDashboard();
   mountRuntimeControls(panel);
   mountWindowsAgentPanel(runtime, panel);\n  mountApprovalCenter(runtime, panel);
-  connectSameOriginAI().then(updateProviderStatus);
+  connectSameOriginAI().then(() => {\n    const selector = panel.querySelector("[aria-label=\\"Choose AI provider\\"]");\n    if (selector) {\n      const selected = providerRouter.selected() || "";\n      selector.replaceChildren(new Option("AUTO · ROUTE BY TASK", ""));\n      providerRouter.list().filter(item => item.enabled).forEach(item => selector.add(new Option(item.label, item.id)));\n      selector.value = selected;\n    }\n    updateProviderStatus();\n  });
   window.addEventListener("oracle:network-mode", update);
 }
 
