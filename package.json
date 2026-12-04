@@ -8,6 +8,7 @@
     "start": "node server/index.js",
     "sw:cache": "node scripts/bump-sw-cache.mjs",
     "sw:cache:check": "node scripts/bump-sw-cache.mjs --check",
-    "pwa:check": "node scripts/check-pwa-readiness.mjs"
+    "pwa:check": "node scripts/check-pwa-readiness.mjs",
+    "prestart": "npm run sw:cache"
   }
 }

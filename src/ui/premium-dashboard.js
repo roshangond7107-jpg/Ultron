@@ -5,9 +5,50 @@ const backdrop=document.createElement("div");backdrop.id="drawerBackdrop";
 const drawer=document.createElement("aside");drawer.id="dashboardDrawer";drawer.setAttribute("aria-label","ORACLE workspace panels");drawer.setAttribute("aria-hidden","true");
 drawer.innerHTML='<div class="drawer-head"><span class="drawer-title">ORACLE WORKSPACE</span><button class="drawer-close" type="button" aria-label="Close panel">✕</button></div><div class="drawer-tabs" role="tablist"><button class="drawer-tab" data-tab="systems" aria-selected="true">Live Systems</button><button class="drawer-tab" data-tab="study" aria-selected="false">Study Hub</button><button class="drawer-tab" data-tab="memory" aria-selected="false">Memory</button><button class="drawer-tab" data-tab="settings" aria-selected="false">Settings</button><button class="drawer-tab" data-tab="diagnostics" aria-selected="false">Diagnostics</button><button class="drawer-tab" data-tab="privacy" aria-selected="false">Privacy</button></div><section class="drawer-section active" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device and runtime status. No AI API required.</p><div id="systemsMount"></div></div></section><section class="drawer-section" data-section="study"><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: priority tasks, revision, exams, flashcards, analytics and PDF progress.</p><div id="studyMount"></div></div></section><section class="drawer-section" data-section="memory"><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section><section class="drawer-section" data-section="settings"><div class="drawer-card"><h3>VOICE & DISPLAY</h3><p>Voice language and reply language controls.</p><div id="settingsMount"></div><button class="drawer-action" data-command="enable notifications">Enable notifications</button><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section><section class="drawer-section" data-section="diagnostics"><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div><button class="drawer-action" id="runDiagnostics">Run diagnostics</button></div></section><section class="drawer-section" data-section="privacy"><div class="drawer-card"><h3>PRIVACY & PERMISSIONS</h3><p>Study data is stored in this browser on this device. No cloud sync is enabled. Permissions are requested only after an explicit action.</p><div id="privacyMount"></div><button class="drawer-action" data-command="enable notifications">Request notification permission</button><button class="drawer-action" data-command="back up my data">Export legacy assistant data</button></div></section>';
 document.body.append(backdrop,drawer);
+
+// Give the shared workspace the correct identity and complete tab semantics.
+const workspaceTitle=drawer.querySelector(".drawer-title");
+function syncWorkspaceIdentity(){
+ const ultron=document.documentElement.dataset.assistantMode==="ultron";
+ if(workspaceTitle)workspaceTitle.textContent=ultron?"ULTRON COMMAND DECK":"ORACLE WORKSPACE";
+ drawer.setAttribute("aria-label",ultron?"ULTRON command deck panels":"ORACLE workspace panels");
+}
+drawer.querySelectorAll("[data-tab]").forEach(tab=>{
+ tab.setAttribute("role","tab");
+ tab.id="workspace-tab-"+tab.dataset.tab;
+ tab.setAttribute("aria-controls","workspace-panel-"+tab.dataset.tab);
+});
+drawer.querySelectorAll("[data-section]").forEach(section=>{
+ section.id="workspace-panel-"+section.dataset.section;
+ section.setAttribute("role","tabpanel");
+ section.setAttribute("aria-labelledby","workspace-tab-"+section.dataset.section);
+});
+syncWorkspaceIdentity();
+new MutationObserver(syncWorkspaceIdentity).observe(document.documentElement,{attributes:true,attributeFilter:["data-assistant-mode"]});
+
+// Surface mount failures in the app instead of leaving a silent blank panel.
+let runtimeNotice;
+function showRuntimeNotice(message){
+ if(!runtimeNotice){runtimeNotice=document.createElement("div");runtimeNotice.id="oracle-runtime-notice";runtimeNotice.setAttribute("role","status");runtimeNotice.setAttribute("aria-live","polite");document.body.append(runtimeNotice);}
+ runtimeNotice.textContent=String(message||"A workspace component could not load.").slice(0,240);
+ runtimeNotice.hidden=false;
+}
+window.addEventListener("ultron:mount-error",event=>showRuntimeNotice(event.detail?.message||"A workspace component could not load."));
+window.addEventListener("oracle:mount-error",event=>showRuntimeNotice(event.detail?.message||"A workspace component could not load."));
+
 const toggle=makeButton("PANELS","dashboard-toggle",()=>setOpen(true));toggle.id="dashboardToggle";toggle.setAttribute("aria-expanded","false");$("modeToggle").insertAdjacentElement("beforebegin",toggle);
 function setOpen(open){drawer.classList.toggle("open",open);backdrop.classList.toggle("open",open);drawer.setAttribute("aria-hidden",String(!open));toggle.setAttribute("aria-expanded",String(open));if(open)drawer.querySelector(".drawer-close").focus();else toggle.focus();}
-drawer.querySelector(".drawer-close").addEventListener("click",()=>setOpen(false));backdrop.addEventListener("click",()=>setOpen(false));document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawer.classList.contains("open"))setOpen(false)});
+drawer.querySelector(".drawer-close").addEventListener("click",()=>setOpen(false));backdrop.addEventListener("click",()=>setOpen(false));document.addEventListener("keydown",e=>{
+ if(!drawer.classList.contains("open"))return;
+ if(e.key==="Escape"){setOpen(false);return;}
+ if(e.key==="Tab"){
+  const items=[...drawer.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(node=>node.getClientRects().length);
+  if(!items.length)return;
+  const first=items[0],last=items[items.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+ }
+});
 drawer.querySelectorAll("[data-tab]").forEach(tab=>tab.addEventListener("click",()=>{drawer.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x===tab)));drawer.querySelectorAll("[data-section]").forEach(x=>x.classList.toggle("active",x.dataset.section===tab.dataset.tab));}));
 function mountExisting(){const telemetry=$("ultron-telemetry");if(telemetry&&!$("systemsMount").contains(telemetry))$("systemsMount").append(telemetry);const memory=document.querySelector(".memory-dashboard");if(memory&&!$("memoryMount").contains(memory))$("memoryMount").append(memory);const controls=telemetry?.querySelector(".telemetry-controls");if(controls){const diagnostics=controls.querySelector("button:last-of-type");if(diagnostics&&!$("diagnosticsMount").contains(diagnostics))$("diagnosticsMount").append(diagnostics);const provider=controls.querySelector("[data-ai-provider-status]");if(provider&&!$("systemsMount").contains(provider))$("systemsMount").append(provider);const memoryButton=controls.querySelector("button");if(memoryButton&&!$("memoryMount").contains(memoryButton))$("memoryMount").append(memoryButton);}}
 new MutationObserver(mountExisting).observe(document.body,{childList:true,subtree:true});mountExisting();
@@ -27,12 +68,12 @@ drawer.querySelectorAll("[data-command]").forEach(b=>b.addEventListener("click",
 $("runDiagnostics").addEventListener("click",()=>{const api=window.ULTRON;const data=api?.diagnostics?.()||{runtime:"not ready"};$("diagnosticsMount").querySelector("pre")?.remove();const pre=document.createElement("pre");pre.textContent=Object.entries(data).map(([k,v])=>k+": "+v).join("\n");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;color:#f4dfe0;font-size:11px";$("diagnosticsMount").append(pre);});
 const quick=[["Tasks","my tasks"],["Reminders","my reminders"],["Lessons","my lessons"],["Study","study summary"],["Calendar","calendar today"]];
 const chips=$("chips");chips.replaceChildren();for(const [label,cmd] of quick){const b=makeButton(label,"",()=>command(cmd));chips.append(b);}
-const mic=$("mic");if(mic){const observer=new MutationObserver(()=>{const state=mic.classList.contains("on")?"LISTENING":"IDLE";mic.dataset.state=state;});observer.observe(mic,{attributes:true,attributeFilter:["class"]});}
+// main.js owns the microphone state (idle/listening/thinking/speaking). Do not overwrite it here.
 window.addEventListener("ultron:ready",mountExisting);
 window.addEventListener("ultron:ready",()=>mountEmergencyLockControl({mount:$("systemsMount"),runtime:window.ULTRON,confirmAction:message=>window.confirm(message)}));
 
-let focusTimerId=null,focusDeadline=0,focusPhase="focus",focusRemaining=25*60000;
-function renderFocusTimer(node){const left=Math.max(0,Math.ceil((focusDeadline-Date.now())/1000));node.textContent=(focusPhase==="focus"?"FOCUS ":"BREAK ")+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");if(left===0&&focusTimerId){if(focusPhase==="focus"){focusPhase="break";focusRemaining=5*60000;focusDeadline=Date.now()+focusRemaining;node.textContent="BREAK 05:00";}else{clearInterval(focusTimerId);focusTimerId=null;node.textContent="SESSION COMPLETE";}}}
+let focusTimerId=null,focusDeadline=0,focusPhase="focus",focusRemaining=25*60000,focusDisplayNode=null,focusButtonNode=null;
+function renderFocusTimer(){const node=focusDisplayNode;if(!node)return;const left=Math.max(0,Math.ceil((focusDeadline-Date.now())/1000));node.textContent=(focusPhase==="focus"?"FOCUS ":"BREAK ")+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");if(left===0&&focusTimerId){if(focusPhase==="focus"){focusPhase="break";focusRemaining=5*60000;focusDeadline=Date.now()+focusRemaining;node.textContent="BREAK 05:00";}else{clearInterval(focusTimerId);focusTimerId=null;node.textContent="SESSION COMPLETE";if(focusButtonNode)focusButtonNode.textContent="START 25 / 5 FOCUS";}}}
 function mountPrivacy(){
  const node=$("privacyMount");if(!node)return;node.replaceChildren();
  const rows=[["Storage","Local browser storage"],["Cloud sync","Disabled"],["Notifications",("Notification" in window?Notification.permission:"unsupported")],["Camera","Not requested automatically"],["Network mode",window.ULTRON?.getNetworkMode?.()||"auto"]];
@@ -76,8 +117,8 @@ function mountStudyHub(){
  const globalSearchBtn=makeButton("SEARCH STUDY DATA","drawer-action",()=>{const results=api.search(globalSearch.value);alert(results.length?results.map(x=>x.collection+": "+(x.item.title||x.item.name||x.item.question||x.item.front||"Saved item")).join("\\n"):"No matches found.");});mount.append(globalSearchBtn);
 
 
- const focusDisplay=document.createElement("p");focusDisplay.setAttribute("aria-live","polite");focusDisplay.textContent="FOCUS 25:00";mount.append(focusDisplay);
- const focusButton=makeButton("START 25 / 5 FOCUS","drawer-action",()=>{if(focusTimerId){focusRemaining=Math.max(0,focusDeadline-Date.now());clearInterval(focusTimerId);focusTimerId=null;focusDisplay.textContent="TIMER PAUSED";focusButton.textContent="RESUME 25 / 5 FOCUS";return;}if(focusButton.textContent.startsWith("RESUME"))focusDeadline=Date.now()+focusRemaining;else{focusPhase="focus";focusRemaining=25*60000;focusDeadline=Date.now()+focusRemaining;}focusButton.textContent="PAUSE FOCUS";renderFocusTimer(focusDisplay);focusTimerId=setInterval(()=>renderFocusTimer(focusDisplay),1000);});mount.append(focusButton);
+ const focusDisplay=document.createElement("p");focusDisplay.setAttribute("aria-live","polite");focusDisplay.textContent=focusTimerId?"TIMER RUNNING":"FOCUS 25:00";mount.append(focusDisplay);focusDisplayNode=focusDisplay;
+ const focusButton=makeButton(focusTimerId?"PAUSE FOCUS":"START 25 / 5 FOCUS","drawer-action",()=>{if(focusTimerId){focusRemaining=Math.max(0,focusDeadline-Date.now());clearInterval(focusTimerId);focusTimerId=null;focusDisplay.textContent="TIMER PAUSED";focusButton.textContent="RESUME 25 / 5 FOCUS";return;}if(focusButton.textContent.startsWith("RESUME"))focusDeadline=Date.now()+focusRemaining;else{focusPhase="focus";focusRemaining=25*60000;focusDeadline=Date.now()+focusRemaining;}focusButton.textContent="PAUSE FOCUS";renderFocusTimer();focusTimerId=setInterval(renderFocusTimer,1000);});mount.append(focusButton);focusButtonNode=focusButton;if(focusTimerId)renderFocusTimer();
  const privacy=document.createElement("p");privacy.textContent="PRIVACY: "+(api.dataStatus().localOnly?"LOCAL-ONLY STORAGE · NO CLOUD SYNC":"Storage status unavailable");mount.append(privacy);
  const backupBtn=makeButton(api.backupReminderDue()?"BACKUP REMINDER · EXPORT NOW":"EXPORT STUDY BACKUP","drawer-action",()=>{const blob=new Blob([api.backup()],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="oracle-study-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);api.markBackupDone();backupBtn.textContent="BACKUP EXPORTED";});mount.append(backupBtn);
  const restoreInput=document.createElement("input");restoreInput.type="file";restoreInput.accept=".json,application/json";restoreInput.setAttribute("aria-label","Restore study backup");restoreInput.style.cssText="width:100%;margin:8px 0;color:#ddd";restoreInput.addEventListener("change",async()=>{const file=restoreInput.files?.[0];if(!file)return;if(!confirm("Replace the Study Hub data with this backup?"))return;try{api.restore(await file.text());alert("Study backup restored.");mount.dataset.ready="";mount.replaceChildren();mountStudyHub();}catch{alert("This backup file could not be restored.");}});mount.append(restoreInput);
@@ -92,8 +133,8 @@ function mountStudyHub(){
  const pdfLabel=document.createElement("p");pdfLabel.textContent="PDF LIBRARY · local PDFs open in your browser built-in viewer. PDF search and read-aloud are unavailable until a local PDF.js copy is added.";mount.append(pdfLabel);
  const pdfInput=document.createElement("input");pdfInput.type="file";pdfInput.accept="application/pdf,.pdf";pdfInput.setAttribute("aria-label","Choose a PDF file");pdfInput.style.cssText="width:100%;margin:8px 0;color:#ddd";mount.append(pdfInput);
  let currentPdfUrl=null;
- const goPage=makeButton("GO TO PDF PAGE","drawer-action",()=>{const n=Math.max(1,Number(document.querySelector('[aria-label="PDF page number"]')?.value)||1);if(currentPdfUrl){const frame=mount.querySelector('iframe[title="Local PDF preview"]');if(frame)frame.src=currentPdfUrl+"#page="+n;}});mount.append(goPage);
- pdfInput.addEventListener("change",()=>{const file=pdfInput.files?.[0];if(!file)return;if(currentPdfUrl)URL.revokeObjectURL(currentPdfUrl);currentPdfUrl=URL.createObjectURL(file);const record=api.pdf.add(file.name,0);const frame=document.createElement("iframe");frame.title="Local PDF preview";frame.src=currentPdfUrl;frame.style.cssText="width:100%;height:360px;border:1px solid #713039;border-radius:8px";mount.append(frame);const page=document.createElement("input");page.type="number";page.min="1";page.value=String(record.lastPage||1);page.setAttribute("aria-label","PDF page number");page.style.cssText=input.style.cssText;mount.append(page);const bookmark=makeButton("SAVE PAGE BOOKMARK","drawer-action",()=>{const n=Math.max(1,Number(page.value)||1);api.pdf.setPage(record.id,n);api.pdf.bookmark(record.id,n);alert("Page bookmark saved.");});mount.append(bookmark);});
+ const goPage=makeButton("GO TO PDF PAGE","drawer-action",()=>{const n=Math.max(1,Number(mount.querySelector('[aria-label="PDF page number"]')?.value)||1);if(currentPdfUrl){const frame=mount.querySelector('iframe[title="Local PDF preview"]');if(frame)frame.src=currentPdfUrl+"#page="+n;}});mount.append(goPage);
+ pdfInput.addEventListener("change",()=>{const file=pdfInput.files?.[0];if(!file)return;if(currentPdfUrl)URL.revokeObjectURL(currentPdfUrl);currentPdfUrl=URL.createObjectURL(file);mount.querySelector('iframe[title="Local PDF preview"]')?.remove();mount.querySelector('[aria-label="PDF page number"]')?.remove();mount.querySelector('[data-pdf-bookmark="true"]')?.remove();const record=api.pdf.add(file.name,0);const frame=document.createElement("iframe");frame.title="Local PDF preview";frame.src=currentPdfUrl;frame.style.cssText="width:100%;height:360px;border:1px solid #713039;border-radius:8px";mount.append(frame);const page=document.createElement("input");page.type="number";page.min="1";page.value=String(record.lastPage||1);page.setAttribute("aria-label","PDF page number");page.style.cssText=input.style.cssText;mount.append(page);const bookmark=makeButton("SAVE PAGE BOOKMARK","drawer-action",()=>{const n=Math.max(1,Number(page.value)||1);api.pdf.setPage(record.id,n);api.pdf.bookmark(record.id,n);alert("Page bookmark saved.");});bookmark.dataset.pdfBookmark="true";mount.append(bookmark);});
 
 }
 function pollStudyReminders(){const api=window.ULTRON?.study;if(!api)return;for(const reminder of api.reminders.due()){api.reminders.markNotified(reminder.id);if("Notification" in window&&Notification.permission==="granted"){try{new Notification("ORACLE reminder",{body:reminder.title})}catch{}}if(typeof window.say==="function")window.say("Reminder: "+reminder.title);}}
