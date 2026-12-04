@@ -77,7 +77,7 @@ export function createServerProviderRegistry({ env = process.env, fetchImpl = gl
   }
 
   return Object.freeze({
-    configured: () => configured.map(id => ({ id, kind: configs.get(id).kind, model: configs.get(id).model })),
+    configured: () => configured.map(id => ({ id, kind: configs.get(id).kind, model: configs.get(id).model, tasks: id === "gemini" ? ["general","vision","research","fast"] : id === "grok" ? ["general","reasoning","fast"] : ["general","reasoning","coding","research","fast"] })),
     hasAny: () => configs.size > 0,
     complete
   });
