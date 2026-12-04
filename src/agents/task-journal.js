@@ -26,8 +26,8 @@ const TERMINAL = new Set(["completed", "denied", "failed", "cancelled"]);
 const TRANSITIONS = Object.freeze({
   queued: new Set(["running", "cancelled"]),
   running: new Set(["paused", "waiting-approval", "interrupted", "completed", "failed", "cancelled"]),
-  paused: new Set(["queued", "cancelled"]),
-  "waiting-approval": new Set(["queued", "denied", "cancelled"]),
+  paused: new Set(["queued", "running", "cancelled"]),
+  "waiting-approval": new Set(["queued", "running", "denied", "cancelled"]),
   interrupted: new Set(["queued", "cancelled"]),
   completed: new Set(),
   denied: new Set(),
