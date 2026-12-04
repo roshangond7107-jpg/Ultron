@@ -55,13 +55,19 @@ test("recovery marks in-flight tasks interrupted and never resumes them", () => 
   firstSession.create({ id: "task-running", title: "In progress", totalSteps: 5 });
   firstSession.update("task-running", { status: "running", step: 2 });
   firstSession.create({ id: "task-queued", title: "Waiting in queue" });
+  firstSession.create({ id: "task-paused", title: "Paused task" });
+  firstSession.update("task-paused", { status: "running" });
+  firstSession.update("task-paused", { status: "paused" });
+  firstSession.create({ id: "task-approval", title: "Approval pending", status: "waiting-approval" });
 
   time = 200;
   const nextSession = createTaskJournal({ storage, now: () => ++time });
-  assert.equal(nextSession.recoverInterrupted(), 1);
-  assert.equal(nextSession.get("task-running").status, "interrupted");
+  assert.equal(nextSession.recoverInterrupted(), 4);
+  for (const id of ["task-running", "task-queued", "task-paused", "task-approval"]) {
+    assert.equal(nextSession.get(id).status, "interrupted");
+    assert.equal(nextSession.get(id).requiresApproval, true);
+  }
   assert.equal(nextSession.get("task-running").step, 2);
-  assert.equal(nextSession.get("task-queued").status, "queued");
   assert.equal(nextSession.recoverInterrupted(), 0);
 });
 
