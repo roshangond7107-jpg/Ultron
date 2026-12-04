@@ -266,7 +266,10 @@ function updateProviderStatus() {
   const node = document.querySelector("[data-ai-provider-status]");
   if (!node) return;
   const selected = providerRouter.selected();
-  node.textContent = ai.status().configured ? "AI ROUTER · " + (selected || "AUTO TASK ROUTING").toUpperCase() : "AI ROUTER · NOT CONFIGURED";
+  const configured = providerRouter.list();
+  const enabled = configured.some(item => item.enabled && item.consented);
+  node.textContent = ai.status().configured ? "AI ROUTER · " + (selected || "AUTO TASK ROUTING").toUpperCase()
+    : configured.length && !enabled ? "AI ROUTER · PROVIDER CONSENT REQUIRED" : "AI ROUTER · NOT CONFIGURED";
 }
 
 function mountRuntimeControls(panel) {
@@ -309,7 +312,14 @@ function mountRuntimeControls(panel) {
     const old = controls.querySelector("pre");
     if (old) old.replaceWith(output); else controls.appendChild(output);
   });
-  controls.append(provider, providerSelect, device, memoryButton, diagnosticsButton);
+  const consentHeading = document.createElement("h4");
+  consentHeading.textContent = "AI PROVIDER CONSENT";
+  const consentHint = document.createElement("p");
+  consentHint.className = "telemetry-note";
+  consentHint.textContent = "Provider calls are disabled until you explicitly enable one."; 
+  const consentList = document.createElement("div");
+  consentList.dataset.providerConsentList = "true";
+  controls.append(provider, providerSelect, consentHeading, consentHint, consentList, device, memoryButton, diagnosticsButton);
   panel.appendChild(controls);
 }
 
