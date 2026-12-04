@@ -60,7 +60,7 @@ export function createProviderRouter({ maxInputChars = 8000 } = {}) {
   }
 
   function candidates(task, requested) {
-    const taskType = TASKS.has(task) ? task : "general";
+    const taskType = task;
     if (requested || selected) {
       const manual = providers.get(requested || selected);
       return manual?.enabled ? [manual] : [];
@@ -81,6 +81,7 @@ export function createProviderRouter({ maxInputChars = 8000 } = {}) {
     }
     if (signal?.aborted) return { ok: false, code: "aborted", text: "The request was cancelled." };
     const taskType = task === "auto" ? inferProviderTask(input) : task;
+    if (!TASKS.has(taskType)) return { ok: false, code: "unsupported-task", text: "This task type is not supported by the current text-only AI gateway." };
     const available = candidates(taskType, requestedProvider);
     if (!available.length) return { ok: false, code: "provider-not-configured", text: "No consent-enabled provider is available for this task. Nothing was sent." };
     const provider = available[0];
