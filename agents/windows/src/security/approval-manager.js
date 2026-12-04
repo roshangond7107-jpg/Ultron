@@ -59,14 +59,21 @@ export function createApprovalManager({
   cancelWindowMs = 3_000,
   now = Date.now,
   randomUUID = nodeRandomUUID,
-  delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+  delay = ms => new Promise(resolve => setTimeout(resolve, ms)),
+  maxQueueEntries = 500
 } = {}) {
   const safeLevels = validateActionLevels(levels);
   if (typeof dispatch !== "function") throw new Error("An action dispatcher is required.");
   if (!Number.isInteger(ttlMs) || ttlMs < 1000) throw new Error("Approval expiry must be at least 1000 ms.");
   if (!Number.isInteger(cancelWindowMs) || cancelWindowMs < 0 || cancelWindowMs > 30_000) throw new Error("Cancel window must be between 0 and 30000 ms.");
+  if (!Number.isInteger(maxQueueEntries) || maxQueueEntries < 10 || maxQueueEntries > 10_000) throw new Error("maxQueueEntries must be between 10 and 10000.");
 
   const queue = new Map();
+
+  function pruneTerminal() {
+    const terminal = [...queue.values()].filter(item => !["pending", "approved-waiting", "executing"].includes(item.status));
+    while (queue.size >= maxQueueEntries && terminal.length) queue.delete(terminal.shift().id);
+  }
 
   function expirePending() {
     const time = now();
@@ -84,6 +91,8 @@ export function createApprovalManager({
 
   async function submit(action, args = {}) {
     expirePending();
+    pruneTerminal();
+    if (queue.size >= maxQueueEntries) throw new ApprovalError("NOT_ALLOWED", "Approval queue is full; finish or expire pending requests first.");
     const level = safeLevels[action] || "blocked";
     if (level === "blocked") throw new ApprovalError("BLOCKED", "This action is blocked by the current action-level policy.");
     if (level === "allow") {
@@ -158,6 +167,8 @@ export function createApprovalManager({
       .map(({ id, action, status, readBack, expiresAt, executeAt }) => ({ id, action, status, readBack, expiresAt, executeAt: executeAt ?? null }));
   }
 
+  function queueSize() { return queue.size; }
+
   function counts() {
     expirePending();
     const result = { pending: 0, approvedWaiting: 0, executed: 0, denied: 0, cancelled: 0, expired: 0, failed: 0 };
@@ -169,5 +180,5 @@ export function createApprovalManager({
     return result;
   }
 
-  return Object.freeze({ submit, approve, deny, listPending, counts, expirePending });
+  return Object.freeze({ submit, approve, deny, listPending, counts, expirePending, queueSize });
 }

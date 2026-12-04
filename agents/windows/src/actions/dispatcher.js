@@ -69,13 +69,18 @@ export function createActionDispatcher({
   timeoutMs = 5000,
   maxEntries = 100,
   screenshotOptions = {},
-  clipboardOptions = {}
+  clipboardOptions = {},
+  isEmergencyStopped = async () => false
 } = {}) {
   const appMap = new Map(apps.map(app => [app.id, app]));
   const folderList = [...approvedFolders];
   const options = realpath ? { realpath } : {};
   const screenshot = createScreenshotAction({ spawner, fs, realpath, approvedFolders, ...screenshotOptions });
   const clipboard = createClipboardActions({ spawner, ...clipboardOptions });
+
+  async function ensureNotStopped() {
+    if (await isEmergencyStopped()) throw new ActionError("BLOCKED", "Emergency stop is active; all actions are disabled.");
+  }
 
   async function approvedPath(path) {
     try {
@@ -86,6 +91,7 @@ export function createActionDispatcher({
   }
 
   async function openApp(id, { dryRun = false } = {}) {
+    await ensureNotStopped();
     const app = appMap.get(id);
     if (!app || isBlockedName(app.id) || isBlockedName(app.displayName)) {
       throw new ActionError("NOT_ALLOWED", "That application is not on the approved apps list.");
@@ -99,6 +105,7 @@ export function createActionDispatcher({
   }
 
   async function openFolder(path, { dryRun = false } = {}) {
+    await ensureNotStopped();
     const safePath = await approvedPath(path);
     if (dryRun) return { dryRun: true, action: "openFolder", path: safePath };
     const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
@@ -108,6 +115,7 @@ export function createActionDispatcher({
   }
 
   async function openFile(path, { dryRun = false } = {}) {
+    await ensureNotStopped();
     const safePath = await approvedPath(path);
     if (dryRun) return { dryRun: true, action: "openFile", path: safePath };
     const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
@@ -117,6 +125,7 @@ export function createActionDispatcher({
   }
 
   async function listFolder(path, { dryRun = false } = {}) {
+    await ensureNotStopped();
     const safePath = await approvedPath(path);
     if (dryRun) return { dryRun: true, action: "listFolder", path: safePath, limit: maxEntries };
     const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
@@ -139,6 +148,7 @@ export function createActionDispatcher({
   }
 
   async function fileInfo(path, { dryRun = false } = {}) {
+    await ensureNotStopped();
     const safePath = await approvedPath(path);
     if (dryRun) return { dryRun: true, action: "fileInfo", path: safePath };
     const info = await withTimeout(() => fs.stat(safePath), timeoutMs);
@@ -146,7 +156,12 @@ export function createActionDispatcher({
     return { size: info.size, modifiedAt: info.mtime.toISOString() };
   }
 
-  const handlers = { openApp, openFolder, openFile, listFolder, fileInfo, takeScreenshot: screenshot.takeScreenshot, clipboardRead: clipboard.clipboardRead, clipboardWrite: clipboard.clipboardWrite, clipboardClear: clipboard.clipboardClear };
+  async function takeScreenshot(args) { await ensureNotStopped(); return screenshot.takeScreenshot(args); }
+  async function clipboardRead(args) { await ensureNotStopped(); return clipboard.clipboardRead(args); }
+  async function clipboardWrite(text, args) { await ensureNotStopped(); return clipboard.clipboardWrite(text, args); }
+  async function clipboardClear(args) { await ensureNotStopped(); return clipboard.clipboardClear(args); }
+
+  const handlers = { openApp, openFolder, openFile, listFolder, fileInfo, takeScreenshot, clipboardRead, clipboardWrite, clipboardClear };
 
   return Object.freeze({
     async dispatch(action, args = {}) {
@@ -168,10 +183,10 @@ export function createActionDispatcher({
     openFile,
     listFolder,
     fileInfo,
-    takeScreenshot: screenshot.takeScreenshot,
-    clipboardRead: clipboard.clipboardRead,
-    clipboardWrite: clipboard.clipboardWrite,
-    clipboardClear: clipboard.clipboardClear,
+    takeScreenshot,
+    clipboardRead,
+    clipboardWrite,
+    clipboardClear,
     clipboardMetadata: clipboard.metadata
   });
 }
