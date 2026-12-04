@@ -183,7 +183,7 @@ async function connectSameOriginAI() {
         });
         if (!result.ok) throw new Error("AI provider request failed");
         return result.json();
-      }, { enabled: true, consented: true, tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
+      }, { enabled: providerConsent.has(provider.id, provider.model), consented: providerConsent.has(provider.id, provider.model), tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
     }
     providerRouter.configureRouting(data.routing || {});
     if (!providerRouter.list().some(item => item.enabled)) return false;
