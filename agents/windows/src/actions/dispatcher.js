@@ -1,6 +1,7 @@
 import { spawn as nodeSpawn } from "node:child_process";
 import { ActionError } from "./action-error.js";
 import { createScreenshotAction } from "./screenshot.js";
+import { createClipboardActions } from "./clipboard.js";
 import { readdir, stat, unlink } from "node:fs/promises";
 import { win32 } from "node:path";
 import { isBlockedName } from "../security/allow-lists.js";
@@ -67,12 +68,14 @@ export function createActionDispatcher({
   explorerPath = "C:\\Windows\\explorer.exe",
   timeoutMs = 5000,
   maxEntries = 100,
-  screenshotOptions = {}
+  screenshotOptions = {},
+  clipboardOptions = {}
 } = {}) {
   const appMap = new Map(apps.map(app => [app.id, app]));
   const folderList = [...approvedFolders];
   const options = realpath ? { realpath } : {};
   const screenshot = createScreenshotAction({ spawner, fs, realpath, approvedFolders, ...screenshotOptions });
+  const clipboard = createClipboardActions({ spawner, ...clipboardOptions });
 
   async function approvedPath(path) {
     try {
@@ -143,16 +146,18 @@ export function createActionDispatcher({
     return { size: info.size, modifiedAt: info.mtime.toISOString() };
   }
 
-  const handlers = { openApp, openFolder, openFile, listFolder, fileInfo, takeScreenshot: screenshot.takeScreenshot };
+  const handlers = { openApp, openFolder, openFile, listFolder, fileInfo, takeScreenshot: screenshot.takeScreenshot, clipboardRead: clipboard.clipboardRead, clipboardWrite: clipboard.clipboardWrite, clipboardClear: clipboard.clipboardClear };
 
   return Object.freeze({
     async dispatch(action, args = {}) {
       const handler = handlers[action];
       if (!handler) throw new ActionError("NOT_ALLOWED", "This action is not available.");
       try {
-        const invocation = action === "takeScreenshot"
+        const invocation = action === "takeScreenshot" || action === "clipboardRead" || action === "clipboardClear"
           ? () => handler({ approved: args.approved === true, dryRun: args.dryRun === true })
-          : () => handler(args.id ?? args.path, { dryRun: args.dryRun === true });
+          : action === "clipboardWrite"
+            ? () => handler(args.text, { approved: args.approved === true, dryRun: args.dryRun === true })
+            : () => handler(args.id ?? args.path, { dryRun: args.dryRun === true });
         return await withTimeout(invocation, timeoutMs * 2);
       } catch (error) {
         throw safeError(error);
@@ -163,6 +168,10 @@ export function createActionDispatcher({
     openFile,
     listFolder,
     fileInfo,
-    takeScreenshot: screenshot.takeScreenshot
+    takeScreenshot: screenshot.takeScreenshot,
+    clipboardRead: clipboard.clipboardRead,
+    clipboardWrite: clipboard.clipboardWrite,
+    clipboardClear: clipboard.clipboardClear,
+    clipboardMetadata: clipboard.metadata
   });
 }
