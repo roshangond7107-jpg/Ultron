@@ -58,7 +58,8 @@ export function createProviderRouter({ defaultProvider = null, maxInputChars = 8
       return { ok: false, code: "invalid-input", text: "Please send a valid message within the supported length." };
     }
     if (signal?.aborted) return { ok: false, code: "aborted", text: "The request was cancelled." };
-    const taskType = task === "auto" ? inferProviderTask(input) : task;\n    const available = candidates(taskType, requestedProvider);
+    const taskType = task === "auto" ? inferProviderTask(input) : task;
+    const available = candidates(taskType, requestedProvider);
     if (!available.length) return { ok: false, code: "provider-not-configured", text: "No consent-enabled provider is available for this task. Nothing was sent." };
     const provider = available[0];
     try {
