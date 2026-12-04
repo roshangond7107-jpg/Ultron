@@ -2,6 +2,7 @@ import { createLegacyStore, LEGACY_KEYS } from "./legacy-store.js";
 import { createModeManager } from "./mode-manager.js";
 import { safeCalculate } from "./safe-calculator.js";
 import { finalSpeechTranscript } from "./speech-results.js";
+import { parseChatGPTCommand } from "./chatgpt-command.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -381,6 +382,8 @@ Tap the core and talk, or type "help".`;
 function run(raw){
   let c = raw.trim().replace(/^(hey |ok |okay )?oracle\b[,\s]*/i,'').replace(/\ba\.m\.?/gi,'am').replace(/\bp\.m\.?/gi,'pm').replace(/[.?!]+$/,'')
     .replace(/^(note|take a note|add note|add task|add question|add class),\s*/i,'$1 ');
+  const chatGPTQuestion = parseChatGPTCommand(c);
+  if (chatGPTQuestion) c = chatGPTQuestion;
   let l = c.toLowerCase();
   let m;
   if (!l) return say('Yes?');
