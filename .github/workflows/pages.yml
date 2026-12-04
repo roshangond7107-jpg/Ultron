@@ -51,7 +51,8 @@ jobs:
         with:
           node-version: 22
       - name: Install Chrome
-        uses: browser-actions/setup-chrome@v1
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v2
       - name: Run Lighthouse on the deployed site
         run: |
           npx --yes lighthouse@13.5.0 "${{ needs.deploy.outputs.page_url }}" \
