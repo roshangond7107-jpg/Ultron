@@ -22,26 +22,26 @@ drawer.setAttribute("aria-label", "ORACLE workspace panels");
 drawer.setAttribute("aria-hidden", "true");
 drawer.innerHTML =
   '<div class="drawer-head">' +
-    '<span class="drawer-title">WORKSPACE</span>' +
+    '<span class="drawer-title">ORACLE WORKSPACE</span>' +
     '<div class="drawer-head-actions">' +
       '<button class="drawer-dock-btn" id="dockWorkspaceBtn" type="button" aria-pressed="false">DOCK</button>' +
       '<button class="drawer-close" type="button" aria-label="Close panel">✕</button>' +
     '</div>' +
   '</div>' +
   '<div class="drawer-tabs" role="tablist" aria-label="Workspace sections">' +
-    '<button class="drawer-tab" id="tab-systems" role="tab" data-tab="systems" aria-controls="panel-systems" aria-selected="true" tabindex="0">Live Systems</button>' +
-    '<button class="drawer-tab" id="tab-study" role="tab" data-tab="study" aria-controls="panel-study" aria-selected="false" tabindex="-1">Study Hub</button>' +
-    '<button class="drawer-tab" id="tab-memory" role="tab" data-tab="memory" aria-controls="panel-memory" aria-selected="false" tabindex="-1">Memory</button>' +
-    '<button class="drawer-tab" id="tab-settings" role="tab" data-tab="settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">Settings</button>' +
-    '<button class="drawer-tab" id="tab-diagnostics" role="tab" data-tab="diagnostics" aria-controls="panel-diagnostics" aria-selected="false" tabindex="-1">Diagnostics</button>' +
-    '<button class="drawer-tab" id="tab-privacy" role="tab" data-tab="privacy" aria-controls="panel-privacy" aria-selected="false" tabindex="-1">Privacy</button>' +
+    '<button class="drawer-tab" id="workspace-tab-systems" role="tab" data-tab="systems" aria-controls="workspace-panel-systems" aria-selected="true" tabindex="0">Live Systems</button>' +
+    '<button class="drawer-tab" id="workspace-tab-study" role="tab" data-tab="study" aria-controls="workspace-panel-study" aria-selected="false" tabindex="-1">Study Hub</button>' +
+    '<button class="drawer-tab" id="workspace-tab-memory" role="tab" data-tab="memory" aria-controls="workspace-panel-memory" aria-selected="false" tabindex="-1">Memory</button>' +
+    '<button class="drawer-tab" id="workspace-tab-settings" role="tab" data-tab="settings" aria-controls="workspace-panel-settings" aria-selected="false" tabindex="-1">Settings</button>' +
+    '<button class="drawer-tab" id="workspace-tab-diagnostics" role="tab" data-tab="diagnostics" aria-controls="workspace-panel-diagnostics" aria-selected="false" tabindex="-1">Diagnostics</button>' +
+    '<button class="drawer-tab" id="workspace-tab-privacy" role="tab" data-tab="privacy" aria-controls="workspace-panel-privacy" aria-selected="false" tabindex="-1">Privacy</button>' +
   '</div>' +
-  '<section class="drawer-section active" id="panel-systems" role="tabpanel" aria-labelledby="tab-systems" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device, Windows helper and runtime status. No AI API required.</p><div id="systemsMount"></div></div></section>' +
-  '<section class="drawer-section" id="panel-study" role="tabpanel" aria-labelledby="tab-study" data-section="study" hidden><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: tasks, focus timer, flashcards, notes, lessons, timetable and PDF reader.</p><div id="studyMount"></div></div></section>' +
-  '<section class="drawer-section" id="panel-memory" role="tabpanel" aria-labelledby="tab-memory" data-section="memory" hidden><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section>' +
-  '<section class="drawer-section" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" data-section="settings" hidden><div class="drawer-card"><h3>VOICE &amp; DISPLAY</h3><p>Voice language, reply style and temporary network access.</p><div id="settingsMount"></div><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section>' +
-  '<section class="drawer-section" id="panel-diagnostics" role="tabpanel" aria-labelledby="tab-diagnostics" data-section="diagnostics" hidden><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div></div></section>' +
-  '<section class="drawer-section" id="panel-privacy" role="tabpanel" aria-labelledby="tab-privacy" data-section="privacy" hidden><div class="drawer-card"><h3>PRIVACY &amp; PERMISSIONS</h3><p>Study data stays in this browser on this device. No cloud sync is enabled.</p><div id="privacyMount"></div><button class="drawer-action" data-command="enable notifications">Request notification permission</button></div></section>';
+  '<section class="drawer-section active" id="workspace-panel-systems" role="tabpanel" aria-labelledby="workspace-tab-systems" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device, AI provider consent, Windows helper and approval centre. No external AI runs without opt-in.</p><div id="systemsMount"></div></div></section>' +
+  '<section class="drawer-section" id="workspace-panel-study" role="tabpanel" aria-labelledby="workspace-tab-study" data-section="study" hidden><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: tasks, focus timer, flashcards, notes, lessons, timetable and PDF reader.</p><div id="studyMount"></div></div></section>' +
+  '<section class="drawer-section" id="workspace-panel-memory" role="tabpanel" aria-labelledby="workspace-tab-memory" data-section="memory" hidden><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section>' +
+  '<section class="drawer-section" id="workspace-panel-settings" role="tabpanel" aria-labelledby="workspace-tab-settings" data-section="settings" hidden><div class="drawer-card"><h3>VOICE &amp; DISPLAY</h3><p>Voice language, reply style and temporary network access.</p><div id="settingsMount"></div><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section>' +
+  '<section class="drawer-section" id="workspace-panel-diagnostics" role="tabpanel" aria-labelledby="workspace-tab-diagnostics" data-section="diagnostics" hidden><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div></div></section>' +
+  '<section class="drawer-section" id="workspace-panel-privacy" role="tabpanel" aria-labelledby="workspace-tab-privacy" data-section="privacy" hidden><div class="drawer-card"><h3>PRIVACY &amp; PERMISSIONS</h3><p>Study data stays in this browser on this device. No cloud sync is enabled.</p><div id="privacyMount"></div><button class="drawer-action" data-command="enable notifications">Request notification permission</button></div></section>';
 
 document.body.append(backdrop, drawer);
 
@@ -82,7 +82,16 @@ $("dockWorkspaceBtn")?.addEventListener("click", () => {
 drawer.querySelector(".drawer-close").addEventListener("click", () => setOpen(false));
 backdrop.addEventListener("click", () => setOpen(false));
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && drawer.classList.contains("open") && !isDocked()) setOpen(false);
+  if (!drawer.classList.contains("open") || isDocked()) return;
+  if (e.key === "Escape") { setOpen(false); return; }
+  if (e.key === "Tab") {
+    const items = [...drawer.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+      .filter(node => node.getClientRects().length);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
 });
 
 const tabs = [...drawer.querySelectorAll("[data-tab]")];
@@ -188,25 +197,22 @@ function command(value) {
 }
 drawer.querySelectorAll("[data-command]").forEach(b => b.addEventListener("click", () => command(b.dataset.command)));
 
-// Status strip wiring (posture, quick network toggle, compact HUD, lock & mount error banners)
 function syncIdentityPosture() {
   const mode = (document.documentElement.dataset.assistantMode || "oracle").toUpperCase();
+  const ultron = mode === "ULTRON";
   const posture = $("modePosture");
   if (posture) {
-    posture.textContent = mode === "ULTRON"
-      ? "⚠ ULTRON · OVERRIDE ARMED"
-      : "ORACLE · ADVISORY";
+    posture.textContent = ultron ? "⚠ ULTRON · OVERRIDE ARMED" : "ORACLE · ADVISORY";
   }
   const input = $("t");
   if (input) {
-    input.placeholder = mode === "ULTRON"
-      ? "Enter directive or command…"
-      : "Say or type: help";
+    input.placeholder = ultron ? "Enter directive or command…" : "Say or type: help";
   }
   const drawerTitle = drawer.querySelector(".drawer-title");
   if (drawerTitle) {
-    drawerTitle.textContent = mode === "ULTRON" ? "ULTRON COMMAND DECK" : "ORACLE WORKSPACE";
+    drawerTitle.textContent = ultron ? "ULTRON COMMAND DECK" : "ORACLE WORKSPACE";
   }
+  drawer.setAttribute("aria-label", ultron ? "ULTRON command deck panels" : "ORACLE workspace panels");
 }
 new MutationObserver(syncIdentityPosture).observe(document.documentElement, { attributes: true, attributeFilter: ["data-assistant-mode"] });
 syncIdentityPosture();
@@ -241,12 +247,14 @@ window.addEventListener("oracle:emergency-lock", () => {
   const banner = $("emergencyBanner");
   if (banner) banner.hidden = false;
 });
-window.addEventListener("ultron:mount-error", event => {
+const showMountNotice = event => {
   const banner = $("mountErrorBanner");
   if (!banner) return;
-  banner.textContent = event?.detail?.message || "Optional workspace panels could not mount.";
+  banner.textContent = String(event?.detail?.message || "Optional workspace panels could not mount.").slice(0, 240);
   banner.hidden = false;
-});
+};
+window.addEventListener("ultron:mount-error", showMountNotice);
+window.addEventListener("oracle:mount-error", showMountNotice);
 
 function mountPrivacy() {
   const node = $("privacyMount");

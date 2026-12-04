@@ -335,3 +335,13 @@ html[data-assistant-mode="ultron"] #dashboardDrawer{
 @media(min-width:1024px){
   #log{min-height:clamp(250px,36vh,430px)}
 }
+
+/* Telemetry approval centre, provider consent & device ecosystem controls */
+#dashboardDrawer .drawer-card,#systemsMount,#studyMount,#memoryMount,#settingsMount,#diagnosticsMount,#privacyMount{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#dashboardDrawer p,#dashboardDrawer pre,#dashboardDrawer li{overflow-wrap:anywhere}
+#studyMount button,#privacyMount button,#diagnosticsMount button{max-width:100%}
+#studyMount iframe{display:block;max-width:100%}
+.telemetry-controls h3,.telemetry-controls h4{margin:10px 0 4px;font:700 10.5px ui-monospace,monospace;letter-spacing:.1em;color:var(--glow)}
+label.telemetry-note{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--fg)}
+label.telemetry-note input[type="checkbox"]{accent-color:var(--glow);flex:none}
+#systemsMount select.telemetry-action{width:100%;max-width:100%}

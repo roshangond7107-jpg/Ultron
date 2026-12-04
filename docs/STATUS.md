@@ -3,25 +3,25 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** b81d0318258f7f4a2f8f3114fa7f67d541a7e48c
+**Reviewed commit:** 2eafc332dc35b49460f7ba1d1f3935da4b4fca46
 **Application version in package/runtime:** 0.8.0  
-**Review date:** 2026-12-04
+**Review date:** 2026-12-05
 
 ## Executive status
 
-The current main branch contains a modular browser-based PWA, a Node.js same-origin API gateway, a local-first Study Hub, a provider-neutral AI adapter, an explicit permission and audit core, a temporary offline-by-default network gate, and a confirmation-gated emergency lock. PRs #7–#17 are integrated in order. Durable task controls and progress streaming are in recovered PR #138 and are being revalidated against the permission and network gates. Device pairing/synchronisation, Android agents, general OS control, durable background recovery, universal document parsing/OCR, semantic knowledge storage, and specialised agents remain unimplemented or partial.
+The current main branch contains a modular browser-based PWA, a Node.js same-origin AI gateway with OpenAI/Claude/Gemini/Grok adapters, task-aware routing and explicit per-provider opt-in, a local-first Study Hub, an approval centre for task/device actions, per-command allow/ask-first/block controls, a temporary offline-by-default network gate, and a confirmation-gated emergency lock. The Windows helper browser bridge and Windows 11 one-click launcher are integrated. PR #151 merged provider-specific consent, and PR #152 merged the device-readiness panel. PR #152 is `2eafc332dc35b49460f7ba1d1f3935da4b4fca46`; its Node 20/22, PWA, service-worker and Chromium Playwright checks passed. PR #150 adds the multi-provider router, approval-centre integration and passive device profiles. Device profiles are readiness metadata only: account pairing, encrypted sync, Android agents, wearable pairing and task handoff are not implemented. Live external provider calls are not validated because no provider credentials are configured. Durable background recovery, universal document parsing/OCR, semantic knowledge storage and specialised agents remain unimplemented or partial.
 
-The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); it is not the current test count. PR #17 is main at `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c`; its 191-test local suite, cache check, required GitHub test, and Chromium smoke passed. The browser smoke covers runtime exposure and emergency lock. No claim is made that all Experience tasks are complete.
+The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); it is not the current test count. PR #146's Windows launcher checks Node.js 20+, starts/reuses the app and helper, and waits for health endpoints. A native Windows CI workflow has tested the launcher on a GitHub-hosted Windows runner. The owner's physical Windows laptop, real Android installation, microphone/camera permissions and wearable hardware have not been tested. No claim is made that all project requirements are complete.
 
 ## Verified repository baseline
 
-- `main` points to `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c` (tree `a5b2e59d297bf68eae3de6b915ddd32a244476ad`).
+- `main` points to `2eafc332dc35b49460f7ba1d1f3935da4b4fca46` after PR #152.
 - The root contains `index.html`, `src/`, `server/`, `agents/windows/`, `tests/`, `sw.js`, `package.json`, and GitHub workflows.
 - `package.json` reports version `0.8.0`, uses ES modules, and defines `npm test` as `node --test`.
 - `index.html` loads the modular app entry point in `src/app/main.js` and runtime modules in `src/runtime/boot.js`.
 - Study data is local-first and stored through localStorage in `src/study/study-workspace.js`; this is not IndexedDB or cross-device sync.
-- The server-side AI gateway is optional. No provider or paid API is enabled by default.
-- GitHub Actions tests and Chromium smoke workflows run on pull requests to `main`; the Windows helper workflow covers the dedicated helper lane.
+- The server-side AI gateway is optional. No provider or paid API is enabled by default; each configured provider requires a browser-local, model-bound opt-in before chat requests are sent.
+- GitHub Actions tests and Chromium smoke workflows run on pull requests to `main`; the Windows helper workflow covers the dedicated helper lane. PR #147 adds a native Windows startup smoke test but is not merged.
 - `docs/LAST-GOOD.md`, `docs/OWNERSHIP.md`, `docs/HANDOFF.md`, `docs/API-CONTRACT.md`, `docs/STATUS.md`, `docs/BACKLOG.md`, `docs/TEST-INVENTORY.md`, and the consolidated archive are present on main.
 
 ## Consolidated historical phase record
@@ -48,18 +48,18 @@ Status meanings: **Partial** = a useful subset exists, but material requirements
 | # | Requirement | Status | Evidence and gaps |
 |---|---|---|---|
 | 1 | Identity and modes | Partial | `src/ai/identity-profiles.js`, `src/core/mode-manager.js`, `src/runtime/boot.js`, `index.html`. ORACLE/ULTRON profiles and mode persistence exist; mode sharing is local to the current browser, not a multi-device shared configuration. |
-| 2 | Multi-device ecosystem | Missing | No account/device pairing or sync implementation found. `agents/windows/` is limited scaffolding; no Android companion is present. |
+| 2 | Multi-device ecosystem | Partial (readiness only) | `src/runtime/device-profile.js` passively classifies desktop, phone and tablet roles. The Live Systems panel reports local session state and explicitly shows remote devices as not paired. Account pairing, encrypted sync, Android companion app, wearable pairing and task handoff are not implemented. |
 | 3 | App and device control | Partial | `index.html`, `src/runtime/device-capabilities.js`, `src/tools/tool-registry.js`, `agents/windows/src/`. Some browser commands and explicit handoffs exist; no general supported-app automation or full Windows/Android control. |
 | 4 | Communication | Partial | `index.html` includes contact and confirmation-gated handoff flows. No verified official WhatsApp/Telegram API integration or direct message delivery is present. |
-| 5 | AI intelligence | Partial | `src/ai/conversation-engine.js`, `server/index.js`, `src/ai/identity-profiles.js`. Provider-neutral adapter and optional same-origin gateway exist; no provider configured by default, no demonstrated provider router or local LLM. Hindi/English/Hinglish support is partial and browser-dependent. |
+| 5 | AI intelligence | Partial (multi-provider routing integrated) | `src/ai/provider-router.js`, `src/ai/provider-consent.js`, `server/ai-provider-registry.js`, `server/index.js`. OpenAI, Claude, Gemini and Grok adapters, task routing, manual selection and model-bound per-provider opt-in/revocation are implemented. No provider is configured by default; live external calls and local LLM inference are not validated. Hindi/English/Hinglish support remains browser-dependent. |
 | 6 | File/document intelligence | Partial | `src/ui/premium-dashboard.js`, `src/study/study-workspace.js`, `index.html`, `sw.js`. A local PDF selection/viewer and bounded extraction path exist; current UI caps extraction at 500 pages and lazily loads PDF.js. DOCX/PPTX/XLSX parsing, OCR, source/page-grounded answers and cross-device approved-folder search are not implemented. |
 | 7 | Background agent system | Stub | `src/agents/agent-orchestrator.js`. Plans execute synchronously after approval; no persistent queue, pause/resume/cancel, restart recovery or completion notifications. |
 | 8 | Personal knowledge brain | Partial | `src/memory/memory-store.js`, `src/memory/context-retrieval.js`, `src/ui/memory-dashboard.js`. Local opt-in keyword retrieval exists; no embedding store, semantic/hybrid retrieval, source trust labels or knowledge graph. |
 | 9 | Study and productivity | Partial (substantial foundation) | `src/study/study-workspace.js`, `src/ui/premium-dashboard.js`, `tests/study-workspace.test.mjs`. Tasks, notes, timetable, reminders, exams, flashcards, mistakes, lessons, quiz results, sessions, PDF metadata, planner, revision schedule, analytics and backups exist. Preserve and regression-test these features; richer import/export, content generation and migration coverage remain. |
-| 10 | Security and privacy | Partial | `server/index.js`, `src/tools/tool-registry.js`, `src/agents/agent-orchestrator.js`, `src/runtime/device-capabilities.js`. Server-side secrets, same-origin checks, input limits, explicit tool approval and permission-on-action are present. Device authentication, encrypted sync/storage, sandboxing, comprehensive audit logs, emergency disconnect and revocation are not complete. |
+| 10 | Security and privacy | Partial | `server/index.js`, `src/tools/tool-registry.js`, `src/agents/agent-orchestrator.js`, `src/ui/approval-center.js`, `src/security/permissions.js`. Server-side secrets, same-origin checks, input limits, per-command allow/ask-first/block settings, explicit task/device approvals and local audit controls exist. Device authentication, encrypted sync/storage, full revocation, sandboxing and a complete emergency-disconnect protocol remain incomplete. |
 | 11 | Task orchestrator and specialised agents | Stub / Partial | `src/agents/agent-orchestrator.js`, `src/tools/tool-registry.js`. A bounded allow-listed plan executor exists; specialised research/file/browser/study/communication agents and result verification pipeline do not. |
 | 12 | Recommended additional features | Partial | Some quick actions, local search, permission prompts, device capability reporting and approval-gated tools exist. Device locator, universal search, routine builder, task dashboard, persistent history and cross-device clipboard are not complete. |
-| 13 | User experience | Partial | `index.html`, `src/ui/premium-dashboard.js`, `src/ui/premium-dashboard.css`. Responsive dashboard, mode toggle, voice/language controls and panels exist; onboarding, comprehensive task management, device connection state, permission center and real device verification remain. |
+| 13 | User experience | Partial | `index.html`, `src/ui/premium-dashboard.js`, `src/ui/premium-dashboard.css`, `src/ui/approval-center.js`, `src/runtime/boot.js`. Responsive dashboard, mode toggle, voice/language controls, approval centre, provider consent controls and passive device readiness state exist. Physical laptop/Android accessibility, real provider credentials and wearable pairing still require validation. |
 
 ## Validation and release gates
 
@@ -101,3 +101,20 @@ This consolidated file supersedes them as the current status summary, but the ar
 ## Primary developer update — 2026-12-04
 
 A browser bridge is under development in PR `agent/windows-helper-browser-bridge`. It connects the existing loopback Windows helper to ORACLE's LIVE SYSTEMS panel using a session-only pairing token and exact-origin CORS. It exposes approval-gated open-app, approved-file and approved-folder actions, plus natural commands for Notepad/Calculator and approved paths. This is not yet merged or physically verified on the owner's Windows laptop. Do not describe the Windows bridge as release-ready until CI, browser smoke and the owner's local helper pairing are verified.
+
+
+## Windows laptop startup — 2026-12-04
+
+- **Integrated:** PR #144 connects the local Windows helper to the browser UI; PR #146 adds the root one-click launcher and setup instructions.
+- **Automated evidence:** PR #146's required tests and Chromium smoke passed. PR #147's Windows runner parsed the PowerShell launcher, passed the project and helper test suites, and ran the actual launcher with both local health endpoints responding.
+- **Not yet verified:** the owner's physical Windows 11 laptop, its Node/npm installation, local security software, browser launch, and manual pairing. Keep these marked UNTESTED until the owner completes `docs/agent-windows/manual-checklist.md`.
+
+## Current integration update — 2026-12-05
+
+The earlier dated progress sections below this executive summary are historical records. The following is the current integration state:
+
+- PR #149 merged ORACLE/ULTRON identity polish, dashboard stability and service-worker cache handling.
+- PR #150 merged the consent-aware multi-provider router, server adapters for OpenAI/Claude/Gemini/Grok, task/device approval inbox, per-command permission controls and passive device profiles.
+- PR #151 merged per-provider, exact-model opt-in/revocation. No configured provider is enabled by default. Node 20/22, service-worker/PWA and Chromium Playwright checks passed on the merged PR head.
+- PR #152 merged the honest local-active / remote-not-paired status panel and more accurate iPad/Android-tablet detection. It does not implement account pairing, encrypted sync, Android agent software or wearable connections; keep those marked incomplete until a later integration.
+- Automated browser checks use mocked provider responses. Real provider API calls remain untested until an operator configures credentials and explicitly enables a provider. Physical Windows/Android/wearable validation remains manual.

@@ -1,12 +1,13 @@
 # Last known-good main commit
 
-- Commit: `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c`
-- Tree: `a5b2e59d297bf68eae3de6b915ddd32a244476ad`
+- Commit: `2eafc332dc35b49460f7ba1d1f3935da4b4fca46`
+- Tree: `f30e9935610daa4aefc826950477eaa605311e15`
 - Date: 2026-12-04
 - Branch: `main`
-- Scope: PR #17 (security core and offline network gate) merged on main.
-- Test evidence: required `test` run `47328268043` passed on PR #17 head `2f48a057ba958875eddc66dca4bad7cd41fd3dab`.
-- Browser evidence: Chromium smoke run `47328268102` passed on that head, including denied microphone, Study Hub persistence, 390px layout, offline reload, online/offline network gate and emergency lock. Local Windows suite passed 191/191; service-worker cache check passed.
-- Previous recorded last-good: `140eb8862fa6963b0905e611b99e40ef85d5b82d`.
+- Scope: PR #152 (device ecosystem readiness UI, passive tablet detection, updated project status and documentation) merged on main.
+- Required test evidence: ULTRON checks run `47427018968` passed on PR #152 head `f8f8da9dc8f5b5a94b4dbdafd220c20c148d634e`, including Node 20, Node 22, service-worker cache and PWA checks.
+- Browser evidence: Playwright smoke run `47427018951` passed on the same PR head, including local-active and remote-not-paired UI assertions.
+- Real account pairing, encrypted sync, physical Android, wearable hardware and external AI provider calls remain untested or unimplemented.
+- Previous recorded last-good: `c995a1bd6d512f8290dcdc4b8498cd09a6f0ca5e`.
 
 Update this file to the verified main commit immediately before each merge. Never record an untested feature branch as the last-good commit.
