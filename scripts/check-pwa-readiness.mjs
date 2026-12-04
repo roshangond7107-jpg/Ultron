@@ -22,13 +22,13 @@ export async function auditPwaReadiness({ root = ROOT, readFileImpl = readFile, 
   const checks = [];
   const add = (id, ok, detail) => checks.push({ id, ok: Boolean(ok), detail });
 
-  const viewport = /<meta\\s+name=["']viewport["'][^>]*content=["'][^"']*width=device-width/i.test(html);
+  const viewport = /<meta\s+name=["']viewport["'][^>]*content=["'][^"']*width=device-width/i.test(html);
   add("viewport", viewport, "The document declares a device-width viewport.");
 
-  const themeColor = /<meta\\s+name=["']theme-color["'][^>]*content=["'][^"']+/i.test(html);
+  const themeColor = /<meta\s+name=["']theme-color["'][^>]*content=["'][^"']+/i.test(html);
   add("theme-color", themeColor, "The document declares a browser theme color.");
 
-  const manifestMatch = html.match(/<link\\s+rel=["']manifest["']\\s+href=["']([^"']+)["']/i);
+  const manifestMatch = html.match(/<link\s+rel=["']manifest["']\s+href=["']([^"']+)["']/i);
   add("manifest-link", Boolean(manifestMatch), "The app links to a web app manifest.");
 
   let manifest = null;
@@ -60,7 +60,7 @@ export async function auditPwaReadiness({ root = ROOT, readFileImpl = readFile, 
 
     const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
     for (const size of ["192x192", "512x512"]) {
-      const icon = icons.find(item => String(item?.sizes || "").split(/\\s+/).includes(size));
+      const icon = icons.find(item => String(item?.sizes || "").split(/\s+/).includes(size));
       let exists = false;
       let detail = `A ${size} app icon is declared and exists.`;
       if (icon?.src) {
@@ -73,17 +73,17 @@ export async function auditPwaReadiness({ root = ROOT, readFileImpl = readFile, 
     }
   }
 
-  const swMatch = html.match(/serviceWorker\\.register\\(\\s*["']([^"']+)["']/);
+  const swMatch = html.match(/serviceWorker\.register\(\s*["']([^"']+)["']/);
   add("service-worker-registration", Boolean(swMatch), "The app registers a service worker.");
   if (swMatch) {
     try {
       const sw = await readFileImpl(localAsset(root, swMatch[1]), "utf8");
-      add("service-worker-install", /addEventListener\\(["']install["']/.test(sw), "The worker installs its app shell.");
-      add("service-worker-activate", /addEventListener\\(["']activate["']/.test(sw) && /clients\\.claim\\(\\)/.test(sw),
+      add("service-worker-install", /addEventListener\(["']install["']/.test(sw), "The worker installs its app shell.");
+      add("service-worker-activate", /addEventListener\(["']activate["']/.test(sw) && /clients\.claim\(\)/.test(sw),
         "The worker claims controlled clients on activation.");
       add("service-worker-offline-fallback", /Offline mode:|not available offline/i.test(sw),
         "The worker has an explicit offline fallback response.");
-      add("service-worker-cache", /caches\\.open\\(/.test(sw) && /addAll\\(/.test(sw),
+      add("service-worker-cache", /caches\.open\(/.test(sw) && /addAll\(/.test(sw),
         "The worker precaches the app shell.");
     } catch (error) {
       for (const id of ["service-worker-install", "service-worker-activate", "service-worker-offline-fallback", "service-worker-cache"]) {
