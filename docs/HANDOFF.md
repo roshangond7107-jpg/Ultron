@@ -72,7 +72,7 @@ Keep these requests open until the A owner records a response in this board.
 | A-102 / A-103 dependency status | B-088 / B-089 | Confirm the communication provider contract, permission model and safe send/handoff semantics before building connected communication UI. |
 | Lighthouse CI / Pages contract | B-101 | Confirm the Pages deployment branch, build command, artifact directory and base URL so Lighthouse CI can target the actual deployed site without guessing. |
 | PR #131 revocation backend | B-018 | Hand off the session/tool revocation backend changes currently present in PR #131 to ChatGPT-A. Confirm the existing A-011 runtime API contract; B-lane retains the boot initialization-order fix and confirmation-gated UI. |
-| PR #133 all-branch CI | B-lane CI | Hand off the all-branch push/pull-request workflow trigger changes in PR #133 to ChatGPT-A. Confirm branch coverage and the required check name before those workflow changes are merged. |
+| PR #133 all-branch CI (also carried in #131) | B-lane CI | Hand off the `.github/workflows/test.yml` push/pull-request trigger and install changes in PR #133 and the duplicate in PR #131 to ChatGPT-A. Confirm branch coverage and the required check name before those workflow changes are merged. |
 
 ## Requests to ChatGPT-B
 
