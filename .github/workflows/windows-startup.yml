@@ -43,39 +43,21 @@ jobs:
           npm test
       - name: Run Windows helper tests
         run: node --test tests/agent-windows-*.test.mjs
-      - name: Smoke-test Windows app and helper processes
+      - name: Smoke-test the real one-click launcher
         shell: pwsh
         run: |
-          $app = $null
-          $helper = $null
           try {
-            cmd /c agents\windows\SETUP-AGENT.bat
-            if ($LASTEXITCODE -ne 0) { throw "Windows helper setup failed." }
+            & .\\scripts\\start-oracle.ps1 -NoBrowser -NoPause
+            if ($LASTEXITCODE -ne 0) { throw "ORACLE launcher returned a failure exit code." }
 
-            $app = Start-Process -FilePath "node" -ArgumentList "server/index.js" -WorkingDirectory $PWD -PassThru
-            $appReady = $false
-            for ($i = 0; $i -lt 30; $i++) {
-              try {
-                $health = Invoke-RestMethod -Uri "http://127.0.0.1:3000/api/health" -TimeoutSec 2
-                if ($health.ok -eq $true) { $appReady = $true; break }
-              } catch {}
-              Start-Sleep -Seconds 1
-            }
-            if (-not $appReady) { throw "ORACLE app health check failed on Windows." }
-
-            $helper = Start-Process -FilePath "node" -ArgumentList "agents/windows/src/server.js" -WorkingDirectory $PWD -PassThru
-            $helperReady = $false
-            for ($i = 0; $i -lt 20; $i++) {
-              try {
-                $health = Invoke-RestMethod -Uri "http://127.0.0.1:4317/health" -TimeoutSec 2
-                if ($health.ok -eq $true) { $helperReady = $true; break }
-              } catch {}
-              Start-Sleep -Milliseconds 500
-            }
-            if (-not $helperReady) { throw "Windows helper health check failed on Windows." }
-            Write-Host "Windows app and helper health checks passed."
+            $app = Invoke-RestMethod -Uri "http://127.0.0.1:3000/api/health" -TimeoutSec 5
+            $helper = Invoke-RestMethod -Uri "http://127.0.0.1:4317/health" -TimeoutSec 5
+            if ($app.ok -ne $true) { throw "ORACLE app health check failed." }
+            if ($helper.ok -ne $true) { throw "Windows helper health check failed." }
+            Write-Host "The real ORACLE launcher started both local services successfully."
           }
           finally {
-            if ($helper -and -not $helper.HasExited) { Stop-Process -Id $helper.Id -Force -ErrorAction SilentlyContinue }
-            if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+            Get-NetTCPConnection -State Listen -LocalPort 3000,4317 -ErrorAction SilentlyContinue |
+              Select-Object -ExpandProperty OwningProcess -Unique |
+              ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }
           }
