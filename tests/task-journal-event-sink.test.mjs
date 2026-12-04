@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createTaskJournal } from "../src/agents/task-journal.js";
-import { createTaskJournalEventSink } from "../src/agents/task-journal-event-sink.js";
+import { createTaskJournalEventSink, createJournaledTaskManager } from "../src/agents/task-journal-event-sink.js";
 
 function memoryStorage() {
   let value = null;
@@ -82,6 +82,23 @@ test("does not recreate missing tasks from progress events", () => {
   const sink = createTaskJournalEventSink({ journal });
   assert.equal(sink.handle(event("task-missing-1", 1, "started", "running")), false);
   assert.equal(journal.list().length, 0);
+});
+
+test("composes with the existing task manager without changing its execution contract", async () => {
+  const journal = createTaskJournal({ storage: memoryStorage(), now: () => 600 });
+  const orchestrator = {
+    async execute(_plan, { onProgress }) {
+      await onProgress({ type: "step-started", step: 1, totalSteps: 1, tool: "test.tool" });
+      await onProgress({ type: "step-completed", step: 1, totalSteps: 1, tool: "test.tool" });
+      return { status: "completed", completed: 1 };
+    }
+  };
+  const { manager } = createJournaledTaskManager({ orchestrator, journal });
+  const started = manager.start({ steps: [{ tool: "test.tool" }] }, { approved: true });
+  const finished = await manager.wait(started.id);
+  assert.equal(finished.status, "completed");
+  assert.equal(journal.get(started.id).status, "completed");
+  assert.equal(journal.get(started.id).step, 1);
 });
 
 test("validates dependencies and bounds observer memory", () => {
