@@ -97,7 +97,11 @@ const runtime = Object.freeze({
     if (!sessions.isActive(runtimeSession)) throw new Error("Runtime session revoked by the emergency lock.");
     return await tools.invoke(name, input, options);
   },
-  emergencyLock: () => emergencyLock.engage(),
+  emergencyLock: () => {
+    const result = emergencyLock.engage();
+    windowsAgent.disconnect();
+    return result;
+  },
   isEmergencyLocked: () => emergencyLock.isLocked(),
   security: Object.freeze({
     permissions: Object.freeze({ get: action => permissions.getPermission(action), set: (action, level) => permissions.setPermission(action, level), list: () => permissions.list() }),
