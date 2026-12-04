@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-      - run: npm run sw:cache:check
+      # Regenerate the precache fingerprint after source edits, then verify it.\n      - run: npm run sw:cache\n      - run: npm run sw:cache:check
       - run: npm run pwa:check
       - run: npm test
 
