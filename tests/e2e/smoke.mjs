@@ -165,7 +165,7 @@ try {
     await mobileContext.close();
   }
 
-  const consentContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const consentContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
   try {
     const providerCalls = [];
     await consentContext.route("**/api/health", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, aiConfigured: true }) }));
@@ -179,6 +179,7 @@ try {
     });
     const consentPage = await consentContext.newPage();
     await consentPage.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 30000 });
+    await consentPage.locator("[data-provider-consent-list]").waitFor({ state: "attached", timeout: 10000 });
     await consentPage.locator("#t").fill("go online");
     await consentPage.locator("#f button").click();
     await consentPage.waitForFunction(() => window.ULTRON?.isOnline());
