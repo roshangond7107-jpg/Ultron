@@ -32,3 +32,33 @@ test("unknown viewport does not get misclassified as a mobile device", () => {
   assert.equal(profile.formFactor, "unknown");
   assert.deepEqual(profile.roles, ["workspace"]);
 });
+
+test("keeps compact Windows laptops classified as desktops", () => {
+  const profile = createDeviceProfile({
+    navigator: { userAgent: "Windows NT 10.0", maxTouchPoints: 0 },
+    screen: { width: 1024, height: 768 }
+  });
+  assert.equal(profile.platform, "windows");
+  assert.equal(profile.formFactor, "desktop");
+  assert.ok(profile.roles.includes("orchestration"));
+});
+
+test("detects iPad as a tablet companion rather than a phone", () => {
+  const profile = createDeviceProfile({
+    navigator: { userAgent: "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)", maxTouchPoints: 5 },
+    screen: { width: 1024, height: 1366 }
+  });
+  assert.equal(profile.platform, "ios");
+  assert.equal(profile.formFactor, "tablet");
+  assert.deepEqual(profile.roles, ["companion", "workspace"]);
+});
+
+test("detects Android tablets without the Mobile user-agent token", () => {
+  const profile = createDeviceProfile({
+    navigator: { userAgent: "Mozilla/5.0 (Linux; Android 14; Tablet)", maxTouchPoints: 5 },
+    screen: { width: 800, height: 1280 }
+  });
+  assert.equal(profile.platform, "android");
+  assert.equal(profile.formFactor, "tablet");
+  assert.deepEqual(profile.roles, ["companion", "workspace"]);
+});

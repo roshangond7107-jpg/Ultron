@@ -51,6 +51,9 @@ try {
   await page.locator("#dashboardToggle").click();
   assert.equal(await page.locator("#dashboardDrawer").getAttribute("aria-hidden"), "false");
   await page.locator("[data-approval-center]").waitFor({ state: "visible", timeout: 10000 });
+  await page.locator("[data-device-local-status]").waitFor({ state: "visible", timeout: 5000 });
+  assert.match(await page.locator("[data-device-local-status]").textContent(), /ACTIVE LOCAL SESSION/);
+  assert.match(await page.locator("[data-device-remote-status]").textContent(), /NOT PAIRED/);
   await page.locator('[aria-label="Permission for runtime.capabilities"]').waitFor({ state: "visible", timeout: 5000 });
   await page.locator('[data-tab="study"]').click();
   await page.locator('#studyMount input[aria-label="New study task"]').waitFor({ state: "visible", timeout: 10000 });

@@ -283,7 +283,20 @@ function mountRuntimeControls(panel) {
   const device = document.createElement("p");
   device.className = "telemetry-note";
   const profile = runtime.deviceProfile();
-  device.textContent = "DEVICE ROLE · " + profile.platform.toUpperCase() + " / " + profile.formFactor.toUpperCase() + " · " + profile.roles.join(", ").toUpperCase();
+  device.textContent = "DEVICE PROFILE · " + profile.platform.toUpperCase() + " / " + profile.formFactor.toUpperCase() + " · " + profile.roles.join(", ").toUpperCase();
+  const deviceHeading = document.createElement("h4");
+  deviceHeading.textContent = "DEVICE ECOSYSTEM";
+  const localDeviceStatus = document.createElement("p");
+  localDeviceStatus.className = "telemetry-note";
+  localDeviceStatus.dataset.deviceLocalStatus = "true";
+  localDeviceStatus.textContent = "THIS DEVICE · ACTIVE LOCAL SESSION";
+  const remoteDeviceStatus = document.createElement("p");
+  remoteDeviceStatus.className = "telemetry-note";
+  remoteDeviceStatus.dataset.deviceRemoteStatus = "true";
+  remoteDeviceStatus.textContent = "REMOTE DEVICES · NOT PAIRED";
+  const devicePairingNote = document.createElement("p");
+  devicePairingNote.className = "telemetry-note";
+  devicePairingNote.textContent = "PAIRING & SYNC · NOT ENABLED IN THIS RELEASE. No phone, pocket device, glasses or pen is connected.";
   provider.className = "telemetry-note";
   provider.dataset.aiProviderStatus = "true";
   provider.textContent = "AI GATEWAY · CHECKING";
@@ -321,7 +334,7 @@ function mountRuntimeControls(panel) {
   consentHint.textContent = "Provider calls are disabled until you explicitly enable one."; 
   const consentList = document.createElement("div");
   consentList.dataset.providerConsentList = "true";
-  controls.append(provider, providerSelect, consentHeading, consentHint, consentList, device, memoryButton, diagnosticsButton);
+  controls.append(provider, providerSelect, consentHeading, consentHint, consentList, deviceHeading, device, localDeviceStatus, remoteDeviceStatus, devicePairingNote, memoryButton, diagnosticsButton);
   panel.appendChild(controls);
 }
 

@@ -18,7 +18,8 @@ Both identities share the current browser's local workspace and command engine. 
 - Optional same-origin Node.js AI gateway. No external AI provider is configured by default.
 - Allow-listed tool registry and approval-gated plan execution; this is not unrestricted desktop automation.
 - Runtime commands share an explicit permission contract (`allowed`, `ask-first`, `blocked`) and a bounded, local-only audit log. Unknown commands ask first; banking, OTP and password actions are blocked.
-- Read-only browser capability diagnostics and permission-on-action behavior.
+- Read-only browser capability diagnostics, passive desktop/phone/tablet profiles, and an explicit local-active / remote-not-paired device status panel; this is not device pairing or sync.
+- Permission-on-action behavior and a unified task/device approval centre with per-command allow, ask-first and block controls.
 - Network access starts blocked. Saying `go online` grants temporary access for 15 minutes; `go offline` closes the window sooner. The app blocks cross-origin `fetch()` calls while offline, and its service worker gates same-origin network requests.
 
 ### Study and productivity
