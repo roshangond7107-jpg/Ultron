@@ -125,3 +125,10 @@ PRs #131, #132 and #134 remain draft and unmerged. CI passed for all three; owne
 - B-037 PR #132 has a successful ULTRON checks run (#47242593725).
 - B-018 PR #131 passed GitHub Actions run #47243625285 after fixing stale service-worker cache assertions.
 - B-081 PR #134 passed GitHub Actions run #47244461696.
+
+
+## Integration continuation — 2026-12-04
+
+- B-018 was split into the standalone `codex/b-018-emergency-lock-ui` change; PR #141 merged as `c355aef78b6e4ab30a07a72bb1b2b92134bcf70c`. It uses the A-011 backend already on main and keeps the runtime initialization-order fix plus confirmation-gated UI. PR #131 was closed as superseded. The main tree passed checks #47317176722 and browser smoke #47317176930.
+- PR #7 (`agent/chatgpt1/group-a`, Windows helper foundation / A-070) has been synchronized with current main by merge commit `f1e167156af886a50c2b658fbe8b4577f9ed67ba`; no force-push was used. Windows `npm test`: 108 passed, 0 failed; `npm run sw:cache:check` passed; local Playwright fresh-context behavior smoke passed using installed Chrome. Fresh GitHub checks after the sync are pending.
+- Branch inventory approval is still pending; preserve all integration branches until the owner approves the inventory table.

@@ -1,12 +1,12 @@
 # Last known-good main commit
 
-- Commit: `f02941f4b9ecf4e7716a37970bfc7f5d79bf5a8f`
-- Tree: `ae32aa8be41541e5acef4fc2a7cb3a5773024b99`
+- Commit: `c355aef78b6e4ab30a07a72bb1b2b92134bcf70c`
+- Tree: `5e3586eb08345a8f1801372de8c3660796020fc2`
 - Date: 2026-12-04
 - Branch: `main`
-- Test evidence: PR #140's required test check passed on this commit. The only changes from parent main `4f7d3f3503852353ef6ef71530d5d8da24d82dd6` are documentation; Windows `npm test` passed on that parent (100 passed, 0 failed).
-- App-load evidence: the six-check B-002 fresh-profile Playwright smoke passed locally on PR #139 head `ab6e0dd`, based on parent main `4f7d3f3`. CI passed on that head before syncing the documentation-only commit; checks are rerunning after sync.
-- Previous recorded last-good: `4f7d3f3503852353ef6ef71530d5d8da24d82dd6`.
-- Scope: current verified main before merging the B-002 smoke checks; excludes unmerged feature branches.
+- Test evidence: PR #141's required `ULTRON checks` passed (run `47317176722`) on head `97251f7b77a838c5de5cc2ce21a49ab57b3df2dc`; its tree matches this main commit exactly.
+- App-load evidence: PR #141's `Browser smoke (Playwright)` passed (run `47317176930`) on the same tree. Local fresh-context smoke also passed on Windows.
+- Previous recorded last-good: `f02941f4b9ecf4e7716a37970bfc7f5d79bf5a8f`.
+- Scope: verified main before PR #7 Windows helper foundation.
 
 Update this file to the verified main commit immediately before each merge. Never record an untested feature branch as the last-good commit.
