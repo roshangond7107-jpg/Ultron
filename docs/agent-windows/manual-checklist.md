@@ -2,7 +2,7 @@
 
 **UNTESTED — must be completed by the owner on Windows.**
 
-Automated tests run on Linux with test doubles. They do not prove Windows PowerShell, Explorer, ACL or batch-file behavior.
+Automated Node/helper tests and the native Windows CI smoke run on GitHub-hosted runners. The hosted Windows workflow validates PowerShell parsing, runs both test suites, invokes the actual launcher, and checks both loopback health endpoints. It still does not prove your laptop's Node installation, security software, local permissions, browser behavior, pairing or desktop actions. Those remain owner-only manual checks.
 
 - [ ] Confirm Node.js 20+ is installed.
 - [ ] Double-click the repository-root `START-ORACLE.bat`; confirm the browser opens only after `/api/health` responds.
