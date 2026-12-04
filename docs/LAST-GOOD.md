@@ -1,12 +1,12 @@
 # Last known-good main commit
 
-- Commit: `69c554f7d94c76d7bba8106819b78a6e535139b0`
-- Tree: `2367ee33260e50e97e320410328de1164f8d8d59`
+- Commit: `c1f13bb273e76e757bd2483d0441b8e8d0b9d286`
+- Tree: `ba986947f868036b1f7484b5c4ff0fde2db9e0dc`
 - Date: 2026-12-04
 - Branch: `main`
-- Test evidence: PR #7's required test check passed (run `47318894704`) on head `54694a2c85b4db83853cda5ba819f2cb6b25b44c`; its tree matches this main commit exactly.
-- App-load evidence: PR #7's Chromium smoke passed (run `47318894625`) on the same tree. Fresh-context Playwright also passed locally on Windows.
-- Previous recorded last-good: `c355aef78b6e4ab30a07a72bb1b2b92134bcf70c`.
-- Scope: verified main after merging PR #7, before PR #8 pairing/authentication work.
+- Test evidence: PR #8's required `test` check passed (run `47319605618`) on head `82cde4db9422d0e76c84c026d92d6543e62cdd5a`; its tree matches this main commit exactly.
+- App-load evidence: PR #8's Chromium smoke passed (run `47319605608`) on the same tree. Fresh-context Playwright also passed locally on Windows.
+- Previous recorded last-good: `69c554f7d94c76d7bba8106819b78a6e535139b0`.
+- Scope: verified main after merging PR #8, before PR #9 path-safety work.
 
 Update this file to the verified main commit immediately before each merge. Never record an untested feature branch as the last-good commit.

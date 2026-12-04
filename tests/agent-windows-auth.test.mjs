@@ -93,8 +93,9 @@ test("oversized request bodies and non-loopback Host headers are rejected", asyn
   await withServer({ token: tokenA, maxRequestBytes: 16 }, async base => {
     const large = await fetch(base + "/private", { method: "POST", body: "x".repeat(32) });
     assert.equal(large.status, 413);
+    const target = new URL(base);
     const hostStatus = await new Promise((resolve, reject) => {
-      const request = httpRequest(base + "/health", { headers: { host: "example.com" } }, response => {
+      const request = httpRequest({ hostname: target.hostname, port: Number(target.port), path: "/health", method: "GET", headers: { host: "example.com" } }, response => {
         response.resume();
         response.once("end", () => resolve(response.statusCode));
       });
