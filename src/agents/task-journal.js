@@ -215,10 +215,16 @@ export function createTaskJournal({
     const timestamp = clock();
     if (timestamp === null) return 0;
     let changed = 0;
+    const recoverable = new Set(["queued", "running", "paused", "waiting-approval"]);
     const records = current.records.map(record => {
-      if (record.status !== "running") return record;
+      if (!recoverable.has(record.status)) return record;
       changed += 1;
-      return { ...record, status: "interrupted", updatedAt: Math.max(record.updatedAt, timestamp) };
+      return {
+        ...record,
+        status: "interrupted",
+        requiresApproval: true,
+        updatedAt: Math.max(record.updatedAt, timestamp)
+      };
     });
     if (changed && !write(records)) return 0;
     return changed;
