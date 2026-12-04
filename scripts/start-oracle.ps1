@@ -58,8 +58,9 @@ if (-not (Test-Path (Join-Path $Root "node_modules"))) {
 
 if (-not (Test-Endpoint "$AppUrl/api/health")) {
   Write-Host "Starting the local ORACLE server..."
-  $serverCommand = "Set-Location '$($Root.Replace("'", "''"))'; npm start"
-  Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoExit", "-NoProfile", "-Command", $serverCommand) -WorkingDirectory $Root -WindowStyle Minimized
+  $escapedRoot = $Root.Replace("'", "''")
+  $serverArguments = "-NoExit -NoProfile -Command `"Set-Location -LiteralPath '$escapedRoot'; npm start`""
+  Start-Process -FilePath "powershell.exe" -ArgumentList $serverArguments -WorkingDirectory $Root -WindowStyle Minimized
   if (-not (Wait-ForEndpoint "$AppUrl/api/health" 30)) {
     Write-Host "ORACLE did not become ready at $AppUrl within 30 seconds." -ForegroundColor Red
     Write-Host "Check the minimized ORACLE Server window for the error. If port 3000 is already used, close the other local server and retry."
