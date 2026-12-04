@@ -50,5 +50,5 @@ test("uses configured task routes and respects manual provider selection", async
   assert.equal((await router.ask("Find latest sources")).provider, "research");
   assert.equal((await router.ask("Hello there")).provider, "fast");
   router.select("fast");
-  assert.equal((await router.ask("Find latest sources")).code, "provider-not-configured");
+  assert.equal((await router.ask("Find latest sources")).provider, "fast");
 });
