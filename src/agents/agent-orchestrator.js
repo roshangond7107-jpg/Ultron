@@ -2,9 +2,18 @@
  * Small, explicit tool-plan executor. It never executes a plan until approved.
  * The registry remains the sole allow-list of callable capabilities.
  */
-export function createAgentOrchestrator({ registry, maxSteps = 8 } = {}) {
+const TOOL_NAME = /^[a-z][a-z0-9._-]{1,48}$/i;
+
+function safeToolName(name) {
+  return typeof name === "string" && TOOL_NAME.test(name) ? name : "unknown";
+}
+
+export function createAgentOrchestrator({ registry, maxSteps = 8, auditLog = null } = {}) {
   if (!registry || typeof registry.list !== "function" || typeof registry.invoke !== "function") {
     throw new TypeError("A registered tool registry is required.");
+  }
+  if (auditLog !== null && typeof auditLog?.append !== "function") {
+    throw new TypeError("Audit log must provide an append function.");
   }
 
   function createPlan(steps) {
@@ -21,9 +30,26 @@ export function createAgentOrchestrator({ registry, maxSteps = 8 } = {}) {
     return Object.freeze({ id: "plan-" + Date.now().toString(36), steps: Object.freeze(normalized) });
   }
 
-  async function execute(plan, { approved = false, dryRun = false } = {}) {
-    if (!plan || !Array.isArray(plan.steps) || !plan.steps.length || plan.steps.length > maxSteps) {
+  async function recordDecision(plan, actor, result) {
+    if (!auditLog) return;
+    const argsSummary = "planStepCount=" + plan.steps.length;
+    for (const step of plan.steps) {
+      await auditLog.append({
+        actor,
+        tool: safeToolName(step?.tool),
+        argsSummary,
+        result
+      });
+    }
+  }
+
+  async function execute(plan, { approved = false, denied = false, dryRun = false } = {}) {
+    if (!plan || !Array.isArray(plan.steps) || !plan.steps.length || plan.steps.length > maxSteps ||
+        plan.steps.some(step => !step || typeof step.tool !== "string")) {
       throw new TypeError("Invalid execution plan.");
+    }
+    if (typeof approved !== "boolean" || typeof denied !== "boolean" || typeof dryRun !== "boolean" || (approved && denied)) {
+      throw new TypeError("Invalid approval decision.");
     }
     if (dryRun) {
       const registered = new Map(registry.list().map(tool => [tool.name, tool.description]));
@@ -52,7 +78,16 @@ export function createAgentOrchestrator({ registry, maxSteps = 8 } = {}) {
         planned: Object.freeze(planned)
       });
     }
-    if (!approved) return Object.freeze({ status: "approval-required", completed: 0, results: [] });
+    if (denied) {
+      await recordDecision(plan, "user", "approval-denied");
+      return Object.freeze({ status: "denied", completed: 0, results: [] });
+    }
+    if (!approved) {
+      await recordDecision(plan, "assistant", "approval-required");
+      return Object.freeze({ status: "approval-required", completed: 0, results: [] });
+    }
+    await recordDecision(plan, "user", "approval-granted");
+
     const results = [];
     for (const step of plan.steps) {
       try {
