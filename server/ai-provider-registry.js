@@ -79,6 +79,10 @@ export function createServerProviderRegistry({ env = process.env, fetchImpl = gl
   const orderedProviders = [...configured].sort((a, b) => Number(b === env.AI_DEFAULT_PROVIDER) - Number(a === env.AI_DEFAULT_PROVIDER));
   return Object.freeze({
     configured: () => orderedProviders.map(id => ({ id, kind: configs.get(id).kind, model: configs.get(id).model, tasks: id === "gemini" ? ["general","vision","research","fast"] : id === "grok" ? ["general","reasoning","fast"] : id === "openai" ? ["general","reasoning","coding","fast","vision"] : ["general","reasoning","coding","research","fast"] })),
+    routing: () => ({
+      defaultProvider: configs.has(env.AI_DEFAULT_PROVIDER) ? env.AI_DEFAULT_PROVIDER : null,
+      taskRoutes: Object.fromEntries(Object.entries(taskRoutes).filter(([task, id]) => ["general","reasoning","coding","research","fast","vision","local"].includes(task) && configs.has(id)))
+    }),
     hasAny: () => configs.size > 0,
     complete
   });
