@@ -281,7 +281,8 @@ function mountTelemetry() {
   mountWindowsAgentPanel(runtime, panel);
   mountApprovalCenter(runtime, panel);
   connectSameOriginAI().then(() => {
-    const selector = panel.querySelector("[aria-label=\\"Choose AI provider\\"]");\n    if (selector) {
+    const selector = panel.querySelector('[aria-label="Choose AI provider"]');
+    if (selector) {
       const selected = providerRouter.selected() || "";
       selector.replaceChildren(new Option("AUTO · ROUTE BY TASK", ""));
       providerRouter.list().filter(item => item.enabled).forEach(item => selector.add(new Option(item.label, item.id)));
