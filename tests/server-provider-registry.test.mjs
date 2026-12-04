@@ -72,6 +72,35 @@ test("supports Gemini contents format and task-based provider routing", async ()
   assert.equal(call.body.contents[0].role, "user");
 });
 
+
+test("server rejects unsupported provider tasks even when explicitly routed", async () => {
+  let calls = 0;
+  const registry = createServerProviderRegistry({
+    env: {
+      AI_GEMINI_API_KEY: "gemini-secret", AI_GEMINI_MODEL: "gemini-test",
+      AI_OPENAI_API_KEY: "openai-secret", AI_OPENAI_MODEL: "openai-test",
+      AI_TASK_ROUTES: JSON.stringify({ reasoning: "gemini", research: "openai" })
+    },
+    fetchImpl: async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ choices: [{ message: { content: "should not run" } }] }), { status: 200 });
+    }
+  });
+  assert.deepEqual(await registry.complete({ ...baseInput, task: "reasoning" }), { ok: false, code: "provider-not-configured" });
+  assert.deepEqual(await registry.complete({ ...baseInput, provider: "openai", task: "research" }), { ok: false, code: "provider-not-configured" });
+  assert.equal(calls, 0);
+});
+
+test("server rejects unknown task labels before making provider requests", async () => {
+  let calls = 0;
+  const registry = createServerProviderRegistry({
+    env: { AI_OPENAI_API_KEY: "secret", AI_OPENAI_MODEL: "model" },
+    fetchImpl: async () => { calls += 1; throw new Error("must not run"); }
+  });
+  assert.deepEqual(await registry.complete({ ...baseInput, task: "vision" }), { ok: false, code: "provider-not-configured" });
+  assert.equal(calls, 0);
+});
+
 test("rejects insecure provider endpoints and unknown provider selection", async () => {
   const registry = createServerProviderRegistry({
     env: {
