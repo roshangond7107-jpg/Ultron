@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { chromium } from "playwright";
 
+const baseUrl = process.env.ORACLE_BASE_URL || "http://127.0.0.1:3000";
 const launchOptions = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
   : {};
@@ -32,7 +33,7 @@ try {
     };
   });
 
-  const response = await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 30000 });
+  const response = await page.goto(baseUrl, { waitUntil: "networkidle", timeout: 30000 });
   assert.equal(response?.status(), 200, "home page should return HTTP 200");
   assert.match(await page.title(), /Assistant/i, "page title should identify the assistant");
   await page.locator("#modeToggle").waitFor({ state: "visible", timeout: 10000 });
@@ -182,7 +183,7 @@ try {
   });
   try {
     const mobilePage = await mobileContext.newPage();
-    const mobileResponse = await mobilePage.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 30000 });
+    const mobileResponse = await mobilePage.goto(baseUrl, { waitUntil: "networkidle", timeout: 30000 });
     assert.equal(mobileResponse?.status(), 200, "mobile app shell should load");
     assert.equal(await mobilePage.evaluate(() => window.ULTRON.deviceProfile().platform), "android");
     assert.equal(await mobilePage.evaluate(() => window.ULTRON.deviceProfile().formFactor), "mobile");
@@ -214,7 +215,7 @@ try {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ text: "consent test response" }) });
     });
     const consentPage = await consentContext.newPage();
-    await consentPage.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 30000 });
+    await consentPage.goto(baseUrl, { waitUntil: "networkidle", timeout: 30000 });
     await consentPage.locator("#dashboardToggle").click();
     await consentPage.locator('[data-tab="systems"]').click();
     await consentPage.locator("[data-provider-consent-list]").waitFor({ state: "attached", timeout: 10000 });

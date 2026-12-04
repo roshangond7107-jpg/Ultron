@@ -223,3 +223,12 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - Native Windows startup verification is implemented in PR #147. Final-head ULTRON checks #47397372092, Playwright #47397372306 and Windows laptop startup smoke #47397372116 all passed.
 
 **Integration state:** 2 of these 31 deliverables are already merged (#144 and #146). The other 29 remain in open PRs and are not shipped in main. PRs #147 and #148 are ready for review and mergeable; no merge was performed without an explicit owner instruction. Manual browser/device checks documented in the individual PRs remain pending. The first live Lighthouse run also awaits the PR #148 merge and next Pages deployment.
+
+
+## UI overhaul & dangerous ULTRON identity — 2026-12-05
+
+- Branch: `agent/ui-overhaul-ultron-mode` (synchronized with `origin/main` `fc8f8a8`).
+- Unified `src/ui/futuristic.css` and `src/ui/premium-dashboard.css` around shared CSS design tokens, separating calm electric-cyan `ORACLE` mode from an angular crimson/obsidian tactical `ULTRON` mode (hazard header bar, diamond crosshair targeting reticle, molten plasma core, `⚠ ULTRON · OVERRIDE ARMED` posture pill, sharp tactical chat blocks, and matching drawer styling).
+- Added `#hudStatusBar` (identity posture, live network status + quick toggle, `Compact HUD` toggle), `#emergencyBanner` / `#mountErrorBanner` visibility, message metadata (`YOU` / `ORACLE` / `ULTRON` + timestamp + `Copy` button without breaking `.m` text assertions), desktop dockable workspace (`DOCK` / `UNDOCK`), keyboard `role="tab"` arrow navigation, and inline Study Hub (`src/ui/study-hub-panel.js` with persistent Focus Timer & PDF viewer, interactive flashcard flip cards, and inline note/search/task forms without `prompt()`/`alert()`).
+- Updated `src/ui/windows-agent-panel.js` to use an inline path field instead of `window.prompt()` and fixed diagnostics output mounting in `src/runtime/boot.js`.
+- Verified with `tests/study-hub-panel.test.mjs`, `tests/windows-agent-panel.test.mjs`, full `npm test`, `npm run sw:cache:check`, `npm run pwa:check`, and `tests/e2e/smoke.mjs`.

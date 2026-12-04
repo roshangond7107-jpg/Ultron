@@ -1,4 +1,4 @@
-const C = 'oracle-5a92bc3b6081';
+const C = 'oracle-4da5bc66a312';
 let networkModeUpdates = Promise.resolve();
 self.addEventListener('message', e => {
   if (!e.data || e.data.type !== 'ORACLE_NETWORK_MODE') return;
