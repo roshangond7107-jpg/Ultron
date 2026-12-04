@@ -6,7 +6,7 @@
 export function createDeviceProfile(env = globalThis) {
   const nav = env.navigator || {};
   const ua = String(nav.userAgent || "");
-  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || Number(nav.maxTouchPoints) > 1;
+  const width = Number((env.screen || {}).width) || 0;\n  const height = Number((env.screen || {}).height) || 0;\n  const hasViewport = width > 0 && height > 0;\n  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (Number(nav.maxTouchPoints) > 1 && hasViewport && Math.min(width, height) < 700);
   const platform = /Android/i.test(ua) ? "android"
     : /Windows/i.test(ua) ? "windows"
     : /Macintosh|Mac OS/i.test(ua) ? "mac"
@@ -38,6 +38,6 @@ export function createDeviceProfile(env = globalThis) {
       ? ["companion", "capture", "notifications"]
       : formFactor === "desktop"
         ? ["primary-runtime", "orchestration", "workspace"]
-        : ["companion", "workspace"])
+         : formFactor === "tablet" ? ["companion", "workspace"] : ["workspace"])
   });
 }
