@@ -213,6 +213,10 @@ function mountRuntimeControls(panel) {
   controls.dataset.runtimeControls = "true";
   controls.className = "telemetry-controls";
   const provider = document.createElement("p");
+  const device = document.createElement("p");
+  device.className = "telemetry-note";
+  const profile = runtime.deviceProfile();
+  device.textContent = "DEVICE ROLE · " + profile.platform.toUpperCase() + " / " + profile.formFactor.toUpperCase() + " · " + profile.roles.join(", ").toUpperCase();
   provider.className = "telemetry-note";
   provider.dataset.aiProviderStatus = "true";
   provider.textContent = "AI GATEWAY · CHECKING";
@@ -243,7 +247,7 @@ function mountRuntimeControls(panel) {
     const old = controls.querySelector("pre");
     if (old) old.replaceWith(output); else controls.appendChild(output);
   });
-  controls.append(provider, providerSelect, memoryButton, diagnosticsButton);
+  controls.append(provider, providerSelect, device, memoryButton, diagnosticsButton);
   panel.appendChild(controls);
 }
 
