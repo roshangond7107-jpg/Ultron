@@ -12,7 +12,7 @@
 - **P2 — Document and knowledge capabilities:** substantial user-facing capabilities with storage, performance and privacy dependencies.
 - **P3 — Advanced integrations and automation UX:** only after dependencies, permissions and safe confirmation flows are ready.
 
-Task checkboxes below reflect the latest inspected PR/repository state on 2026-12-03. A checked box means the task deliverable is implemented and documented, not necessarily merged; merge and manual verification are tracked separately. The order below preserves the owner's requested sequence: complete S tasks first, then B tasks in order.
+Task checkboxes below reflect the latest inspected PR/repository state on 2026-12-04. A checked box means the task deliverable is implemented and documented, not necessarily merged; merge and manual verification are tracked separately. The order below preserves the owner's requested sequence: complete S tasks first, then B tasks in order.
 
 ## P0 — S tasks (do first, in order)
 
