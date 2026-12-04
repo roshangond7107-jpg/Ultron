@@ -1,47 +1,44 @@
 # Automated Test Inventory
 
-**Reviewed ref:** `main` at `d6160f4659204ca9de8eaa10093d207221dea19b`  
+**Reviewed branch:** current B-098 test-quality branch  
 **Package command:** `npm test` → `node --test`  
-**Review date:** 2026-12-03
+**Test counts:** CI's runner summary is authoritative; do not reuse the historical 67-test count without a fresh run.
 
-## Classification summary
+## Test strategy
 
-The owner-reported baseline is 67/67. The current test files contain **66 named `node:test` cases plus one standalone safe-calculator assertion script**. The classification below treats that standalone script as one test-suite entry because it is executed by the test runner and performs real assertions.
+Tests are classified by what they actually execute:
 
-- **43 behavior-oriented checks:** exercise functions, storage adapters, API routes, validation, permission boundaries or state transitions.
-- **24 source/configuration/syntax checks:** inspect source strings, markup labels, workflow configuration, cache declarations or JavaScript parseability. These are useful regression tripwires but do not prove the UI feature works end-to-end.
-- The 67 total is a static inventory count from the reviewed files, not a fresh test execution. The exact runner summary must be confirmed by CI.
+- **Behavior tests** call the real module APIs and assert state changes, validation, persistence, permission boundaries and error handling.
+- **Browser behavior tests** launch Chromium and interact with the running app. They cover visible controls and browser persistence, not just source strings.
+- **Structural/configuration checks** remain only for properties that are inherently static, such as parsing inline JavaScript, a single final HTML close tag and deployment workflow declarations.
 
-## Behavior-oriented checks (43)
+## Retired feature-presence checks
 
-| File | Count | What is exercised |
-|---|---:|---|
-| `tests/agent-orchestrator.test.mjs` | 2 | Approval blocks tool execution; registered-tool and plan-size validation. |
-| `tests/context-retrieval.test.mjs` | 2 | Opt-in retrieval state and bounded matching results. |
-| `tests/conversation-engine.test.mjs` | 5 | Provider-off default, input/history bounds, identity profile, reset, invalid output/errors, preference validation. |
-| `tests/conversation-store.test.mjs` | 2 | Append/list/clear and role/content/history validation. |
-| `tests/identity-profiles.test.mjs` | 2 | ORACLE/ULTRON profiles and safe fallback. |
-| `tests/memory-dashboard.test.mjs` | 3 | Read-only local memory mapping, malformed-entry handling and search behavior. |
-| `tests/reply-language.test.mjs` | 3 | Server language prompt and conversation-engine language forwarding using a mock provider. |
-| `tests/runtime-capabilities.test.mjs` | 4 | Read-only capability detection and storage diagnostics without requesting permissions or mutating storage. |
-| `tests/runtime-diagnostics.test.mjs` | 1 | Diagnostics report browser capabilities without invoking permission APIs. |
-| `tests/server.test.mjs` | 8 | Health/provider-disabled behavior, credential gate, prompt injection boundary, CORS, history envelope, insecure provider rejection, hidden-file blocking and preference prompt validation. |
-| `tests/study-workspace.test.mjs` | 10 | Task/note/search, timetable/reminders, exams/flashcards/mistakes, quiz/session analytics, PDF metadata, backup/restore, focus plan, planner/revision and repeat reminders. |
-| `tests/safe-calculator.test.cjs` | 1 suite | Standalone functional assertions: six arithmetic results and seven rejected expressions. |
+The former `tests/student-dashboard.test.mjs` contained seven source-presence checks for command names, backup-key strings, labels, CSS declarations, service-worker asset names and HTML structure. It has been removed.
 
-## Source/configuration/syntax checks (24)
+The former `tests/command-language.test.mjs` contained source-pattern assertions for Hindi/Hinglish aliases, dashboard labels, UI controls, cache strings and version declarations. Those checks have been replaced with tests that extract and execute the app's real `natural()` command-normalization function and assert its outputs for Hindi, Hinglish, English and unknown input.
 
-| File | Count | What is inspected | Limitation |
-|---|---:|---|---|
-| `tests/command-language.test.mjs` | 14 | Hindi/Hinglish command aliases, dashboard labels, service-worker cache strings, voice controls, Study Hub control labels, offline guard, PDF extraction labels and version strings. | Primarily regex/string presence; does not dispatch UI events or prove flows complete. |
-| `tests/index-script-syntax.test.mjs` | 2 | Parses inline scripts; checks source for a persisted-turn guard. | Syntax parse is a static parse check, not runtime/browser execution; second check is source-pattern based. |
-| `tests/pages-workflow.test.mjs` | 1 | Pages workflow branch, permissions and deploy action declarations. | Does not deploy or verify the published site. |
-| `tests/student-dashboard.test.mjs` | 7 | Commands, backup keys, controls, styles, language options, service-worker asset names, responsive CSS declarations and HTML closing tag. | Does not operate the UI, inspect real viewport overflow or verify browser storage behavior. |
+The HTML closing-tag invariant was retained as one dedicated structural test in `tests/html-structure.test.mjs`.
 
-## Recommended replacement order
+## Behavior coverage
 
-1. Keep all behavior tests; add regression tests before changing Study Hub storage or UI.
-2. Replace source-presence checks with DOM/browser interaction tests where practical.
-3. Keep static checks only for invariants that are genuinely source-level (syntax, forbidden external URLs, cache manifest consistency, no secrets).
-4. Add Playwright only after an owner-approved lightweight setup and CI compatibility check.
-5. Keep the 390px/mobile, laptop, keyboard, screen-reader, voice, offline and device permission checks in the beginner manual guide until automated browser coverage exists.
+| Area | Test file | What is exercised |
+|---|---|---|
+| Command normalization | `tests/command-language.test.mjs` | Real Hindi, Hinglish and English normalization results, polite prefixes, unknown input and empty input. |
+| Study Workspace | `tests/study-workspace.test.mjs` | Task/note CRUD, timetable/reminders, exams/flashcards/mistakes, quiz/session analytics, PDF metadata, backup/restore, focus plan, planner/revision and repeat reminders. |
+| Runtime and permissions | `tests/runtime-capabilities.test.mjs`, `tests/runtime-diagnostics.test.mjs`, `tests/emergency-lock.test.mjs` | Capability reporting, permission non-escalation, diagnostics and lock state transitions. |
+| Server and security | `tests/server.test.mjs`, `tests/audit-api.test.mjs`, `tests/agent-orchestrator.test.mjs`, `tests/dry-run.test.mjs` | HTTP behavior, audit boundaries, approval gating, validation and dry-run behavior. |
+| Memory and conversation | `tests/memory-dashboard.test.mjs`, `tests/conversation-store.test.mjs`, `tests/conversation-engine.test.mjs`, `tests/context-retrieval.test.mjs` | Stored conversation behavior, bounded context, provider-off defaults and read-only display. |
+| Browser UI | `tests/e2e/smoke.mjs` via `Browser smoke (Playwright)` | Real page load, identity switching, panel navigation, Study Hub task creation and persistence, language controls, typed command submission, 390px overflow and uncaught page errors. |
+
+## Remaining static checks
+
+- `tests/index-script-syntax.test.mjs`: JavaScript syntax and a source-level persisted-turn invariant.
+- `tests/html-structure.test.mjs`: one final closing HTML tag and no trailing duplicate content.
+- `tests/pages-workflow.test.mjs`: GitHub Pages workflow declaration checks.
+
+These are intentional structural/configuration checks, not claims that a UI feature works.
+
+## Known manual coverage gaps
+
+Playwright does not replace physical-device or accessibility testing. Still perform manual checks for screen readers, mobile touch interaction, browser speech recognition and synthesis, notification permission, offline reload, PDF rendering across real documents, native `tel:`/`sms:` handoffs and low-end-device performance.
