@@ -1,3 +1,4 @@
+import { mountEmergencyLockControl } from "./emergency-lock-control.js";
 const $ = id => document.getElementById(id);
 function makeButton(label, cls, action){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",action);return b;}
 const backdrop=document.createElement("div");backdrop.id="drawerBackdrop";
@@ -26,6 +27,7 @@ const quick=[["Tasks","my tasks"],["Reminders","my reminders"],["Lessons","my le
 const chips=$("chips");chips.replaceChildren();for(const [label,cmd] of quick){const b=makeButton(label,"",()=>command(cmd));chips.append(b);}
 const mic=$("mic");if(mic){const observer=new MutationObserver(()=>{const state=mic.classList.contains("on")?"LISTENING":"IDLE";mic.dataset.state=state;});observer.observe(mic,{attributes:true,attributeFilter:["class"]});}
 window.addEventListener("ultron:ready",mountExisting);
+window.addEventListener("ultron:ready",()=>mountEmergencyLockControl({mount:$("systemsMount"),runtime:window.ULTRON,confirmAction:message=>window.confirm(message)}));
 
 let focusTimerId=null,focusDeadline=0,focusPhase="focus",focusRemaining=25*60000;
 function renderFocusTimer(node){const left=Math.max(0,Math.ceil((focusDeadline-Date.now())/1000));node.textContent=(focusPhase==="focus"?"FOCUS ":"BREAK ")+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");if(left===0&&focusTimerId){if(focusPhase==="focus"){focusPhase="break";focusRemaining=5*60000;focusDeadline=Date.now()+focusRemaining;node.textContent="BREAK 05:00";}else{clearInterval(focusTimerId);focusTimerId=null;node.textContent="SESSION COMPLETE";}}}

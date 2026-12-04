@@ -85,9 +85,18 @@ try {
   await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
   await context.setOffline(false);
 
+  await page.locator("#dashboardToggle").click();
+  await page.locator('[data-tab="systems"]').click();
+  const emergencyLock = page.locator("[data-emergency-lock]");
+  await emergencyLock.waitFor({ state: "visible", timeout: 10000 });
+  page.once("dialog", dialog => dialog.accept());
+  await emergencyLock.click();
+  await page.waitForFunction(() => window.ULTRON?.isEmergencyLocked?.() === true);
+  assert.match(await page.locator("[data-emergency-lock-status]").textContent(), /\d+ active session\(s\) revoked/);
+
   assert.equal(pageErrors.length, 0, "page should not emit uncaught JavaScript errors: " + pageErrors.join("; "));
   assert.equal(consoleErrors.length, 0, "page should not emit console errors: " + consoleErrors.join("; "));
-  process.stdout.write("Playwright behavior passed: mode, denied microphone, Study Hub persistence, settings, 390px layout, and offline reload.\n");
+  process.stdout.write("Playwright behavior passed: mode, denied microphone, Study Hub persistence, settings, 390px layout, offline reload, and emergency lock.\n");
 } finally {
   await context.close();
   await browser.close();
