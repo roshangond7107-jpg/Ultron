@@ -130,7 +130,31 @@ try {
 
   assert.equal(pageErrors.length, 0, "page should not emit uncaught JavaScript errors: " + pageErrors.join("; "));
   assert.equal(consoleErrors.length, 0, "page should not emit console errors: " + consoleErrors.join("; "));
-  process.stdout.write("Playwright behavior passed: mode, denied microphone, Study Hub persistence, settings, 390px layout, offline reload, network gate, and emergency lock.\n");
+  const mobileContext = await browser.newContext({
+    viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
+    userAgent: "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36"
+  });
+  try {
+    const mobilePage = await mobileContext.newPage();
+    const mobileResponse = await mobilePage.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 30000 });
+    assert.equal(mobileResponse?.status(), 200, "mobile app shell should load");
+    assert.equal(await mobilePage.evaluate(() => window.ULTRON.deviceProfile().platform), "android");
+    assert.equal(await mobilePage.evaluate(() => window.ULTRON.deviceProfile().formFactor), "mobile");
+    await mobilePage.locator("#dashboardToggle").click();
+    assert.equal(await mobilePage.locator("#dashboardDrawer").getAttribute("aria-hidden"), "false");
+    for (const width of [360, 390, 414]) {
+      await mobilePage.setViewportSize({ width, height: 844 });
+      const mobileOverflow = await mobilePage.evaluate(() => ({
+        document: document.documentElement.scrollWidth, body: document.body.scrollWidth, viewport: window.innerWidth
+      }));
+      assert.ok(mobileOverflow.document <= mobileOverflow.viewport && mobileOverflow.body <= mobileOverflow.viewport,
+        width + "px mobile viewport must not overflow: " + JSON.stringify(mobileOverflow));
+    }
+  } finally {
+    await mobileContext.close();
+  }
+
+  process.stdout.write("Playwright behavior passed: mode, denied microphone, Study Hub persistence, settings, 360/390/414px layouts and Android emulation, offline reload, network gate, and emergency lock.\n");
 } finally {
   await context.close();
   await browser.close();
