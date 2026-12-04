@@ -4,13 +4,14 @@
  * Providers are unavailable until explicitly registered and enabled.
  */
 const PROVIDER_ID = /^[a-z][a-z0-9._-]{1,39}$/i;
-const TASKS = new Set(["general", "reasoning", "coding", "research", "fast", "vision", "local"]);
+const TASKS = new Set(["general", "reasoning", "coding", "research", "fast"]);
 
 export function inferProviderTask(input) {
   const text = String(input || "").toLowerCase();
+  // Image payloads are not supported yet; keep these requests text-only/general.
+  if (/\b(image|photo|picture|screenshot|see this|visual)\b/.test(text)) return "general";
   if (/\b(code|coding|program|debug|javascript|python|sql|compile)\b/.test(text)) return "coding";
   if (/\b(research|sources|compare studies|latest|investigate|find evidence)\b/.test(text)) return "research";
-  if (/\b(image|photo|picture|screenshot|see this|visual)\b/.test(text)) return "vision";
   if (/\b(reason|proof|prove|derive|complex|analy[sz]e|strategy|why|explain why)\b/.test(text)) return "reasoning";
   if (/\b(quick|brief|short|fast|one line)\b/.test(text)) return "fast";
   return "general";
@@ -59,7 +60,7 @@ export function createProviderRouter({ maxInputChars = 8000 } = {}) {
   }
 
   function candidates(task, requested) {
-    const taskType = TASKS.has(task) ? task : "general";
+    const taskType = task;
     if (requested || selected) {
       const manual = providers.get(requested || selected);
       return manual?.enabled ? [manual] : [];
@@ -80,6 +81,7 @@ export function createProviderRouter({ maxInputChars = 8000 } = {}) {
     }
     if (signal?.aborted) return { ok: false, code: "aborted", text: "The request was cancelled." };
     const taskType = task === "auto" ? inferProviderTask(input) : task;
+    if (!TASKS.has(taskType)) return { ok: false, code: "unsupported-task", text: "This task type is not supported by the current text-only AI gateway." };
     const available = candidates(taskType, requestedProvider);
     if (!available.length) return { ok: false, code: "provider-not-configured", text: "No consent-enabled provider is available for this task. Nothing was sent." };
     const provider = available[0];

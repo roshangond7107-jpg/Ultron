@@ -46,3 +46,15 @@ test("chat endpoint routes by configured task policy without exposing provider s
     assert.equal(call.options.headers["x-goog-api-key"], "gemini-secret");
   });
 });
+
+test("chat gateway rejects unsupported vision task labels", async () => {
+  const env = { AI_OPENAI_API_KEY: "openai-secret", AI_OPENAI_MODEL: "gpt-test" };
+  await withServer({ env, fetchImpl: async () => { throw new Error("unsupported task must not reach provider"); } }, async base => {
+    const response = await fetch(base + "/api/chat", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode: "ORACLE", task: "vision", messages: [{ role: "user", content: "Analyze this image" }] })
+    });
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "Invalid chat request." });
+  });
+});

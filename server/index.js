@@ -266,7 +266,7 @@ export function createAppServer({
       if (!["ORACLE", "ULTRON"].includes(input.mode) || !messages.length || messages.length > 14 ||
           messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || !m.content.trim() || m.content.length > 8000) ||
           (input.provider !== undefined && (typeof input.provider !== "string" || !/^[a-z][a-z0-9_-]{1,30}$/i.test(input.provider))) ||
-          (input.task !== undefined && !["general","reasoning","coding","research","fast","vision","local"].includes(input.task))) {
+          (input.task !== undefined && !["general","reasoning","coding","research","fast"].includes(input.task))) {
         return send(res, 400, { error: "Invalid chat request." });
       }
       if (!providerRegistry.hasAny()) return send(res, 503, { error: "No AI provider is configured on the server." });

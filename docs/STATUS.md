@@ -3,7 +3,7 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** df4ee43fa6cec909d8902af900974e1e7a33ada5
+**Reviewed commit:** fc8f8a8068adaa7073c9ab66e0b849b449ebe6d8
 **Application version in package/runtime:** 0.8.0  
 **Review date:** 2026-12-05
 
@@ -15,7 +15,7 @@ The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-IN
 
 ## Verified repository baseline
 
-- `main` points to `df4ee43fa6cec909d8902af900974e1e7a33ada5` after PR #154.
+- `main` points to `fc8f8a8068adaa7073c9ab66e0b849b449ebe6d8` after PR #155.
 - The root contains `index.html`, `src/`, `server/`, `agents/windows/`, `tests/`, `sw.js`, `package.json`, and GitHub workflows.
 - `package.json` reports version `0.8.0`, uses ES modules, and defines `npm test` as `node --test`.
 - `index.html` loads the modular app entry point in `src/app/main.js` and runtime modules in `src/runtime/boot.js`.
@@ -119,4 +119,5 @@ The earlier dated progress sections below this executive summary are historical 
 - PR #152 merged the honest local-active / remote-not-paired status panel and more accurate iPad/Android-tablet detection. It does not implement account pairing, encrypted sync, Android agent software or wearable connections; keep those marked incomplete until a later integration.
 - PR #153 aligned the status and last-known-good documentation with the merged device-readiness baseline.
 - PR #154 added browser-level checks proving per-command permission changes, sensitive-action hard blocks and persistence after reload.
+- PR #155 aligned the project status and last-known-good records with the verified permission-centre baseline.
 - Automated browser checks use mocked provider responses. Real provider API calls remain untested until an operator configures credentials and explicitly enables a provider. Physical Windows/Android/wearable validation remains manual.
