@@ -210,6 +210,50 @@ async function connectSameOriginAI() {
   }
 }
 
+function refreshProviderSelector() {
+  const select = document.querySelector('[aria-label="Choose AI provider"]');
+  if (!select) return;
+  const selected = providerRouter.selected() || "";
+  select.replaceChildren(new Option("AUTO · ROUTE BY TASK", ""));
+  providerRouter.list().filter(item => item.enabled && item.consented).forEach(item => select.add(new Option(item.label, item.id)));
+  select.value = selected;
+}
+
+function renderProviderConsentControls(providers) {
+  const list = document.querySelector("[data-provider-consent-list]");
+  if (!list) return;
+  list.replaceChildren();
+  if (!providers.length) {
+    const empty = document.createElement("p");
+    empty.className = "telemetry-note";
+    empty.textContent = "No AI providers are configured on this server.";
+    list.appendChild(empty);
+    return;
+  }
+  for (const provider of providers) {
+    if (!provider || typeof provider.id !== "string" || typeof provider.model !== "string") continue;
+    const label = document.createElement("label");
+    label.className = "telemetry-note";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = providerConsent.has(provider.id, provider.model);
+    checkbox.setAttribute("aria-label", "Enable " + provider.id + " provider");
+    const description = document.createElement("span");
+    description.textContent = "Enable " + provider.id + " · " + provider.model + " (may incur charges)";
+    checkbox.addEventListener("change", async () => {
+      checkbox.disabled = true;
+      providerConsent.set(provider.id, provider.model, checkbox.checked);
+      try { await connectSameOriginAI(); }
+      finally { checkbox.disabled = false; }
+    });
+    label.append(checkbox, description);
+    list.appendChild(label);
+  }
+  const notice = document.createElement("p");
+  notice.className = "telemetry-note";
+  notice.textContent = "When enabled, chat messages may be sent to that provider. Usage may cost money. Uncheck to revoke this browser's consent.";
+  list.appendChild(notice);
+}
 function updateProviderStatus() {
   const node = document.querySelector("[data-ai-provider-status]");
   if (!node) return;
