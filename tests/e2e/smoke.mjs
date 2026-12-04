@@ -180,6 +180,8 @@ try {
     });
     const consentPage = await consentContext.newPage();
     await consentPage.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 30000 });
+    await consentPage.locator("#dashboardToggle").click();
+    await consentPage.locator('[data-tab="systems"]').click();
     await consentPage.locator("[data-provider-consent-list]").waitFor({ state: "attached", timeout: 10000 });
     assert.equal(await consentPage.evaluate(() => window.ULTRON.goOnline("go online")), true);
     await consentPage.waitForFunction(() => window.ULTRON?.isOnline());
