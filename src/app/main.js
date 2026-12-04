@@ -1,7 +1,7 @@
 import { createLegacyStore, LEGACY_KEYS } from "./legacy-store.js";
 import { createModeManager } from "./mode-manager.js";
 import { safeCalculate } from "./safe-calculator.js";
-import { finalSpeechTranscript } from "./speech-results.js";
+import { createSpeechTranscriptAccumulator } from "./speech-results.js";
 import { parseChatGPTCommand } from "./chatgpt-command.js";
 
 const $ = id => document.getElementById(id);
@@ -699,8 +699,9 @@ function browserVoice(){
   const v = {
     start(){
       rec = new SR(); rec.lang = voiceLanguage.get();
+      const transcriptAccumulator = createSpeechTranscriptAccumulator();
       rec.onresult = e => {
-        const transcript = finalSpeechTranscript(e.results);
+        const transcript = transcriptAccumulator.push(e.results);
         if (transcript) heard(transcript);
         else {
           const interim = Array.from(e.results || [])
