@@ -1,0 +1,72 @@
+/**
+ * Consent-aware provider router. It contains no credentials and performs no
+ * network calls: adapters are injected by the trusted server/runtime layer.
+ * Providers are unavailable until explicitly registered and enabled.
+ */
+const PROVIDER_ID = /^[a-z][a-z0-9._-]{1,39}$/i;
+const TASKS = new Set(["general","reasoning","coding","research","fast","vision","local"]);
+
+export function createProviderRouter({ defaultProvider = null, maxInputChars = 8000 } = {}) {
+  const providers = new Map();
+  let selected = defaultProvider;
+
+  function register(id, handler, { enabled = false, consented = false, tasks = ["general"], label = id } = {}) {
+    if (typeof id !== "string" || !PROVIDER_ID.test(id) || typeof handler !== "function") {
+      throw new TypeError("A valid provider id and handler are required.");
+    }
+    if (!Array.isArray(tasks) || tasks.some(task => !TASKS.has(task))) throw new TypeError("Unsupported provider task capability.");
+    providers.set(id, { id, handler, enabled: enabled === true && consented === true, consented: consented === true, tasks: new Set(tasks), label: String(label).slice(0, 60) });
+    return id;
+  }
+
+  function setConsent(id, consented) {
+    const item = providers.get(id);
+    if (!item) return false;
+    item.consented = consented === true;
+    item.enabled = item.consented;
+    return item.enabled;
+  }
+
+  function select(id) {
+    if (id !== null && (!providers.has(id) || !providers.get(id).enabled)) {
+      throw new Error("Provider is not configured and consent-enabled.");
+    }
+    selected = id;
+    return selected;
+  }
+
+  function candidates(task, requested) {
+    const taskType = TASKS.has(task) ? task : "general";
+    const preferred = requested || selected;
+    const ordered = preferred ? [preferred] : [];
+    if (!ordered.length) ordered.push(...providers.keys());
+    return ordered.map(id => providers.get(id)).filter(item => item?.enabled && item.tasks.has(taskType));
+  }
+
+  async function ask(input, { task = "general", provider: requestedProvider = null, signal, ...context } = {}) {
+    if (typeof input !== "string" || !input.trim() || input.length > maxInputChars) {
+      return { ok: false, code: "invalid-input", text: "Please send a valid message within the supported length." };
+    }
+    if (signal?.aborted) return { ok: false, code: "aborted", text: "The request was cancelled." };
+    const available = candidates(task, requestedProvider);
+    if (!available.length) return { ok: false, code: "provider-not-configured", text: "No consent-enabled provider is available for this task. Nothing was sent." };
+    const provider = available[0];
+    try {
+      const result = await provider.handler({ input: input.trim(), task, signal, ...context });
+      if (signal?.aborted) return { ok: false, code: "aborted", text: "The request was cancelled." };
+      const answer = typeof result === "string" ? result : result?.text;
+      if (typeof answer !== "string" || !answer.trim()) return { ok: false, code: "invalid-provider-response", text: "The provider returned an invalid response." };
+      return { ok: true, code: "ok", provider: provider.id, text: answer.trim().slice(0, 12000) };
+    } catch {
+      return { ok: false, code: "provider-error", provider: provider.id, text: "The selected provider could not complete the request. No automatic paid fallback was attempted." };
+    }
+  }
+
+  function list() {
+    return [...providers.values()].map(({ id, label, enabled, consented, tasks }) => ({
+      id, label, enabled, consented, tasks: [...tasks]
+    }));
+  }
+
+  return Object.freeze({ register, setConsent, select, ask, list, selected: () => selected });
+}
