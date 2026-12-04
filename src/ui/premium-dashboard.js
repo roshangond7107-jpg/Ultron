@@ -27,7 +27,7 @@ drawer.querySelectorAll("[data-command]").forEach(b=>b.addEventListener("click",
 $("runDiagnostics").addEventListener("click",()=>{const api=window.ULTRON;const data=api?.diagnostics?.()||{runtime:"not ready"};$("diagnosticsMount").querySelector("pre")?.remove();const pre=document.createElement("pre");pre.textContent=Object.entries(data).map(([k,v])=>k+": "+v).join("\n");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;color:#f4dfe0;font-size:11px";$("diagnosticsMount").append(pre);});
 const quick=[["Tasks","my tasks"],["Reminders","my reminders"],["Lessons","my lessons"],["Study","study summary"],["Calendar","calendar today"]];
 const chips=$("chips");chips.replaceChildren();for(const [label,cmd] of quick){const b=makeButton(label,"",()=>command(cmd));chips.append(b);}
-const mic=$("mic");if(mic){const observer=new MutationObserver(()=>{const state=mic.classList.contains("on")?"LISTENING":"IDLE";mic.dataset.state=state;});observer.observe(mic,{attributes:true,attributeFilter:["class"]});}
+// main.js owns the microphone state (idle/listening/thinking/speaking). Do not overwrite it here.
 window.addEventListener("ultron:ready",mountExisting);
 window.addEventListener("ultron:ready",()=>mountEmergencyLockControl({mount:$("systemsMount"),runtime:window.ULTRON,confirmAction:message=>window.confirm(message)}));
 
