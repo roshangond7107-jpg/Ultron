@@ -31,7 +31,7 @@ Both identities share the current browser's local workspace and command engine. 
 ### Privacy and offline behavior
 - Local-first storage; cloud login and sync are not implemented.
 - The app does not request camera or notification permission automatically at startup.
-- The local server binds to the current laptop by default. The optional AI gateway requires private server-side configuration. The separate Windows helper must be started manually, paired with its local token, and configured to allow the exact ORACLE loopback origin.
+- The local server binds to the current laptop by default. The optional AI gateway requires private server-side configuration. The root `START-ORACLE.bat` launcher starts the separate Windows helper when its files are present; pairing still requires manually entering the local token, and the helper accepts only the exact configured ORACLE loopback origin.
 - A service worker caches the static app shell and assets; availability of uncached resources still depends on network access.
 
 ## What is not complete

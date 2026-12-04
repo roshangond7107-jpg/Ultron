@@ -15,8 +15,8 @@ This guide is for testing the current `main` branch of ORACLE / ULTRON. Features
 1. On Windows, double-click `SETUP-ORACLE.bat`.
 2. Wait for dependency installation and `npm test` to finish.
 3. If setup reports an error, copy the full terminal output; do not repeatedly reinstall or delete project files.
-4. Double-click `START-ORACLE.bat`.
-5. Keep its terminal window open and open `http://127.0.0.1:3000`.
+4. Double-click `START-ORACLE.bat`. It starts the ORACLE server and, when available, the Windows helper in separate minimized windows.
+5. Keep the **ORACLE Server** and **Windows Helper** windows open. The launcher opens the browser after the app health check; if it does not, open `http://127.0.0.1:3000` manually.
 6. Confirm the dashboard loads. Open browser developer tools and check the Console for uncaught errors.
 
 Manual alternative from PowerShell:
@@ -99,7 +99,7 @@ npm test
 
 Expected: the process exits with code 0. If a test fails, record the test name and full output. Do not edit or delete a failing test merely to get a green result.
 
-GitHub Actions also runs the `ULTRON checks` workflow for pull requests targeting `main`. A green CI result does not replace manual browser testing.
+GitHub Actions also runs the `ULTRON checks` workflow for pull requests targeting `main`. A separate native Windows startup workflow is being added in PR #147; its hosted-runner pass does not replace testing on your own Windows laptop.
 
 ## 9. Record a useful bug report
 

@@ -3,25 +3,25 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** b81d0318258f7f4a2f8f3114fa7f67d541a7e48c
+**Reviewed commit:** c2934944a57ded6b749a0116e6892921308b6aaa
 **Application version in package/runtime:** 0.8.0  
 **Review date:** 2026-12-04
 
 ## Executive status
 
-The current main branch contains a modular browser-based PWA, a Node.js same-origin API gateway, a local-first Study Hub, a provider-neutral AI adapter, an explicit permission and audit core, a temporary offline-by-default network gate, and a confirmation-gated emergency lock. PRs #7–#17 are integrated in order. Durable task controls and progress streaming are in recovered PR #138 and are being revalidated against the permission and network gates. Device pairing/synchronisation, Android agents, general OS control, durable background recovery, universal document parsing/OCR, semantic knowledge storage, and specialised agents remain unimplemented or partial.
+The current main branch contains a modular browser-based PWA, a Node.js same-origin API gateway, a local-first Study Hub, a provider-neutral AI adapter, an explicit permission and audit core, a temporary offline-by-default network gate, and a confirmation-gated emergency lock. The Windows helper browser bridge is integrated in PR #144, and the Windows 11 one-click launcher is integrated in PR #146. PRs #7–#17 are integrated in order. Durable task controls and progress streaming remain in recovered PR #138 and are not part of the main baseline. Device pairing/synchronisation, Android agents, general OS control, durable background recovery, universal document parsing/OCR, semantic knowledge storage, and specialised agents remain unimplemented or partial.
 
-The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); it is not the current test count. PR #17 is main at `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c`; its 191-test local suite, cache check, required GitHub test, and Chromium smoke passed. The browser smoke covers runtime exposure and emergency lock. No claim is made that all Experience tasks are complete.
+The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); it is not the current test count. PR #146 is main at `c2934944a57ded6b749a0116e6892921308b6aaa`; its required ULTRON checks and Chromium smoke passed. The Windows launcher checks Node.js 20+, starts/reuses the app and helper, waits for health endpoints, and keeps pairing manual. A separate native Windows CI workflow is in PR #147 and has passed its first run, including a real launcher smoke test on a GitHub-hosted Windows runner. The owner's physical Windows laptop has not yet been tested. No claim is made that all Experience tasks are complete.
 
 ## Verified repository baseline
 
-- `main` points to `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c` (tree `a5b2e59d297bf68eae3de6b915ddd32a244476ad`).
+- `main` points to `c2934944a57ded6b749a0116e6892921308b6aaa` (tree `afc27fb272b00c1995fa86b73bdbfc68db13ee10`).
 - The root contains `index.html`, `src/`, `server/`, `agents/windows/`, `tests/`, `sw.js`, `package.json`, and GitHub workflows.
 - `package.json` reports version `0.8.0`, uses ES modules, and defines `npm test` as `node --test`.
 - `index.html` loads the modular app entry point in `src/app/main.js` and runtime modules in `src/runtime/boot.js`.
 - Study data is local-first and stored through localStorage in `src/study/study-workspace.js`; this is not IndexedDB or cross-device sync.
 - The server-side AI gateway is optional. No provider or paid API is enabled by default.
-- GitHub Actions tests and Chromium smoke workflows run on pull requests to `main`; the Windows helper workflow covers the dedicated helper lane.
+- GitHub Actions tests and Chromium smoke workflows run on pull requests to `main`; the Windows helper workflow covers the dedicated helper lane. PR #147 adds a native Windows startup smoke test but is not merged.
 - `docs/LAST-GOOD.md`, `docs/OWNERSHIP.md`, `docs/HANDOFF.md`, `docs/API-CONTRACT.md`, `docs/STATUS.md`, `docs/BACKLOG.md`, `docs/TEST-INVENTORY.md`, and the consolidated archive are present on main.
 
 ## Consolidated historical phase record
@@ -101,3 +101,10 @@ This consolidated file supersedes them as the current status summary, but the ar
 ## Primary developer update — 2026-12-04
 
 A browser bridge is under development in PR `agent/windows-helper-browser-bridge`. It connects the existing loopback Windows helper to ORACLE's LIVE SYSTEMS panel using a session-only pairing token and exact-origin CORS. It exposes approval-gated open-app, approved-file and approved-folder actions, plus natural commands for Notepad/Calculator and approved paths. This is not yet merged or physically verified on the owner's Windows laptop. Do not describe the Windows bridge as release-ready until CI, browser smoke and the owner's local helper pairing are verified.
+
+
+## Windows laptop startup — 2026-12-04
+
+- **Integrated:** PR #144 connects the local Windows helper to the browser UI; PR #146 adds the root one-click launcher and setup instructions.
+- **Automated evidence:** PR #146's required tests and Chromium smoke passed. PR #147's Windows runner parsed the PowerShell launcher, passed the project and helper test suites, and ran the actual launcher with both local health endpoints responding.
+- **Not yet verified:** the owner's physical Windows 11 laptop, its Node/npm installation, local security software, browser launch, and manual pairing. Keep these marked UNTESTED until the owner completes `docs/agent-windows/manual-checklist.md`.

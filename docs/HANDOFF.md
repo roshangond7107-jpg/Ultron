@@ -164,3 +164,62 @@ PRs #131, #132 and #134 remain draft and unmerged. CI passed for all three; owne
 - The launcher creates missing local Windows-helper config files from the checked-in safe examples, starts the helper in a separate minimized terminal, and checks its health endpoint. If the helper cannot start, ORACLE remains available and the launcher reports the issue.
 - Pairing remains manual and session-only. The launcher does not read or display the pairing token, does not grant folder access, and does not change approval levels.
 - Windows 11 execution still requires owner-side manual verification; automated CI cannot prove the actual laptop's Node installation, PowerShell policy, firewall, or app launch behavior.
+
+
+## 30-task quality sprint — 2026-12-04
+
+| Task | Branch / PR | Evidence / result | Remaining check |
+| --- | --- | --- | --- |
+| A-106 — Node 22 CI coverage | `agent/30-task-quality-sprint` | Main test workflow now runs a Node 20/22 matrix; `tests/ci-runtime-matrix.test.mjs` checks the matrix and required gates. | CI on the PR head. |
+| B-093 — current status after merges | `agent/30-task-quality-sprint` | `docs/STATUS.md`, `docs/LAST-GOOD.md`, README, beginner guide and Windows setup/manual checklist now reflect PR #144 and #146 on main. | Merge the docs update; owner must still test their physical laptop. |
+| B-101 — Lighthouse/PWA quality gate | `agent/30-task-quality-sprint` | Added `npm run pwa:check`, local manifest/service-worker audit, negative path-safety tests, Lighthouse score-budget evaluator, post-Pages Lighthouse workflow and release checklist. Lighthouse uses current performance/accessibility/best-practices/SEO categories; the removed legacy PWA category is replaced by project-owned checks. | CI must pass and the first Pages deployment audit must produce a report. |
+| Windows launch docs alignment | `agent/30-task-quality-sprint` | README, beginner testing guide, Windows setup and manual checklist now describe the root launcher as the normal path and distinguish hosted CI from owner laptop testing. | Owner-side Windows 11 checklist remains open. |
+
+The above changes are on a feature branch and are **not merged**. Do not treat branch-only implementation as shipped.
+
+
+## Audit of existing Experience task PRs — 2026-12-04
+
+Each item below has a successful `ULTRON checks` run on the recorded PR head. The implementation and tests exist on the named PR branch; they are **not merged to main** and still require ordered integration plus the listed manual owner checks in the original PR descriptions.
+
+| Task | PR | CI run |
+| --- | ---: | ---: |
+| B-005 | #26 | 47146277744 |
+| B-008 | #29 | 47146802033 |
+| B-010 | #30 | 47147158876 |
+| B-011 | #31 | 47147643452 |
+| B-012 | #32 | 47147911543 |
+| B-013 | #33 | 47148252692 |
+| B-014 | #34 | 47148522733 |
+| B-016 | #35 | 47148893080 |
+| B-020 | #37 | 47149842893 |
+| B-022 | #38 | 47150223602 |
+| B-023 | #39 | 47150567958 |
+| B-024 | #40 | 47151088086 |
+| B-025 | #41 | 47156651662 |
+| B-026 | #43 | 47152709890 |
+| B-027 | #44 | 47153597921 |
+| B-028 | #45 | 47153694660 |
+| B-029 | #46 | 47154819590 |
+| B-030 | #47 | 47154833957 |
+| B-031 | #48 | 47155023852 |
+| B-032 | #49 | 47155220666 |
+| B-035 | #50 | 47156048285 |
+| B-036 | #51 | 47156092176 |
+| B-038 | #52 | 47157382428 |
+| B-039 | #53 | 47157409106 |
+| B-040 | #54 | 47157744048 |
+
+This audit excludes PR #36 (B-017) because no successful check run was found, and stacked PRs #55–#59 because their current heads have no recorded workflow runs. Do not count those as validated. The 25 checked backlog tasks are marked implemented in `docs/BACKLOG.md`; this is not a statement that their code is shipped in `main`.
+
+
+## 30+ task checkpoint — 2026-12-04
+
+**31 implementation deliverables have now been completed and audited against their task PRs:**
+
+- 25 existing B tasks listed in the table above have successful `ULTRON checks` on their exact PR heads.
+- A-106, B-093 and B-101 are implemented in PR #148. Final-head Node 20 and Node 22 jobs both passed in run #47399552163; Playwright smoke passed in run #47399478891.
+- The Windows helper browser bridge (PR #144) and one-click laptop launcher (PR #146) are merged to main.
+- Native Windows startup verification is implemented in PR #147. Final-head ULTRON checks #47397372092, Playwright #47397372306 and Windows laptop startup smoke #47397372116 all passed.
+
+**Integration state:** 2 of these 31 deliverables are already merged (#144 and #146). The other 29 remain in open PRs and are not shipped in main. PRs #147 and #148 are ready for review and mergeable; no merge was performed without an explicit owner instruction. Manual browser/device checks documented in the individual PRs remain pending. The first live Lighthouse run also awaits the PR #148 merge and next Pages deployment.

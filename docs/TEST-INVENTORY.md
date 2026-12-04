@@ -1,6 +1,6 @@
 # Automated Test Inventory
 
-**Reviewed branch:** current B-098 test-quality branch  
+**Reviewed branch:** `agent/30-task-quality-sprint` (PR #148; unmerged)  
 **Package command:** `npm test` → `node --test`  
 **Test counts:** CI's runner summary is authoritative; do not reuse the historical 67-test count without a fresh run.
 
@@ -30,15 +30,23 @@ The HTML closing-tag invariant was retained as one dedicated structural test in 
 | Server and security | `tests/server.test.mjs`, `tests/audit-api.test.mjs`, `tests/agent-orchestrator.test.mjs`, `tests/dry-run.test.mjs` | HTTP behavior, audit boundaries, approval gating, validation and dry-run behavior. |
 | Memory and conversation | `tests/memory-dashboard.test.mjs`, `tests/conversation-store.test.mjs`, `tests/conversation-engine.test.mjs`, `tests/context-retrieval.test.mjs` | Stored conversation behavior, bounded context, provider-off defaults and read-only display. |
 | Browser UI | `tests/e2e/smoke.mjs` via `Browser smoke (Playwright)` | Real page load, identity switching, panel navigation, Study Hub task creation and persistence, language controls, typed command submission, 390px overflow and uncaught page errors. |
+| PWA readiness | `tests/pwa-readiness.test.mjs` | Parses the real manifest, verifies local icon assets and service-worker/offline-shell signals, rejects paths outside the project root, and fails on missing install metadata. |
+| Lighthouse budgets | `tests/lighthouse-budget.test.mjs` | Enforces required category scores and fails closed when a category is missing. |
+| CI runtime matrix | `tests/ci-runtime-matrix.test.mjs` | Verifies Node 20/22 matrix and the service-worker/PWA gates in the required workflow. |
 
 ## Remaining static checks
 
 - `tests/index-script-syntax.test.mjs`: JavaScript syntax and a source-level persisted-turn invariant.
 - `tests/html-structure.test.mjs`: one final closing HTML tag and no trailing duplicate content.
-- `tests/pages-workflow.test.mjs`: GitHub Pages workflow declaration checks.
+- `tests/pages-workflow.test.mjs`: GitHub Pages deployment and Lighthouse audit workflow declaration checks.
 
 These are intentional structural/configuration checks, not claims that a UI feature works.
 
 ## Known manual coverage gaps
 
 Playwright does not replace physical-device or accessibility testing. Still perform manual checks for screen readers, mobile touch interaction, browser speech recognition and synthesis, notification permission, offline reload, PDF rendering across real documents, native `tel:`/`sms:` handoffs and low-end-device performance.
+
+
+## Current quality-sprint evidence
+
+PR #148's `ULTRON checks` workflow passed on Node 20 and Node 22, including `npm run sw:cache:check`, `npm run pwa:check` and the full `npm test` suite. Its Playwright smoke also passed on the earlier PR head; a rerun is in progress after the latest documentation-only update. The Pages Lighthouse job runs only after a successful main-branch deployment, so its first live report is pending integration.
