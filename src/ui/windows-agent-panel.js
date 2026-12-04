@@ -14,9 +14,15 @@ export function mountWindowsAgentPanel(runtime, host) {
   token.type = "password";
   token.autocomplete = "off";
   token.spellcheck = false;
+  token.className = "windows-token-input";
   token.placeholder = "Paste local pairing token";
   token.setAttribute("aria-label", "Windows helper pairing token");
-  token.style.cssText = "width:100%;min-width:0;padding:9px;background:#100709;color:#ffe9e9;border:1px solid #5c1318;border-radius:5px";
+
+  const pathInput = document.createElement("input");
+  pathInput.type = "text";
+  pathInput.className = "windows-path-input";
+  pathInput.placeholder = "Approved folder or file path";
+  pathInput.setAttribute("aria-label", "Approved Windows path");
 
   const approvals = document.createElement("div");
   approvals.setAttribute("aria-label", "Pending Windows approvals");
@@ -93,23 +99,25 @@ export function mountWindowsAgentPanel(runtime, host) {
     await refreshApprovals();
   }
 
+  function submitPathAction(action) {
+    const value = pathInput.value.trim();
+    if (!value) {
+      status.textContent = "Enter an approved folder or file path above first.";
+      pathInput.focus();
+      return;
+    }
+    submit(action, { path: value });
+  }
+
   const actions = document.createElement("div");
   actions.className = "telemetry-controls";
   actions.append(
     button("OPEN NOTEPAD", () => submit("openApp", { id: "notepad" })),
     button("OPEN CALCULATOR", () => submit("openApp", { id: "calculator" })),
-    button("LIST APPROVED FOLDER", () => {
-      const path = window.prompt("Enter an approved folder path:");
-      if (path?.trim()) submit("listFolder", { path: path.trim() });
-    }),
-    button("OPEN APPROVED FILE", () => {
-      const path = window.prompt("Enter an approved file path:");
-      if (path?.trim()) submit("openFile", { path: path.trim() });
-    }),
-    button("OPEN APPROVED FOLDER", () => {
-      const path = window.prompt("Enter an approved folder path:");
-      if (path?.trim()) submit("openFolder", { path: path.trim() });
-    })
+    pathInput,
+    button("LIST APPROVED FOLDER", () => submitPathAction("listFolder")),
+    button("OPEN APPROVED FILE", () => submitPathAction("openFile")),
+    button("OPEN APPROVED FOLDER", () => submitPathAction("openFolder"))
   );
 
   const refresh = button("REFRESH APPROVALS", refreshApprovals);

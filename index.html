@@ -1,32 +1,29 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-assistant-mode="oracle">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#040a12">
 <style>body{margin:0 auto}</style>
 <title>Oracle Assistant</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* black and red HUD look: reactor-style core on top, transcript, command bar */
-:root{color-scheme:dark;--bg:#000;--panel:#140506;--line:#5c1318;--fg:#ffe9e9;--dim:#c98a8d;--glow:#ff2a36;--warn:#fff}
+:root{color-scheme:dark;--bg:#040a12;--panel:rgba(9,22,36,.88);--line:rgba(56,217,255,.24);--fg:#e9f6ff;--dim:#89aac0;--glow:#38d9ff;--warn:#ffffff}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{background:radial-gradient(circle at 50% 22%,#230507,var(--bg) 65%);background-color:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body{background-color:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header{display:flex;justify-content:space-between;align-items:center;padding-block:12px;border-bottom:1px solid var(--line)}
-h1{margin:0;font:600 18px ui-monospace,monospace;letter-spacing:.5em;color:var(--glow);text-shadow:0 0 12px var(--glow)}
+h1{margin:0;font:600 18px ui-monospace,monospace;letter-spacing:.4em;color:var(--glow)}
 #clock{font:13px ui-monospace,monospace;color:var(--dim);font-variant-numeric:tabular-nums}
-#modeToggle{margin-left:auto;margin-right:12px;padding:6px 9px;background:var(--panel);color:var(--glow);border:1px solid var(--line);border-radius:4px;font:600 11px ui-monospace,monospace;letter-spacing:.08em;cursor:pointer}
+#modeToggle{margin-left:auto;margin-right:12px;padding:6px 10px;background:var(--panel);color:var(--glow);border:1px solid var(--line);border-radius:4px;font:600 11px ui-monospace,monospace;letter-spacing:.08em;cursor:pointer}
 .stage{display:flex;flex-direction:column;align-items:center;gap:6px;padding-block:14px}
-#mic{position:relative;width:150px;height:150px;border-radius:50%;border:0;background:none;padding:0;cursor:pointer}
+#mic{position:relative;width:136px;height:136px;border-radius:50%;border:0;background:none;padding:0;cursor:pointer}
 #mic i{position:absolute;border-radius:50%;inset:0;border:2px dashed var(--line);animation:spin 24s linear infinite}
 #mic i:nth-child(2){inset:14px;border:3px solid transparent;border-top-color:var(--glow);border-bottom-color:var(--glow);animation-duration:6s;animation-direction:reverse}
-#mic i:nth-child(3){inset:34px;border:1px solid var(--glow);animation:none;background:radial-gradient(circle,#ffd0d3,var(--glow) 25%,transparent 70%);box-shadow:0 0 24px var(--glow),inset 0 0 18px var(--glow)}
-#mic.on i:nth-child(2){animation-duration:1.2s}
-#mic.on i:nth-child(3){border-color:var(--warn);box-shadow:0 0 34px var(--warn);animation:pulse 1s ease-in-out infinite}
+#mic i:nth-child(3){inset:32px;border:1px solid var(--glow);animation:none;background:radial-gradient(circle,#e7fbff,var(--glow) 25%,transparent 70%);box-shadow:0 0 24px var(--glow),inset 0 0 18px var(--glow)}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes pulse{50%{transform:scale(1.1)}}
+@keyframes pulse{50%{transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){#mic i{animation:none!important}}
 #status{font:12px ui-monospace,monospace;color:var(--dim);text-align:center;min-height:18px}
 label{font-size:13px;color:var(--dim)}
@@ -43,28 +40,49 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 </style>
 <link rel="stylesheet" href="src/ui/futuristic.css">
 <link rel="stylesheet" href="src/ui/premium-dashboard.css">
-<header><h1 id="identity">ORACLE</h1><button type="button" id="modeToggle" aria-label="Switch assistant mode">MODE: ORACLE</button><span id="clock"></span></header>
-<div class="stage">
-<button type="button" id="mic" aria-label="Start or stop listening"><i></i><i></i><i></i></button>
-<div id="status">Tap the core to speak</div>
-<label><input type="checkbox" id="hands"> Conversation mode (keeps listening)</label>
-<label for="responseLanguage">Reply language
-<select id="responseLanguage" aria-label="Reply language">
-<option value="auto">Auto (recommended)</option>
-<option value="en">English</option>
-<option value="hi">Hindi</option>
-<option value="hinglish">Hinglish</option>
-</select>
-</label>
-<label for="voiceLanguage">Voice language
-<select id="voiceLanguage" aria-label="Voice language"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi (India)</option></select>
-</label>
-<label>Speech speed <select id="speechRate" aria-label="Speech speed"><option value="0.85">Slow</option><option value="1" selected>Normal</option><option value="1.15">Fast</option></select></label>
-<button type="button" id="stopSpeaking" class="btn" style="padding:7px 12px;min-height:36px">Stop speaking</button>
+<header>
+  <div class="brand-cluster">
+    <span class="mode-beacon" aria-hidden="true"></span>
+    <h1 id="identity">ORACLE</h1>
+  </div>
+  <button type="button" id="modeToggle" aria-label="Switch assistant mode">MODE: ORACLE</button>
+  <span id="clock"></span>
+</header>
+<div id="hudStatusBar" class="hud-status-bar" aria-label="Assistant posture and system status">
+  <span id="modePosture" class="hud-pill hud-posture">ORACLE · ADVISORY</span>
+  <span id="mainNetworkPill" class="hud-pill hud-network" data-main-network aria-live="polite">OFFLINE · BLOCKED</span>
+  <button type="button" id="quickNetworkToggle" class="hud-mini-btn">Go online</button>
+  <button type="button" id="compactStageToggle" class="hud-mini-btn" aria-pressed="false">Compact HUD</button>
 </div>
-<div id="chips"></div>
-<div id="log" aria-live="polite"></div>
-<form id="f"><input type="text" id="t" aria-label="Command" placeholder="Say or type: help" autocomplete="off"><button class="btn">Send</button></form>
+<div id="emergencyBanner" class="emergency-banner" role="alert" hidden>EMERGENCY LOCK ACTIVE · TOOLS &amp; SESSIONS REVOKED · RELOAD TO RESET</div>
+<div id="mountErrorBanner" class="mount-error-banner" role="status" hidden></div>
+<main class="chat-pane">
+  <div class="stage">
+    <button type="button" id="mic" aria-label="Start or stop listening" data-state="idle"><i></i><i></i><i></i></button>
+    <div id="status">Tap the core to speak</div>
+    <div class="stage-quick-row">
+      <label class="hands-label"><input type="checkbox" id="hands"> Conversation mode (keeps listening)</label>
+      <button type="button" id="stopSpeaking" class="btn-stop" hidden>Stop speaking</button>
+    </div>
+    <div class="stage-settings-seed">
+      <label for="responseLanguage">Reply language
+        <select id="responseLanguage" aria-label="Reply language">
+          <option value="auto">Auto (recommended)</option>
+          <option value="en">English</option>
+          <option value="hi">Hindi</option>
+          <option value="hinglish">Hinglish</option>
+        </select>
+      </label>
+      <label for="voiceLanguage">Voice language
+        <select id="voiceLanguage" aria-label="Voice language"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi (India)</option></select>
+      </label>
+      <label>Speech speed <select id="speechRate" aria-label="Speech speed"><option value="0.85">Slow</option><option value="1" selected>Normal</option><option value="1.15">Fast</option></select></label>
+    </div>
+  </div>
+  <div id="chips" aria-label="Quick commands"></div>
+  <div id="log" aria-live="polite"></div>
+  <form id="f"><span class="prompt-glyph" aria-hidden="true">&gt;_</span><input type="text" id="t" aria-label="Command" placeholder="Say or type: help" autocomplete="off"><button class="btn">Send</button></form>
+</main>
 <script type="module" src="src/app/main.js"></script>
 <script>if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js');</script>
 <script type="module" src="src/ui/premium-dashboard.js"></script>

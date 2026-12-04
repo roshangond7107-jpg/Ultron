@@ -80,12 +80,34 @@ function localizeReply(value) {
 }
 
 function add(text, mine, url){
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (mine ? ' msg-me' : '');
+  const meta = document.createElement('div');
+  meta.className = 'msg-meta';
+  const speaker = document.createElement('span');
+  speaker.className = 'msg-speaker';
+  speaker.textContent = (mine ? 'YOU' : modeManager.get()) + ' · ' + clockText(new Date());
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'msg-copy';
+  copyBtn.textContent = 'Copy';
+  copyBtn.setAttribute('aria-label', 'Copy message');
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard?.writeText(String(text || '')).then(() => {
+      copyBtn.textContent = 'Copied';
+      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+    }).catch(() => {});
+  });
+  meta.append(speaker, copyBtn);
+
   const d = document.createElement('div');
   d.className = 'm' + (mine ? ' me' : '');
   d.textContent = text;
   if (url){ try { const target = new URL(url, location.href); if (['https:','http:','tel:','sms:','mailto:'].includes(target.protocol) && (!['https:','http:'].includes(target.protocol) || window.ULTRON?.isOnline?.())){ const a = document.createElement('a'); a.href=target.href; a.target='_blank'; a.rel='noopener'; a.textContent='Tap to open'; a.addEventListener('click', event => { if (!window.ULTRON?.isOnline?.() && ['https:','http:'].includes(target.protocol)){ event.preventDefault(); say("Network access is off. Say ‘go online’ to allow it temporarily, or keep working offline."); } }); d.appendChild(a); } } catch {} }
-  $('log').appendChild(d);
+  row.append(meta, d);
+  $('log').appendChild(row);
   $('log').scrollTop = $('log').scrollHeight;
+  return row;
 }
 function say(text, url){
   text = localizeReply(text);
@@ -98,7 +120,13 @@ function say(text, url){
   const rateControl = $("speechRate");
   u.rate = rateControl ? Math.max(0.7, Math.min(1.3, Number(rateControl.value) || 1)) : 1;
   speaking = true;
-  u.onend = u.onerror = () => { speaking = false; $('mic').dataset.state = listening ? 'listening' : 'idle'; };
+  const stopBtn = $("stopSpeaking");
+  if (stopBtn) stopBtn.hidden = false;
+  u.onend = u.onerror = () => {
+    speaking = false;
+    $('mic').dataset.state = listening ? 'listening' : 'idle';
+    if (stopBtn) stopBtn.hidden = true;
+  };
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
@@ -648,7 +676,7 @@ $('modeToggle').onclick = () => {
   say(next + ' mode activated. Your conversation, saved data and commands remain shared.');
 };
 modeManager.render();
-$("stopSpeaking")?.addEventListener("click",()=>{if("speechSynthesis" in window)speechSynthesis.cancel();speaking=false;$("mic").dataset.state=listening?"listening":"idle";status("Speech stopped.");});
+$("stopSpeaking")?.addEventListener("click",()=>{if("speechSynthesis" in window)speechSynthesis.cancel();speaking=false;const stopBtn=$("stopSpeaking");if(stopBtn)stopBtn.hidden=true;$("mic").dataset.state=listening?"listening":"idle";status("Speech stopped.");});
 
 const status = t => $('status').textContent = t;
 const lit = on => { $('mic').classList.toggle('on', on); $('mic').dataset.state = on ? 'listening' : 'idle'; status(on ? 'Listening…' : 'Tap the core to speak'); };
@@ -706,8 +734,8 @@ $('hands').onchange = () => {
 const tick = () => $('clock').textContent = new Date().toLocaleTimeString('en-IN');
 if (typeof setInterval === 'function' && !window.noTick) setInterval(tick, 1000);
 tick();
-for (const c of ['good morning','my tasks','timetable today','start quiz','read notes','help']){
-  const b = document.createElement('button'); b.type='button'; b.textContent=c; b.onclick=()=>handle(c); $('chips').appendChild(b);
+for (const [label, c] of [['Good morning','good morning'],['My tasks','my tasks'],['Timetable','timetable today'],['Start quiz','start quiz'],['Read notes','read notes'],['Help','help']]){
+  const b = document.createElement('button'); b.type='button'; b.textContent=label; b.onclick=()=>handle(c); $('chips').appendChild(b);
 }
 setInterval(due, 1000);
 add(greeting());

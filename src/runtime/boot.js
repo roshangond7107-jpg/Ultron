@@ -308,6 +308,7 @@ function mountRuntimeControls(panel) {
   const memoryButton = document.createElement("button");
   memoryButton.type = "button";
   memoryButton.className = "telemetry-action";
+  memoryButton.dataset.localContextBtn = "true";
   memoryButton.textContent = "ENABLE LOCAL CONTEXT";
   memoryButton.setAttribute("aria-pressed", "false");
   memoryButton.addEventListener("click", () => {
@@ -319,13 +320,15 @@ function mountRuntimeControls(panel) {
   const diagnosticsButton = document.createElement("button");
   diagnosticsButton.type = "button";
   diagnosticsButton.className = "telemetry-action";
+  diagnosticsButton.dataset.diagnosticsBtn = "true";
   diagnosticsButton.textContent = "RUN DIAGNOSTICS";
   diagnosticsButton.addEventListener("click", () => {
     const output = document.createElement("pre");
     output.className = "telemetry-diagnostics";
     output.textContent = Object.entries(runDiagnostics()).map(([key, value]) => key + ": " + value).join("\n");
-    const old = controls.querySelector("pre");
-    if (old) old.replaceWith(output); else controls.appendChild(output);
+    const host = diagnosticsButton.parentElement || controls;
+    const old = host.querySelector("pre");
+    if (old) old.replaceWith(output); else host.appendChild(output);
   });
   const consentHeading = document.createElement("h4");
   consentHeading.textContent = "AI PROVIDER CONSENT";
@@ -355,7 +358,7 @@ function mountTelemetry() {
     if (network) {
       const online = runtime.isOnline();
       network.textContent = online ? "ONLINE · TEMPORARY ACCESS" : "OFFLINE · NETWORK BLOCKED";
-      network.style.color = online ? "#8ff5b5" : "#ffb0b0";
+      network.classList.toggle("is-online", online);
     }
     if (apis) {
       const caps = detectCapabilities();

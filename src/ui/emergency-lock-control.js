@@ -4,7 +4,7 @@ export function mountEmergencyLockControl({ mount, runtime, confirmAction, docum
 
   const button = documentRef.createElement("button");
   button.type = "button";
-  button.className = "drawer-action";
+  button.className = "drawer-action drawer-action-danger";
   button.dataset.emergencyLock = "true";
   button.textContent = "EMERGENCY LOCK";
   const status = documentRef.createElement("p");
@@ -19,6 +19,9 @@ export function mountEmergencyLockControl({ mount, runtime, confirmAction, docum
     button.disabled = true;
     button.textContent = "EMERGENCY LOCK ACTIVE";
     status.textContent = "Emergency Lock active. " + Number(result?.revokedSessions || 0) + " active session(s) revoked. Reload to start a new runtime session.";
+    if (typeof globalThis.window?.dispatchEvent === "function" && typeof globalThis.CustomEvent === "function") {
+      globalThis.window.dispatchEvent(new globalThis.CustomEvent("oracle:emergency-lock", { detail: result }));
+    }
   });
   return button;
 }
