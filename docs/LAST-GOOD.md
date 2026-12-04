@@ -1,13 +1,14 @@
 # Last known-good main commit
 
-- Commit: `ce4a130a3e2eb8cdcfb19ccd04a686f48329aaf7`
-- Tree: `ec11339f83bbc3f50fe2ead13c876abc90d11ff7`
+- Commit: `df4ee43fa6cec909d8902af900974e1e7a33ada5`
+- Tree: `e253d0486192e4544258f4880c5fa71b54b4badf`
 - Date: 2026-12-04
 - Branch: `main`
-- Scope: PR #153 (project status and last-known-good documentation aligned with merged PR #152) merged on main.
-- Required test evidence: ULTRON checks run `47427316020` passed on PR #153 head `8096b48ac1185d5e2c126b7c530608251421d277`, including Node 20, Node 22, service-worker cache and PWA checks.
-- Browser evidence: Playwright smoke run `47427315992` passed on the same PR head.
-- The latest feature baseline is PR #152, which added device-readiness UI and tablet detection. Real pairing, encrypted sync, physical Android, wearable hardware and external AI provider calls remain untested or unimplemented.
-- Previous recorded last-good: `2eafc332dc35b49460f7ba1d1f3935da4b4fca46`.
+- Scope: PR #154 (browser-level verification of per-command permission changes, hard blocks and persistence) merged on main.
+- Required test evidence: ULTRON checks run `47427599885` passed on PR #154 head `809e955687eb0a7f23e46fbe642542782ce0dd32`, including Node 20, Node 22, service-worker cache and PWA checks.
+- Browser evidence: Playwright smoke run `47427599877` passed on the same PR head, including per-command permission selection, sensitive-action hard blocks and persistence after reload.
+- The latest feature baseline includes PRs #149–#154: dashboard reliability, multi-provider routing, explicit provider consent, device readiness UI and permission-centre browser coverage.
+- Real provider credentials/calls, physical Windows/Android behavior, account pairing, encrypted sync and wearable hardware remain untested or unimplemented.
+- Previous recorded last-good: `ce4a130a3e2eb8cdcfb19ccd04a686f48329aaf7`.
 
 Update this file to the verified main commit immediately before each merge. Never record an untested feature branch as the last-good commit.
