@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createProviderRouter } from "../src/ai/provider-router.js";
+
+test("providers are unavailable until explicitly consent-enabled", async () => {
+  const router = createProviderRouter();
+  router.register("local", async () => "offline answer", { enabled: true, consented: false, tasks: ["general"] });
+  assert.equal((await router.ask("hello")).code, "provider-not-configured");
+  assert.equal(router.list()[0].enabled, false);
+  router.setConsent("local", true);
+  assert.deepEqual(await router.ask("hello"), { ok: true, code: "ok", provider: "local", text: "offline answer" });
+});
+
+test("routes only to providers supporting the requested task", async () => {
+  const router = createProviderRouter();
+  router.register("reasoner", async () => "reasoned", { enabled: true, consented: true, tasks: ["reasoning"] });
+  assert.equal((await router.ask("solve", { task: "coding" })).code, "provider-not-configured");
+  assert.equal((await router.ask("solve", { task: "reasoning" })).text, "reasoned");
+});
+
+test("does not silently fall back after a provider failure", async () => {
+  const router = createProviderRouter({ defaultProvider: "paid" });
+  let fallbackCalls = 0;
+  router.register("paid", async () => { throw new Error("offline"); }, { enabled: true, consented: true });
+  router.register("fallback", async () => { fallbackCalls++; return "fallback"; }, { enabled: true, consented: true });
+  assert.equal((await router.ask("hello")).code, "provider-error");
+  assert.equal(fallbackCalls, 0);
+});
+
+test("validates provider identifiers, task types and input size", async () => {
+  const router = createProviderRouter({ maxInputChars: 3 });
+  assert.throws(() => router.register("../bad", async () => "x"), /valid provider/);
+  assert.throws(() => router.register("ok", async () => "x", { tasks: ["shell"] }), /task capability/);
+  assert.equal((await router.ask("longer")).code, "invalid-input");
+});
