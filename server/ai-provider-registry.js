@@ -13,7 +13,7 @@ const TASK_CAPABILITIES = Object.freeze({
   gemini: ["general", "research", "fast"],
   custom: ["general", "reasoning", "coding", "research", "fast"]
 });
-const tasksFor = id => TASK_CAPABILITIES[id] || ["general"];
+const tasksFor = id => TASK_CAPABILITIES[id] || TASK_CAPABILITIES.custom;
 
 function safeBase(value) {
   try {
@@ -90,7 +90,7 @@ export function createServerProviderRegistry({ env = process.env, fetchImpl = gl
 
   const orderedProviders = [...configured].sort((a, b) => Number(b === env.AI_DEFAULT_PROVIDER) - Number(a === env.AI_DEFAULT_PROVIDER));
   return Object.freeze({
-    configured: () => orderedProviders.map(id => ({ id, kind: configs.get(id).kind, model: configs.get(id).model, tasks: tasksFor(id) })),
+    configured: () => orderedProviders.map(id => ({ id, kind: configs.get(id).kind, model: configs.get(id).model, tasks: [...tasksFor(id)] })),
     routing: () => ({
       defaultProvider: configs.has(env.AI_DEFAULT_PROVIDER) ? env.AI_DEFAULT_PROVIDER : null,
       taskRoutes: Object.fromEntries(Object.entries(taskRoutes).filter(([task, id]) => ["general","reasoning","coding","research","fast"].includes(task) && configs.has(id)))
