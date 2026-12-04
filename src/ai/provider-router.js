@@ -8,6 +8,8 @@ const TASKS = new Set(["general", "reasoning", "coding", "research", "fast"]);
 
 export function inferProviderTask(input) {
   const text = String(input || "").toLowerCase();
+  // Image payloads are not supported yet; keep these requests text-only/general.
+  if (/\\b(image|photo|picture|screenshot|see this|visual)\\b/.test(text)) return "general";
   if (/\b(code|coding|program|debug|javascript|python|sql|compile)\b/.test(text)) return "coding";
   if (/\b(research|sources|compare studies|latest|investigate|find evidence)\b/.test(text)) return "research";
   if (/\b(reason|proof|prove|derive|complex|analy[sz]e|strategy|why|explain why)\b/.test(text)) return "reasoning";
