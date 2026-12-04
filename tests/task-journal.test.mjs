@@ -96,6 +96,17 @@ test("corrupt storage is not silently overwritten; explicit clear restores it", 
   assert.equal(journal.create({ id: "new", title: "New task" }).id, "new");
 });
 
+test("refuses to overwrite a journal containing malformed records", () => {
+  const storage = memoryStorage(JSON.stringify({
+    version: 1,
+    records: [{ id: "bad", status: "running", title: "Missing required fields" }]
+  }));
+  const journal = createTaskJournal({ storage, now: () => 10 });
+  assert.equal(journal.health().corrupt, true);
+  assert.equal(journal.create({ id: "new", title: "New task" }), null);
+  assert.equal(storage.raw().includes("Missing required fields"), true);
+});
+
 test("handles unavailable or quota-limited storage without throwing", () => {
   const unavailable = createTaskJournal({ storage: null, now: () => 10 });
   assert.equal(unavailable.create({ id: "task", title: "Task" }), null);
