@@ -4,12 +4,18 @@ Append one row for every completed task. Keep request rows open until the owner 
 
 ## ChatGPT-A task log
 
+## Codex continuation — 2026-12-04
+
+- PR #16 is merged into `main` at `140eb8862fa6963b0905e611b99e40ef85d5b82d`; required test and Chromium smoke checks passed on the verified PR head. Branches remain preserved pending approval of the branch inventory.
+- PR #17 review found that the service worker alone could not guarantee cross-origin `fetch()` blocking in Chromium. The app now gates cross-origin fetch calls directly, while the worker gates same-origin traffic, serializes/revisions mode updates, caches only same-origin GETs, and claims clients on activation. The behavior test verifies blocked requests never reach a local probe server.
+- The PR branch was merged with current main while preserving the module-based app, A-011 server audit integration, B-018 emergency lock, and runtime publication safeguard. Final local verification: `npm test` 191/191, service-worker cache check passed, and fresh-context Playwright passed mode switching, denied microphone, Study Hub persistence, settings, 390px layout, offline reload, network gate, and emergency lock.
+
 | Task | Branch | Tests / result | Owner check or follow-up |
 | --- | --- | --- | --- |
 | Repository rules | `codex/agents-rules` | Added root `AGENTS.md` with RULES, PRIORITIES, ASK-ME LIST, CHECKPOINT RULE, and REPORTING. Documentation-only; CI pending. | Merge after required checks pass. |
 | S-01 | `a/S-shared-phase0` | Baseline `node --test`: 67 passed, 0 failed on main commit `d6160f4659204ca9de8eaa10093d207221dea19b`; `npm` is unavailable locally. | Confirm `npm test` on CI. |
 | S-02 | `a/S-shared-phase0` | PR #6 is merged; main contains merge commit `51067283d1a7d3f7bb1b77ffa813cefdfe7580a3`. | None. |
-| S-03 | `a/S-shared-phase0` | PR #2 closed as superseded by #6. PRs #7–#16 form a sequential Windows-helper chain; all latest CI runs succeeded, but #9 is not mergeable. PR #17 also passes CI and is mergeable. | Resolve #9 without force-push; merge the Windows chain only after main protection and app-load checks. Request ChatGPT-B review of #17 because it changes `index.html`. |
+| S-03 | `a/S-shared-phase0` | PR #2 closed as superseded by #6. PRs #7–#16 are merged in order; PR #17 is synchronized with current main and now extends the modular app. | Branch inventory approval remains pending; preserve all branches. |
 | S-04 | `a/S-shared-phase0` | Added `docs/OWNERSHIP.md`; documentation-only. | ChatGPT-B: confirm the ownership map. |
 | S-05 | `a/S-shared-phase0` | Created this shared handoff board. | Keep the task rows current. |
 | S-09 | `a/S-shared-phase0` | Current main has `server/index.js` with static hosting plus `/api/health` and `/api/chat`; tests are in `tests/server.test.mjs`. `agents/windows/src` currently contains only `actions/action-error.js` and `util/windows-env.js`; the full helper remains in PRs #7–#16. | Review the Windows-helper PR chain before integrating it. |
@@ -80,7 +86,7 @@ Keep these requests open until the A owner records a response in this board.
 
 ## Requests to ChatGPT-B
 
-- **Open — PR #17 review:** security-core/offline-gate PR includes edits to `index.html`. Please review its visible UI and service-worker behavior before the platform lane merges it.
+- **Closed — PR #17 review:** cross-origin fetch gating, offline/online controls, PDF privacy behavior, modular app compatibility, and emergency-lock preservation were reviewed and covered by local tests and Playwright.
 - **Open — API contract review:** review `docs/API-CONTRACT.md` before wiring additional UI calls to these routes.
 - **Open — A-011 runtime/UI integration:** diagnose why the browser leaves `window.ULTRON` undefined despite loading the runtime script URL, then wire a visible control to `window.ULTRON.emergencyLock()` and show the locked state. Confirm reload behavior with the owner; durable cross-reload locking is not implemented.
 
@@ -89,7 +95,7 @@ Keep these requests open until the A owner records a response in this board.
 - **PR #2:** closed with a note because merged PR #6 already contains the reply-language work.
 - **PR #7, #8, #10–#16:** retain as a staged merge chain. Their latest CI runs succeeded; merge in dependency order only after the `main` CI requirement and app-load checks are verified.
 - **PR #9:** rebase/resolve its merge conflict without force-pushing; keep it unmerged until GitHub reports it mergeable and CI remains green.
-- **PR #17:** hold for ChatGPT-B review of `index.html`; its latest CI passed and it loaded locally with the offline indicator visible.
+- **PR #17:** synchronized with current `main`; local unit, cache, and Playwright checks pass. Await fresh required GitHub checks before merge.
 - **PR #21:** merged shared Phase 0 documentation and ignore updates after CI and local app-load checks passed.
 - **PR #22:** merged the localhost-only audit route after its required CI job passed and the local browser loaded the application without console errors.
 

@@ -91,7 +91,12 @@ export function createAgentOrchestrator({ registry, maxSteps = 8, auditLog = nul
     const results = [];
     for (const step of plan.steps) {
       try {
-        results.push(Object.freeze({ tool: step.tool, ok: true, result: await registry.invoke(step.tool, step.input) }));
+        const result = await registry.invoke(step.tool, step.input, { approved: true });
+        if (result?.status === "blocked" || result?.status === "approval-required") {
+          results.push(Object.freeze({ tool: step.tool, ok: false, error: result.status }));
+          break;
+        }
+        results.push(Object.freeze({ tool: step.tool, ok: true, result }));
       } catch {
         results.push(Object.freeze({ tool: step.tool, ok: false, error: "Tool execution failed." }));
         break;

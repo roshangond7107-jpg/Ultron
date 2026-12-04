@@ -1,71 +1,47 @@
-/**
- * Explicit allow-list for assistant capabilities.
- * Tools must be registered deliberately; arbitrary strings never execute.
- */
-const TOOL_NAME = /^[a-z][a-z0-9._-]{1,48}$/i;
+import { createCommandContract } from "../core/command-contract.js";
+import { createPermissionManager, PERMISSION_LEVELS } from "../security/permissions.js";
+import { createAuditLog } from "../security/audit-log.js";
 
-function safeToolName(name) {
-  return typeof name === "string" && TOOL_NAME.test(name) ? name : "unknown";
-}
+const summarizeInput = input => input === null || input === undefined ? "input=null"
+  : Array.isArray(input) ? "input=array; itemCount=" + Math.min(input.length, 9999)
+  : typeof input === "object" ? "input=object; fieldCount=" + Math.min(Object.keys(input).length, 9999)
+  : typeof input === "string" ? "input=string; length=" + Math.min(input.length, 9999)
+  : "input=" + typeof input;
 
-function summarizeInput(input) {
-  if (input === null || input === undefined) return "input=null";
-  if (Array.isArray(input)) return "input=array; itemCount=" + Math.min(input.length, 9999);
-  if (typeof input === "object") {
-    try { return "input=object; fieldCount=" + Math.min(Object.keys(input).length, 9999); }
-    catch { return "input=object"; }
-  }
-  if (typeof input === "string") return "input=string; length=" + Math.min(input.length, 9999);
-  return "input=" + typeof input;
-}
-
-export function createToolRegistry({ auditLog = null } = {}) {
-  if (auditLog !== null && typeof auditLog?.append !== "function") {
-    throw new TypeError("Audit log must provide an append function.");
-  }
-  const tools = new Map();
+/** The tool registry delegates all registration and execution to the shared command contract. */
+export function createToolRegistry({ permissions = createPermissionManager(), auditLog } = {}) {
+  const localAudit = auditLog && typeof auditLog.list === "function" ? auditLog : createAuditLog();
+  const externalAudit = auditLog && typeof auditLog.list !== "function" ? auditLog : null;
+  const contract = createCommandContract({ permissions, auditLog: localAudit });
   let locked = false;
-
-  async function record(event) {
-    if (auditLog) await auditLog.append(event);
-  }
-
   return Object.freeze({
-    register(name, handler, description = "") {
+    register(command, handler, description = "", permissionLevel = PERMISSION_LEVELS.ASK_FIRST) {
       if (locked) throw new Error("Tool registration is disabled by the emergency lock.");
-      if (!TOOL_NAME.test(name) || typeof handler !== "function") {
-        throw new TypeError("Invalid tool registration");
-      }
-      if (tools.has(name)) throw new Error(`Tool already registered: ${name}`);
-      tools.set(name, Object.freeze({ handler, description: String(description) }));
+      return contract.register(typeof command === "string"
+        ? { name: command, handler, description, permissionLevel }
+        : command);
     },
-    list() { return locked ? [] : [...tools.entries()].map(([name, item]) => ({ name, description: item.description })); },
-    lock() { locked = true; },
-    isLocked() { return locked; },
-    async invoke(name, input) {
-      const auditTool = safeToolName(name);
-      const argsSummary = summarizeInput(input);
-      if (locked) {
-        await record({ actor: "system", tool: auditTool, argsSummary, result: "denied-locked" });
-        throw new Error("Tool execution is disabled by the emergency lock.");
-      }
-      const tool = tools.get(name);
-      if (!tool) {
-        await record({ actor: "system", tool: auditTool, argsSummary, result: "denied-unregistered" });
-        throw new Error(`Unknown tool: ${name}`);
-      }
-
-      const event = { actor: "assistant", tool: name, argsSummary };
-      await record({ ...event, result: "execution-started" });
-      let result;
+    list() { return locked ? [] : contract.list(); },
+    async invoke(name, input, options) {
+      if (locked) throw new Error("Tool execution is disabled by the emergency lock.");
+      const permissionLevel = permissions.getPermission(name);
+      const allowed = permissionLevel !== PERMISSION_LEVELS.BLOCKED &&
+        (permissionLevel !== PERMISSION_LEVELS.ASK_FIRST || options?.approved === true);
+      if (externalAudit && allowed) await externalAudit.append({ actor: "assistant", tool: name, argsSummary: summarizeInput(input), result: "execution-started" });
       try {
-        result = await tool.handler(input);
+        const result = await contract.execute(name, input, options);
+        if (externalAudit && result.status === "completed") await externalAudit.append({ actor: "assistant", tool: name, argsSummary: summarizeInput(input), result: "execution-succeeded" });
+        else if (externalAudit && result.status !== "completed") await externalAudit.append({ actor: "assistant", tool: name, argsSummary: summarizeInput(input), result: result.status });
+        return result.status === "completed" ? result.result : result;
       } catch (error) {
-        try { await record({ ...event, result: "execution-failed" }); } catch {}
+        if (externalAudit && allowed) await externalAudit.append({ actor: "assistant", tool: name, argsSummary: summarizeInput(input), result: "execution-failed" });
         throw error;
       }
-      await record({ ...event, result: "execution-succeeded" });
-      return result;
-    }
+    },
+    lock() { locked = true; },
+    isLocked() { return locked; },
+    contract,
+    permissions,
+    auditLog: localAudit
   });
 }

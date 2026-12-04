@@ -1,12 +1,12 @@
 # Last known-good main commit
 
-- Commit: `093862f94c6e4bf6d6b95a7909f236bf77105146`
-- Tree: `982dc9286b454a9027de40e1e63b79ddbea5da56`
+- Commit: `140eb8862fa6963b0905e611b99e40ef85d5b82d`
+- Tree: `48a6405a771e93ea2358870289f58789e09a9453`
 - Date: 2026-12-04
 - Branch: `main`
-- Test evidence: PR #15's required `test` check passed (run `47323294521`) on head `e4f722ddbd09d8b65f0c89082fda6abd89530b68`; its tree matches this main commit exactly.
-- App-load evidence: PR #15's Chromium smoke passed (run `47323294680`) on the same tree. Fresh-context Playwright also passed locally on Windows.
-- Previous recorded last-good: `e0db200aac1496c1511840908967edc9a4c23af2`.
-- Scope: verified main after merging PR #15, before PR #16 integration review.
+- Scope: PR #16 (Windows helper integration, A-080) merged on main.
+- Test evidence: required `test` run `47324109731` passed on PR #16; the merge commit has the same application tree as the verified PR head.
+- Browser evidence: Chromium smoke run `47324109761` passed on the PR #16 head. Fresh-context Windows Playwright and the full 181-test suite passed locally before the merge.
+- Previous recorded last-good: `093862f94c6e4bf6d6b95a7909f236bf77105146`.
 
 Update this file to the verified main commit immediately before each merge. Never record an untested feature branch as the last-good commit.
