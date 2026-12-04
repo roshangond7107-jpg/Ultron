@@ -40,8 +40,10 @@ test("validates provider identifiers, task types and input size", async () => {
 test("manual and configured routes cannot exceed provider task capabilities", async () => {
   const router = createProviderRouter();
   router.register("general-only", async () => "incorrect capability", { enabled: true, consented: true, tasks: ["general"] });
+  router.register("research-capable", async () => "valid research provider", { enabled: true, consented: true, tasks: ["research"] });
   router.configureRouting({ routes: { research: "general-only" } });
-  assert.equal((await router.ask("Find latest sources")).code, "provider-not-configured");
+  assert.equal((await router.ask("Find latest sources")).provider, "research-capable",
+    "an invalid route should be ignored in favour of another capable provider");
   router.select("general-only");
   assert.equal((await router.ask("Find latest sources")).code, "provider-not-configured");
   assert.equal((await router.ask("Hello")).text, "incorrect capability");
