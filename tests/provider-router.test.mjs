@@ -41,3 +41,14 @@ test("infers task classes for provider selection", () => {
   assert.equal(inferProviderTask("Give me a quick summary"), "fast");
   assert.equal(inferProviderTask("Hello there"), "general");
 });
+
+test("uses configured task routes and respects manual provider selection", async () => {
+  const router = createProviderRouter();
+  router.register("fast", async () => "fast provider", { enabled: true, consented: true, tasks: ["general", "fast"] });
+  router.register("research", async () => "research provider", { enabled: true, consented: true, tasks: ["research"] });
+  router.configureRouting({ defaultProvider: "fast", routes: { research: "research", coding: "missing" } });
+  assert.equal((await router.ask("Find latest sources")).provider, "research");
+  assert.equal((await router.ask("Hello there")).provider, "fast");
+  router.select("fast");
+  assert.equal((await router.ask("Find latest sources")).code, "provider-not-configured");
+});
