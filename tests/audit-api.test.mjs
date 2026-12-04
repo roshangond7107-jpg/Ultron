@@ -129,7 +129,7 @@ test("POST /api/audit/events appends only validated and redacted events", async 
     await withServer({ auditLogPath }, async base => {
       const response = await fetch(base + "/api/audit/events", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json; charset=utf-8" },
         body: JSON.stringify({
           actor: "assistant",
           tool: "files.read",
@@ -145,8 +145,8 @@ test("POST /api/audit/events appends only validated and redacted events", async 
       assert.equal(entries.length, 1);
       assert.equal(entries[0].actor, "assistant");
       assert.equal(entries[0].tool, "files.read");
-      assert.match(entries[0].argsSummary, /token=\\[REDACTED\\]/);
-      assert.match(entries[0].result, /password=\\[REDACTED\\]/);
+      assert.match(entries[0].argsSummary, /token=\[REDACTED\]/);
+      assert.match(entries[0].result, /password=\[REDACTED\]/);
       assert.doesNotMatch(JSON.stringify(entries), /example-secret|secret-value/);
     });
   });
