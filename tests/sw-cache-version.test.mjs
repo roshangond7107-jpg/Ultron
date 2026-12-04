@@ -48,3 +48,10 @@ test("the committed service-worker cache matches actual precache file contents",
  const result=updateServiceWorkerCache(source,{assetContents});
  assert.equal(result.changed,false,"run npm run sw:cache after editing any precached file");
 });
+
+test("precaches core modules required by the runtime",async()=>{
+ const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
+ const assets=extractPrecacheAssets(source);
+ assert.ok(assets.includes("src/core/language-detection.js"),"language detection must be available offline");
+ assert.ok(assets.includes("src/core/mode-manager.js"),"core mode manager must be available offline");
+});
