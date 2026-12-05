@@ -211,7 +211,7 @@ test("adds bookmarks with stable IDs and tombstones deletions", async () => {
   let now = 300;
   const store = createDocumentStore({ indexedDB: fakeIndexedDB(), now: () => now });
   await store.ensure({ id: "sw-reader", name: "Reader.pdf", pageCount: 6 });
-  const bookmark = await store.addBookmark("sw-reader", 4, "Important\\n definition");
+  const bookmark = await store.addBookmark("sw-reader", 4, "Important\n definition");
   assert.equal(bookmark.page, 4);
   assert.equal(bookmark.label, "Important definition");
   assert.equal(bookmark.revision, 1);
@@ -233,7 +233,7 @@ test("re-extraction preserves reading position and bookmarks", async () => {
   await store.addBookmark("sw-reader", 3, "Revision point");
   await store.save({ id: "sw-reader", name: "Reader.pdf", pages: [{ pageNumber: 1, text: "Updated page" }], pageCount: 5, pagesExtracted: 1, complete: false });
   const record = await store.get("sw-reader");
-  assert.equal(record.text, "[Page 1]\\nUpdated page");
+  assert.equal(record.text, "[Page 1]\nUpdated page");
   assert.equal(record.readingPosition.page, 2);
   assert.equal((await store.getBookmarks("sw-reader")).length, 1);
   assert.equal((await store.getChunks("sw-reader"))[0].pageStart, 1);
