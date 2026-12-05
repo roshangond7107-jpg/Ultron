@@ -23,7 +23,7 @@ test("document table store persists locally, clones results and removes by id", 
 });
 test("document table store enforces size and table-count limits", () => {
   const store=createDocumentTableStore({storage:memory()});
-  assert.throws(()=>store.add("empty",[]),/no table rows/);
+  assert.throws(()=>store.add("empty",[]),/contains no rows/);
   assert.throws(()=>store.add("wide",[Array(257).fill("x")]),/limits/);
 });
 
