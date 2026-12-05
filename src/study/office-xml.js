@@ -10,7 +10,7 @@ export function parseOfficeXml(xml, DOMParserImpl = globalThis.DOMParser, label 
   try {
     const parser = new DOMParserImpl({
       onError: (level, message) => {
-        if (level === "error" || level === "fatalError") errors.push(String(message));
+        errors.push(String(message));
       },
       errorHandler: {
         warning: () => {},
