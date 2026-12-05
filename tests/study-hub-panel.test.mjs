@@ -401,7 +401,8 @@ test("Study Hub reads DOCX and PPTX locally and saves source-aware Office text",
   const docxInput = mount.findAll(n => n.getAttribute("aria-label") === "Choose a DOCX file")[0];
   docxInput.files = [{ name: "Notes.docx", size: 100, arrayBuffer: async () => new Uint8Array([1]).buffer }];
   await Promise.all(docxInput.handlers.change.map(handler => handler()));
-  assert.ok(mount.findAll(n => n.getAttribute("aria-live") === "polite").some(n => n.textContent.includes("saved locally")));
+  const docxStatuses = mount.findAll(n => n.getAttribute("aria-live") === "polite").map(n => n.textContent);
+  assert.ok(docxStatuses.some(n => n.includes("saved locally")), docxStatuses.join(" | "));
   assert.equal((await documents.list()).find(item => item.fileType === "docx").pagesExtracted, 1);
 
   const pptxInput = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PPTX file")[0];
