@@ -1,6 +1,5 @@
 const C = 'oracle-1279747f28f1';
 const PDFJS_CACHE = 'oracle-pdfjs-4.10.38';
-const IS_LOCAL_SERVER = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname);
 let networkModeUpdates = Promise.resolve();
 self.addEventListener('message', e => {
   if (!e.data || e.data.type !== 'ORACLE_NETWORK_MODE') return;
