@@ -4,6 +4,7 @@ import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
 import { createDocumentTableStore, parseDelimitedText } from "../study/document-table-store.js";
 import { buildXlsxBlob, createCsvExports } from "../study/spreadsheet-export.js";
 import { extractPdfTextInChunks } from "../study/pdf-extraction.js";
+import { createDocumentStore } from "../study/document-store.js";
 
 const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
 let pdfJsPromise = null;
@@ -34,7 +35,8 @@ export function mountStudyHubPanel({
   documentRef = globalThis.document,
   createObjectUrl = file => URL.createObjectURL(file),
   revokeObjectUrl = url => URL.revokeObjectURL(url),
-  loadPdfJsImpl = loadPdfJs
+  loadPdfJsImpl = loadPdfJs,
+  documentStore = createDocumentStore()
 } = {}) {
   if (!mount || !study || !documentRef || mount.dataset.ready === "true") return null;
   mount.dataset.ready = "true";
@@ -758,6 +760,7 @@ export function mountStudyHubPanel({
   let currentPdfUrl = null;
   let currentPdfRecord = null;
   let currentPdfFile = null;
+  let currentPdfExtractionMeta = null;
   let pdfGeneration = 0;
   let cancelPdfExtraction = null;
   const pageInput = el("input", { className: "ui-field", type: "number", min: "1", value: "1", "aria-label": "PDF page number" });
@@ -780,6 +783,73 @@ export function mountStudyHubPanel({
     "aria-label": "Extracted PDF text"
   });
   pdfTextOutput.readOnly = true;
+  const savePdfTextBtn = button("SAVE EXTRACTED TEXT", "drawer-action", async () => {
+    if (!currentPdfRecord || !currentPdfExtractionMeta || !pdfTextOutput.value.trim()) {
+      pdfStatus.textContent = "Extract selectable text before saving it.";
+      return;
+    }
+    savePdfTextBtn.disabled = true;
+    try {
+      await documentStore.save({
+        id: currentPdfRecord.id,
+        name: currentPdfFile?.name || currentPdfRecord.name,
+        text: pdfTextOutput.value,
+        pageCount: currentPdfExtractionMeta.totalPages,
+        pagesExtracted: currentPdfExtractionMeta.pagesExtracted,
+        complete: !currentPdfExtractionMeta.cancelled
+      });
+      await refreshSavedPdfTexts();
+      pdfStatus.textContent = "Extracted text saved locally on this device.";
+    } catch (error) {
+      pdfStatus.textContent = error.message || "Could not save extracted text locally.";
+    } finally {
+      savePdfTextBtn.disabled = false;
+    }
+  });
+  savePdfTextBtn.disabled = true;
+  const savedPdfSelect = el("select", { className: "ui-field", "aria-label": "Saved PDF text" });
+  const loadSavedPdfBtn = button("LOAD SAVED TEXT", "drawer-action", async () => {
+    if (!savedPdfSelect.value) return;
+    try {
+      const saved = await documentStore.get(savedPdfSelect.value);
+      if (!saved) {
+        pdfStatus.textContent = "Saved PDF text was not found.";
+        await refreshSavedPdfTexts();
+        return;
+      }
+      pdfTextOutput.value = saved.text;
+      pdfStatus.textContent = `Loaded ${saved.name} · ${saved.pagesExtracted}/${saved.pageCount} pages from this device.`;
+    } catch (error) {
+      pdfStatus.textContent = error.message || "Could not load saved PDF text.";
+    }
+  });
+  const deleteSavedPdfBtn = button("DELETE SAVED TEXT", "drawer-action", async () => {
+    if (!savedPdfSelect.value) return;
+    if (!confirmAction("Delete this saved extracted text from this device?")) return;
+    try {
+      await documentStore.remove(savedPdfSelect.value);
+      await refreshSavedPdfTexts();
+      pdfStatus.textContent = "Saved extracted text deleted from this device.";
+    } catch (error) {
+      pdfStatus.textContent = error.message || "Could not delete saved PDF text.";
+    }
+  });
+  async function refreshSavedPdfTexts() {
+    try {
+      const records = await documentStore.list();
+      const options = [el("option", { value: "", textContent: records.length ? "Choose saved PDF text" : "No saved PDF text" })];
+      for (const record of records) {
+        options.push(el("option", {
+          value: record.id,
+          textContent: `${record.name} · ${record.pagesExtracted}/${record.pageCount} pages${record.complete ? "" : " · partial"}`
+        }));
+      }
+      savedPdfSelect.replaceChildren(...options);
+    } catch (error) {
+      savedPdfSelect.replaceChildren(el("option", { value: "", textContent: "Local document storage unavailable" }));
+      pdfStatus.textContent = error.message || "IndexedDB is unavailable in this browser.";
+    }
+  }
   const cancelPdfBtn = button("CANCEL EXTRACTION", "drawer-action", () => {
     if (!cancelPdfExtraction) return;
     cancelPdfExtraction();
@@ -826,6 +896,7 @@ export function mountStudyHubPanel({
       });
       if (generation !== pdfGeneration) return;
       pdfTextOutput.value = result.text.trim();
+      currentPdfExtractionMeta = { totalPages: result.totalPages, pagesExtracted: result.pagesExtracted, cancelled: result.cancelled };\n      savePdfTextBtn.disabled = !pdfTextOutput.value.trim();
       if (result.cancelled) {
         pdfStatus.textContent = result.pagesExtracted
           ? `Extraction cancelled after ${result.pagesExtracted} page(s); partial text is shown.`
@@ -861,6 +932,8 @@ export function mountStudyHubPanel({
     cancelPdfExtraction = null;
     pdfGeneration += 1;
     currentPdfFile = file;
+    currentPdfExtractionMeta = null;
+    savePdfTextBtn.disabled = true;
     pdfTextOutput.value = "";
     if (currentPdfUrl) revokeObjectUrl(currentPdfUrl);
     currentPdfUrl = createObjectUrl(file);
@@ -871,10 +944,11 @@ export function mountStudyHubPanel({
     extractPdfBtn.disabled = false;
     extractPdfBtn.textContent = "EXTRACT PDF TEXT";
     cancelPdfBtn.hidden = true;
-    pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, cancelPdfBtn, pdfTextOutput);
+    pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, cancelPdfBtn, pdfTextOutput, savePdfTextBtn, savedPdfSelect, loadSavedPdfBtn, deleteSavedPdfBtn);
     pdfStatus.textContent = `Loaded ${file.name}. Text extraction runs locally.`;
   });
   pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus);
+  refreshSavedPdfTexts();
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
   const backupBtn = button(study.backupReminderDue() ? "BACKUP REMINDER · EXPORT NOW" : "EXPORT STUDY BACKUP", "drawer-action", () => {
