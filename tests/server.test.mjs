@@ -3,7 +3,31 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import http from "node:http";
 import { createAppServer } from "../server/index.js";
+
+function rawRequest(base, { requestPath = "/", host, method = "GET", body } = {}) {
+  const target = new URL(base);
+  return new Promise((resolve, reject) => {
+    const request = http.request({
+      hostname: target.hostname,
+      port: Number(target.port),
+      path: requestPath,
+      method,
+      headers: { host: host || target.host, ...(body === undefined ? {} : { "content-type": "application/json" }) }
+    }, response => {
+      const chunks = [];
+      response.on("data", chunk => chunks.push(chunk));
+      response.on("end", () => resolve({
+        status: response.statusCode,
+        text: Buffer.concat(chunks).toString("utf8")
+      }));
+    });
+    request.on("error", reject);
+    if (body !== undefined) request.write(body);
+    request.end();
+  });
+}
 
 async function withServer(options, run) {
   const server = createAppServer(options);
@@ -131,9 +155,9 @@ test("static hosting exposes only the app shell, icons and src assets, never the
 
 test("server rejects forged Host headers before API routes are reached", async () => {
   await withServer({ env: {} }, async base => {
-    const forged = await fetch(base + "/api/health", { headers: { host: "evil.example" } });
+    const forged = await rawRequest(base, { requestPath: "/api/health", host: "evil.example" });
     assert.equal(forged.status, 403);
-    assert.match((await forged.json()).error, /Host headers/);
+    assert.match(forged.text, /Host headers/);
     const valid = await fetch(base + "/api/health");
     assert.equal(valid.status, 200);
   });
@@ -154,7 +178,7 @@ test("chat rejects null and non-object JSON bodies without crashing the server",
 
 test("malformed double-slash paths return a response and do not stop the server", async () => {
   await withServer({ env: {} }, async base => {
-    const response = await fetch(base + "//");
+    const response = await rawRequest(base, { requestPath: "//" });
     assert.ok([400, 403, 404].includes(response.status));
     const health = await fetch(base + "/api/health");
     assert.equal(health.status, 200, "the server remains available after a malformed path");
