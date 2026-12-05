@@ -780,6 +780,81 @@ export function mountStudyHubPanel({
     "aria-label": "Extracted PDF text"
   });
   pdfTextOutput.readOnly = true;
+  let currentPdfExtractionResult = null;
+  let activeSavedDocumentId = null;
+  const savePdfTextBtn = button("SAVE TEXT TO LIBRARY", "drawer-action", async () => {
+    const result = currentPdfExtractionResult;
+    if (!currentPdfRecord || !result?.textChars) return;
+    try {
+      const saved = await study.documents.save({
+        id: currentPdfRecord.id,
+        name: currentPdfFile?.name || currentPdfRecord.name || "Local PDF",
+        text: pdfTextOutput.value,
+        pageCount: result.totalPages,
+        pagesExtracted: result.pagesExtracted,
+        complete: !result.cancelled && !result.truncated && !result.pageLimitReached && result.pagesExtracted === result.totalPages
+      });
+      activeSavedDocumentId = saved.id;
+      pdfStatus.textContent = "Extracted text saved locally in this browser.";
+      await refreshSavedDocuments();
+    } catch (error) {
+      pdfStatus.textContent = error?.message || "Could not save extracted text to the local library.";
+    }
+  });
+  savePdfTextBtn.hidden = true;
+  const savedDocumentsStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const savedDocumentsHost = el("div", { className: "study-saved-documents" });
+  async function refreshSavedDocuments() {
+    try {
+      const records = await study.documents.list();
+      savedDocumentsHost.replaceChildren(...records.map(record => {
+        const row = el("div", { className: "study-inline-form study-saved-document" });
+        const label = el("p", {
+          textContent: `${record.name} · ${record.pagesExtracted}/${record.pageCount} pages${record.complete ? "" : " · partial"}`
+        });
+        const openSavedBtn = button("OPEN SAVED TEXT", "drawer-action", async () => {
+          try {
+            const saved = await study.documents.get(record.id);
+            if (!saved) {
+              pdfStatus.textContent = "That saved document is no longer available.";
+              await refreshSavedDocuments();
+              return;
+            }
+            pdfTextOutput.value = saved.text;
+            pdfControlsHost.append(pdfTextOutput);
+            activeSavedDocumentId = saved.id;
+            currentPdfExtractionResult = null;
+            savePdfTextBtn.hidden = true;
+            pdfStatus.textContent = `Opened ${saved.name} from the local document library.`;
+          } catch {
+            pdfStatus.textContent = "Could not open this saved document.";
+          }
+        });
+        const deleteSavedBtn = button("DELETE SAVED TEXT", "drawer-action", async () => {
+          if (!confirmAction(`Delete saved text for ${record.name}?`)) return;
+          try {
+            await study.documents.remove(record.id);
+            if (activeSavedDocumentId === record.id) {
+              activeSavedDocumentId = null;
+              pdfTextOutput.value = "";
+            }
+            await refreshSavedDocuments();
+            pdfStatus.textContent = "Saved document deleted from this browser.";
+          } catch {
+            pdfStatus.textContent = "Could not delete this saved document.";
+          }
+        });
+        row.append(label, openSavedBtn, deleteSavedBtn);
+        return row;
+      }));
+      savedDocumentsStatus.textContent = records.length
+        ? `${records.length} saved document(s) stored locally.`
+        : "No saved text documents yet.";
+    } catch {
+      savedDocumentsHost.replaceChildren();
+      savedDocumentsStatus.textContent = "Local document storage is unavailable in this browser.";
+    }
+  }
   const cancelPdfBtn = button("CANCEL EXTRACTION", "drawer-action", () => {
     if (!cancelPdfExtraction) return;
     cancelPdfExtraction();
@@ -799,6 +874,8 @@ export function mountStudyHubPanel({
     const generation = pdfGeneration;
     let cancelRequested = false;
     cancelPdfExtraction = () => { cancelRequested = true; };
+    currentPdfExtractionResult = null;
+    savePdfTextBtn.hidden = true;
     extractPdfBtn.disabled = true;
     extractPdfBtn.textContent = "LOADING PDF READER…";
     cancelPdfBtn.hidden = false;
@@ -825,6 +902,8 @@ export function mountStudyHubPanel({
         }
       });
       if (generation !== pdfGeneration) return;
+      currentPdfExtractionResult = result;
+      savePdfTextBtn.hidden = !result.textChars;
       pdfTextOutput.value = result.text.trim();
       if (result.cancelled) {
         pdfStatus.textContent = result.pagesExtracted
@@ -861,6 +940,8 @@ export function mountStudyHubPanel({
     cancelPdfExtraction = null;
     pdfGeneration += 1;
     currentPdfFile = file;
+    currentPdfExtractionResult = null;
+    savePdfTextBtn.hidden = true;
     pdfTextOutput.value = "";
     if (currentPdfUrl) revokeObjectUrl(currentPdfUrl);
     currentPdfUrl = createObjectUrl(file);
@@ -874,7 +955,8 @@ export function mountStudyHubPanel({
     pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, cancelPdfBtn, pdfTextOutput);
     pdfStatus.textContent = `Loaded ${file.name}. Text extraction runs locally.`;
   });
-  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus);
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, savedDocumentsStatus, savedDocumentsHost);
+  void refreshSavedDocuments();
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
   const backupBtn = button(study.backupReminderDue() ? "BACKUP REMINDER · EXPORT NOW" : "EXPORT STUDY BACKUP", "drawer-action", () => {
