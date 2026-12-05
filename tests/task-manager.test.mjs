@@ -76,6 +76,56 @@ test("task pause takes effect at a tool boundary and resume continues the plan",
   assert.deepEqual(calls, ["first", "second"]);
 });
 
+test("resume before the next checkpoint clears pause-requested status", async () => {
+  const registry = createToolRegistry();
+  const firstStarted = deferred();
+  const finishFirst = deferred();
+  const calls = [];
+  registry.register("test.wait", async () => {
+    calls.push("first");
+    firstStarted.resolve();
+    await finishFirst.promise;
+    return true;
+  }, "Wait for one item.");
+  registry.register("test.next", () => { calls.push("second"); return true; }, "Run the next item.");
+  const agents = createAgentOrchestrator({ registry });
+  const { manager, events } = makeManager(agents);
+  const task = manager.start(agents.createPlan([{ tool: "test.wait" }, { tool: "test.next" }]), { approved: true });
+
+  await firstStarted.promise;
+  assert.equal(manager.pause(task.id).status, "pause-requested");
+  assert.equal(manager.resume(task.id).status, "running");
+  assert.equal(manager.get(task.id).pauseRequested, false);
+
+  finishFirst.resolve();
+  assert.equal((await manager.wait(task.id)).status, "completed");
+  assert.deepEqual(calls, ["first", "second"]);
+  assert.equal(events.some(event => event.type === "paused"), false);
+});
+
+test("resume while awaiting a step approval preserves the approval state", async () => {
+  const registry = createToolRegistry();
+  let calls = 0;
+  registry.register("test.next", () => { calls += 1; return true; }, "Run the next item.");
+  const agents = createAgentOrchestrator({ registry });
+  const { manager, waitFor } = makeManager(agents);
+  const plan = agents.createPlan([
+    { type: "approval", id: "confirm", message: "Confirm this step." },
+    { tool: "test.next" }
+  ]);
+  const task = manager.start(plan, { approved: true });
+
+  await waitFor("approval-required");
+  assert.equal(manager.get(task.id).status, "waiting-approval");
+  assert.equal(manager.pause(task.id).status, "waiting-approval");
+  assert.equal(manager.resume(task.id).status, "waiting-approval");
+  assert.equal(manager.get(task.id).pauseRequested, false);
+  assert.equal(manager.approveStep(task.id, "confirm"), true);
+
+  assert.equal((await manager.wait(task.id)).status, "completed");
+  assert.equal(calls, 1);
+});
+
 test("task cancellation aborts the active tool and stops later steps", async () => {
   const registry = createToolRegistry();
   const started = deferred();
