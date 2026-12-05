@@ -1,4 +1,4 @@
-const C = 'oracle-49011ccae216';
+const C = 'oracle-1b76dd009e85';
 const PDFJS_CACHE = 'oracle-pdfjs-4.10.38';
 let networkModeUpdates = Promise.resolve();
 self.addEventListener('message', e => {
