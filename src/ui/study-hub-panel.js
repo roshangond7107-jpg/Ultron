@@ -1069,13 +1069,13 @@ export function mountStudyHubPanel({
     className: "ui-field", type: "file", accept: ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "aria-label": "Choose a DOCX file"
   });
-  const docxStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const docxStatus = el("p", { className: "study-status-msg", "aria-live": "polite", "aria-label": "DOCX import status" });
   docxStatus.textContent = "Choose a Word document to extract its text into the local library.";
   const pptxInput = el("input", {
     className: "ui-field", type: "file", accept: ".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation",
     "aria-label": "Choose a PPTX file"
   });
-  const pptxStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const pptxStatus = el("p", { className: "study-status-msg", "aria-live": "polite", "aria-label": "PPTX import status" });
   pptxStatus.textContent = "Choose a PowerPoint file to extract slide text into the local library.";
 
   async function readOfficeFile(file, fileType, statusNode) {
