@@ -80,7 +80,12 @@ test("an existing controlled page gets a user-confirmed update prompt", async ()
   assert.equal(panel.attributes.role, "status");
   assert.match(panel.children[0].textContent, /save any unsaved work/i);
   assert.equal(env.reloads, 0, "updates must never force an automatic reload");
-  panel.children[1].click();
+  panel.children[2].click();
+  assert.equal(env.body.children.length, 0, "Later should dismiss the banner temporarily");
+  env.documentListeners.get("visibilitychange")();
+  const reminder = env.body.children.find(item => item.id === "oracle-update-banner");
+  assert.ok(reminder, "a postponed update should be offered again when the app becomes visible");
+  reminder.children[1].click();
   assert.equal(env.reloads, 1, "reload happens only after the user chooses it");
   dispose();
 });
