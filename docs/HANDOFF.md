@@ -482,3 +482,13 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - The old #69 stacked spreadsheet-reader branch was not merged; the current implementation was written as a clean-mainline port and uses the hardened Office XML parser and current Study Hub table store.
 - Current mainline reader scope: PDF extraction/progress/citations/bookmarks, DOCX/PPTX text, XLSX workbook import, CSV/TSV table import, CSV/XLSX export. TXT/Markdown, OCR, explainers, summaries and read-aloud remain pending audit/port.
 - Mainline Pages build/deployment is running for this merge; confirm success before treating hosted app as updated.
+
+
+## TXT / Markdown reader hardening — 2026-12-05
+
+- Clean-mainline branch: `agent/local-text-markdown-reader`; base is current `main` at `a41cf4f4a45d5462b2ee6b5f1abd1c7d02797036`.
+- The implementation imports local `.txt`, `.md`, and `.markdown` files into the existing IndexedDB document library as one logical section. It requires valid UTF-8, strips a leading BOM, normalizes CRLF/CR, rejects NUL/binary-looking and empty content, and enforces a 5 MB limit. Markdown remains plain text and is never rendered as HTML.
+- Added behavior tests in `tests/text-reader.test.mjs` for normalization, supported formats, invalid inputs, binary/empty files, malformed UTF-8, and size limits.
+- Added an offline regression assertion in `tests/pwa-readiness.test.mjs`; `src/study/text-reader.js` is now included in the app-shell precache and the service-worker cache fingerprint was refreshed.
+- Added `docs/TEXT-MARKDOWN-READER.md`.
+- No merge has been performed. Required Node 20/22, PWA/cache, secret-scan, Chromium and Windows startup checks must pass on the final PR head before integration. Manual browser verification remains pending.
