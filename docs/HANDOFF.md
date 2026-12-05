@@ -472,3 +472,13 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - The parser uses the shared DTD/entity-rejecting XML parser, strict internal worksheet relationship resolution, archive-entry/XML/cell/dimension/text limits, and reads formula cached values only. It never evaluates formulas, macros, embedded objects or external links.
 - Multi-sheet imports are persisted with one localStorage write through `documentStore.addMany`, so invalid sheets or capacity failures do not leave partial imports.
 - This increment is not merged until Node 20/22, PWA/cache, secret scan, Chromium and Windows startup checks pass.
+
+
+## XLSX import merged — 2026-12-05
+
+- PR #209 merged as `375ee0959e1ea9244c0d75e918d77ac203b209b9`. Study Hub now imports local multi-sheet XLSX workbooks into separate local tables using the pinned JSZip runtime.
+- PR #209 passed Node 20/22, PWA/cache, secret scan, Chromium browser smoke and Windows startup smoke. The Chromium smoke generated a real XLSX ZIP, imported two sheets through the actual local JSZip asset, and verified cached formula values were stored as text.
+- Import safety: 25 MB compressed file, 10,000 archive entries, 100 sheets, 10,000 rows/sheet, 256 columns, 500,000 cells, 20 MB/XML part, 50 MB aggregate XML and 5 MB extracted text. DTD/entity declarations and unsafe/external worksheet targets are rejected. Formulas are not evaluated; cached values only.
+- The old #69 stacked spreadsheet-reader branch was not merged; the current implementation was written as a clean-mainline port and uses the hardened Office XML parser and current Study Hub table store.
+- Current mainline reader scope: PDF extraction/progress/citations/bookmarks, DOCX/PPTX text, XLSX workbook import, CSV/TSV table import, CSV/XLSX export. TXT/Markdown, OCR, explainers, summaries and read-aloud remain pending audit/port.
+- Mainline Pages build/deployment is running for this merge; confirm success before treating hosted app as updated.
