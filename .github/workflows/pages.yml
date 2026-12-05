@@ -37,6 +37,10 @@ jobs:
         env:
           PDFJS_DIST_DIR: ${{ runner.temp }}/oracle-pdfjs/node_modules/pdfjs-dist
         run: npm run vendor:pdfjs:check
+      - name: Install project dependencies and generate local Office assets
+        run: npm install --no-audit --no-fund
+      - name: Verify generated local JSZip assets
+        run: npm run vendor:jszip:check
       - name: Verify committed service-worker cache fingerprint
         run: npm run sw:cache:check
       - name: Check PWA assets
@@ -63,6 +67,10 @@ jobs:
         env:
           PDFJS_DIST_DIR: ${{ runner.temp }}/oracle-pdfjs/node_modules/pdfjs-dist
         run: npm run vendor:pdfjs:check
+      - name: Install project dependencies and generate local Office assets
+        run: npm install --no-audit --no-fund
+      - name: Verify generated local JSZip assets
+        run: npm run vendor:jszip:check
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
