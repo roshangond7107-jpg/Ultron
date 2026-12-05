@@ -4,6 +4,9 @@ import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
 import { createDocumentTableStore, parseDelimitedText } from "../study/document-table-store.js";
 import { buildXlsxBlob, createCsvExports } from "../study/spreadsheet-export.js";
 
+const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_PDF_PAGES = 300;
+const MAX_PDF_TEXT_CHARS = 5 * 1024 * 1024;
 let pdfJsPromise = null;
 async function loadPdfJs() {
   if (!pdfJsPromise) {
@@ -783,7 +786,7 @@ export function mountStudyHubPanel({
       pdfStatus.textContent = "Choose a PDF before extracting text.";
       return;
     }
-    if (file.size > 50 * 1024 * 1024) {
+    if (file.size > MAX_PDF_FILE_BYTES) {
       pdfStatus.textContent = "This PDF is larger than the 50 MB local-processing limit.";
       return;
     }
@@ -799,21 +802,34 @@ export function mountStudyHubPanel({
         isEvalSupported: false
       }).promise;
       if (generation !== pdfGeneration) return;
-      const limit = Math.min(pdfDocument.numPages, 300);
+      const limit = Math.min(pdfDocument.numPages, MAX_PDF_PAGES);
       const pages = [];
+      let extractedTextChars = 0;
+      let textLimitReached = false;
       for (let pageNumber = 1; pageNumber <= limit; pageNumber += 1) {
         if (generation !== pdfGeneration) return;
         const page = await pdfDocument.getPage(pageNumber);
         const content = await page.getTextContent();
-        pages.push(`--- PAGE ${pageNumber} ---\\n` + content.items.map(item => item.str || "").join(" "));
+        const pageText = content.items.map(item => item.str || "").join(" ");
+        const remainingChars = MAX_PDF_TEXT_CHARS - extractedTextChars;
+        const boundedText = pageText.slice(0, Math.max(0, remainingChars));
+        pages.push(`--- PAGE ${pageNumber} ---\\n` + boundedText);
+        extractedTextChars += boundedText.length;
+        if (boundedText.length < pageText.length) {
+          textLimitReached = true;
+          break;
+        }
         pdfStatus.textContent = `Extracting page ${pageNumber} of ${limit}…`;
       }
       if (generation !== pdfGeneration) return;
       pdfTextOutput.value = pages.join("\\n\\n").trim();
-      if (!pdfTextOutput.value) {
+      if (!extractedTextChars) {
         pdfStatus.textContent = "No selectable text was found. This may be a scanned PDF; OCR is not included yet.";
       } else {
-        pdfStatus.textContent = `Extracted text from ${limit} page(s)${pdfDocument.numPages > limit ? " · stopped at the 300-page safety limit" : ""}. Text remains on this device.`;
+        const limitNote = textLimitReached
+          ? " · stopped at the 5 MB extracted-text safety limit"
+          : pdfDocument.numPages > limit ? " · stopped at the 300-page safety limit" : "";
+        pdfStatus.textContent = `Extracted text from ${pages.length} page(s)${limitNote}. Text remains on this device.`;
       }
     } catch {
       if (generation === pdfGeneration) {
