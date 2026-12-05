@@ -139,7 +139,9 @@ function parseWorksheet(document, {
     let sequentialColumn = 0;
     const cells = Array.from(rowNode.getElementsByTagNameNS(MAIN_NS, "c"));
     for (const cell of cells) {
-      const reference = parseColumn(cell.getAttribute("r"));
+      const rawReference = cell.getAttribute("r");
+      const reference = parseColumn(rawReference);
+      if (rawReference && !reference) throw new TypeError("Worksheet " + sheetName + " contains an invalid cell reference.");
       const column = reference?.column ?? sequentialColumn;
       if (column < 0 || column >= maxColumns || (reference?.row && reference.row !== rowNumber)) {
         throw new RangeError("Worksheet " + sheetName + " contains a cell outside supported dimensions.");
