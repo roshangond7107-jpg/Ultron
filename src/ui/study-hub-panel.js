@@ -831,7 +831,7 @@ export function mountStudyHubPanel({
     ])
   );
 
-  mount.append(overviewWrap, focusBox, tasksSec.details, cardsSec.details, notesSec.details, knowledgeSec.details, scheduleSec.details);
+  mount.append(overviewWrap, focusBox, tasksSec.details, cardsSec.details, notesSec.details, knowledgeSec.details, documentSec.details, scheduleSec.details);
   renderTasksAndExams();
   renderCardsAndMistakes();
   renderNotesAndLessons();
