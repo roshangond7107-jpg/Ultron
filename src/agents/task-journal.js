@@ -168,7 +168,7 @@ export function createTaskJournal({
     const current = read();
     if (!current.writable || typeof id !== "string" || !patch ||
         typeof patch !== "object" || Array.isArray(patch)) return null;
-    const allowed = new Set(["status", "step", "totalSteps"]);
+    const allowed = new Set(["status", "step"]);
     if (Object.keys(patch).some(keyName => !allowed.has(keyName))) return null;
     const index = current.records.findIndex(record => record.id === id);
     if (index < 0) return null;
@@ -177,10 +177,10 @@ export function createTaskJournal({
     if (timestamp === null) return null;
     const status = patch.status === undefined ? previous.status : patch.status;
     const step = patch.step === undefined ? previous.step : patch.step;
-    const totalSteps = patch.totalSteps === undefined ? previous.totalSteps : patch.totalSteps;
+    const totalSteps = previous.totalSteps;
     if (!STATUSES.has(status) ||
         (status !== previous.status && !TRANSITIONS[previous.status].has(status)) ||
-        !validProgress(step, totalSteps)) return null;
+        !validProgress(step, totalSteps) || step < previous.step) return null;
     const next = normalizeRecord({
       ...previous,
       status,
