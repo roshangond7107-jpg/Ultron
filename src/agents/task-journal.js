@@ -227,7 +227,7 @@ export function createTaskJournal({
 
   function clear() {
     if (!storage || typeof storage.removeItem !== "function") return false;
-    try { storage.removeItem(key); return true; }
+    try { storage.removeItem(key); lastWriteFailed = false; return true; }
     catch { return false; }
   }
 
