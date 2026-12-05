@@ -15,6 +15,9 @@ import { createLocalOcrWorker } from "../study/ocr-reader.js";
 import { assessOcrQuality, normalizeOcrProgress } from "../study/ocr-quality.js";
 import { explainParagraphSimply } from "../study/simple-explainer.js";
 import { summarizeDocument } from "../study/document-summary.js";
+import { createKnowledgeStore } from "../study/knowledge-store.js";
+import { ingestLink, ingestSavedDocument, ingestStudyRecords } from "../study/knowledge-ingest.js";
+import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
 const pdfDocumentStore=createDocumentStore();
 const $ = id => document.getElementById(id);
 function makeButton(label, cls, action){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",action);return b;}
