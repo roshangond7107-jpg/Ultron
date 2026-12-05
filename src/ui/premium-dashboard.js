@@ -20,6 +20,7 @@ const drawer = document.createElement("aside");
 drawer.id = "dashboardDrawer";
 drawer.setAttribute("aria-label", "ORACLE workspace panels");
 drawer.setAttribute("aria-hidden", "true");
+drawer.inert = true;
 drawer.innerHTML =
   '<div class="drawer-head">' +
     '<span class="drawer-title">ORACLE WORKSPACE</span>' +
@@ -45,7 +46,7 @@ drawer.innerHTML =
 
 document.body.append(backdrop, drawer);
 
-const toggle = makeButton("PANELS", "dashboard-toggle", () => setOpen(true));
+const toggle = makeButton("PANELS", "dashboard-toggle", () => setOpen(!(drawer.classList.contains("open") || isDocked())));
 toggle.id = "dashboardToggle";
 toggle.setAttribute("aria-expanded", "false");
 $("modeToggle").insertAdjacentElement("beforebegin", toggle);
@@ -54,18 +55,27 @@ function isDocked() {
   return document.body.classList.contains("workspace-docked") && window.innerWidth >= 1080;
 }
 
+function syncDrawerState(focusMode = null) {
+  const docked = isDocked();
+  const open = drawer.classList.contains("open");
+  const visible = open || docked;
+  backdrop.classList.toggle("open", open && !docked);
+  drawer.setAttribute("aria-hidden", String(!visible));
+  drawer.inert = !visible;
+  toggle.setAttribute("aria-expanded", String(visible));
+  if (focusMode === "open" && !docked) drawer.querySelector(".drawer-close")?.focus();
+  else if (focusMode === "close" && !visible) toggle.focus();
+}
+
 function setOpen(open) {
+  const wasVisible = drawer.classList.contains("open") || isDocked();
   if (!open && isDocked()) {
     document.body.classList.remove("workspace-docked");
     const dockBtn = $("dockWorkspaceBtn");
     if (dockBtn) { dockBtn.setAttribute("aria-pressed", "false"); dockBtn.textContent = "DOCK"; }
   }
   drawer.classList.toggle("open", open);
-  backdrop.classList.toggle("open", open && !isDocked());
-  drawer.setAttribute("aria-hidden", String(!open && !isDocked()));
-  toggle.setAttribute("aria-expanded", String(open || isDocked()));
-  if (open && !isDocked()) drawer.querySelector(".drawer-close")?.focus();
-  else if (!open) toggle.focus();
+  syncDrawerState(open ? "open" : wasVisible ? "close" : null);
 }
 
 $("dockWorkspaceBtn")?.addEventListener("click", () => {
@@ -74,10 +84,10 @@ $("dockWorkspaceBtn")?.addEventListener("click", () => {
   const btn = $("dockWorkspaceBtn");
   btn.setAttribute("aria-pressed", String(next));
   btn.textContent = next ? "UNDOCK" : "DOCK";
-  backdrop.classList.toggle("open", drawer.classList.contains("open") && !next);
-  drawer.setAttribute("aria-hidden", String(!next && !drawer.classList.contains("open")));
-  toggle.setAttribute("aria-expanded", String(next || drawer.classList.contains("open")));
+  syncDrawerState();
 });
+
+window.addEventListener("resize", () => syncDrawerState());
 
 drawer.querySelector(".drawer-close").addEventListener("click", () => setOpen(false));
 backdrop.addEventListener("click", () => setOpen(false));
@@ -122,7 +132,12 @@ tabs.forEach((tab, index) => {
 function mountExisting() {
   const telemetry = $("ultron-telemetry");
   if (telemetry && !$("systemsMount").contains(telemetry)) $("systemsMount").append(telemetry);
+  const memoryToggle = document.querySelector("[data-memory-toggle]");
   const memory = document.querySelector(".memory-dashboard");
+  if (memoryToggle && !$("memoryMount").contains(memoryToggle)) {
+    if (memory && $("memoryMount").contains(memory)) $("memoryMount").insertBefore(memoryToggle, memory);
+    else $("memoryMount").append(memoryToggle);
+  }
   if (memory && !$("memoryMount").contains(memory)) $("memoryMount").append(memory);
   const controls = telemetry?.querySelector("[data-runtime-controls]");
   if (controls) {
@@ -324,6 +339,7 @@ function pollStudyReminders() {
       try { new Notification("ORACLE reminder", { body: reminder.title }); } catch {}
     }
     if (typeof window.say === "function") window.say("Reminder: " + reminder.title);
+    else window.dispatchEvent(new CustomEvent("oracle:reminder-due", { detail: { title: reminder.title } }));
   }
 }
 if (!window.__oracleReminderPoll) window.__oracleReminderPoll = setInterval(pollStudyReminders, 15000);

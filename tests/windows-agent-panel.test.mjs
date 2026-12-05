@@ -67,3 +67,41 @@ test("Windows panel submits folder actions from the inline path field without bl
     globalThis.window = prevWin;
   }
 });
+
+test("Windows panel updates status when disconnected by emergency lock", async () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const listeners = new Map();
+  let connected = true;
+  let locked = false;
+  globalThis.document = { createElement: tag => new FakeDomNode(tag) };
+  globalThis.window = {
+    addEventListener(name, fn) { (listeners.get(name) || listeners.set(name, []).get(name)).push(fn); }
+  };
+  try {
+    const host = new FakeDomNode("div");
+    const runtime = {
+      isEmergencyLocked: () => locked,
+      windows: {
+        status: () => ({ connected }),
+        connect: async () => ({ ok: true }),
+        disconnect: () => { connected = false; },
+        listApprovals: async () => ({ ok: true, data: [] }),
+        submit: async () => ({ ok: true, message: "ok" }),
+        approve: async () => ({ ok: true, message: "ok" }),
+        deny: async () => ({ ok: true, message: "ok" })
+      }
+    };
+    mountWindowsAgentPanel(runtime, host);
+    const statusNode = host.findAll(n => n.tagName === "P" && n.getAttribute("aria-live") === "polite")[0];
+    assert.match(statusNode.textContent, /^CONNECTED/);
+
+    connected = false;
+    locked = true;
+    for (const fn of listeners.get("oracle:windows-agent-update") || []) await fn();
+    assert.match(statusNode.textContent, /DISCONNECTED .*EMERGENCY LOCK ACTIVE/);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+});

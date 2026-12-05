@@ -57,6 +57,7 @@ export function mountMemoryDashboard({ documentRef = globalThis.document, storag
   const toggle = documentRef.createElement("button");
   toggle.type = "button";
   toggle.className = "telemetry-action";
+  toggle.dataset.memoryToggle = "true";
   toggle.textContent = "OPEN MEMORY";
   toggle.setAttribute("aria-expanded", "false");
 
