@@ -17,13 +17,17 @@ function memoryDocumentStore(now = () => 1700000000000) {
     async save(input) {
       const previous = records.get(input.id);
       const timestamp = now();
-      const record = { ...input, createdAt: previous?.createdAt ?? timestamp, updatedAt: timestamp };
+      const record = { ...input, chunkCount: input.pages?.length || 0, createdAt: previous?.createdAt ?? timestamp, updatedAt: timestamp };
       records.set(input.id, record);
-      return { id: record.id, name: record.name, pageCount: record.pageCount, pagesExtracted: record.pagesExtracted, complete: record.complete, createdAt: record.createdAt, updatedAt: record.updatedAt };
+      return { id: record.id, name: record.name, pageCount: record.pageCount, pagesExtracted: record.pagesExtracted, chunkCount: record.chunkCount, complete: record.complete, createdAt: record.createdAt, updatedAt: record.updatedAt };
     },
     async get(id) { return records.has(id) ? { ...records.get(id) } : null; },
+    async getChunks(id) {
+      const record = records.get(id);
+      return record?.pages?.map((page, chunkIndex) => ({ id: id + "-chunk-" + chunkIndex, documentId: id, chunkIndex, text: page.text, pageStart: page.pageNumber, pageEnd: page.pageNumber, pageNumbers: [page.pageNumber] })) || [];
+    },
     async list() {
-      return [...records.values()].map(({ text, ...record }) => record).sort((a, b) => b.updatedAt - a.updatedAt);
+      return [...records.values()].map(({ text, pages, ...record }) => record).sort((a, b) => b.updatedAt - a.updatedAt);
     },
     async remove(id) { return records.delete(id); }
   };
