@@ -128,6 +128,24 @@ test("migrates version-one text-only records to page records on first read", asy
   assert.equal((await store.getChunks("sw-legacy")).length, 2);
 });
 
+test("stores partial extraction from PDFs with more than 300 source pages", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
+  const extracted = Array.from({ length: 300 }, (_, index) => ({ pageNumber: index + 1, text: "Page " + (index + 1) }));
+  await store.save({
+    id: "sw-large-pdf",
+    name: "Large.pdf",
+    pages: extracted,
+    pageCount: 500,
+    pagesExtracted: 300,
+    complete: false
+  });
+  const item = await store.get("sw-large-pdf");
+  assert.equal(item.pageCount, 500);
+  assert.equal(item.pagesExtracted, 300);
+  assert.equal(item.complete, false);
+  assert.equal(item.chunkCount, 300);
+});
+
 test("removes and clears saved page text", async () => {
   const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
   await store.save({ id: "sw-x", name: "X.pdf", pages, pageCount: 2, pagesExtracted: 2, complete: true });
