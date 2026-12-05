@@ -9,7 +9,7 @@ const MAX_PAGES = 100_000;
 const MAX_EXTRACTED_PAGES = 300;
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,79}$/i;
 const INPUT_KEYS = new Set(["id", "name", "fileType", "text", "pages", "pageCount", "pagesExtracted", "complete"]);
-const FILE_TYPES = new Set(["pdf", "docx", "pptx"]);
+const FILE_TYPES = new Set(["pdf", "docx", "pptx", "txt", "md"]);
 function cleanFileType(value) { return FILE_TYPES.has(value) ? value : "pdf"; }
 
 function cleanName(value) {
