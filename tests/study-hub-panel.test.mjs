@@ -326,6 +326,11 @@ test("Study Hub saves extracted text only on request and can reopen or delete it
   await Promise.all(save.handlers.click.map(handler => handler()));
   const saved = await documents.list();
   assert.equal(saved.length, 1);
+  const showCitations = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SHOW PAGE CITATIONS")[0];
+  await Promise.all(showCitations.handlers.click.map(handler => handler()));
+  const citationStatus = mount.findAll(n => n.getAttribute("aria-live") === "polite").find(n => n.textContent.includes("page citation"));
+  assert.ok(citationStatus);
+  assert.ok(mount.findAll(n => n.textContent === "[Biology.pdf, p. 1]").length > 0);
   const open = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "OPEN SAVED TEXT")[0];
   await Promise.all(open.handlers.click.map(handler => handler()));
   const output = mount.findAll(n => n.getAttribute("aria-label") === "Extracted PDF text")[0];
