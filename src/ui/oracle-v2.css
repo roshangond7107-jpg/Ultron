@@ -125,3 +125,6 @@ button,select,input{touch-action:manipulation}
   #f .btn{min-width:64px}
 }
 @media(prefers-reduced-motion:reduce){#mic i{animation:none!important}*{scroll-behavior:auto!important}}
+
+/* Preserve the distinct angular ULTRON control geometry. */
+html[data-assistant-mode="ultron"] #f .btn{border-radius:4px;background:#17232d;border-color:rgba(56,217,255,.34);color:#38d9ff}
