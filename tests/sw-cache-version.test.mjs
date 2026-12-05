@@ -48,15 +48,12 @@ test("the committed service-worker cache matches actual precache file contents",
  const result=updateServiceWorkerCache(source,{assetContents});
  assert.equal(result.changed,false,"run npm run sw:cache after editing any precached file");
 });
-
 test("precaches core modules required by the runtime",async()=>{
  const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  const assets=extractPrecacheAssets(source);
  assert.ok(assets.includes("src/core/language-detection.js"),"language detection must be available offline");
  assert.ok(assets.includes("src/core/mode-manager.js"),"core mode manager must be available offline");
 });
-
-
 test("precaches every first-party JavaScript module so offline startup imports cannot fail",async()=>{
  const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  const assets=extractPrecacheAssets(source);
@@ -70,21 +67,21 @@ test("precaches every first-party JavaScript module so offline startup imports c
  const modules=await walk("src");
  for(const modulePath of modules) assert.ok(assets.includes(modulePath),`missing offline module: ${modulePath}`);
 });
-
-
 test("service worker removes obsolete app caches and never serves stale assets from them",async()=>{
  const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  assert.match(source,/name !== C && name !== 'oracle-settings'/);
- assert.match(source,/Localhost is the app's own server/);
- assert.match(source,/const response = await fetch\(e\.request\)/);
- assert.match(source,/const cache = await caches\.open\(C\)/);
+ assert.match(source,/Localhost app server is a local runtime/);
+ assert.match(source,/const cache = await caches.open\(C\)/);
  assert.doesNotMatch(source,/caches\.match\(e\.request\)/);
 });
-
-
-test("offline mode still fetches same-origin local assets before cache fallback",async()=>{
+test("hosted offline mode is cache-only while loopback development may use its local server",async()=>{
  const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
+ assert.match(source,/const IS_LOCAL_SERVER = \['localhost', '127\.0\.0\.1', '\[::1\]'\]/);
  const offlineBranch=source.split("if (!online) {")[1].split("\n    }")[0];
- assert.ok(offlineBranch.indexOf("await fetch(e.request)")>=0,"local server should be tried while offline");
- assert.ok(offlineBranch.indexOf("await fetch(e.request)")<offlineBranch.indexOf("await caches.open(C)"),"cache should be fallback after local fetch");
+ const localFetch=offlineBranch.indexOf("if (IS_LOCAL_SERVER)");
+ const fetchRequest=offlineBranch.indexOf("await fetch(e.request)");
+ const cacheFallback=offlineBranch.indexOf("await caches.open(C)");
+ assert.ok(localFetch>=0,"only loopback hosts should attempt a same-origin network request");
+ assert.ok(fetchRequest>localFetch,"local fetch must be inside the loopback guard");
+ assert.ok(cacheFallback>fetchRequest,"the cache remains the final fallback");
 });
