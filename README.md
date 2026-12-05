@@ -18,7 +18,8 @@ Both identities share the current browser's local workspace and command engine. 
 - Optional same-origin Node.js AI gateway. No external AI provider is configured by default.
 - Allow-listed tool registry and approval-gated plan execution; this is not unrestricted desktop automation.
 - Runtime commands share an explicit permission contract (`allowed`, `ask-first`, `blocked`) and a bounded, local-only audit log. Unknown commands ask first; banking, OTP and password actions are blocked.
-- Read-only browser capability diagnostics and permission-on-action behavior.
+- Read-only browser capability diagnostics, passive desktop/phone/tablet profiles, and an explicit local-active / remote-not-paired device status panel; this is not device pairing or sync.
+- Permission-on-action behavior and a unified task/device approval centre with per-command allow, ask-first and block controls.
 - Network access starts blocked. Saying `go online` grants temporary access for 15 minutes; `go offline` closes the window sooner. The app blocks cross-origin `fetch()` calls while offline, and its service worker gates same-origin network requests.
 
 ### Study and productivity
@@ -31,7 +32,7 @@ Both identities share the current browser's local workspace and command engine. 
 ### Privacy and offline behavior
 - Local-first storage; cloud login and sync are not implemented.
 - The app does not request camera or notification permission automatically at startup.
-- The local server binds to the current laptop by default. The optional AI gateway requires private server-side configuration.
+- The local server binds to the current laptop by default. The optional AI gateway requires private server-side configuration. The root `START-ORACLE.bat` launcher starts the separate Windows helper when its files are present; pairing still requires manually entering the local token, and the helper accepts only the exact configured ORACLE loopback origin.
 - A service worker caches the static app shell and assets; availability of uncached resources still depends on network access.
 
 ## What is not complete
@@ -39,8 +40,8 @@ Both identities share the current browser's local workspace and command engine. 
 ORACLE is **not yet a finished universal personal assistant**. In particular, the main branch does not provide:
 - Account-based device pairing or cross-device synchronization.
 - A persistent background-job queue with restart recovery and pause/resume/cancel.
-- General-purpose control of Windows, Android or arbitrary installed applications.
-- An always-on autonomous agent or unrestricted shell/browser automation.
+- General-purpose control of Android or arbitrary installed applications. A separate local Windows helper can open allow-listed apps and approved files/folders, list approved folders and expose consent-gated clipboard/screenshot actions; it must be started and paired separately.
+- An always-on autonomous agent or unrestricted shell/browser automation. The Windows helper does not provide a general-purpose shell.
 - A complete semantic knowledge system with verified source-grounded answers.
 - A fully integrated communication platform or direct message delivery.
 - A release-verified experience across all browsers, phones and assistive technologies.
@@ -51,12 +52,13 @@ Some of these capabilities are being developed in separate pull requests. Review
 
 **Requirements:** Node.js 20 LTS or newer and npm.
 
-1. Download or clone this repository.
-2. Double-click `SETUP-ORACLE.bat` to install dependencies and run the automated tests.
-3. Double-click `START-ORACLE.bat` to launch the local server.
-4. Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
+1. Download or clone this repository into a normal folder in your Windows user profile (avoid `Program Files` and cloud-synced folders while testing).
+2. Install Node.js 20 LTS or newer.
+3. Double-click `SETUP-ORACLE.bat` once to install dependencies and run the automated tests.
+4. Double-click `START-ORACLE.bat`. It starts the local ORACLE server, then starts the local Windows helper when its files are present, waits for their health checks, and opens the browser.
+5. Keep the minimized **ORACLE Server** and **Windows Helper** windows open while using the app.
 
-Keep the terminal window open while using the app.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000) if the browser does not open automatically. The helper pairing token still needs to be entered manually in LIVE SYSTEMS; the launcher never reads or displays it.
 
 ### Run manually
 
@@ -72,7 +74,7 @@ The server is intended for local use and binds to loopback by default. Do not ex
 
 ## Optional AI provider
 
-The AI gateway is disabled until an operator configures a compatible HTTPS endpoint and server-side environment variables. Provider use may incur charges depending on the service. Never place API keys in browser code, commit them to the repository, or paste them into chat. Local study and command features do not require an AI API key.
+The AI gateway is disabled until an operator configures a compatible HTTPS endpoint and server-side environment variables. Even after configuration, every provider requires a separate opt-in in the local AI Provider Consent panel before any chat is sent; consent is bound to the exact provider model and can be revoked there. The panel warns that messages may be shared with the selected provider and usage may incur charges. Never place API keys in browser code, commit them to the repository, or paste them into chat. Local study and command features do not require an AI API key.
 
 ## Local data and privacy
 
@@ -93,6 +95,7 @@ External links and browser speech services may send the information needed for t
 - [Current project status and feature inventory](docs/STATUS.md)
 - [Beginner manual testing guide](docs/BEGINNER-TESTING.md)
 - [Prioritized task backlog](docs/BACKLOG.md)
+- [Branch cleanup inventory (approval required)](docs/BRANCH-CLEANUP-INVENTORY.md)
 - [Shared A/B handoff board](docs/HANDOFF.md)
 - [API contract](docs/API-CONTRACT.md)
 - [Ownership boundaries](docs/OWNERSHIP.md)

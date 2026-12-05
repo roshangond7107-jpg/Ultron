@@ -29,7 +29,8 @@ Make development as automated, fast, accurate and repeatable as practical while 
 
 ## Automation responsibilities
 
-- **Codex / coding agent:** inspect code, propose a plan, implement scoped changes, add/update tests, explain failures and prepare review-ready diffs.
+- **Primary developer (ChatGPT in the current project conversation):** owns project planning, implementation coordination, GitHub changes, tests, integration and progress reporting.
+- **Optional coding assistants:** OpenCode, Gemini/Antigravity CLI or other assistants may be used for isolated tasks only, on separate branches/worktrees with explicit handoffs. They are not required for development and do not share credentials or context automatically.
 - **GitHub:** source control, branches, commits, pull requests and review history.
 - **GitHub Actions:** automatically run tests and future quality gates on pushes and pull requests.
 - **Test suite:** protect existing behavior and verify new features; prefer deterministic tests for core logic and API boundaries.

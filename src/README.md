@@ -9,6 +9,8 @@ These framework-free ES modules establish boundaries for future refactoring:
 - `security/offline-gate.js`: network access starts offline and requires the exact `go online` phrase for a temporary grant.
 - `memory/memory-store.js`: namespaced local storage adapter.
 - `tools/tool-registry.js`: explicit allow-listed tool registration and invocation.
+- `runtime/windows-agent-client.js`: session-only authenticated bridge to the loopback Windows helper; the helper separately enforces its pairing token, action allow-list and approval queue.
+- `ui/windows-agent-panel.js`: explicit connect/disconnect controls and pending action approval UI.
 
 **Integration status:** Runtime tools register through the command contract. The existing inline command UI remains in place; external links and web lookup are blocked until the explicit temporary online grant. The service worker blocks uncached API requests while offline.
 

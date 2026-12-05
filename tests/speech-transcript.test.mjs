@@ -20,10 +20,10 @@ test("speech transcript honors resultIndex and ignores empty results", () => {
   assert.deepEqual(splitSpeechResults([], 0), { interimText: "", finalText: "" });
 });
 
-test("speech transcript concatenates multiple results and trims", () => {
+test("speech transcript joins multiple results with normal spacing", () => {
   const results = [
     { isFinal: true, 0: { transcript: " add task " } },
     { isFinal: true, 0: { transcript: " biology " } }
   ];
-  assert.deepEqual(splitSpeechResults(results), { interimText: "", finalText: "add task  biology" });
+  assert.deepEqual(splitSpeechResults(results), { interimText: "", finalText: "add task biology" });
 });

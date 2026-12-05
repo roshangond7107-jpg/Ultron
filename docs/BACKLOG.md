@@ -2,8 +2,8 @@
 
 **Backlog version:** 1.4  
 **Source of truth:** [Master Project Brief v2.0](MASTER-BRIEF-v2.0.md)  
-**Experience lane:** ChatGPT-B owns UI, voice/language UI, Study Hub UI, document intelligence UI, knowledge-brain UI, communication UI, README and user-facing docs/tests.  
-**Dependency rule:** Items marked `needs A-xxx` wait for the corresponding ChatGPT-A backend task. Build UI against a clearly labeled mock only when the task list permits it. Do not edit A-owned files.
+**Ownership:** ChatGPT in the current project conversation is the primary developer for all lanes, by the owner's instruction on 2026-12-04. A/B labels below remain historical task/dependency labels only; they no longer assign separate owners.  
+**Dependency rule:** Items marked `needs A-xxx` wait for the corresponding backend task to be integrated and verified. Build UI against a clearly labeled mock only when the task list permits it.
 
 ## Priority model
 
@@ -12,7 +12,7 @@
 - **P2 — Document and knowledge capabilities:** substantial user-facing capabilities with storage, performance and privacy dependencies.
 - **P3 — Advanced integrations and automation UX:** only after dependencies, permissions and safe confirmation flows are ready.
 
-Task checkboxes below reflect the latest inspected PR/repository state on 2026-12-03. A checked box means the task deliverable is implemented and documented, not necessarily merged; merge and manual verification are tracked separately. The order below preserves the owner's requested sequence: complete S tasks first, then B tasks in order.
+Task checkboxes below reflect the latest inspected PR/repository state on 2026-12-04. A checked box means the task deliverable is implemented and documented, not necessarily merged; merge and manual verification are tracked separately. The order below preserves the owner's requested sequence: complete S tasks first, then B tasks in order.
 
 ## P0 — S tasks (do first, in order)
 
@@ -28,46 +28,46 @@ Task checkboxes below reflect the latest inspected PR/repository state on 2026-1
 - [ ] **B-002** Split `index.html` into ES modules without changing behavior. *(PR #20 open; CI previously passed; browser/device and Study Hub regression checks pending.)*
 - [ ] **B-003** Permission prompt with approve, deny and remembered scope. *(PR #23 open, stacked on #20; CI previously passed 83/83; browser checks and A-owned runtime enforcement pending.)*
 - [ ] **B-004** Device connection status panel (**needs A-091**).
-- [ ] **B-005** Persistent ORACLE/ULTRON switch, accent and voice profile.
+- [x] **B-005** Persistent ORACLE/ULTRON switch, accent and voice profile.
 - [ ] **B-006** Task dashboard for running / queued / done tasks (**needs A-044**).
 - [ ] **B-007** Background task manager with pause / resume / cancel (**needs A-042**).
-- [ ] **B-008** Activity history with filters and export (**needs A-005**). *(A-005 audit endpoint merged in PR #22; UI task still open.)*
+- [x] **B-008** Activity history with filters and export (**needs A-005**). *(A-005 audit endpoint merged in PR #22; UI task still open.)*
 - [ ] **B-009** Error components with suggested fixes (**needs A-027**).
-- [ ] **B-010** Offline / online status banner.
-- [ ] **B-011** Five-step beginner onboarding wizard.
-- [ ] **B-012** Accessibility pass.
-- [ ] **B-013** Themes and font-size controls.
-- [ ] **B-014** Phone layouts at 360 / 390 / 414 px with no horizontal overflow.
+- [x] **B-010** Offline / online status banner.
+- [x] **B-011** Five-step beginner onboarding wizard.
+- [x] **B-012** Accessibility pass.
+- [x] **B-013** Themes and font-size controls.
+- [x] **B-014** Phone layouts at 360 / 390 / 414 px with no horizontal overflow.
 - [ ] **B-015** Settings panel.
-- [ ] **B-016** Settings import / export.
+- [x] **B-016** Settings import / export.
 - [ ] **B-017** Permission center with revoke.
 - [x] **B-018** Emergency lock button (**needs A-011**). *(PR #131, stacked on PR #36; runtime API publication is now resilient to optional UI mount failures and a confirmation-gated lock control is wired. Browser verification pending; GitHub Actions run #47242593725 passed.)*
 - [ ] **B-019** Task approval inbox (**needs A-045**).
-- [ ] **B-020** Notification preferences.
+- [x] **B-020** Notification preferences.
 
 ### Voice and language
 - [ ] **B-021** UI language-detection module (**needs A-023**).
-- [ ] **B-022** Voice input with live transcript and cancel.
-- [ ] **B-023** Voice-to-text preview.
-- [ ] **B-024** Voice picker and saved speech speed.
-- [ ] **B-025** Hinglish test set of 100 commands.
-- [ ] **B-026** Push-to-talk default and optional wake phrase.
-- [ ] **B-027** Per-message reply-language override.
-- [ ] **B-028** Mixed-script tests.
-- [ ] **B-029** Microphone-denied fallback UI.
-- [ ] **B-030** Voice-command help sheet.
+- [x] **B-022** Voice input with live transcript and cancel.
+- [x] **B-023** Voice-to-text preview.
+- [x] **B-024** Voice picker and saved speech speed.
+- [x] **B-025** Hinglish test set of 100 commands.
+- [x] **B-026** Push-to-talk default and optional wake phrase.
+- [x] **B-027** Per-message reply-language override.
+- [x] **B-028** Mixed-script tests.
+- [x] **B-029** Microphone-denied fallback UI.
+- [x] **B-030** Voice-command help sheet.
 
 ### Study Hub — preserve existing features
-- [ ] **B-031** Add regression tests pinning every existing Study Hub feature before modifying study code.
-- [ ] **B-032** Move study logic into `src/study/` modules without data loss.
+- [x] **B-031** Add regression tests pinning every existing Study Hub feature before modifying study code.
+- [x] **B-032** Move study logic into `src/study/` modules without data loss.
 - [ ] **B-033** Study overview.
 - [ ] **B-034** Exam planner that auto-schedules from countdowns.
-- [ ] **B-035** SM-2 spaced repetition and safe data migration.
-- [ ] **B-036** Generate flashcards from selected notes.
+- [x] **B-035** SM-2 spaced repetition and safe data migration.
+- [x] **B-036** Generate flashcards from selected notes.
 - [x] **B-037** Generate flashcards from PDF selection (**needs B-049**). *(PR #132, stacked on PR #64; selected extracted PDF text creates a local flashcard with document/page provenance when available. Browser verification pending; CI does not run on stacked PR bases.)*
-- [ ] **B-038** Link mistake notebook entries to topics and flashcards.
-- [ ] **B-039** Weak-topic chart.
-- [ ] **B-040** Quiz generator from notes (rules-first; AI optional).
+- [x] **B-038** Link mistake notebook entries to topics and flashcards.
+- [x] **B-039** Weak-topic chart.
+- [x] **B-040** Quiz generator from notes (rules-first; AI optional).
 - [ ] **B-041** Focus timer with logs and streaks.
 - [ ] **B-042** Next-class widget and CSV timetable import.
 - [ ] **B-043** Study analytics CSV export.
@@ -135,7 +135,7 @@ Task checkboxes below reflect the latest inspected PR/repository state on 2026-1
 
 ## P0/P1 — Documentation and quality (B-093 to B-102)
 
-- [ ] **B-093** Keep `docs/STATUS.md` current after every merge.
+- [x] **B-093** Keep `docs/STATUS.md` current after every merge. *(Updated against main `c2934944` in the Windows launcher quality sprint; physical laptop verification remains separate.)*
 - [x] **B-094** Maintain `docs/BACKLOG.md` priorities and versions.
 - [x] **B-095** Rewrite README to reflect the true state of `main`.
 - [x] **B-096** Beginner testing guide.
@@ -143,7 +143,7 @@ Task checkboxes below reflect the latest inspected PR/repository state on 2026-1
 - [x] **B-098** Replace B-lane feature-presence checks with behavior tests.
 - [x] **B-099** Define a performance budget for a low-end laptop.
 - [x] **B-100** Automate service-worker cache-version bumps.
-- [ ] **B-101** Lighthouse PWA CI check (coordinate with ChatGPT-A through HANDOFF).
+- [x] **B-101** Lighthouse/PWA CI check. *(Implemented in the quality sprint: custom manifest/service-worker readiness audit plus Lighthouse 13 performance, accessibility, best-practices and SEO budgets after Pages deployment. Lighthouse 12+ removed the legacy PWA category, so PWA-specific checks are implemented as project-owned audits. Merge and first deployment run remain pending.)*
 - [x] **B-102** Changelog automation from merged tasks.
 
 ## Dependency and safety gates
@@ -210,3 +210,45 @@ Task checkboxes below reflect the latest inspected PR/repository state on 2026-1
 
 
 - B-081 implementation is in draft PR #134, stacked on PR #131. A-018 dry-run support is synchronized into the B-018 branch; preview history is local-only and stores tool names/effect descriptions, not raw inputs or command output.
+
+
+## Progress notes — 2026-12-04 (Windows launch and PWA quality sprint)
+
+- PR #146 is merged to main as `c2934944a57ded6b749a0116e6892921308b6aaa`. The one-click Windows launcher and local helper startup are integrated; the owner's physical Windows laptop remains untested.
+- PR #147 adds a native Windows runner that parses PowerShell, runs the project/helper suites, and invokes the actual launcher with health checks. The initial run passed; its final head is being revalidated after adding non-interactive launcher flags.
+- The 30-task quality sprint is currently delivering B-093 and B-101 plus Node 20/22 CI coverage. Do not count any branch-only work as merged or release-ready.
+
+
+## Progress notes — 2026-12-04 (25 previously implemented Experience tasks audited)
+
+The following existing task PRs were checked against their exact head commits. Each listed `ULTRON checks` run completed successfully. The tasks are marked implemented in this backlog, but **none of these PRs is merged to main by this update**; dependency order, integration, and owner browser/device verification remain separate release gates.
+
+| Task | PR | Successful CI run |
+| --- | ---: | ---: |
+| B-005 | #26 | 47146277744 |
+| B-008 | #29 | 47146802033 |
+| B-010 | #30 | 47147158876 |
+| B-011 | #31 | 47147643452 |
+| B-012 | #32 | 47147911543 |
+| B-013 | #33 | 47148252692 |
+| B-014 | #34 | 47148522733 |
+| B-016 | #35 | 47148893080 |
+| B-020 | #37 | 47149842893 |
+| B-022 | #38 | 47150223602 |
+| B-023 | #39 | 47150567958 |
+| B-024 | #40 | 47151088086 |
+| B-025 | #41 | 47156651662 |
+| B-026 | #43 | 47152709890 |
+| B-027 | #44 | 47153597921 |
+| B-028 | #45 | 47153694660 |
+| B-029 | #46 | 47154819590 |
+| B-030 | #47 | 47154833957 |
+| B-031 | #48 | 47155023852 |
+| B-032 | #49 | 47155220666 |
+| B-035 | #50 | 47156048285 |
+| B-036 | #51 | 47156092176 |
+| B-038 | #52 | 47157382428 |
+| B-039 | #53 | 47157409106 |
+| B-040 | #54 | 47157744048 |
+
+The 25 audited deliverables cover mode-specific voice profiles, activity history, online/offline status, onboarding, accessibility, themes/text size, mobile layouts, safe settings backup, notification preferences, live voice transcript/cancel, transcript preview, voice picker, Hinglish evaluation corpus, push-to-talk/wake phrase, per-message language override, mixed-script command support, microphone fallback, voice help, Study Hub regression tests/module boundary, SM-2, flashcards from notes, mistake-to-flashcard links, weak-topic analytics and rule-based quizzes. PR #36 (B-017) was excluded because no successful check run was found. Stacked PRs #55–#59 were excluded because no checks were found on their current heads.

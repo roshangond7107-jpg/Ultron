@@ -1,6 +1,7 @@
 import { createLegacyStore, LEGACY_KEYS } from "./legacy-store.js";
 import { createModeManager } from "./mode-manager.js";
 import { safeCalculate } from "./safe-calculator.js";
+import { parseChatGPTCommand } from "./chatgpt-command.js";
 import { createVoiceProfileManager } from "./voice-profile.js";
 import { voiceFallbackMessage } from "./voice-fallback.js";
 import { resolveReplyLanguage, detectReplyLanguage, languageCommandState, resolveRecognitionLanguage } from "./reply-language.js";
@@ -113,12 +114,34 @@ const responseLanguage = (() => {
   };
 })();
 function add(text, mine, url){
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (mine ? ' msg-me' : '');
+  const meta = document.createElement('div');
+  meta.className = 'msg-meta';
+  const speaker = document.createElement('span');
+  speaker.className = 'msg-speaker';
+  speaker.textContent = (mine ? 'YOU' : modeManager.get()) + ' · ' + clockText(new Date());
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'msg-copy';
+  copyBtn.textContent = 'Copy';
+  copyBtn.setAttribute('aria-label', 'Copy message');
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard?.writeText(String(text || '')).then(() => {
+      copyBtn.textContent = 'Copied';
+      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+    }).catch(() => {});
+  });
+  meta.append(speaker, copyBtn);
+
   const d = document.createElement('div');
   d.className = 'm' + (mine ? ' me' : '');
   d.textContent = text;
   if (url){ try { const target = new URL(url, location.href); if (['https:','http:','tel:','sms:','mailto:'].includes(target.protocol) && (!['https:','http:'].includes(target.protocol) || window.ULTRON?.isOnline?.())){ const a = document.createElement('a'); a.href=target.href; a.target='_blank'; a.rel='noopener'; a.textContent='Tap to open'; a.addEventListener('click', event => { if (!window.ULTRON?.isOnline?.() && ['https:','http:'].includes(target.protocol)){ event.preventDefault(); say("Network access is off. Say ‘go online’ to allow it temporarily, or keep working offline."); } }); d.appendChild(a); } } catch {} }
-  $('log').appendChild(d);
+  row.append(meta, d);
+  $('log').appendChild(row);
   $('log').scrollTop = $('log').scrollHeight;
+  return row;
 }
 let spokenHistory = [];
 const speechOutput = createSpeechOutput({
@@ -132,7 +155,7 @@ const speechOutput = createSpeechOutput({
   onState: state => {
     speaking = state === "speaking";
     const stop = $("stopSpeaking");
-    if (stop) stop.disabled = !speaking;
+    if (stop) { stop.disabled = !speaking; stop.hidden = !speaking; }
     if (!listening) $('mic').dataset.state = state;
   }
 });
@@ -363,6 +386,8 @@ Tap the core and talk, or type "help".`;
 function run(raw){
   let c = raw.trim().replace(/^(hey |ok |okay )?oracle\b[,\s]*/i,'').replace(/\ba\.m\.?/gi,'am').replace(/\bp\.m\.?/gi,'pm').replace(/[.?!]+$/,'')
     .replace(/^(note|take a note|add note|add task|add question|add class),\s*/i,'$1 ');
+  const chatGPTQuestion = parseChatGPTCommand(c);
+  if (chatGPTQuestion) c = chatGPTQuestion;
   let l = c.toLowerCase();
   let m;
   if (!l) return say('Yes?');
@@ -619,6 +644,30 @@ Pending reminders: ${e.length}.`);
   if ((m = c.match(/^(?:what is the )?weather(?: in| at)? ?(.*)$/i))) return openUrl('Here is the weather search.', 'https://www.google.com/search?q=' + encodeURIComponent('weather ' + m[1]));
   if ((m = c.match(/^(?:directions|navigate) to (.+)$/i))) return openUrl('Directions to ' + m[1], 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(m[1]));
   const assistantRuntime = window.ULTRON;
+  const appCommand = c.match(/^(?:open|launch|start)\s+(notepad|calculator)$/i);
+  const folderListCommand = c.match(/^list (?:files|contents) in (.+)$/i);
+  const fileOpenCommand = c.match(/^open file (.+)$/i);
+  const folderOpenCommand = c.match(/^open folder (.+)$/i);
+  const windowsAction = appCommand
+    ? ["openApp", { id: appCommand[1].toLowerCase() }]
+    : folderListCommand ? ["listFolder", { path: folderListCommand[1].trim() }]
+    : fileOpenCommand ? ["openFile", { path: fileOpenCommand[1].trim() }]
+    : folderOpenCommand ? ["openFolder", { path: folderOpenCommand[1].trim() }]
+    : null;
+  if (windowsAction) {
+    if (!assistantRuntime?.windows?.status?.().connected) {
+      return say("Windows helper is not connected. Open LIVE SYSTEMS, connect the local helper, then repeat this command.");
+    }
+    assistantRuntime.windows.submit(windowsAction[0], windowsAction[1]).then(result => {
+      if (!result.ok) return say(result.message || "Windows action could not be submitted.");
+      if (result.code === "APPROVAL_REQUIRED") {
+        say("Approval required: " + (result.data?.readBack || "Review the pending Windows action in LIVE SYSTEMS."));
+      } else {
+        say(result.message || "Windows action completed.");
+      }
+    }).catch(() => say("Windows action could not be completed."));
+    return;
+  }
   if (assistantRuntime?.ai?.status().configured) {
     add('Thinking with ' + modeManager.get() + '…');
     $('mic').dataset.state = 'thinking';
@@ -930,6 +979,8 @@ $("cancelVoice")?.addEventListener("click", () => {
 });
 $("stopSpeaking")?.addEventListener("click", () => {
   speechOutput.cancel();
+  const stopBtn = $("stopSpeaking");
+  if (stopBtn) stopBtn.hidden = true;
   status("Speech stopped.");
 });
 for (const [id, key] of [["muteReplies", "muted"], ["previewVoice", "previewBeforeRun"], ["bargeIn", "bargeIn"]]) {
@@ -981,8 +1032,8 @@ if (voiceSettings.handsFree) updateVoiceSettings({ handsFree: false });
 const tick = () => $('clock').textContent = new Date().toLocaleTimeString('en-IN');
 if (typeof setInterval === 'function' && !window.noTick) setInterval(tick, 1000);
 tick();
-for (const c of ['good morning','my tasks','timetable today','start quiz','read notes','help']){
-  const b = document.createElement('button'); b.type='button'; b.textContent=c; b.onclick=()=>handle(c); $('chips').appendChild(b);
+for (const [label, c] of [['Good morning','good morning'],['My tasks','my tasks'],['Timetable','timetable today'],['Start quiz','start quiz'],['Read notes','read notes'],['Help','help']]){
+  const b = document.createElement('button'); b.type='button'; b.textContent=label; b.onclick=()=>handle(c); $('chips').appendChild(b);
 }
 setInterval(due, 1000);
 add(greeting());

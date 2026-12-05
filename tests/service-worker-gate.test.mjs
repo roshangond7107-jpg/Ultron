@@ -21,6 +21,7 @@ test("service worker blocks cross-origin traffic while offline and allows it onl
     self: {
       clients: { claim: async () => {} },
       registration: { scope: "https://app.example/" },
+      location: { hostname: "app.example" },
       addEventListener: (type, listener) => listeners.set(type, listener),
       skipWaiting: async () => {}
     },
@@ -47,19 +48,29 @@ test("service worker blocks cross-origin traffic while offline and allows it onl
   const crossOrigin = "http://127.0.0.1:43210/should-be-blocked";
   const offlineResponse = await request(crossOrigin);
   assert.equal(offlineResponse.status, 503);
-  assert.equal(fetchCalls, 0, "offline cross-origin request must never reach the network");
+  assert.equal(fetchCalls, 0, "offline cross-origin requests must never reach the network");
+
+  const helperResponse = await request("http://127.0.0.1:4317/status", "POST");
+  assert.equal(helperResponse.status, 200, "the exact loopback Windows helper remains available offline");
+  assert.equal(fetchCalls, 1);
+  const otherPort = await request("http://127.0.0.1:4318/status", "POST");
+  assert.equal(otherPort.status, 503, "other loopback ports remain blocked offline");
+  assert.equal(fetchCalls, 1);
 
   settingsData.set("https://app.example/__oracle_network_mode__", new Response(String(Date.now() + 60_000)));
   const onlineResponse = await request(crossOrigin);
   assert.equal(onlineResponse.status, 200);
   assert.equal(await onlineResponse.text(), "allowed");
-  assert.equal(fetchCalls, 1);
+  assert.equal(fetchCalls, 2);
 });
 
 test("service worker claims existing clients when activated", async () => {
   const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
   const listeners = new Map();
   let claimed = false;
+  const deleted = [];
+  const currentCache = source.split("const C = '")[1]?.split("'")[0];
+  assert.ok(currentCache, "service worker must declare its current cache");
   const sandbox = {
     URL,
     Response,
@@ -68,10 +79,11 @@ test("service worker claims existing clients when activated", async () => {
     self: {
       clients: { claim: async () => { claimed = true; } },
       registration: { scope: "https://app.example/" },
+      location: { hostname: "app.example" },
       addEventListener: (type, listener) => listeners.set(type, listener),
       skipWaiting: async () => {}
     },
-    caches: { open: async () => ({}) },
+    caches: { open: async () => ({}), keys: async () => ["oracle-old", "oracle-settings", currentCache], delete: async name => { deleted.push(name); return true; } },
     fetch: async () => new Response("ok")
   };
   vm.runInNewContext(source, sandbox);
@@ -79,4 +91,5 @@ test("service worker claims existing clients when activated", async () => {
   listeners.get("activate")({ waitUntil(promise) { activation = promise; } });
   await activation;
   assert.equal(claimed, true);
+  assert.deepEqual(deleted, ["oracle-old"], "activation removes obsolete app caches but preserves settings and the current cache");
 });

@@ -1,6 +1,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import http from "node:http";
 import { createAppServer } from "../server/index.js";
+
+function rawRequest(base, { requestPath = "/", host, method = "GET", body } = {}) {
+  const target = new URL(base);
+  return new Promise((resolve, reject) => {
+    const request = http.request({
+      hostname: target.hostname,
+      port: Number(target.port),
+      path: requestPath,
+      method,
+      headers: { host: host || target.host, ...(body === undefined ? {} : { "content-type": "application/json" }) }
+    }, response => {
+      const chunks = [];
+      response.on("data", chunk => chunks.push(chunk));
+      response.on("end", () => resolve({
+        status: response.statusCode,
+        text: Buffer.concat(chunks).toString("utf8")
+      }));
+    });
+    request.on("error", reject);
+    if (body !== undefined) request.write(body);
+    request.end();
+  });
+}
 
 async function withServer(options, run) {
   const server = createAppServer(options);
@@ -98,3 +125,62 @@ test("static server never exposes environment files or hidden repository metadat
 });
 
 test("gateway applies validated response preferences to its server-owned system prompt",async()=>{let prompt;const env={AI_BASE_URL:"https://example-provider.test/v1/",AI_API_KEY:"test-only",AI_MODEL:"test-model"};const fetchImpl=async(url,options)=>{prompt=JSON.parse(options.body).messages[0].content;return new Response(JSON.stringify({choices:[{message:{content:"ok"}}]}),{status:200})};await withServer({env,fetchImpl},async base=>{const response=await fetch(base+"/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode:"ORACLE",language:"en",preferences:{humour:"low",responseLength:"short"},messages:[{role:"user",content:"test"}]})});assert.equal(response.status,200);assert.match(prompt,/Humour level: low/);assert.match(prompt,/Response length: short/);});});
+
+
+test("static hosting exposes only the app shell, icons and src assets, never the Windows pairing token", async () => {
+  const staticRoot = await mkdtemp(path.join(os.tmpdir(), "oracle-static-"));
+  try {
+    await mkdir(path.join(staticRoot, "src"), { recursive: true });
+    await mkdir(path.join(staticRoot, "agents", "windows"), { recursive: true });
+    await writeFile(path.join(staticRoot, "index.html"), "<main>ORACLE</main>");
+    await writeFile(path.join(staticRoot, "sw.js"), "self.skipWaiting()");
+    await writeFile(path.join(staticRoot, "manifest.json"), "{}");
+    await writeFile(path.join(staticRoot, "icon-192.png"), "icon");
+    await writeFile(path.join(staticRoot, "src", "app.js"), "export const ready = true;");
+    await writeFile(path.join(staticRoot, "agents", "windows", "pairing-token"), "sensitive-test-token");
+    await withServer({ env: {}, staticRoot }, async base => {
+      for (const route of ["/", "/index.html", "/sw.js", "/manifest.json", "/icon-192.png", "/src/app.js"]) {
+        const response = await fetch(base + route);
+        assert.equal(response.status, 200, route + " should be public");
+      }
+      const token = await fetch(base + "/agents/windows/pairing-token");
+      assert.equal(token.status, 404);
+      assert.doesNotMatch(await token.text(), /sensitive-test-token/);
+      assert.equal((await fetch(base + "/README.md")).status, 404);
+    });
+  } finally {
+    await rm(staticRoot, { recursive: true, force: true });
+  }
+});
+
+test("server rejects forged Host headers before API routes are reached", async () => {
+  await withServer({ env: {} }, async base => {
+    const forged = await rawRequest(base, { requestPath: "/api/health", host: "evil.example" });
+    assert.equal(forged.status, 403);
+    assert.match(forged.text, /Host headers/);
+    const valid = await fetch(base + "/api/health");
+    assert.equal(valid.status, 200);
+  });
+});
+
+test("chat rejects null and non-object JSON bodies without crashing the server", async () => {
+  await withServer({ env: {} }, async base => {
+    for (const body of ["null", "[]", '"text"']) {
+      const response = await fetch(base + "/api/chat", {
+        method: "POST", headers: { "content-type": "application/json" }, body
+      });
+      assert.equal(response.status, 400);
+    }
+    const health = await fetch(base + "/api/health");
+    assert.equal(health.status, 200, "the server remains available after malformed chat requests");
+  });
+});
+
+test("malformed double-slash paths return a response and do not stop the server", async () => {
+  await withServer({ env: {} }, async base => {
+    const response = await rawRequest(base, { requestPath: "//" });
+    assert.ok([400, 403, 404].includes(response.status));
+    const health = await fetch(base + "/api/health");
+    assert.equal(health.status, 200, "the server remains available after a malformed path");
+  });
+});

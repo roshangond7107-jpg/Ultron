@@ -15,4 +15,16 @@ test("runtime boot module loads and exposes its allow-listed tools", () => {
   assert.equal(typeof runtime.tasks.resume, "function");
   assert.equal(typeof runtime.tasks.cancel, "function");
   assert.equal(typeof runtime.tasks.approveStep, "function");
+  assert.equal(typeof runtime.windows.connect, "function");
+  assert.equal(typeof runtime.windows.submit, "function");
+  assert.equal(typeof runtime.windows.approve, "function");
+});
+
+test("ORACLE emergency lock blocks Windows actions and approvals", async () => {
+  runtime.emergencyLock();
+  assert.equal(runtime.isEmergencyLocked(), true);
+  const action = await runtime.windows.submit("openApp", { id: "notepad" });
+  const approval = await runtime.windows.approve("pending-1");
+  assert.equal(action.code, "EMERGENCY_LOCKED");
+  assert.equal(approval.code, "EMERGENCY_LOCKED");
 });

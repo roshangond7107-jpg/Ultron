@@ -9,6 +9,7 @@ import { isIP } from "node:net";
 import { fileURLToPath } from "node:url";
 import { createAuditLog } from "./audit-log.js";
 import { createTaskEventHub, isValidTaskEventId, isValidTaskProgressEvent } from "./task-events.js";
+import { createServerProviderRegistry } from "./ai-provider-registry.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_AUDIT_LOG_PATH = path.join(ROOT, ".oracle-local", "audit.jsonl");
@@ -128,15 +129,6 @@ function isValidAuditEvent(event) {
     typeof event.result === "string" && event.result.trim().length > 0 && Buffer.byteLength(event.result, "utf8") <= 160;
 }
 
-function safeProviderConfig(env) {
-  if (!env.AI_API_KEY || !env.AI_BASE_URL || !env.AI_MODEL) return null;
-  let base;
-  try { base = new URL(env.AI_BASE_URL); } catch { return null; }
-  if (base.protocol !== "https:" || base.username || base.password) return null;
-  if (!base.pathname.endsWith("/")) base.pathname += "/";
-  return { endpoint: new URL("chat/completions", base).toString(), key: env.AI_API_KEY, model: env.AI_MODEL };
-}
-
 export function createAppServer({
   env = process.env,
   fetchImpl = globalThis.fetch,
@@ -147,26 +139,34 @@ export function createAppServer({
   getClientAddress = request => request.socket.remoteAddress
 } = {}) {
   const auditLog = suppliedAuditLog || createAuditLog({ path: auditLogPath });
+  const providerRegistry = createServerProviderRegistry({ env, fetchImpl });
   if (typeof auditLog.append !== "function") throw new TypeError("Audit log writer is required.");
   if (!taskEventHub || typeof taskEventHub.publish !== "function" || typeof taskEventHub.subscribe !== "function") {
     throw new TypeError("Task event hub is required.");
   }
   const limits = new Map();
   const server = http.createServer(async (req, res) => {
+    try {
     res.setHeader("x-content-type-options", "nosniff");
     res.setHeader("referrer-policy", "no-referrer");
     res.setHeader("x-frame-options", "DENY");
     const origin = req.headers.origin;
     const host = req.headers.host;
+    const expectedPort = server.address()?.port;
+    if (!expectedPort || !["127.0.0.1:" + expectedPort, "localhost:" + expectedPort].includes(String(host || "").toLowerCase())) {
+      return send(res, 403, { error: "Only localhost Host headers are accepted." });
+    }
     if (origin) {
       try {
         if (new URL(origin).host !== host) return send(res, 403, { error: "Cross-origin request rejected." });
       } catch { return send(res, 403, { error: "Invalid request origin." }); }
     }
 
-    const url = new URL(req.url || "/", "http://localhost");
+    let url;
+    try { url = new URL(req.url || "/", "http://localhost"); }
+    catch { return send(res, 400, { error: "Invalid request path." }); }
     if (url.pathname === "/api/health" && req.method === "GET") {
-      return send(res, 200, { ok: true, aiConfigured: Boolean(safeProviderConfig(env)) });
+      return send(res, 200, { ok: true, aiConfigured: providerRegistry.hasAny() });
     }
     const taskEventsMatch = url.pathname.match(/^\/api\/tasks\/(task-[a-z0-9-]{1,48})\/events$/i);
     if (taskEventsMatch) {
@@ -249,6 +249,10 @@ export function createAppServer({
       if (result.error) return send(res, result.status, { error: result.error });
       return send(res, 200, { entries: result.entries });
     }
+    if (url.pathname === "/api/providers") {
+      if (req.method !== "GET") return send(res, 405, { error: "Method not allowed." });
+      return send(res, 200, { providers: providerRegistry.configured(), routing: providerRegistry.routing() });
+    }
     if (url.pathname === "/api/chat") {
       if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
       const ip = req.socket.remoteAddress || "unknown";
@@ -260,39 +264,31 @@ export function createAppServer({
       let input;
       try { input = await readJson(req); }
       catch (error) { return send(res, error.status || 400, { error: error.message }); }
-
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        return send(res, 400, { error: "Chat request must be a JSON object." });
+      }
       const messages = Array.isArray(input.messages) ? input.messages : [];
       const language = Object.prototype.hasOwnProperty.call(LANGUAGE_INSTRUCTIONS, input.language) ? input.language : "en";
       const preferences = input.preferences && typeof input.preferences === "object" ? input.preferences : {};
       const humour = ["off","low","high"].includes(preferences.humour) ? preferences.humour : "off";
       const responseLength = ["short","balanced","detailed"].includes(preferences.responseLength) ? preferences.responseLength : "balanced";
       const preferenceInstruction = " Response length: " + responseLength + ". Humour level: " + humour + ". Follow these preferences without sacrificing accuracy or safety.";
-      if (!["ORACLE", "ULTRON"].includes(input.mode) ||
-          !messages.length || messages.length > 14 ||
-          messages.some(m => !m || !["user", "assistant"].includes(m.role) ||
-            typeof m.content !== "string" || !m.content.trim() || m.content.length > 8000)) {
+      if (!["ORACLE", "ULTRON"].includes(input.mode) || !messages.length || messages.length > 14 ||
+          messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || !m.content.trim() || m.content.length > 8000) ||
+          (input.provider !== undefined && (typeof input.provider !== "string" || !/^[a-z][a-z0-9_-]{1,30}$/i.test(input.provider))) ||
+          (input.task !== undefined && !["general","reasoning","coding","research","fast"].includes(input.task))) {
         return send(res, 400, { error: "Invalid chat request." });
       }
-      const config = safeProviderConfig(env);
-      if (!config) return send(res, 503, { error: "AI provider is not configured on the server." });
+      if (!providerRegistry.hasAny()) return send(res, 503, { error: "No AI provider is configured on the server." });
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 30000);
       try {
-        const upstream = await fetchImpl(config.endpoint, {
-          method: "POST",
-          headers: { "authorization": "Bearer " + config.key, "content-type": "application/json" },
-          body: JSON.stringify({
-            model: config.model,
-            messages: [{ role: "system", content: PROFILES[input.mode] + " " + LANGUAGE_INSTRUCTIONS[language] + preferenceInstruction }, ...messages],
-            temperature: input.mode === "ULTRON" ? 0.35 : 0.65
-          }),
-          signal: controller.signal
+        const result = await providerRegistry.complete({
+          messages, mode: input.mode, languageInstruction: LANGUAGE_INSTRUCTIONS[language],
+          preferenceInstruction, provider: input.provider, task: input.task || "general", signal: controller.signal
         });
-        if (!upstream.ok) return send(res, 502, { error: "AI provider request failed." });
-        const data = await upstream.json();
-        const answer = data?.choices?.[0]?.message?.content;
-        if (typeof answer !== "string" || !answer.trim()) return send(res, 502, { error: "AI provider returned an invalid response." });
-        return send(res, 200, { text: answer.trim().slice(0, 12000) });
+        if (!result.ok) return send(res, result.code === "provider-not-configured" ? 503 : 502, { error: "The selected AI provider could not complete the request." });
+        return send(res, 200, { text: result.text });
       } catch {
         return send(res, 502, { error: "AI provider is temporarily unavailable." });
       } finally { clearTimeout(timer); }
@@ -308,7 +304,12 @@ export function createAppServer({
       return send(res, 404, { error: "Not found." });
     }
     const target = path.resolve(staticRoot, relative);
-    if (!target.startsWith(path.resolve(staticRoot) + path.sep) && target !== path.resolve(staticRoot, "index.html")) {
+    const staticRootPath = path.resolve(staticRoot);
+    const sourceRootPath = path.resolve(staticRootPath, "src");
+    const isSourceAsset = relative.startsWith("src/") && target.startsWith(sourceRootPath + path.sep);
+    const isPublicRootAsset = ["index.html", "sw.js", "manifest.json", "icon-192.png", "icon-512.png"].includes(relative);
+    if (!isSourceAsset && !isPublicRootAsset) return send(res, 404, { error: "Not found." });
+    if (!target.startsWith(staticRootPath + path.sep) && target !== path.resolve(staticRootPath, "index.html")) {
       return send(res, 403, { error: "Path rejected." });
     }
     try {
@@ -322,7 +323,12 @@ export function createAppServer({
       });
       if (req.method === "HEAD") return res.end();
       fs.createReadStream(target).pipe(res);
-    } catch { send(res, 404, { error: "Not found." }); }
+    } catch { return send(res, 404, { error: "Not found." }); }
+    } catch {
+      if (res.destroyed || res.writableEnded) return;
+      if (res.headersSent) return res.destroy();
+      return send(res, 500, { error: "Internal server error." });
+    }
   });
   return server;
 }

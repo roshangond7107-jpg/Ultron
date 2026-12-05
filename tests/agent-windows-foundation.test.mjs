@@ -43,6 +43,16 @@ test("health route returns status and version only", async () => {
   }
 });
 
+test("config accepts only an HTTP loopback ORACLE origin", () => {
+  assert.equal(validateConfig({ appOrigin: "http://localhost:3000" }).appOrigin, "http://localhost:3000");
+  assert.throws(() => validateConfig({ appOrigin: "https://127.0.0.1:3000" }), /HTTP loopback origin/);
+  assert.throws(() => validateConfig({ appOrigin: "http://example.com" }), /HTTP loopback origin/);
+});
+
+test("server construction rejects non-loopback app origins", () => {
+  assert.throws(() => createAgentServer({ token: "a".repeat(64), appOrigin: "http://example.com" }), /HTTP loopback origin/);
+});
+
 test("server construction fails closed when no pairing token is supplied", () => {
   assert.throws(() => createAgentServer(), /valid pairing token is required/);
 });

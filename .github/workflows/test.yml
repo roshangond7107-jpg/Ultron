@@ -1,16 +1,28 @@
 name: ULTRON checks
 on:
   push:
-    branches: ["phase-4-9/mega-build"]
+    branches: ["main", "phase-4-9/mega-build"]
   pull_request:
     branches: ["main"]
 jobs:
-  test:
+  test-runtime:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ matrix.node-version }}
+      # Never regenerate here: CI must fail when a stale cache fingerprint is committed.
       - run: npm run sw:cache:check
+      - run: npm run pwa:check
       - run: npm test
+  # Keep the stable required-check name used by main branch protection.
+  test:
+    runs-on: ubuntu-latest
+    needs: test-runtime
+    steps:
+      - run: echo "Node.js 20 and 22 test matrix passed."

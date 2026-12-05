@@ -1,0 +1,154 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createStudyWorkspace } from "../src/study/study-workspace.js";
+import { mountStudyHubPanel } from "../src/ui/study-hub-panel.js";
+
+function memoryStorage() {
+  const data = new Map();
+  return {
+    getItem: key => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => data.set(key, String(value))
+  };
+}
+
+class FakeNode {
+  constructor(tagName) {
+    this.tagName = tagName.toUpperCase();
+    this.children = [];
+    this.attrs = {};
+    this.dataset = {};
+    this.handlers = {};
+    this.textContent = "";
+    this.value = "";
+    this.hidden = false;
+    this.className = "";
+    this.files = [];
+    this.src = "";
+    this.id = "";
+  }
+  setAttribute(name, value) {
+    this.attrs[name] = String(value);
+    if (name === "id") this.id = String(value);
+  }
+  getAttribute(name) {
+    return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+  }
+  addEventListener(name, handler) {
+    (this.handlers[name] ||= []).push(handler);
+  }
+  dispatchEvent(name) {
+    for (const handler of this.handlers[name] || []) handler({ currentTarget: this, target: this });
+  }
+  click() {
+    this.dispatchEvent("click");
+  }
+  append(...nodes) {
+    for (const node of nodes) {
+      if (typeof node === "string") continue;
+      this.children.push(node);
+    }
+  }
+  replaceChildren(...nodes) {
+    this.children = [];
+    this.append(...nodes);
+  }
+  findAll(predicate) {
+    const out = [];
+    const visit = node => {
+      for (const child of node.children) {
+        if (predicate(child)) out.push(child);
+        visit(child);
+      }
+    };
+    visit(this);
+    return out;
+  }
+  querySelector(selector) {
+    if (selector.startsWith("#")) return this.findAll(n => n.id === selector.slice(1))[0] || null;
+    if (selector === 'iframe[title="Local PDF preview"]') {
+      return this.findAll(n => n.tagName === "IFRAME" && n.getAttribute("title") === "Local PDF preview")[0] || null;
+    }
+    const attrMatch = selector.match(/^\[([^=]+)="([^"]+)"\]$/);
+    if (attrMatch) return this.findAll(n => n.getAttribute(attrMatch[1]) === attrMatch[2])[0] || null;
+    return null;
+  }
+}
+
+function fakeDocument() {
+  return { createElement: tag => new FakeNode(tag) };
+}
+
+test("Study Hub adds tasks without detaching the live Pomodoro timer", () => {
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000 });
+  const mount = new FakeNode("div");
+  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), confirmAction: () => true });
+
+  const focusBoxBefore = mount.querySelector("#studyFocusBox");
+  assert.ok(focusBoxBefore, "focus timer container should mount");
+  const taskInput = mount.findAll(n => n.getAttribute("aria-label") === "New study task")[0];
+  const priority = mount.findAll(n => n.getAttribute("aria-label") === "Task priority")[0];
+  const addButton = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "ADD TASK")[0];
+
+  taskInput.value = "Finish electrostatics sheet";
+  priority.value = "high";
+  addButton.click();
+
+  assert.equal(study.tasks.list().length, 1);
+  assert.equal(study.tasks.list()[0].priority, "high");
+  assert.equal(mount.querySelector("#studyFocusBox"), focusBoxBefore, "task updates must keep focus timer DOM intact");
+});
+
+test("Study Hub interactive flashcard flips and saves SM-2 rating inline without popups", () => {
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000 });
+  study.flashcards.add("Unit of capacitance?", "Farad", "Physics");
+  const mount = new FakeNode("div");
+  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), confirmAction: () => true });
+
+  const showBtn = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SHOW ANSWER")[0];
+  const answerNode = mount.findAll(n => n.className === "study-flashcard-a")[0];
+  assert.equal(answerNode.hidden, true);
+  showBtn.click();
+  assert.equal(answerNode.hidden, false);
+
+  const easyBtn = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "4 Easy")[0];
+  easyBtn.click();
+  const cards = study.flashcards.list();
+  assert.equal(cards[0].reviews, 1);
+  assert.equal(cards[0].lastQuality, 4);
+});
+
+test("Study Hub inline note search and PDF replacement stay clean and bounded", () => {
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000 });
+  study.notes.add("Optics", "Snell's law n1 sin i = n2 sin r", ["physics"]);
+  study.notes.add("Organic", "Markovnikov rule", ["chem"]);
+  const mount = new FakeNode("div");
+  const revoked = [];
+  let seq = 0;
+  mountStudyHubPanel({
+    mount,
+    study,
+    documentRef: fakeDocument(),
+    confirmAction: () => true,
+    createObjectUrl: file => `blob:test-${++seq}-${file.name}`,
+    revokeObjectUrl: url => revoked.push(url)
+  });
+
+  const searchInput = mount.findAll(n => n.getAttribute("aria-label") === "Search notes")[0];
+  const searchBtn = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SEARCH NOTES")[0];
+  searchInput.value = "snell";
+  searchBtn.click();
+  const listItems = mount.findAll(n => n.tagName === "LI").map(n => n.textContent);
+  assert.ok(listItems.some(text => text.includes("Optics")));
+  assert.ok(!listItems.some(text => text.includes("Organic")));
+
+  const pdfInput = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PDF file")[0];
+  pdfInput.files = [{ name: "chapter1.pdf" }];
+  pdfInput.dispatchEvent("change");
+  pdfInput.files = [{ name: "chapter2.pdf" }];
+  pdfInput.dispatchEvent("change");
+
+  const frames = mount.findAll(n => n.tagName === "IFRAME");
+  assert.equal(frames.length, 1, "selecting a new PDF must replace the existing preview frame");
+  assert.equal(frames[0].src, "blob:test-2-chapter2.pdf");
+  assert.deepEqual(revoked, ["blob:test-1-chapter1.pdf"]);
+});

@@ -1,0 +1,67 @@
+name: Windows laptop startup smoke
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "START-ORACLE.bat"
+      - "SETUP-ORACLE.bat"
+      - "scripts/start-oracle.ps1"
+      - "agents/windows/**"
+      - "sw.js"
+      - "tests/sw-cache-version.test.mjs"
+      - ".github/workflows/windows-startup.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-startup:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse PowerShell launcher
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path "scripts/start-oracle.ps1"),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List
+            throw "PowerShell launcher contains syntax errors."
+          }
+      - name: Run the actual Windows setup script
+        shell: pwsh
+        run: |
+          $env:ORACLE_SETUP_NO_PAUSE = "1"
+          cmd.exe /d /c "SETUP-ORACLE.bat"
+          if ($LASTEXITCODE -ne 0) {
+            throw "SETUP-ORACLE.bat failed with exit code $LASTEXITCODE."
+          }
+      - name: Run Windows helper tests
+        run: node --test tests/agent-windows-*.test.mjs
+      - name: Smoke-test the real one-click launcher
+        shell: pwsh
+        run: |
+          try {
+            & ./scripts/start-oracle.ps1 -NoBrowser -NoPause
+            $app = Invoke-RestMethod -Uri "http://127.0.0.1:3000/api/health" -TimeoutSec 5
+            $helper = Invoke-RestMethod -Uri "http://127.0.0.1:4317/health" -TimeoutSec 5
+            if ($app.ok -ne $true) { throw "ORACLE app health check failed." }
+            if ($helper.ok -ne $true) { throw "Windows helper health check failed." }
+            Write-Host "The real ORACLE launcher started both local services successfully."
+          }
+          finally {
+            Get-NetTCPConnection -State Listen -LocalPort 3000,4317 -ErrorAction SilentlyContinue |
+              Select-Object -ExpandProperty OwningProcess -Unique |
+              ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }
+          }

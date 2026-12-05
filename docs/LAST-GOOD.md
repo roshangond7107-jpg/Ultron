@@ -1,12 +1,10 @@
 # Last known-good main commit
 
-- Commit: `4b6605ce3597b7ef502dc096694d4ec2602e648e`
-- Tree: `9b0e407b6b4539a506f8792d5d5008fc36a5f333`
-- Date: 2026-12-04
+- Commit: `e6a0f0367e9f30c27893c4f212603e19a2f47988`
+- Date: 2026-12-05
 - Branch: `main`
-- Scope: PR #138 (recovered A-042/A-044/A-045 task controls) merged on main; verified base of the bilingual voice-assistant branch.
-- Test evidence: main tree unchanged since PR #138; Windows `npm test` 281/281 passed on the voice branch based on this commit, and `npm run sw:cache:check` passed with `oracle-0aac178b23b9`.
-- Browser evidence: fresh-service-worker Chromium smoke on the voice branch showed no console errors and verified Hindi/Hinglish/English commands, reply localization, preview, wake phrase, per-mode voice profiles and the permission-denied fallback.
-- Previous recorded last-good: `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c`.
-
-Update this file to the verified main commit immediately before each merge. Never record an untested feature branch as the last-good commit.
+- Scope: PR #172 refreshes project status and removes duplicate root reports on top of the verified multi-provider AI routing, execution approvals, device profiles, Windows helper, PWA release gates, Study Hub and ORACLE/ULTRON HUD work.
+- Required test evidence: ULTRON checks run `47486209533` passed on `e6a0f0367e9f30c27893c4f212603e19a2f47988`, with Node 20/22 service-worker cache checks, PWA readiness checks and the full test suite. Pages deploy run `47486209565` passed Node 20/22 pre-deploy tests, build, deploy and the Lighthouse release audit; `pages-build-deployment` run `47486208699` succeeded.
+- Browser evidence: Browser smoke (Playwright) run `47483166679` passed on PR #172 head `2020cbbcf4c26e957ede8ddc41cb12de612a7d07`, which was merged as `e6a0f0367e9f30c27893c4f212603e19a2f47988`.
+- The preceding text-only AI routing, provider consent, permission centre and device readiness changes remain in the verified baseline. Real provider calls, live web search, image understanding, physical Windows/Android behavior, account pairing, encrypted sync and wearable hardware remain untested or unimplemented.
+- Previous recorded last-good: `bbbc381644bc11e4da08e5a8ec7d49b603432fe5`.

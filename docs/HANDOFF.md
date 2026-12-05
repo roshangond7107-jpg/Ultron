@@ -148,11 +148,111 @@ PRs #131, #132 and #134 remain draft and unmerged. CI passed for all three; owne
 - PR #16 (Windows helper integration review, A-080) merged as part of the sequential Windows chain. Its clipboard changes add strict UTF-8 decoding and a minimal child-process environment while preserving the public result shape, safe error codes and A-078 approval flag. Clipboard reads default to `ask`, filter secret-like contents, and are not retained in the approval queue; clipboard writes are checked before entering the queue. Focused adapter/clipboard/approval/environment tests passed 24/24; full suite passed 181/181; cache check and local Playwright passed. GitHub test #47324109731, Chromium smoke #47324109761, and Windows helper #47324109811 passed on its verified head.
 - Branch inventory approval is still pending; preserve all integration branches until the owner approves the inventory table.
 
-## Voice assistant upgrade - 2026-12-05
 
-- Consolidated the PR #47 voice work into `codex/voice-assistant-v1` (from `main` at `4b6605ce`) instead of duplicating it. New shared modules: `voice-session.js` (recognition, permissions, restart/cancel/language switching), `speech-output.js` (queued chunked TTS), `voice-output.js` (chunking, language detection, voice selection), `voice-commands.js` (EN/HI/Hinglish controls, barge-in and self-echo guards), `voice-replies.js`, `voice-settings.js`, `voice-profile.js`, `reply-language.js`, `command-language.js`, `wake-phrase.js`, `voice-preview.js`, `voice-fallback.js`, `voice-localization.js` and `speech-transcript.js`.
-- `main.js` now delegates to those modules: spoken Hindi/English/Hinglish replies, adaptive recognition language (auto follows the last spoken language), preview-before-run, wake phrase, hands-free/conversation mode, mute, barge-in, stop/cancel speech, language and voice switching, per-mode voice profiles, help dialog and localized status/fallbacks.
-- `command-language.js` is the single alias normalizer for Devanagari and Hinglish commands (notes, tasks, timers, reminders, alarms, time/date, jokes, quiz, mode switching and more); `main.js` no longer keeps a second alias table. Deterministic command replies are localized by `voice-localization.js`; AI and Wikipedia output pass through unchanged.
-- Verified on Windows: `npm test` 277/277 pass, 0 fail; `npm run sw:cache:check` passes with `oracle-9e018da164c7`; fresh-service-worker Chromium smoke shows no console errors, unique ids, all voice controls rendered and persisted, Hindi/Hinglish typed commands and localized replies, preview run/cancel, wake phrase persistence, ORACLE/ULTRON profile switching and the permission-denied fallback path.
-- The dashboard Settings tab deliberately does not re-mount or move the voice controls; they stay in the main VOICE panel. Conversation mode is not auto-resumed after reload because a fresh page cannot open a mic session without a user gesture.
-- No PR opened or merge performed for this branch yet; awaiting the owner's final decision.
+## Primary developer continuation — 2026-12-04
+
+| Work | Branch / PR | Evidence | Next step |
+| --- | --- | --- | --- |
+| ORACLE Windows operating bridge | `agent/windows-helper-browser-bridge` / PR pending | Added a session-only pairing client, exact-origin CORS on the loopback Windows helper, offline allow-list for only `127.0.0.1:4317`, LIVE SYSTEMS connection/approval controls, natural commands for opening Notepad/Calculator and approved files/folders, and emergency-lock enforcement. GitHub Actions passed: 211/211 Node tests, service-worker fingerprint check, Windows helper tests, and Chromium smoke on head `3810e8eb3778ca679d88f1a31216834a01d5675d`. No physical Windows session has been tested by this developer. | Run CI and review browser smoke. Owner must install/start the helper, set up approved folders, and pair it locally before real desktop actions can be verified. |
+| Duplicate historical report cleanup | `agent/cleanup-duplicate-phase-reports` / PR #143 | Six root-level phase reports were verified byte-identical to copies in `docs/archive/` and removed only from the branch; archived copies remain untouched. | Keep PR draft until CI passes; no branches or user data deleted. |
+| Primary developer assignment | This branch | Updated repository ownership/workflow docs to replace the old ChatGPT-A/B lane split and Codex-only branch naming. | Other assistants remain optional isolated workers; primary developer controls integration. |
+
+
+## Laptop startup hardening — 2026-12-04
+
+- Added `scripts/start-oracle.ps1` as the Windows 11 launcher: validates Node.js 20+ and npm, installs dependencies only when `node_modules` is absent, starts ORACLE only when its health endpoint is not already responding, and waits for readiness before opening the browser.
+- The launcher creates missing local Windows-helper config files from the checked-in safe examples, starts the helper in a separate minimized terminal, and checks its health endpoint. If the helper cannot start, ORACLE remains available and the launcher reports the issue.
+- Pairing remains manual and session-only. The launcher does not read or display the pairing token, does not grant folder access, and does not change approval levels.
+- Windows 11 execution still requires owner-side manual verification; automated CI cannot prove the actual laptop's Node installation, PowerShell policy, firewall, or app launch behavior.
+
+
+## 30-task quality sprint — 2026-12-04
+
+| Task | Branch / PR | Evidence / result | Remaining check |
+| --- | --- | --- | --- |
+| A-106 — Node 22 CI coverage | `agent/30-task-quality-sprint` | Main test workflow now runs a Node 20/22 matrix; `tests/ci-runtime-matrix.test.mjs` checks the matrix and required gates. | CI on the PR head. |
+| B-093 — current status after merges | `agent/30-task-quality-sprint` | `docs/STATUS.md`, `docs/LAST-GOOD.md`, README, beginner guide and Windows setup/manual checklist now reflect PR #144 and #146 on main. | Merge the docs update; owner must still test their physical laptop. |
+| B-101 — Lighthouse/PWA quality gate | `agent/30-task-quality-sprint` | Added `npm run pwa:check`, local manifest/service-worker audit, negative path-safety tests, Lighthouse score-budget evaluator, post-Pages Lighthouse workflow and release checklist. Lighthouse uses current performance/accessibility/best-practices/SEO categories; the removed legacy PWA category is replaced by project-owned checks. | CI must pass and the first Pages deployment audit must produce a report. |
+| Windows launch docs alignment | `agent/30-task-quality-sprint` | README, beginner testing guide, Windows setup and manual checklist now describe the root launcher as the normal path and distinguish hosted CI from owner laptop testing. | Owner-side Windows 11 checklist remains open. |
+
+The above changes are on a feature branch and are **not merged**. Do not treat branch-only implementation as shipped.
+
+
+## Audit of existing Experience task PRs — 2026-12-04
+
+Each item below has a successful `ULTRON checks` run on the recorded PR head. The implementation and tests exist on the named PR branch; they are **not merged to main** and still require ordered integration plus the listed manual owner checks in the original PR descriptions.
+
+| Task | PR | CI run |
+| --- | ---: | ---: |
+| B-005 | #26 | 47146277744 |
+| B-008 | #29 | 47146802033 |
+| B-010 | #30 | 47147158876 |
+| B-011 | #31 | 47147643452 |
+| B-012 | #32 | 47147911543 |
+| B-013 | #33 | 47148252692 |
+| B-014 | #34 | 47148522733 |
+| B-016 | #35 | 47148893080 |
+| B-020 | #37 | 47149842893 |
+| B-022 | #38 | 47150223602 |
+| B-023 | #39 | 47150567958 |
+| B-024 | #40 | 47151088086 |
+| B-025 | #41 | 47156651662 |
+| B-026 | #43 | 47152709890 |
+| B-027 | #44 | 47153597921 |
+| B-028 | #45 | 47153694660 |
+| B-029 | #46 | 47154819590 |
+| B-030 | #47 | 47154833957 |
+| B-031 | #48 | 47155023852 |
+| B-032 | #49 | 47155220666 |
+| B-035 | #50 | 47156048285 |
+| B-036 | #51 | 47156092176 |
+| B-038 | #52 | 47157382428 |
+| B-039 | #53 | 47157409106 |
+| B-040 | #54 | 47157744048 |
+
+This audit excludes PR #36 (B-017) because no successful check run was found, and stacked PRs #55–#59 because their current heads have no recorded workflow runs. Do not count those as validated. The 25 checked backlog tasks are marked implemented in `docs/BACKLOG.md`; this is not a statement that their code is shipped in `main`.
+
+
+## 30+ task checkpoint — 2026-12-04
+
+**31 implementation deliverables have now been completed and audited against their task PRs:**
+
+- 25 existing B tasks listed in the table above have successful `ULTRON checks` on their exact PR heads.
+- A-106, B-093 and B-101 are implemented in PR #148. Final-head Node 20 and Node 22 jobs both passed in run #47399552163; Playwright smoke passed in run #47399478891.
+- The Windows helper browser bridge (PR #144) and one-click laptop launcher (PR #146) are merged to main.
+- Native Windows startup verification is implemented in PR #147. Final-head ULTRON checks #47397372092, Playwright #47397372306 and Windows laptop startup smoke #47397372116 all passed.
+
+**Integration state:** 2 of these 31 deliverables are already merged (#144 and #146). The other 29 remain in open PRs and are not shipped in main. PRs #147 and #148 are ready for review and mergeable; no merge was performed without an explicit owner instruction. Manual browser/device checks documented in the individual PRs remain pending. The first live Lighthouse run also awaits the PR #148 merge and next Pages deployment.
+
+
+## UI overhaul & dangerous ULTRON identity — 2026-12-05
+
+- Branch: `agent/ui-overhaul-ultron-mode` (synchronized with `origin/main` `fc8f8a8`).
+- Unified `src/ui/futuristic.css` and `src/ui/premium-dashboard.css` around shared CSS design tokens, separating calm electric-cyan `ORACLE` mode from an angular crimson/obsidian tactical `ULTRON` mode (hazard header bar, diamond crosshair targeting reticle, molten plasma core, `⚠ ULTRON · OVERRIDE ARMED` posture pill, sharp tactical chat blocks, and matching drawer styling).
+- Added `#hudStatusBar` (identity posture, live network status + quick toggle, `Compact HUD` toggle), `#emergencyBanner` / `#mountErrorBanner` visibility, message metadata (`YOU` / `ORACLE` / `ULTRON` + timestamp + `Copy` button without breaking `.m` text assertions), desktop dockable workspace (`DOCK` / `UNDOCK`), keyboard `role="tab"` arrow navigation, and inline Study Hub (`src/ui/study-hub-panel.js` with persistent Focus Timer & PDF viewer, interactive flashcard flip cards, and inline note/search/task forms without `prompt()`/`alert()`).
+- Updated `src/ui/windows-agent-panel.js` to use an inline path field instead of `window.prompt()` and fixed diagnostics output mounting in `src/runtime/boot.js`.
+- Verified with `tests/study-hub-panel.test.mjs`, `tests/windows-agent-panel.test.mjs`, full `npm test`, `npm run sw:cache:check`, `npm run pwa:check`, and `tests/e2e/smoke.mjs`.
+
+
+## Security hardening continuation — 2026-12-05
+- PR #171 merged as `bbbc381644bc11e4da08e5a8ec7d49b603432fe5`. Node 20/22, service-worker cache, PWA checks and Chromium smoke passed. Regression tests cover token-path denial, forged Host rejection, malformed JSON objects and malformed double-slash paths.
+- Owner follow-up still required on the local machine: delete `agents/windows/pairing-token`, then restart the Windows helper so it creates a fresh token. Do not reuse the exposed token.
+
+
+- Completed task: PR #171 merged as `bbbc381644bc11e4da08e5a8ec7d49b603432fe5`.
+- Confirmed issue: `server/index.js` previously served arbitrary non-hidden repository files, including the Windows helper's generated `agents/windows/pairing-token`.
+- Implemented a strict static allow-list for the app shell, service worker, manifest, two app icons, and files contained inside `src/`; helper files and other repository files are denied.
+- Added exact loopback Host-header validation for `127.0.0.1:<server-port>` and `localhost:<server-port>` before API routing.
+- Added a request-wide exception boundary and explicit JSON-object validation for `/api/chat`; malformed paths and null/array/scalar bodies have regression tests.
+- Regression coverage is in `tests/server.test.mjs`; Node 20/22, service-worker cache, PWA and Chromium smoke checks passed on the final PR head/merge baseline.
+- Owner follow-up: delete the old local `agents/windows/pairing-token` file and restart the Windows helper to generate a fresh token. This is a local action and is not performed by repository changes.
+
+
+## Bilingual Hindi/English/Hinglish voice assistant � 2026-12-05
+
+- Branch: `codex/voice-assistant-v1`, PR #173. Merged `origin/main` `e6a0f03` into the branch to resolve drift; no rebase and no force-push.
+- Consolidated the existing voice modules into one command path instead of duplicating them: `command-language.js` is the single English/Hindi/Hinglish command-alias normalizer, `reply-language.js` owns reply/recognition language state, and `voice-commands.js` owns stop, mute, hands-free, wake-phrase, review and barge-in controls.
+- Voice features now include Hindi/Devanagari, Hinglish and English commands and spoken replies; adaptive recognition language that follows the last detected language; explicit "speak in Hindi/English/Hinglish" commands that update listening, replies and the saved per-mode profile together; conversation mode; push-to-talk; wake phrase; barge-in with a self-echo guard; review-before-run; voice picker; rate, pitch and volume controls; per-mode ORACLE/ULTRON voice profiles; localized errors and fallbacks; microphone denied/timeout handling; and a "Voice commands" help dialog.
+- Voice controls stay in the main VOICE panel. The dashboard Settings tab no longer moves `#voiceLanguage`, `#responseLanguage` or `#speechRate` into `#settingsMount`, and its copy points back to the main panel.
+- Local verification on the merged tree: `npm test` passed 348/348, `npm run sw:cache:check` passed with `oracle-618f368e8e06`, and `npm run pwa:check` passed 17/17. Fresh-service-worker Chromium smoke had no console errors and verified typed Hindi/Hinglish/English commands, preview run and cancel, wake-phrase persistence, ORACLE/ULTRON profile switching, denied-microphone fallback, the help dialog and reload persistence.
+- Final PR #173 ULTRON checks and Browser smoke (Playwright) are recorded after the merge in the follow-up status refresh.

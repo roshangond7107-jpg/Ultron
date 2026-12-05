@@ -6,6 +6,45 @@ import { createApprovalManager } from "../agents/windows/src/security/approval-m
 const firstToken = "f".repeat(64);
 const nextToken = "9".repeat(64);
 
+test("browser CORS is restricted to the configured local ORACLE origin", async () => {
+  const server = createAgentServer({ token: firstToken, appOrigin: "http://127.0.0.1:3000" });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const base = "http://127.0.0.1:" + server.address().port;
+  try {
+    const preflight = await fetch(base + "/status", {
+      method: "OPTIONS",
+      headers: {
+        origin: "http://127.0.0.1:3000",
+        "access-control-request-method": "GET",
+        "access-control-request-headers": "authorization"
+      }
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get("access-control-allow-origin"), "http://127.0.0.1:3000");
+    assert.match(preflight.headers.get("access-control-allow-headers"), /Authorization/i);
+
+    const health = await fetch(base + "/health", { headers: { origin: "http://127.0.0.1:3000" } });
+    assert.equal(health.status, 200);
+    assert.equal(health.headers.get("access-control-allow-origin"), "http://127.0.0.1:3000");
+
+    const hostile = await fetch(base + "/health", { headers: { origin: "https://evil.example" } });
+    assert.equal(hostile.status, 403);
+    assert.equal((await hostile.json()).code, "ORIGIN_NOT_ALLOWED");
+
+    const badPreflight = await fetch(base + "/status", {
+      method: "OPTIONS",
+      headers: {
+        origin: "http://127.0.0.1:3000",
+        "access-control-request-method": "DELETE",
+        "access-control-request-headers": "authorization"
+      }
+    });
+    assert.equal(badPreflight.status, 403);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 test("integration: random-port server exercises every route and authentication transition", async () => {
   const calls = [];
   const manager = createApprovalManager({

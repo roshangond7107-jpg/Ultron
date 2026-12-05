@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { chromium } from "playwright";
 
+const baseUrl = process.env.ORACLE_BASE_URL || "http://127.0.0.1:3000";
 const launchOptions = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
   : {};
@@ -32,14 +33,37 @@ try {
     };
   });
 
-  const response = await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 30000 });
+  const response = await page.goto(baseUrl, { waitUntil: "networkidle", timeout: 30000 });
   assert.equal(response?.status(), 200, "home page should return HTTP 200");
   assert.match(await page.title(), /Assistant/i, "page title should identify the assistant");
   await page.locator("#modeToggle").waitFor({ state: "visible", timeout: 10000 });
   assert.equal(await page.locator("#identity").textContent(), "ORACLE");
+  const oracleStyle = await page.evaluate(() => {
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const msgBtnRadius = getComputedStyle(document.querySelector("#f .btn")).borderRadius;
+    const identityColor = getComputedStyle(document.querySelector("#identity")).color;
+    return { bodyBg, msgBtnRadius, identityColor, posture: document.querySelector("#modePosture")?.textContent };
+  });
+  assert.match(oracleStyle.posture || "", /ORACLE/i);
+
   await page.locator("#modeToggle").click();
   await page.waitForFunction(() => document.querySelector("#identity")?.textContent === "ULTRON");
   assert.match(await page.locator("#modeToggle").textContent(), /ULTRON/);
+  const ultronStyle = await page.evaluate(() => {
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const msgBtnRadius = getComputedStyle(document.querySelector("#f .btn")).borderRadius;
+    const identityColor = getComputedStyle(document.querySelector("#identity")).color;
+    return { bodyBg, msgBtnRadius, identityColor, posture: document.querySelector("#modePosture")?.textContent };
+  });
+  assert.match(ultronStyle.posture || "", /ULTRON/i);
+  assert.notEqual(ultronStyle.identityColor, oracleStyle.identityColor, "ULTRON identity color must differ from ORACLE");
+  assert.notEqual(ultronStyle.msgBtnRadius, oracleStyle.msgBtnRadius, "ULTRON button geometry must differ from ORACLE");
+
+  await page.locator("#compactStageToggle").click();
+  const compactMicWidth = await page.evaluate(() => document.querySelector("#mic").getBoundingClientRect().width);
+  assert.ok(compactMicWidth <= 50, "Compact HUD should shrink the reactor orb");
+  await page.locator("#compactStageToggle").click();
+
   await page.locator("#modeToggle").click();
   await page.waitForFunction(() => document.querySelector("#identity")?.textContent === "ORACLE");
 
@@ -50,6 +74,17 @@ try {
   await page.locator("#dashboardToggle").waitFor({ state: "visible", timeout: 10000 });
   await page.locator("#dashboardToggle").click();
   assert.equal(await page.locator("#dashboardDrawer").getAttribute("aria-hidden"), "false");
+  await page.locator("[data-approval-center]").waitFor({ state: "visible", timeout: 10000 });
+  await page.locator("[data-device-local-status]").waitFor({ state: "visible", timeout: 5000 });
+  assert.match(await page.locator("[data-device-local-status]").textContent(), /ACTIVE LOCAL SESSION/);
+  assert.match(await page.locator("[data-device-remote-status]").textContent(), /NOT PAIRED/);
+  await page.locator('[aria-label="Permission for runtime.capabilities"]').waitFor({ state: "visible", timeout: 5000 });
+  const capabilityPermission = page.locator('[aria-label="Permission for runtime.capabilities"]');
+  await capabilityPermission.selectOption("blocked");
+  assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.get("runtime.capabilities")), "blocked");
+  assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.set("bank.transfer", "allowed")), "blocked",
+    "sensitive actions must remain blocked even if the UI/API requests allow");
+  assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.get("unknown.future-command")), "ask-first");
   await page.locator('[data-tab="study"]').click();
   await page.locator('#studyMount input[aria-label="New study task"]').waitFor({ state: "visible", timeout: 10000 });
   const taskName = "Playwright smoke task " + Date.now();
@@ -76,8 +111,19 @@ try {
   assert.ok(overflow.document <= overflow.viewport && overflow.body <= overflow.viewport, "390px viewport must not overflow horizontally: " + JSON.stringify(overflow));
 
   await page.reload({ waitUntil: "networkidle" });
-  await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
+  try {
+    await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      runtimeReady: Boolean(window.ULTRON),
+      storedTasks: localStorage.getItem("oracle_study_tasks"),
+      taskCount: window.ULTRON?.study?.tasks?.list?.().length ?? null
+    })).catch(() => ({ runtimeReady: false, diagnostic: "page evaluation failed" }));
+    throw new Error("Study task did not survive reload: " + JSON.stringify(state) + " / " + error.message);
+  }
   assert.equal(await page.evaluate(name => window.ULTRON.study.tasks.list().find(task => task.title === name)?.priority, taskName), "high");
+  assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.get("runtime.capabilities")), "blocked", "per-command permission must persist after reload");
+  assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.get("bank.transfer")), "blocked", "sensitive command must remain blocked after reload");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) {
@@ -87,10 +133,22 @@ try {
       });
     }
   });
+  await page.waitForFunction(() => typeof window.ULTRON?.isOnline === "function", null, { timeout: 10000 });
   assert.equal(await page.evaluate(() => window.ULTRON.isOnline()), false, "fresh profile must start offline");
   await page.locator("#t").fill("go online");
   await page.locator("#f button").click();
-  await page.waitForFunction(() => window.ULTRON.isOnline());
+  try {
+    await page.waitForFunction(() => Array.from(document.querySelectorAll("#log .m:not(.me)")).some(node => /Online access/.test(node.textContent)), null, { timeout: 10000 });
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      runtimeOnline: window.ULTRON?.isOnline?.() ?? null,
+      inputValue: document.querySelector("#t")?.value ?? null,
+      messages: Array.from(document.querySelectorAll("#log .m")).slice(-6).map(node => node.textContent)
+    })).catch(() => ({}));
+    throw new Error("Online command did not produce a response: " + JSON.stringify({ diagnostics, pageErrors, consoleErrors, cause: error.message }));
+  }
+  const onlineReply = await page.locator("#log .m:not(.me)").last().textContent();
+  assert.equal(await page.evaluate(() => window.ULTRON?.isOnline?.() === true), true, "go online command failed: " + onlineReply);
   await page.waitForTimeout(100);
   const allowedProbe = await page.evaluate(async url => {
     const response = await fetch(url);
@@ -127,10 +185,75 @@ try {
   await emergencyLock.click();
   await page.waitForFunction(() => window.ULTRON?.isEmergencyLocked?.() === true);
   assert.match(await page.locator("[data-emergency-lock-status]").textContent(), /\d+ active session\(s\) revoked/);
+  assert.equal(await page.locator("#emergencyBanner").isVisible(), true, "emergency banner should surface in main HUD");
 
   assert.equal(pageErrors.length, 0, "page should not emit uncaught JavaScript errors: " + pageErrors.join("; "));
   assert.equal(consoleErrors.length, 0, "page should not emit console errors: " + consoleErrors.join("; "));
-  process.stdout.write("Playwright behavior passed: mode, denied microphone, Study Hub persistence, settings, 390px layout, offline reload, network gate, and emergency lock.\n");
+  const mobileContext = await browser.newContext({
+    viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
+    userAgent: "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36"
+  });
+  try {
+    const mobilePage = await mobileContext.newPage();
+    const mobileResponse = await mobilePage.goto(baseUrl, { waitUntil: "networkidle", timeout: 30000 });
+    assert.equal(mobileResponse?.status(), 200, "mobile app shell should load");
+    assert.equal(await mobilePage.evaluate(() => window.ULTRON.deviceProfile().platform), "android");
+    assert.equal(await mobilePage.evaluate(() => window.ULTRON.deviceProfile().formFactor), "mobile");
+    await mobilePage.locator("#dashboardToggle").click();
+    assert.equal(await mobilePage.locator("#dashboardDrawer").getAttribute("aria-hidden"), "false");
+    for (const width of [360, 390, 414]) {
+      await mobilePage.setViewportSize({ width, height: 844 });
+      const mobileOverflow = await mobilePage.evaluate(() => ({
+        document: document.documentElement.scrollWidth, body: document.body.scrollWidth, viewport: window.innerWidth
+      }));
+      assert.ok(mobileOverflow.document <= mobileOverflow.viewport && mobileOverflow.body <= mobileOverflow.viewport,
+        width + "px mobile viewport must not overflow: " + JSON.stringify(mobileOverflow));
+    }
+  } finally {
+    await mobileContext.close();
+  }
+
+  const consentContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  try {
+    const providerCalls = [];
+    let healthRequests = 0;
+    await consentContext.route("**/api/health", route => { healthRequests++; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, aiConfigured: true }) }); });
+    await consentContext.route("**/api/providers", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      providers: [{ id: "openai", kind: "openai", model: "gpt-test", tasks: ["general", "reasoning"] }],
+      routing: { defaultProvider: "openai", taskRoutes: {} }
+    }) }));
+    await consentContext.route("**/api/chat", async route => {
+      providerCalls.push(route.request().postDataJSON());
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ text: "consent test response" }) });
+    });
+    const consentPage = await consentContext.newPage();
+    await consentPage.goto(baseUrl, { waitUntil: "networkidle", timeout: 30000 });
+    await consentPage.locator("#dashboardToggle").click();
+    await consentPage.locator('[data-tab="systems"]').click();
+    await consentPage.locator("[data-provider-consent-list]").waitFor({ state: "attached", timeout: 10000 });
+    assert.equal(await consentPage.evaluate(() => window.ULTRON.goOnline("go online")), true);
+    await consentPage.waitForFunction(() => window.ULTRON?.isOnline());
+    await consentPage.waitForFunction(() => document.querySelector("[data-provider-consent-list]")?.children.length > 0, null, { timeout: 10000 });
+    assert.ok(healthRequests > 0, "online mode should query the same-origin AI health endpoint");
+    const consentToggle = consentPage.locator('[aria-label="Enable openai provider"]');
+    await consentToggle.waitFor({ state: "visible", timeout: 10000 });
+    const deniedBeforeOptIn = await consentPage.evaluate(() => window.ULTRON.ai.ask("Explain gravity"));
+    assert.equal(deniedBeforeOptIn.code, "provider-not-configured", "configured provider must remain disabled until explicit consent");
+    assert.equal(providerCalls.length, 0, "no provider request may be sent before consent");
+    await consentToggle.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    await consentToggle.check();
+    await consentPage.waitForFunction(() => window.ULTRON?.ai?.status?.().configured === true);
+    const allowedAfterOptIn = await consentPage.evaluate(() => window.ULTRON.ai.ask("Explain gravity"));
+    assert.equal(allowedAfterOptIn.text, "consent test response");
+    assert.equal(providerCalls.length, 1, "explicitly consented provider should receive the request");
+    await consentToggle.uncheck();
+    await consentPage.waitForFunction(() => window.ULTRON?.ai?.status?.().configured === false);
+    const deniedAfterRevoke = await consentPage.evaluate(() => window.ULTRON.ai.ask("Explain gravity"));
+    assert.equal(deniedAfterRevoke.code, "provider-not-configured", "revoking consent must disable the provider");
+    assert.equal(providerCalls.length, 1, "revoked provider must receive no further requests");
+  } finally { await consentContext.close(); }
+
+  process.stdout.write("Playwright behavior passed: modes, microphone-denial fallback, Study Hub persistence, settings, 360/390/414px layouts, Android emulation, offline reload, network gate, emergency lock, and explicit AI provider consent/revocation.\n");
 } finally {
   await context.close();
   await browser.close();

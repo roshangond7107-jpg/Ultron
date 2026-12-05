@@ -6,7 +6,8 @@ import { normalizeWindowsPath } from "./security/path-safety.js";
 export const DEFAULT_CONFIG = Object.freeze({
   host: "127.0.0.1",
   port: 4317,
-  screenshotsFolder: null
+  screenshotsFolder: null,
+  appOrigin: "http://127.0.0.1:3000"
 });
 
 const CONFIG_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../config.json");
@@ -16,7 +17,7 @@ export function validateConfig(value) {
     throw new Error("Configuration must be a JSON object.");
   }
 
-  const allowedKeys = new Set(["host", "port", "screenshotsFolder"]);
+  const allowedKeys = new Set(["host", "port", "screenshotsFolder", "appOrigin"]);
   for (const key of Object.keys(value)) {
     if (!allowedKeys.has(key)) {
       throw new Error(`Unknown configuration option: "${key}".`);
@@ -39,6 +40,13 @@ export function validateConfig(value) {
     catch { throw new Error('The "screenshotsFolder" setting must be an absolute local Windows path.'); }
   }
 
+  let appOrigin;
+  try { appOrigin = new URL(config.appOrigin); } catch { throw new Error('The "appOrigin" setting must be the local ORACLE app origin.'); }
+  if (appOrigin.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(appOrigin.hostname) ||
+      appOrigin.username || appOrigin.password || appOrigin.pathname !== "/" || appOrigin.search || appOrigin.hash) {
+    throw new Error('The "appOrigin" setting must be an HTTP loopback origin such as http://127.0.0.1:3000.');
+  }
+  config.appOrigin = appOrigin.origin;
   return Object.freeze(config);
 }
 
