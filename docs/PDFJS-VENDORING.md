@@ -22,4 +22,4 @@ Keep the browser module and worker on the exact same pinned version. To upgrade,
 
 ## Study Hub limits
 
-PDF preview uses the browser's local file URL. Text extraction uses PDF.js locally and is limited to files up to 50 MB and the first 300 pages in this initial slice. Scanned-page OCR, cancellation/batched scheduling, persisted extracted text and citations are later stages. No PDF contents are uploaded by this workflow.
+PDF preview uses the browser's local file URL. Text extraction uses PDF.js locally and is limited to files up to 50 MB, the first 300 pages, and 5 MB of extracted text in this initial slice. Scanned-page OCR, cancellation/batched scheduling, persisted extracted text and citations are later stages. No PDF contents are uploaded by this workflow.
