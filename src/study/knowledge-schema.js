@@ -5,6 +5,7 @@ export const KNOWLEDGE_COLLECTION_TYPES=Object.freeze(["study","reference","proj
 const text=(value,max=5000)=>String(value??"").trim().slice(0,max);
 const timestamp=value=>{const number=Number(value);return Number.isFinite(number)&&number>0?number:Date.now();};
 const uniqueTags=values=>[...new Set((Array.isArray(values)?values:[]).map(value=>text(value,40)).filter(Boolean))].slice(0,30);
+const safeMetadata=value=>{if(!value||typeof value!=="object"||Array.isArray(value))return{};let serialized;try{serialized=JSON.stringify(value);}catch{throw new TypeError("Source metadata must be JSON-serializable.");}if(!serialized||serialized.length>10000)throw new RangeError("Source metadata must be 10,000 characters or smaller.");return JSON.parse(serialized);};
 export function createKnowledgeId(prefix="knowledge"){return prefix+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);}
 export function normalizeKnowledgeSource(input,{now=()=>Date.now()}={}){
  if(!input||typeof input!=="object")throw new TypeError("A knowledge source object is required.");
@@ -14,7 +15,7 @@ export function normalizeKnowledgeSource(input,{now=()=>Date.now()}={}){
  if(!["local-file","study-record","user-link"].includes(origin))throw new TypeError("Unsupported source origin.");
  let uri=null;if(sourceType==="link"){if(origin!=="user-link")throw new TypeError("Link sources must use the user-link origin.");try{const parsed=new URL(String(input.uri||""));if(!["http:","https:"].includes(parsed.protocol))throw new Error();uri=parsed.href;}catch{throw new TypeError("Link sources require a valid HTTP or HTTPS URL.");}}
  const createdAt=timestamp(input.createdAt||now()),updatedAt=timestamp(input.updatedAt||createdAt);
- return{id:text(input.id,120)||createKnowledgeId("source"),sourceType,origin,title,uri,documentId:text(input.documentId,160)||null,collectionId:text(input.collectionId,120)||null,tags:uniqueTags(input.tags),metadata:input.metadata&&typeof input.metadata==="object"?{...input.metadata}:{},createdAt,updatedAt};
+ return{id:text(input.id,120)||createKnowledgeId("source"),sourceType,origin,title,uri,documentId:text(input.documentId,160)||null,collectionId:text(input.collectionId,120)||null,tags:uniqueTags(input.tags),metadata:safeMetadata(input.metadata),createdAt,updatedAt};
 }
 function normalizeEvidence(value){
  if(!Array.isArray(value))return[];
@@ -45,25 +46,33 @@ export function normalizeKnowledgeCollection(input,{now=()=>Date.now()}={}){
 
 export function normalizeKnowledgeChunk(input,{now=()=>Date.now()}={}){
  if(!input||typeof input!=="object")throw new TypeError("A knowledge chunk object is required.");
- const sourceId=text(input.sourceId,120),rawContent=String(input.text??"").trim(),content=rawContent,chunkIndex=Number(input.chunkIndex),startOffset=Number(input.startOffset),endOffset=Number(input.endOffset);
+ const sourceId=text(input.sourceId,120),content=text(input.text,4000),chunkIndex=Number(input.chunkIndex),startOffset=Number(input.startOffset),endOffset=Number(input.endOffset);
  if(!sourceId)throw new TypeError("Knowledge chunks require a source ID.");
  if(!content)throw new TypeError("Knowledge chunk text is required.");
- if(content.length>4000)throw new RangeError("Knowledge chunk text exceeds 4000 characters.");
  if(!Number.isInteger(chunkIndex)||chunkIndex<0)throw new TypeError("Chunk index must be a non-negative integer.");
+ if(Number.isFinite(startOffset)&&startOffset<0||Number.isFinite(endOffset)&&endOffset<0)throw new TypeError("Chunk offsets cannot be negative.");
  if(Number.isFinite(startOffset)&&Number.isFinite(endOffset)&&endOffset<startOffset)throw new TypeError("Chunk end offset cannot precede its start offset.");
  const page=Number(input.pageNumber),slide=Number(input.slideNumber),createdAt=timestamp(input.createdAt||now());
- return{id:text(input.id,180)||sourceId+"-chunk-"+chunkIndex,sourceId,chunkIndex,text:content,startOffset:Number.isFinite(startOffset)?startOffset:null,endOffset:Number.isFinite(endOffset)?endOffset:null,pageNumber:Number.isInteger(page)&&page>0?page:null,slideNumber:Number.isInteger(slide)&&slide>0?slide:null,sectionName:text(input.sectionName,120)||null,createdAt,updatedAt:timestamp(input.updatedAt||createdAt)};
+ return{id:text(input.id,240)||sourceId+"-chunk-"+chunkIndex,sourceId,chunkIndex,text:content,startOffset:Number.isFinite(startOffset)?startOffset:null,endOffset:Number.isFinite(endOffset)?endOffset:null,pageNumber:Number.isInteger(page)&&page>0?page:null,slideNumber:Number.isInteger(slide)&&slide>0?slide:null,sectionName:text(input.sectionName,120)||null,createdAt,updatedAt:timestamp(input.updatedAt||createdAt)};
 }
 export function normalizeKnowledgeEmbedding(input,{now=()=>Date.now()}={}){
  if(!input||typeof input!=="object")throw new TypeError("A knowledge embedding object is required.");
- const modelId=text(input.modelId,120),chunkId=text(input.chunkId,180),quantization=text(input.quantization||"float32",20),values=ArrayBuffer.isView(input.vector)?Array.from(input.vector):Array.isArray(input.vector)?input.vector.slice():[];
+ const modelId=text(input.modelId,120),chunkId=text(input.chunkId,240),quantization=text(input.quantization||"float32",20),values=ArrayBuffer.isView(input.vector)&&!(input.vector instanceof DataView)?Array.from(input.vector):Array.isArray(input.vector)?input.vector.slice():[];
  if(!modelId||!chunkId)throw new TypeError("Embeddings require model and chunk IDs.");
  if(!["float32","int8"].includes(quantization))throw new TypeError("Embedding quantization must be float32 or int8.");
- const dimensions=Number(input.dimensions)||values.length;if(!Number.isInteger(dimensions)||dimensions<1||dimensions>4096||values.length!==dimensions)throw new TypeError("Embedding dimensions do not match the vector.");
+ const dimensions=Number(input.dimensions)||values.length;
+ if(!Number.isInteger(dimensions)||dimensions<1||dimensions>4096||values.length!==dimensions)throw new TypeError("Embedding dimensions do not match the vector.");
  if(values.some(value=>!Number.isFinite(Number(value))))throw new TypeError("Embedding vectors must contain only finite numbers.");
  let vector,scale=Number(input.scale??1);
- if(quantization==="int8"){if(values.some(value=>!Number.isInteger(Number(value))||Number(value)<-128||Number(value)>127))throw new TypeError("Int8 embeddings must contain integers from -128 to 127.");if(!Number.isFinite(scale)||scale<=0)throw new TypeError("Int8 embedding scale must be positive.");vector=new Int8Array(values);}
- else{vector=new Float32Array(values);scale=1;}
+ if(quantization==="int8"){
+  if(values.some(value=>!Number.isInteger(Number(value))||Number(value)<-128||Number(value)>127))throw new TypeError("Int8 embeddings must contain integers from -128 to 127.");
+  if(!Number.isFinite(scale)||scale<=0)throw new TypeError("Int8 embedding scale must be positive.");
+  vector=new Int8Array(values);
+ }else{
+  vector=new Float32Array(values);
+  if(Array.from(vector).some(value=>!Number.isFinite(value)))throw new TypeError("Float32 embedding values exceed the supported range.");
+  scale=1;
+ }
  const createdAt=timestamp(input.createdAt||now());
  return{id:modelId+"::"+chunkId,modelId,chunkId,dimensions,quantization,scale,vector,createdAt,updatedAt:timestamp(input.updatedAt||createdAt)};
 }
