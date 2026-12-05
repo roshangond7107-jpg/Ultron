@@ -4,6 +4,7 @@ import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
 import { createDocumentTableStore, parseDelimitedText } from "../study/document-table-store.js";
 import { buildXlsxBlob, createCsvExports } from "../study/spreadsheet-export.js";
 import { extractPdfTextInChunks } from "../study/pdf-extraction.js";
+import { formatDocumentCitations } from "../study/document-citations.js";
 
 const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
 let pdfJsPromise = null;
@@ -831,6 +832,19 @@ export function mountStudyHubPanel({
             pdfStatus.textContent = "Could not open this saved document.";
           }
         });
+        const showCitationsBtn = button("SHOW PAGE CITATIONS", "drawer-action", async () => {
+          try {
+            const chunks = await study.documents.getChunks(record.id);
+            const citations = formatDocumentCitations(chunks, new Map([
+              [record.id, { id: record.id, name: record.name }]
+            ]));
+            pdfStatus.textContent = citations.length
+              ? "Source citations: " + citations.map(item => item.label).join(" ")
+              : "No page-linked citations are available for this saved document.";
+          } catch {
+            pdfStatus.textContent = "Could not build page citations for this document.";
+          }
+        });
         const deleteSavedBtn = button("DELETE SAVED TEXT", "drawer-action", async () => {
           if (!confirmAction(`Delete saved text for ${record.name}?`)) return;
           try {
@@ -845,7 +859,7 @@ export function mountStudyHubPanel({
             pdfStatus.textContent = "Could not delete this saved document.";
           }
         });
-        row.append(label, openSavedBtn, deleteSavedBtn);
+        row.append(label, openSavedBtn, showCitationsBtn, deleteSavedBtn);
         return row;
       }));
       savedDocumentsStatus.textContent = records.length
