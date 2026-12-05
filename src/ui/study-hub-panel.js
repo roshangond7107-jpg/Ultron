@@ -14,15 +14,24 @@ let jsZipPromise = null;
 async function loadJsZip() {
   if (globalThis.JSZip?.loadAsync) return globalThis.JSZip;
   if (!jsZipPromise) {
-    jsZipPromise = import("../../vendor/jszip/jszip.min.js")
-      .then(() => {
-        if (!globalThis.JSZip?.loadAsync) throw new Error("The local JSZip reader could not be initialized.");
-        return globalThis.JSZip;
-      })
-      .catch(error => {
-        jsZipPromise = null;
-        throw error;
-      });
+    jsZipPromise = new Promise((resolve, reject) => {
+      const doc = globalThis.document;
+      if (!doc?.createElement || !doc.head) {
+        reject(new Error("The local JSZip reader could not be loaded in this browser."));
+        return;
+      }
+      const script = doc.createElement("script");
+      script.src = new URL("../../vendor/jszip/jszip.min.js", import.meta.url).href;
+      script.async = true;
+      script.onload = () => globalThis.JSZip?.loadAsync
+        ? resolve(globalThis.JSZip)
+        : reject(new Error("The local JSZip reader could not be initialized."));
+      script.onerror = () => reject(new Error("The local JSZip asset is unavailable. Run npm install to prepare reader assets."));
+      doc.head.append(script);
+    }).catch(error => {
+      jsZipPromise = null;
+      throw error;
+    });
   }
   return jsZipPromise;
 }
