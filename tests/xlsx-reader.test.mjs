@@ -48,7 +48,7 @@ test("reads workbook sheets in order with shared strings, rich text, inline stri
 
 test("preserves row gaps and rejects cells outside supported dimensions", async () => {
   const sheets = [{ name: "Gaps", target: "worksheets/sheet1.xml" }];
-  const rows = sheet(['<row r="3"><c r="A3" t="inlineStr"><is><t>Later</t></is></c></row>']);
+  const rows = sheet(['<row><c r="A3" t="inlineStr"><is><t>Later</t></is></c></row>']);
   const result = await readXlsxArchive(archive({
     "xl/workbook.xml": entry(workbook(sheets)),
     "xl/_rels/workbook.xml.rels": entry(relationships(sheets)),
