@@ -492,3 +492,14 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - Added an offline regression assertion in `tests/pwa-readiness.test.mjs`; `src/study/text-reader.js` is now included in the app-shell precache and the service-worker cache fingerprint was refreshed.
 - Added `docs/TEXT-MARKDOWN-READER.md`.
 - No merge has been performed. Required Node 20/22, PWA/cache, secret-scan, Chromium and Windows startup checks must pass on the final PR head before integration. Manual browser verification remains pending.
+
+
+## ChatGPT continuation — TXT/Markdown and update prompt — 2026-12-05
+
+- PR #211 is merged to main as `6bbe18aa618b3a92feac69750b4a4c1c6f67c2f4`. It adds local TXT/MD/Markdown import into the existing IndexedDB Study Hub document store, strict UTF-8/BOM/line-ending handling, rejection of empty/binary/malformed/oversized inputs, plain-text Markdown handling, offline precaching and tests/docs.
+- PR #211 passed Node 20/22 (489/489 each), PWA/cache, secret scan, Chromium and Windows startup smoke. Pages build and deployment succeeded for that main commit.
+- PR #212 is open on clean branch `agent/pwa-update-prompt`. It replaces the inline service-worker registration with `src/runtime/service-worker-updates.js`, which registers the worker, detects controller replacement, shows an accessible Reload now/Later banner, and checks for updates when the document becomes visible. Reload is always user initiated; unsaved work is called out in the banner.
+- The PWA readiness audit now follows the module script to the actual `serviceWorker.register("sw.js")` call. The syntax test validates the update module instead of requiring an inline registration script. Cache fingerprint is `oracle-b3c4248efe42`.
+- Latest observed CI head `36fcef0bd7e72fe77a0718dbfb1d58753bbd4e02`: Node 20/22 suites and secret scan passed (493 tests on each runtime); PWA readiness 17/17 and service-worker cache verification passed. Chromium and Windows startup checks were still running at last observation; refresh their exact-head results before declaring PR #212 ready.
+- Earlier failed CI runs were superseded by fixes to the PWA audit's module-script regex and the obsolete inline-registration assertion. Do not count those failed runs as current-head failures.
+- Do not claim the user's physical laptop is verified. The purpose of this increment is to make new service-worker versions visible and let the user reload safely instead of silently remaining on an old page.
