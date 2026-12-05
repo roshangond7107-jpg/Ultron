@@ -85,3 +85,53 @@ test("utterance construction failures do not throw", () => {
   assert.equal(output.speak("Hello"), true);
   assert.equal(output.isSpeaking(), false);
 });
+
+test("speech output clears stuck speaking state when synthesis finishes without onend", async () => {
+  const states = [];
+  const synth = {
+    speaking: false,
+    pending: false,
+    paused: false,
+    speak() {},
+    cancel() {},
+    resume() {}
+  };
+  const output = createSpeechOutput({
+    synth,
+    Utterance: FakeUtterance,
+    getVoices: () => [],
+    onState: state => states.push(state),
+    watchdogMs: 15
+  });
+  assert.equal(output.speak("Hello."), true);
+  assert.equal(output.isSpeaking(), true);
+  await new Promise(resolve => setTimeout(resolve, 45));
+  assert.equal(output.isSpeaking(), false);
+  assert.deepEqual(states, ["speaking", "idle"]);
+});
+
+test("speech output enforces a safety deadline when a browser synth stalls with speaking=true", async () => {
+  const states = [];
+  let canceled = 0;
+  const synth = {
+    speaking: true,
+    pending: false,
+    paused: false,
+    speak() {},
+    cancel() { canceled++; },
+    resume() {}
+  };
+  const output = createSpeechOutput({
+    synth,
+    Utterance: FakeUtterance,
+    getVoices: () => [],
+    onState: state => states.push(state),
+    watchdogMs: 10,
+    maxUtteranceMs: 20
+  });
+  assert.equal(output.speak("Stalled utterance."), true);
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.equal(output.isSpeaking(), false);
+  assert.ok(canceled >= 2, "cancel should reset a stalled browser synthesiser");
+  assert.deepEqual(states, ["speaking", "idle"]);
+});

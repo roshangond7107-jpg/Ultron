@@ -9,11 +9,21 @@ export function createSpeechOutput({
   Utterance = globalThis.SpeechSynthesisUtterance,
   getVoices = () => synth?.getVoices?.() || [],
   onState = () => {},
-  onChunk = () => {}
+  onChunk = () => {},
+  watchdogMs = 900,
+  maxUtteranceMs
 } = {}) {
   let queue = [];
   let generation = 0;
   let speaking = false;
+  let watchdog = null;
+
+  function clearWatchdog() {
+    if (watchdog !== null) {
+      clearTimeout(watchdog);
+      watchdog = null;
+    }
+  }
 
   function setSpeaking(next) {
     if (speaking === next) return;
@@ -22,6 +32,7 @@ export function createSpeechOutput({
   }
 
   function cancel() {
+    clearWatchdog();
     generation += 1;
     queue = [];
     try { synth?.cancel?.(); } catch {}
@@ -34,8 +45,28 @@ export function createSpeechOutput({
     if (!chunks.length || !synth || typeof Utterance !== "function") return false;
     const id = generation;
     queue = chunks.slice();
+    const monitorSynth = typeof synth.speaking === "boolean" && typeof synth.pending === "boolean";
+
+    const scheduleWatchdog = (startedAt, deadlineMs) => {
+      if (!monitorSynth) return;
+      clearWatchdog();
+      watchdog = setTimeout(() => {
+        watchdog = null;
+        if (id !== generation || !speaking) return;
+        const timedOut = Date.now() - startedAt >= deadlineMs;
+        if (timedOut) {
+          try { synth.cancel?.(); } catch {}
+          next();
+        } else if (!synth.speaking && !synth.pending && !synth.paused) {
+          next();
+        } else {
+          scheduleWatchdog(startedAt, deadlineMs);
+        }
+      }, watchdogMs);
+    };
 
     const next = () => {
+      clearWatchdog();
       if (id !== generation) return;
       const chunk = queue.shift();
       if (!chunk) { setSpeaking(false); return; }
@@ -57,7 +88,14 @@ export function createSpeechOutput({
       onChunk(chunk);
       setSpeaking(true);
       try { synth.resume?.(); } catch {}
-      try { synth.speak(utterance); } catch { setSpeaking(false); }
+      try {
+        synth.speak(utterance);
+        const deadlineMs = typeof maxUtteranceMs === "number" ? maxUtteranceMs : Math.max(6000, chunk.length * 160);
+        scheduleWatchdog(Date.now(), deadlineMs);
+      } catch {
+        clearWatchdog();
+        setSpeaking(false);
+      }
     };
     next();
     return true;

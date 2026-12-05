@@ -36,21 +36,38 @@ export function mountWindowsAgentPanel(runtime, host) {
     return control;
   }
 
+  let lastConnected = Boolean(runtime.windows.status().connected);
+
   async function refreshApprovals() {
     approvals.replaceChildren();
-    if (!runtime.windows.status().connected) return;
-    const result = await runtime.windows.listApprovals();
-    if (!result.ok || !Array.isArray(result.data)) {
-      status.textContent = result.message || "Could not load approvals.";
+    const nowConnected = Boolean(runtime.windows.status().connected);
+    if (!nowConnected) {
+      if (lastConnected || runtime.isEmergencyLocked?.()) {
+        status.textContent = runtime.isEmergencyLocked?.()
+          ? "DISCONNECTED · EMERGENCY LOCK ACTIVE"
+          : "DISCONNECTED · LOCAL HELPER";
+      }
+      lastConnected = false;
       return;
     }
-    if (!result.data.length) {
+    lastConnected = true;
+    const result = await runtime.windows.listApprovals();
+    const items = Array.isArray(result?.data)
+      ? result.data
+      : Array.isArray(result?.data?.approvals)
+        ? result.data.approvals
+        : null;
+    if (!result?.ok || !items) {
+      status.textContent = result?.message || "Could not load approvals.";
+      return;
+    }
+    if (!items.length) {
       const empty = document.createElement("p");
       empty.textContent = "No pending approvals.";
       approvals.appendChild(empty);
       return;
     }
-    for (const item of result.data) {
+    for (const item of items) {
       const row = document.createElement("div");
       row.className = "telemetry-controls";
       const readBack = document.createElement("p");

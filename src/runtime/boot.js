@@ -110,7 +110,7 @@ const runtime = Object.freeze({
   emergencyLock: () => {
     const result = emergencyLock.engage();
     windowsAgent.disconnect();
-    return result;
+    return notifyWindows(result);
   },
   isEmergencyLocked: () => emergencyLock.isLocked(),
   security: Object.freeze({

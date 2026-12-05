@@ -270,3 +270,12 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 
 - Branch: `agent/ui-compact-voice-hud` (branched from `main` `5f5fc54`).
 - Centered the `#mic` reactor core and added `#voiceOptionsToggle` (`Voice options`) so advanced voice controls (`Pitch`, `Volume`, `Voice` picker, checkboxes, `Cancel voice`, and `OPTIONAL WAKE PHRASE`) stay collapsed by default while keeping `#responseLanguage` and `#voiceLanguage` compactly accessible and keeping `#chips` and `#log` visible above the fold on desktop and mobile.
+
+## UI glitch & runtime bugfix pass — 2026-12-05
+
+- Branch: `agent/bugfixes-and-ui-glitches` (branched from `main` `4d528ba`).
+- Fixed Lighthouse accessibility failure (`aria-hidden-focus`) by marking closed `#dashboardDrawer` as `inert` and `visibility: hidden` (restored on open/dock and synced on viewport resize), fixed `#dashboardToggle` so `PANELS` toggles docked/open state cleanly, and added `<meta name="description">` in `index.html` (Lighthouse SEO).
+- Fixed stranded `OPEN MEMORY` toggle button in `src/ui/memory-dashboard.js` + `src/ui/premium-dashboard.js` so both the button and `#ultron-memory-dashboard` move together into `#memoryMount` (`Memory` tab).
+- Fixed study reminder chat delivery (`oracle:reminder-due` event handled in `src/app/main.js`), emergency-lock Windows panel status synchronization (`src/runtime/boot.js` + `src/ui/windows-agent-panel.js`), and added a synthesis watchdog & upper-bound reset in `src/app/speech-output.js` so `#stopSpeaking` never remains stuck if `speechSynthesis` drops `onend`.
+- Fixed CSS glitches across `src/ui/futuristic.css` and `src/ui/premium-dashboard.css`: adaptive `body.workspace-docked` grid rows without `grid-row: 4` overlap or bottom misalignment, balanced 3x2 `.drawer-tabs`, wrapping `Compact HUD` layout preventing vertical `#status` wrapping and truncated selects, 2-column expanded voice controls, ULTRON targeting reticle clearance above `#status`, reset `#voiceLanguage`/`#responseLanguage` `margin-left: 0`, disabled button styles, and compact `<=480px` mobile spacing keeping `#log` visible above `#f` on `360x640`.
+- Verified with expanded `tests/speech-output.test.mjs`, `tests/windows-agent-panel.test.mjs`, `tests/e2e/smoke.mjs`, `npm test`, `tests/agent-windows-*.test.mjs` (88/88), `npm run sw:cache:check`, `npm run pwa:check`, and desktop/docked/mobile Playwright screenshot inspection after merging `origin/main` `48fb85e`.

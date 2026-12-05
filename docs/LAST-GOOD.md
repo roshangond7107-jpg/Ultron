@@ -8,4 +8,3 @@
 - Browser and Windows evidence: Playwright smoke run `47502607442` and Windows laptop startup smoke run `47502607452` passed on the same PR head.
 - Post-merge verification: main push run `47502726828` passed ULTRON checks. GitHub Pages deployment run `47502726876` was still running when this record was prepared.
 - Previous recorded last-good: `863a25ce28aa5731d70936a57a7e88a9101d1b78` (PR #180 merge).
-

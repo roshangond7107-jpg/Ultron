@@ -60,9 +60,16 @@ try {
   assert.notEqual(ultronStyle.msgBtnRadius, oracleStyle.msgBtnRadius, "ULTRON button geometry must differ from ORACLE");
 
   await page.locator("#compactStageToggle").click();
-  const compactMicWidth = await page.evaluate(() => document.querySelector("#mic").getBoundingClientRect().width);
-  assert.ok(compactMicWidth <= 50, "Compact HUD should shrink the reactor orb");
+  const compactMetrics = await page.evaluate(() => ({
+    micWidth: document.querySelector("#mic").getBoundingClientRect().width,
+    statusHeight: document.querySelector("#status").getBoundingClientRect().height
+  }));
+  assert.ok(compactMetrics.micWidth <= 50, "Compact HUD should shrink the reactor orb");
+  assert.ok(compactMetrics.statusHeight <= 42, "Compact HUD should keep status pill single-line without crushing it");
   await page.locator("#compactStageToggle").click();
+
+  assert.equal(await page.evaluate(() => document.querySelector("#dashboardDrawer")?.inert), true, "closed workspace drawer must be inert to prevent background focus");
+  assert.ok((await page.locator('meta[name="description"]').getAttribute("content") || "").length > 10, "page should declare meta description");
 
   assert.equal(await page.locator("#speechPitch").isVisible(), false, "advanced voice controls stay collapsed by default");
   await page.locator("#voiceOptionsToggle").click();
@@ -80,6 +87,13 @@ try {
   await page.locator("#dashboardToggle").waitFor({ state: "visible", timeout: 10000 });
   await page.locator("#dashboardToggle").click();
   assert.equal(await page.locator("#dashboardDrawer").getAttribute("aria-hidden"), "false");
+  assert.equal(await page.evaluate(() => document.querySelector("#dashboardDrawer")?.inert), false, "open workspace drawer should not be inert");
+  assert.equal(await page.locator('#memoryMount [data-memory-toggle]').count(), 1, "OPEN MEMORY button should live inside Memory tab");
+  assert.equal(await page.locator('#systemsMount [data-memory-toggle]').count(), 0, "OPEN MEMORY button must not be stranded in Live Systems tab");
+  await page.locator('[data-tab="memory"]').click();
+  await page.locator('#memoryMount [data-memory-toggle]').click();
+  await page.locator("#ultron-memory-dashboard").waitFor({ state: "visible", timeout: 5000 });
+  await page.locator('[data-tab="systems"]').click();
   await page.locator("[data-approval-center]").waitFor({ state: "visible", timeout: 10000 });
   await page.locator("[data-device-local-status]").waitFor({ state: "visible", timeout: 5000 });
   assert.match(await page.locator("[data-device-local-status]").textContent(), /ACTIVE LOCAL SESSION/);
@@ -208,12 +222,16 @@ try {
     await mobilePage.locator("#dashboardToggle").click();
     assert.equal(await mobilePage.locator("#dashboardDrawer").getAttribute("aria-hidden"), "false");
     for (const width of [360, 390, 414]) {
-      await mobilePage.setViewportSize({ width, height: 844 });
+      await mobilePage.setViewportSize({ width, height: width === 360 ? 640 : 844 });
       const mobileOverflow = await mobilePage.evaluate(() => ({
-        document: document.documentElement.scrollWidth, body: document.body.scrollWidth, viewport: window.innerWidth
+        document: document.documentElement.scrollWidth, body: document.body.scrollWidth, viewport: window.innerWidth,
+        logTop: document.querySelector("#log")?.getBoundingClientRect().top ?? 0,
+        formTop: document.querySelector("#f")?.getBoundingClientRect().top ?? 0
       }));
       assert.ok(mobileOverflow.document <= mobileOverflow.viewport && mobileOverflow.body <= mobileOverflow.viewport,
         width + "px mobile viewport must not overflow: " + JSON.stringify(mobileOverflow));
+      assert.ok(mobileOverflow.logTop < mobileOverflow.formTop - 40,
+        width + "px mobile #log must remain visible above the composer: " + JSON.stringify(mobileOverflow));
     }
   } finally {
     await mobileContext.close();
