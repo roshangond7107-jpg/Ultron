@@ -272,7 +272,7 @@ test("Study Hub saves, reloads and explicitly deletes extracted PDF text locally
     mount,
     study,
     documentRef: fakeDocument(),
-    documentStore,
+    pdfTextStore: documentStore,
     loadPdfJsImpl: async () => pdfjs,
     createObjectUrl: file => "blob:pdf-test-" + file.name,
     revokeObjectUrl: () => {}
