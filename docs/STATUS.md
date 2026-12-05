@@ -297,3 +297,5 @@ The earlier dated progress sections below this executive summary are historical 
 - PR #205 is closed as superseded by #206. PR #203 was closed as a duplicate of #197. Neither should be reopened or merged.
 - Arbitrary XLSX workbook import, TXT/Markdown, OCR, document explanation/summaries and read-aloud remain pending. Existing CSV/TSV table import/export and XLSX export are already integrated.
 - PR #145 remains on hold due to divergence; current mainline has newer Windows helper and launcher integration. No owner-machine verification is claimed.
+
+- GitHub Pages build and deployment both succeeded for main commit `6fe9aca73a9edc80315ed4ee02e968dc9280145c` (runs `47530304791` and `47530305589`).
