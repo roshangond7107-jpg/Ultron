@@ -10,13 +10,16 @@ test("application ES module is referenced and parses", async () => {
   assert.ok(html.includes('<script type="module" src="src/app/main.js"></script>'));
   const inlineScripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1].trim()).filter(Boolean);
-  assert.ok(inlineScripts.length >= 1, "service-worker registration script should remain");
+  assert.ok(html.includes('<script type="module" src="src/runtime/service-worker-updates.js"></script>'),
+    "the accessible service-worker update module should be loaded");
   for (const [index, source] of inlineScripts.entries()) {
     assert.doesNotThrow(() => new vm.Script(source, { filename: "inline-" + index + ".js" }));
   }
-  const modulePath = fileURLToPath(new URL("../src/app/main.js", import.meta.url));
-  const check = spawnSync(process.execPath, ["--check", modulePath], { encoding: "utf8" });
-  assert.equal(check.status, 0, check.stderr || check.stdout);
+  for (const relativePath of ["../src/app/main.js", "../src/runtime/service-worker-updates.js"]) {
+    const modulePath = fileURLToPath(new URL(relativePath, import.meta.url));
+    const check = spawnSync(process.execPath, ["--check", modulePath], { encoding: "utf8" });
+    assert.equal(check.status, 0, check.stderr || check.stdout);
+  }
 });
 
 test("AI fallback avoids resending the just-persisted user turn after command normalization", async () => {
