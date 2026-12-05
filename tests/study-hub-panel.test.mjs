@@ -168,7 +168,7 @@ test("Study Hub imports a local CSV table and exposes real CSV/XLSX downloads", 
     });
     const input = mount.findAll(n => n.getAttribute("aria-label") === "Import CSV or TSV table")[0];
     assert.ok(input, "document import control should be mounted");
-    input.files = [{ name: "biology.csv", size: 35, text: async () => "Topic,Fact\\nCell,Membrane\\nFormula,=1+1" }];
+    input.files = [{ name: "biology.csv", size: 35, text: async () => "Topic,Fact\nCell,Membrane\nFormula,=1+1" }];
     await Promise.all(input.handlers.change.map(handler => handler()));
     assert.match(mount.findAll(n => n.getAttribute("aria-live") === "polite").map(n => n.textContent).join(" "), /Imported biology\.csv locally/);
     const csv = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "CSV")[0];
