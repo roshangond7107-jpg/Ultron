@@ -28,7 +28,7 @@ self.addEventListener('install', e => e.waitUntil(Promise.all([
     'vendor/pdfjs/4.10.38/pdf.min.mjs',
     'vendor/pdfjs/4.10.38/pdf.worker.min.mjs',
     'vendor/pdfjs/4.10.38/LICENSE'
-  ]))
+  ]).catch(() => caches.delete(PDFJS_CACHE)))
 ]).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => { const names = await caches.keys(); await Promise.all(names.filter(name => name.startsWith('oracle-') && name !== C && name !== PDFJS_CACHE && name !== 'oracle-settings').map(name => caches.delete(name))); await self.clients.claim(); })()));
 self.addEventListener('fetch', e => {
