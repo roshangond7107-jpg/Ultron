@@ -129,15 +129,16 @@ function parseWorksheet(document, {
 
   for (let rowIndex = 0; rowIndex < rowNodes.length; rowIndex += 1) {
     const rowNode = rowNodes[rowIndex];
+    const cells = Array.from(rowNode.getElementsByTagNameNS(MAIN_NS, "c"));
     const explicitRow = rowNode.getAttribute("r");
-    const rowNumber = explicitRow ? Number(explicitRow) : rowIndex + 1;
+    const firstCellRow = cells.map(cell => parseColumn(cell.getAttribute("r"))?.row).find(Boolean);
+    const rowNumber = explicitRow ? Number(explicitRow) : firstCellRow || rowIndex + 1;
     if (!Number.isSafeInteger(rowNumber) || rowNumber < 1 || rowNumber > maxRows || seenRows.has(rowNumber)) {
       throw new TypeError("Worksheet " + sheetName + " contains an invalid or duplicate row number.");
     }
     seenRows.add(rowNumber);
     const row = [];
     let sequentialColumn = 0;
-    const cells = Array.from(rowNode.getElementsByTagNameNS(MAIN_NS, "c"));
     for (const cell of cells) {
       const rawReference = cell.getAttribute("r");
       const reference = parseColumn(rawReference);
