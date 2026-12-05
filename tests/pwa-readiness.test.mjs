@@ -62,5 +62,6 @@ test("PDF.js is pinned and installed into a separate offline cache", async () =>
   assert.ok(worker.includes(".catch(() => caches.delete(PDFJS_CACHE))"), "missing local PDF assets must not block the app shell");
   assert.ok(worker.includes("await pdfjsCache.match(e.request)"));
   assert.ok(panel.includes('import("../../vendor/pdfjs/4.10.38/pdf.min.mjs")'));
+  assert.ok(worker.includes("'src/study/pdf-extraction.js'"), "batched extraction must be available offline");
   assert.ok(!panel.includes("cdnjs.cloudflare.com/ajax/libs/pdf.js/"));
 });
