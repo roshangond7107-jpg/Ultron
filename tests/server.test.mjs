@@ -131,18 +131,23 @@ test("static hosting exposes only the app shell, icons and src assets, never the
   const staticRoot = await mkdtemp(path.join(os.tmpdir(), "oracle-static-"));
   try {
     await mkdir(path.join(staticRoot, "src"), { recursive: true });
+    await mkdir(path.join(staticRoot, "vendor", "jszip"), { recursive: true });
     await mkdir(path.join(staticRoot, "agents", "windows"), { recursive: true });
     await writeFile(path.join(staticRoot, "index.html"), "<main>ORACLE</main>");
     await writeFile(path.join(staticRoot, "sw.js"), "self.skipWaiting()");
     await writeFile(path.join(staticRoot, "manifest.json"), "{}");
     await writeFile(path.join(staticRoot, "icon-192.png"), "icon");
     await writeFile(path.join(staticRoot, "src", "app.js"), "export const ready = true;");
+    await writeFile(path.join(staticRoot, "vendor", "jszip", "jszip.min.js"), "globalThis.JSZip = {};");
+    await writeFile(path.join(staticRoot, "vendor", "jszip", "LICENSE.markdown"), "license");
     await writeFile(path.join(staticRoot, "agents", "windows", "pairing-token"), "sensitive-test-token");
     await withServer({ env: {}, staticRoot }, async base => {
-      for (const route of ["/", "/index.html", "/sw.js", "/manifest.json", "/icon-192.png", "/src/app.js"]) {
+      for (const route of ["/", "/index.html", "/sw.js", "/manifest.json", "/icon-192.png", "/src/app.js", "/vendor/jszip/jszip.min.js", "/vendor/jszip/LICENSE.markdown"]) {
         const response = await fetch(base + route);
         assert.equal(response.status, 200, route + " should be public");
       }
+      const traversal = await fetch(base + "/vendor/../agents/windows/pairing-token");
+      assert.equal(traversal.status, 404);
       const token = await fetch(base + "/agents/windows/pairing-token");
       assert.equal(token.status, 404);
       assert.doesNotMatch(await token.text(), /sensitive-test-token/);
@@ -191,9 +196,11 @@ test("static server refuses source-tree symlinks that escape the allowed src dir
   const outsideRoot = await mkdtemp(path.join(os.tmpdir(), "oracle-outside-static-"));
   try {
     await mkdir(path.join(staticRoot, "src"), { recursive: true });
+    await mkdir(path.join(staticRoot, "vendor"), { recursive: true });
     await writeFile(path.join(outsideRoot, "secret.js"), "sensitive-outside-content");
     try {
       await symlink(outsideRoot, path.join(staticRoot, "src", "external"), "junction");
+      await symlink(outsideRoot, path.join(staticRoot, "vendor", "external"), "junction");
     } catch (error) {
       if (["EPERM", "EACCES", "ENOTSUP", "ENOSYS"].includes(error?.code)) {
         t.skip("This platform does not permit creating a test directory symlink.");
@@ -205,6 +212,9 @@ test("static server refuses source-tree symlinks that escape the allowed src dir
       const response = await fetch(base + "/src/external/secret.js");
       assert.equal(response.status, 404);
       assert.doesNotMatch(await response.text(), /sensitive-outside-content/);
+      const vendorResponse = await fetch(base + "/vendor/external/secret.js");
+      assert.equal(vendorResponse.status, 404);
+      assert.doesNotMatch(await vendorResponse.text(), /sensitive-outside-content/);
     });
   } finally {
     await rm(staticRoot, { recursive: true, force: true });

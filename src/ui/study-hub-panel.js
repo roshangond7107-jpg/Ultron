@@ -5,8 +5,24 @@ import { createDocumentTableStore, parseDelimitedText } from "../study/document-
 import { buildXlsxBlob, createCsvExports } from "../study/spreadsheet-export.js";
 import { extractPdfTextInChunks } from "../study/pdf-extraction.js";
 import { formatDocumentCitations } from "../study/document-citations.js";
+import { readDocxArchive } from "../study/docx-reader.js";
+import { readPptxArchive } from "../study/pptx-reader.js";
 
 const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_OFFICE_FILE_BYTES = 25 * 1024 * 1024;
+let jsZipPromise = null;
+async function loadJsZip() {
+  if (globalThis.JSZip?.loadAsync) return globalThis.JSZip;
+  if (!jsZipPromise) {
+    jsZipPromise = import("../../vendor/jszip/jszip.min.js")
+      .then(() => {
+        if (!globalThis.JSZip?.loadAsync) throw new Error("The local JSZip reader could not be initialized.");
+        return globalThis.JSZip;
+      })
+      .catch(error => { jsZipPromise = null; throw error; });
+  }
+  return jsZipPromise;
+}
 let pdfJsPromise = null;
 async function loadPdfJs() {
   if (!pdfJsPromise) {
@@ -35,7 +51,9 @@ export function mountStudyHubPanel({
   documentRef = globalThis.document,
   createObjectUrl = file => URL.createObjectURL(file),
   revokeObjectUrl = url => URL.revokeObjectURL(url),
-  loadPdfJsImpl = loadPdfJs
+  loadPdfJsImpl = loadPdfJs,
+  loadJsZipImpl = loadJsZip,
+  DOMParserImpl = globalThis.DOMParser
 } = {}) {
   if (!mount || !study || !documentRef || mount.dataset.ready === "true") return null;
   mount.dataset.ready = "true";
@@ -834,7 +852,7 @@ export function mountStudyHubPanel({
       savedDocumentsHost.replaceChildren(...records.map(record => {
         const row = el("div", { className: "study-inline-form study-saved-document" });
         const label = el("p", {
-          textContent: `${record.name} · ${record.pagesExtracted}/${record.pageCount} pages · ${record.chunkCount} chunks${record.complete ? "" : " · partial"}`
+          textContent: `${record.name} · ${record.fileType === "pptx" ? record.pagesExtracted + " slides" : record.pagesExtracted + "/" + record.pageCount + " pages"} · ${record.chunkCount} chunks${record.complete ? "" : " · partial"}`
         });
         const openSavedBtn = button("OPEN SAVED TEXT", "drawer-action", async () => {
           try {
@@ -1032,7 +1050,67 @@ export function mountStudyHubPanel({
     });
     void currentDocumentReady.then(() => refreshSavedDocuments());
   });
-  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost);
+  const officeReaderLabel = el("p", {
+    textContent: "OFFICE DOCUMENTS · DOCX and PPTX are read locally. Macros, embedded objects and external links are never executed."
+  });
+  const docxInput = el("input", {
+    className: "ui-field", type: "file", accept: ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "aria-label": "Choose a DOCX file"
+  });
+  const docxStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  docxStatus.textContent = "Choose a Word document to extract its text into the local library.";
+  const pptxInput = el("input", {
+    className: "ui-field", type: "file", accept: ".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "aria-label": "Choose a PPTX file"
+  });
+  const pptxStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  pptxStatus.textContent = "Choose a PowerPoint file to extract slide text into the local library.";
+
+  async function readOfficeFile(file, fileType, statusNode) {
+    if (!file) return;
+    if (file.size > MAX_OFFICE_FILE_BYTES) {
+      statusNode.textContent = "Office files must be 25 MB or smaller.";
+      return;
+    }
+    statusNode.textContent = "Reading " + fileType.toUpperCase() + " locally…";
+    try {
+      const JSZip = await loadJsZipImpl();
+      const archive = await JSZip.loadAsync(await file.arrayBuffer(), { checkCRC32: false });
+      let pages;
+      let pageCount;
+      let complete = true;
+      if (fileType === "docx") {
+        const result = await readDocxArchive(archive, { DOMParserImpl });
+        pages = [{ pageNumber: 1, text: result.text }];
+        pageCount = 1;
+      } else {
+        const result = await readPptxArchive(archive, { DOMParserImpl });
+        if (!result.textChars) throw new Error("No readable text was found in this presentation.");
+        pages = result.slides.map(slide => ({ pageNumber: slide.slideNumber, text: slide.text }));
+        pageCount = result.slideCount;
+        complete = !result.truncated && result.slidesExtracted === result.slidesFound;
+      }
+      const id = fileType + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      await study.documents.save({ id, name: file.name, fileType, pages, pageCount, pagesExtracted: pages.length, complete });
+      pdfTextOutput.value = fileType === "pptx"
+        ? pages.map(page => "[Slide " + page.pageNumber + "]\n" + page.text).join("\n\n")
+        : pages[0].text;
+      pdfControlsHost.append(pdfTextOutput);
+      activeSavedDocumentId = id;
+      currentPdfExtractionResult = null;
+      savePdfTextBtn.hidden = true;
+      await refreshSavedDocuments();
+      statusNode.textContent = fileType === "pptx"
+        ? "Extracted " + pages.length + " slide(s) from " + file.name + " and saved locally."
+        : "Extracted " + pages[0].text.length.toLocaleString() + " characters from " + file.name + " and saved locally.";
+      if (!complete) statusNode.textContent += " The saved text is partial because the safety limit was reached.";
+    } catch (error) {
+      statusNode.textContent = error?.message || "Could not read this Office document locally.";
+    }
+  }
+  docxInput.addEventListener("change", () => readOfficeFile(docxInput.files?.[0], "docx", docxStatus));
+  pptxInput.addEventListener("change", () => readOfficeFile(pptxInput.files?.[0], "pptx", pptxStatus));
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus);
   void refreshSavedDocuments();
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });

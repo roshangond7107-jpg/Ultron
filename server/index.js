@@ -29,7 +29,8 @@ const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml",
-  ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8"
+  ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8",
+  ".wasm": "application/wasm", ".md": "text/markdown; charset=utf-8"
 };
 
 function isLoopbackAddress(address) {
@@ -306,9 +307,11 @@ export function createAppServer({
     const target = path.resolve(staticRoot, relative);
     const staticRootPath = path.resolve(staticRoot);
     const sourceRootPath = path.resolve(staticRootPath, "src");
+    const vendorRootPath = path.resolve(staticRootPath, "vendor");
     const isSourceAsset = relative.startsWith("src/") && target.startsWith(sourceRootPath + path.sep);
+    const isVendorAsset = relative.startsWith("vendor/") && target.startsWith(vendorRootPath + path.sep);
     const isPublicRootAsset = ["index.html", "sw.js", "manifest.json", "icon-192.png", "icon-512.png"].includes(relative);
-    if (!isSourceAsset && !isPublicRootAsset) return send(res, 404, { error: "Not found." });
+    if (!isSourceAsset && !isVendorAsset && !isPublicRootAsset) return send(res, 404, { error: "Not found." });
     if (!target.startsWith(staticRootPath + path.sep) && target !== path.resolve(staticRootPath, "index.html")) {
       return send(res, 403, { error: "Path rejected." });
     }
@@ -319,6 +322,12 @@ export function createAppServer({
         const realSourceRoot = await fs.promises.realpath(sourceRootPath);
         if (!realSourceRoot.startsWith(realStaticRoot + path.sep) ||
             !realTarget.startsWith(realSourceRoot + path.sep)) {
+          return send(res, 404, { error: "Not found." });
+        }
+      } else if (isVendorAsset) {
+        const realVendorRoot = await fs.promises.realpath(vendorRootPath);
+        if (!realVendorRoot.startsWith(realStaticRoot + path.sep) ||
+            !realTarget.startsWith(realVendorRoot + path.sep)) {
           return send(res, 404, { error: "Not found." });
         }
       } else if (realTarget !== path.resolve(realStaticRoot, relative)) {

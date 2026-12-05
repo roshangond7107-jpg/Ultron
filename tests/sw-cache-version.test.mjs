@@ -86,3 +86,15 @@ test("hosted offline mode is cache-only while loopback development may use its l
  assert.match(localGuard[1],/await fetch\(e\.request\)/);
  assert.ok(cacheFallback>localFetch,"the cache remains the fallback after the loopback-only fetch");
 });
+
+test("precaches local Office readers and their runtime assets", async () => {
+ const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
+ const assets=extractPrecacheAssets(source);
+ for(const asset of [
+  "src/study/docx-reader.js",
+  "src/study/pptx-reader.js",
+  "src/study/office-xml.js",
+  "vendor/jszip/jszip.min.js",
+  "vendor/jszip/LICENSE.markdown"
+ ]) assert.ok(assets.includes(asset),asset+" must be available offline");
+});

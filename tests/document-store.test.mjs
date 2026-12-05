@@ -244,3 +244,26 @@ test("reports IndexedDB availability without throwing", async () => {
   assert.deepEqual(await store.health(), { available: false, count: 0, maxDocuments: 25 });
   await assert.rejects(store.list(), /IndexedDB is unavailable/);
 });
+
+test("stores Office file types without changing the PDF page-based record shape", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
+  const saved = await store.save({
+    id: "docx-chemistry", name: "Chemistry.docx", fileType: "docx",
+    pages: [{ pageNumber: 1, text: "Organic chemistry basics" }],
+    pageCount: 1, pagesExtracted: 1, complete: true
+  });
+  assert.equal(saved.fileType, "docx");
+  assert.equal((await store.get("docx-chemistry")).fileType, "docx");
+  assert.equal((await store.list()).find(item => item.fileType === "docx").fileType, "docx");
+  const presentation = await store.save({
+    id: "pptx-lecture", name: "Lecture.pptx", fileType: "pptx",
+    pages: [{ pageNumber: 2, text: "Slide two" }, { pageNumber: 10, text: "Slide ten" }],
+    pageCount: 10, pagesExtracted: 2, complete: true
+  });
+  assert.equal(presentation.complete, true, "missing slide numbers do not imply incomplete extraction");
+  assert.equal((await store.get("pptx-lecture")).pages[1].pageNumber, 10);
+  await assert.rejects(store.save({
+    id: "unknown-format", name: "Unknown.bin", fileType: "exe",
+    pages: [{ pageNumber: 1, text: "x" }]
+  }), /file type is not supported/);
+});
