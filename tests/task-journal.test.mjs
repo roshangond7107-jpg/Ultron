@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTaskJournal } from "../src/agents/task-journal.js";
+import { createTaskJournal } from "../lib/agents/task-journal.js";
 
 function memoryStorage(seed = null) {
   let value = seed;
