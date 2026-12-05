@@ -73,6 +73,7 @@ export function createTaskJournal({
   const limit = Number.isFinite(numericLimit)
     ? Math.max(1, Math.min(MAX_TASKS_HARD_LIMIT, Math.floor(numericLimit)))
     : 100;
+  let lastWriteFailed = false;
 
   function clock() {
     let value;
@@ -81,7 +82,7 @@ export function createTaskJournal({
   }
 
   function read() {
-    if (!storage || typeof storage.getItem !== "function") {
+    if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
       return { records: [], writable: false, corrupt: false };
     }
     let raw;
@@ -118,9 +119,12 @@ export function createTaskJournal({
   function write(records) {
     const snapshot = [...records].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit);
     const serialized = JSON.stringify({ version: VERSION, records: snapshot });
-    if (serialized.length > MAX_SERIALIZED_CHARS || !storage || typeof storage.setItem !== "function") return false;
-    try { storage.setItem(key, serialized); return true; }
-    catch { return false; }
+    if (serialized.length > MAX_SERIALIZED_CHARS || !storage || typeof storage.setItem !== "function") {
+      lastWriteFailed = true;
+      return false;
+    }
+    try { storage.setItem(key, serialized); lastWriteFailed = false; return true; }
+    catch { lastWriteFailed = true; return false; }
   }
 
   function create(input = {}) {
@@ -230,7 +234,7 @@ export function createTaskJournal({
   function health() {
     const current = read();
     return Object.freeze({
-      available: current.writable,
+      available: current.writable && !lastWriteFailed,
       corrupt: current.corrupt,
       count: current.records.length,
       version: VERSION
