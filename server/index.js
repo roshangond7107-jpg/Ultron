@@ -153,7 +153,7 @@ export function createAppServer({
     const origin = req.headers.origin;
     const host = req.headers.host;
     const expectedPort = server.address()?.port;
-    if (!expectedPort || ![`${"127.0.0.1"}:${expectedPort}`, `localhost:${expectedPort}`].includes(String(host || "").toLowerCase())) {
+    if (!expectedPort || !["127.0.0.1:" + expectedPort, "localhost:" + expectedPort].includes(String(host || "").toLowerCase())) {
       return send(res, 403, { error: "Only localhost Host headers are accepted." });
     }
     if (origin) {
