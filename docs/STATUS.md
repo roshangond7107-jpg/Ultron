@@ -306,3 +306,12 @@ The earlier dated progress sections below this executive summary are historical 
 - Clean branch `agent/local-xlsx-workbook-import` is implementing multi-sheet XLSX import into the existing local Study Hub table store.
 - It uses pinned local JSZip, strict worksheet path checks, hardened XML parsing, bounded decompression/cell/text limits, and cached formula values only (no formula execution).
 - CSV/TSV import and CSV/XLSX export remain unchanged. The XLSX workbook import is not on main until all CI checks pass.
+
+
+## XLSX workbook import merged — 2026-12-05
+
+- Main commit `375ee0959e1ea9244c0d75e918d77ac203b209b9` includes multi-sheet local XLSX import in Study Hub. Each non-empty worksheet is stored as a separate local table; batch persistence is atomic.
+- PR #209 passed Node 20/22, PWA/cache, secret scan, Chromium (including a real XLSX import via local JSZip), and Windows startup smoke.
+- Formula cells are never evaluated; cached values only. No macros, embedded objects or external links are executed/fetched. XML/ZIP dimensions and extracted text are bounded; unsafe worksheet paths and DTD/entity declarations are rejected.
+- TXT/Markdown, OCR, paragraph explanation, summaries and read-aloud remain pending. The historical #69 implementation was not merged wholesale.
+- Pages deployment is being verified on this main commit; no owner-machine test is claimed.
