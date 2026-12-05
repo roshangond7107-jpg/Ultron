@@ -8,7 +8,9 @@ const MAX_TEXT_CHARS = 5 * 1024 * 1024;
 const MAX_PAGES = 100_000;
 const MAX_EXTRACTED_PAGES = 300;
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,79}$/i;
-const INPUT_KEYS = new Set(["id", "name", "text", "pages", "pageCount", "pagesExtracted", "complete"]);
+const INPUT_KEYS = new Set(["id", "name", "fileType", "text", "pages", "pageCount", "pagesExtracted", "complete"]);
+const FILE_TYPES = new Set(["pdf", "docx", "pptx"]);
+function cleanFileType(value) { return FILE_TYPES.has(value) ? value : "pdf"; }
 
 function cleanName(value) {
   return typeof value === "string"
@@ -70,6 +72,7 @@ function metadata(record) {
     schemaVersion: Number(record.schemaVersion) || 2,
     id: record.id,
     name: record.name,
+    fileType: cleanFileType(record.fileType),
     pageCount: record.pageCount,
     pagesExtracted: record.pagesExtracted,
     chunkCount: record.chunkCount,
@@ -168,6 +171,7 @@ export function createDocumentStore(options = {}) {
         schemaVersion: 3,
         id: value.id,
         name: cleanName(value.name),
+        fileType: cleanFileType(value.fileType),
         pages,
         pageCount,
         pagesExtracted,
@@ -187,6 +191,7 @@ export function createDocumentStore(options = {}) {
     const text = formatPages(pages);
     return Object.freeze({
       ...value,
+      fileType: cleanFileType(value.fileType),
       pages: Object.freeze(pages),
       text
     });
@@ -200,6 +205,7 @@ export function createDocumentStore(options = {}) {
         schemaVersion: 1,
         id: record.id,
         name: cleanName(record.name),
+        fileType: cleanFileType(record.fileType),
         pageCount: Number(record.pageCount) || 0,
         pagesExtracted: Number(record.pagesExtracted) || 0,
         chunkCount: 0,
@@ -220,13 +226,16 @@ export function createDocumentStore(options = {}) {
     const id = typeof input.id === "string" ? input.id.trim() : "";
     const name = cleanName(input.name);
     if (!ID_PATTERN.test(id) || !name) throw new TypeError("A valid document id and name are required.");
+    const previous = await get(id);
+    const fileType = cleanFileType(input.fileType ?? previous?.fileType);
+    if (input.fileType !== undefined && !FILE_TYPES.has(input.fileType)) throw new TypeError("Document file type is not supported.");
     const pages = normalizePages(input.pages ?? pagesFromLegacyText(input.text));
     const pageCount = Number(input.pageCount ?? pages.at(-1)?.pageNumber ?? 0);
     const pagesExtracted = Number(input.pagesExtracted ?? pages.length);
     const complete = input.complete === undefined ? true : input.complete;
     if (!Number.isInteger(pageCount) || pageCount < (pages.at(-1)?.pageNumber || 0) || pageCount > MAX_PAGES ||
         !Number.isInteger(pagesExtracted) || pagesExtracted !== pages.length ||
-        typeof complete !== "boolean" || (complete && pagesExtracted !== pageCount)) {
+        typeof complete !== "boolean" || (complete && fileType !== "pptx" && pagesExtracted !== pageCount)) {
       throw new TypeError("Document page metadata is invalid.");
     }
     const text = formatPages(pages);
@@ -235,7 +244,6 @@ export function createDocumentStore(options = {}) {
     }
     const updatedAt = timestamp();
     if (updatedAt === null) throw new Error("Document-store clock is unavailable.");
-    const previous = await get(id);
     if (!previous) {
       const current = await list();
       if (current.length >= limit) throw new RangeError("Local document library is full. Remove a saved document first.");
@@ -244,6 +252,7 @@ export function createDocumentStore(options = {}) {
       schemaVersion: 3,
       id,
       name,
+      fileType,
       pages,
       pageCount,
       pagesExtracted,
@@ -277,7 +286,7 @@ export function createDocumentStore(options = {}) {
     const current = await list();
     if (current.length >= limit) throw new RangeError("Local document library is full. Remove a saved document first.");
     const record = {
-      schemaVersion: 3, id: key, name: safeName, pages: [], pageCount: count,
+      schemaVersion: 3, id: key, name: safeName, fileType: "pdf", pages: [], pageCount: count,
       pagesExtracted: 0, chunkCount: 0, readingPosition: null, bookmarks: [],
       complete: false, createdAt: updatedAt, updatedAt
     };
