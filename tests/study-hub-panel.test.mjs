@@ -194,12 +194,53 @@ test("Study Hub extracts selectable PDF text through the local reader and labels
   await Promise.all(extract.handlers.click.map(handler => handler()));
 
   const output = mount.findAll(n => n.getAttribute("aria-label") === "Extracted PDF text")[0];
-  assert.match(output.value, /--- PAGE 1 ---/);
+  assert.match(output.value, /\[Page 1\]/);
   assert.match(output.value, /Cell membrane/);
-  assert.match(output.value, /--- PAGE 2 ---/);
+  assert.match(output.value, /\[Page 2\]/);
   assert.match(output.value, /Nucleus/);
   assert.equal(receivedOptions.isEvalSupported, false);
   assert.equal(receivedOptions.data instanceof Uint8Array, true);
+});
+
+test("Study Hub cancellation stops after the current page and preserves partial text", async () => {
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000 });
+  const mount = new FakeNode("div");
+  let cancelButton = null;
+  const pdfjs = {
+    GlobalWorkerOptions: {},
+    getDocument: () => ({
+      promise: Promise.resolve({
+        numPages: 4,
+        getPage: async pageNumber => ({
+          getTextContent: async () => {
+            if (pageNumber === 1) cancelButton.click();
+            return { items: [{ str: "Local page " + pageNumber }] };
+          }
+        }),
+        destroy: async () => {}
+      })
+    })
+  };
+  mountStudyHubPanel({
+    mount,
+    study,
+    documentRef: fakeDocument(),
+    loadPdfJsImpl: async () => pdfjs,
+    createObjectUrl: file => "blob:pdf-test-" + file.name,
+    revokeObjectUrl: () => {}
+  });
+  const input = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PDF file")[0];
+  input.files = [{ name: "cancel.pdf", size: 100, arrayBuffer: async () => new ArrayBuffer(1) }];
+  input.dispatchEvent("change");
+  cancelButton = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "CANCEL EXTRACTION")[0];
+  const extract = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "EXTRACT PDF TEXT")[0];
+  await Promise.all(extract.handlers.click.map(handler => handler()));
+  const output = mount.findAll(n => n.getAttribute("aria-label") === "Extracted PDF text")[0];
+  const statuses = mount.findAll(n => n.getAttribute("aria-live") === "polite").map(n => n.textContent);
+  assert.match(output.value, /Local page 1/);
+  assert.doesNotMatch(output.value, /Local page 2/);
+  assert.ok(statuses.some(status => status.includes("Extraction cancelled after 1 page")));
+  assert.equal(cancelButton.hidden, true);
 });
 
 test("Study Hub identifies scanned PDFs that contain no selectable text", async () => {
