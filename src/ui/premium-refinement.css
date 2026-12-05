@@ -249,3 +249,9 @@ button{ -webkit-tap-highlight-color:transparent }
   .mode-beacon{box-shadow:none}
   *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Preserve ULTRON's distinct angular action language under the shared premium layer. */
+html[data-assistant-mode="ultron"] .btn{
+  border-radius:4px;
+}
