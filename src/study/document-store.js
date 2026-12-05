@@ -26,11 +26,13 @@ function cleanName(value) {
     : "";
 }
 
-export function createDocumentStore({
-  indexedDB = globalThis.indexedDB,
-  now = () => Date.now(),
-  maxDocuments = MAX_DOCUMENTS
-} = {}) {
+export function createDocumentStore(options = {}) {
+  const now = options.now ?? (() => Date.now());
+  const maxDocuments = options.maxDocuments ?? MAX_DOCUMENTS;
+  let indexedDB = options.indexedDB;
+  if (indexedDB === undefined) {
+    try { indexedDB = globalThis.indexedDB; } catch { indexedDB = null; }
+  }
   if (typeof now !== "function") throw new TypeError("Document-store clock must be a function.");
   const numericLimit = Number(maxDocuments);
   const limit = Number.isFinite(numericLimit) ? Math.max(1, Math.min(MAX_DOCUMENTS, Math.floor(numericLimit))) : MAX_DOCUMENTS;
