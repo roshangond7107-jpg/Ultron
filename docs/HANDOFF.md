@@ -232,3 +232,14 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - Added `#hudStatusBar` (identity posture, live network status + quick toggle, `Compact HUD` toggle), `#emergencyBanner` / `#mountErrorBanner` visibility, message metadata (`YOU` / `ORACLE` / `ULTRON` + timestamp + `Copy` button without breaking `.m` text assertions), desktop dockable workspace (`DOCK` / `UNDOCK`), keyboard `role="tab"` arrow navigation, and inline Study Hub (`src/ui/study-hub-panel.js` with persistent Focus Timer & PDF viewer, interactive flashcard flip cards, and inline note/search/task forms without `prompt()`/`alert()`).
 - Updated `src/ui/windows-agent-panel.js` to use an inline path field instead of `window.prompt()` and fixed diagnostics output mounting in `src/runtime/boot.js`.
 - Verified with `tests/study-hub-panel.test.mjs`, `tests/windows-agent-panel.test.mjs`, full `npm test`, `npm run sw:cache:check`, `npm run pwa:check`, and `tests/e2e/smoke.mjs`.
+
+
+## Security hardening continuation — 2026-12-05
+
+- Current task branch: `agent/security-static-host-crash` (PR pending).
+- Confirmed issue: `server/index.js` previously served arbitrary non-hidden repository files, including the Windows helper's generated `agents/windows/pairing-token`.
+- Implemented a strict static allow-list for the app shell, service worker, manifest, two app icons, and files contained inside `src/`; helper files and other repository files are denied.
+- Added exact loopback Host-header validation for `127.0.0.1:<server-port>` and `localhost:<server-port>` before API routing.
+- Added a request-wide exception boundary and explicit JSON-object validation for `/api/chat`; malformed paths and null/array/scalar bodies have regression tests.
+- Regression coverage is in `tests/server.test.mjs`; required CI and browser checks are pending. Do not mark this task complete or merge until all required checks pass.
+- After merge, the owner must delete the old local `agents/windows/pairing-token` file and restart the Windows helper to generate a fresh token. This is a local action and is not performed by repository changes.
