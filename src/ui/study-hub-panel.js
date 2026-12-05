@@ -874,7 +874,11 @@ export function mountStudyHubPanel({
     frame.src = currentPdfUrl;
     extractPdfBtn.disabled = false;
     extractPdfBtn.textContent = "EXTRACT PDF TEXT";
-    pdfCancelRequested = true;\n    pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, cancelPdfBtn, pdfProgress, pdfTextOutput);
+    pdfCancelRequested = true;
+    pdfExtractionRunning = false;
+    cancelPdfBtn.disabled = true;
+    pdfProgress.value = 0;
+    pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, cancelPdfBtn, pdfProgress, pdfTextOutput);
     pdfStatus.textContent = `Loaded ${file.name}. Text extraction runs locally.`;
   });
   pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus);
