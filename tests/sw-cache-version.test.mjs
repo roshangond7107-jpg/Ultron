@@ -79,7 +79,7 @@ test("hosted offline mode is cache-only while loopback development may use its l
  assert.match(source,/const IS_LOCAL_SERVER = \['localhost', '127\.0\.0\.1', '\[::1\]'\]/);
  const offlineBranch=source.split("if (!online) {")[1].split("\n    }")[0];
  const localFetch=offlineBranch.indexOf("if (IS_LOCAL_SERVER)");
- const localGuard=offlineBranch.match(/if \(IS_LOCAL_SERVER\) \{([\\s\\S]*?)\\n      \}/);
+ const localGuard=offlineBranch.match(/if \(IS_LOCAL_SERVER\) \{([\s\S]*?)\n      \}/);
  const cacheFallback=offlineBranch.indexOf("await caches.open(C)");
  assert.ok(localFetch>=0,"only loopback hosts should attempt a same-origin network request");
  assert.ok(localGuard,"the local fetch must be enclosed by the loopback guard");
