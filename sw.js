@@ -45,7 +45,19 @@ self.addEventListener('fetch', e => {
         try { return await fetch(e.request); } catch { return new Response('Local Windows helper is unavailable.', { status: 503 }); }
       }
       if (url.origin !== location.origin || e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return new Response('Offline mode: network requests are blocked.', { status: 503 });
-      const cache = await caches.open(C); return (await cache.match(e.request)) || new Response('Offline mode: this resource is not cached.', { status: 503 });
+      // Localhost is the app's own server, not the public internet. Keep same-origin
+      // runtime modules available even when external network access is disabled.
+      // This also lets older installations recover when a previous precache was incomplete.
+      try {
+        const response = await fetch(e.request);
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(C).then(cache => cache.put(e.request, copy));
+          return response;
+        }
+      } catch { /* Fall back to the offline cache below. */ }
+      const cache = await caches.open(C);
+      return (await cache.match(e.request)) || new Response('Offline mode: this resource is not cached.', { status: 503 });
     }
     if (url.origin !== location.origin || e.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
       try { return await fetch(e.request); } catch { return new Response('Network request failed.', { status: 503 }); }
