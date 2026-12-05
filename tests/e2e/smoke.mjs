@@ -36,6 +36,7 @@ try {
 
   const response = await page.goto(baseUrl, { waitUntil: "networkidle", timeout: 30000 });
   assert.equal(response?.status(), 200, "home page should return HTTP 200");
+  console.log("SMOKE: app shell loaded");
   assert.match(await page.title(), /Assistant/i, "page title should identify the assistant");
   await page.locator("#modeToggle").waitFor({ state: "visible", timeout: 10000 });
   assert.equal(await page.locator("#identity").textContent(), "ORACLE");
@@ -81,6 +82,7 @@ try {
   await page.locator("#modeToggle").click();
   await page.waitForFunction(() => document.querySelector("#identity")?.textContent === "ORACLE");
 
+  console.log("SMOKE: modes, compact HUD, and voice controls passed");
   await page.locator("#mic").click();
   await page.getByText(/Microphone (access )?is blocked/i).waitFor({ state: "visible", timeout: 5000 });
   assert.equal(await page.locator("#hands").isChecked(), false, "denied microphone should leave hands-free mode off");
@@ -106,6 +108,7 @@ try {
   assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.set("bank.transfer", "allowed")), "blocked",
     "sensitive actions must remain blocked even if the UI/API requests allow");
   assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.get("unknown.future-command")), "ask-first");
+  console.log("SMOKE: dashboard, memory, and system controls passed");
   await page.locator('[data-tab="study"]').click();
   await page.locator('#studyMount input[aria-label="New study task"]').waitFor({ state: "visible", timeout: 10000 });
   const taskName = "Playwright smoke task " + Date.now();
@@ -115,6 +118,7 @@ try {
   await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
   assert.equal(await page.evaluate(name => window.ULTRON.study.tasks.list().find(task => task.title === name)?.priority, taskName), "high");
 
+  console.log("SMOKE: study task persistence passed");
   // Import a local CSV and exercise real browser CSV/XLSX downloads.
   await page.locator("#studyMount summary").filter({ hasText: "DOCUMENT TABLES" }).click();
   const tableInput = page.locator('#studyMount input[aria-label="Import CSV or TSV table"]');
@@ -164,6 +168,7 @@ try {
   assert.match(await page.locator("#studyMount").textContent(), /cached values only/);
 
 
+  console.log("SMOKE: CSV and XLSX import/export passed");
   await page.locator('[data-tab="settings"]').click();
   await page.locator("#responseLanguage").selectOption("hinglish");
   await page.locator("#voiceLanguage").selectOption("hi-IN");
@@ -180,6 +185,7 @@ try {
   const overflow = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, body: document.body.scrollWidth, viewport: window.innerWidth }));
   assert.ok(overflow.document <= overflow.viewport && overflow.body <= overflow.viewport, "390px viewport must not overflow horizontally: " + JSON.stringify(overflow));
 
+  console.log("SMOKE: settings and composer passed");
   await page.reload({ waitUntil: "networkidle" });
   try {
     await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
@@ -247,6 +253,7 @@ try {
   await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
   await context.setOffline(false);
 
+  console.log("SMOKE: offline reload and network gating passed");
   await page.locator("#dashboardToggle").click();
   await page.locator('[data-tab="systems"]').click();
   const emergencyLock = page.locator("[data-emergency-lock]");
@@ -259,6 +266,7 @@ try {
 
   assert.equal(pageErrors.length, 0, "page should not emit uncaught JavaScript errors: " + pageErrors.join("; "));
   assert.equal(consoleErrors.length, 0, "page should not emit console errors: " + consoleErrors.join("; "));
+  console.log("SMOKE: emergency lock passed");
   const mobileContext = await browser.newContext({
     viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
     userAgent: "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36"
@@ -287,6 +295,7 @@ try {
     await mobileContext.close();
   }
 
+  console.log("SMOKE: mobile viewport and Android checks passed");
   const consentContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
   try {
     const providerCalls = [];
@@ -327,6 +336,7 @@ try {
     assert.equal(providerCalls.length, 1, "revoked provider must receive no further requests");
   } finally { await consentContext.close(); }
 
+  console.log("SMOKE: provider consent and revocation passed");
   process.stdout.write("Playwright behavior passed: modes, microphone-denial fallback, Study Hub persistence, settings, 360/390/414px layouts, Android emulation, offline reload, network gate, emergency lock, and explicit AI provider consent/revocation.\n");
 } finally {
   await context.close();
