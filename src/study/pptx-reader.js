@@ -55,6 +55,7 @@ export async function readPptxArchive(archive, {
   const result = [];
   let totalXmlBytes = 0;
   let textChars = 0;
+  let truncated = false;
   for (const item of slides) {
     const entry = archive.file(item.path);
     if (!entry) continue;
@@ -69,14 +70,15 @@ export async function readPptxArchive(archive, {
     const text = slide.text.slice(0, remaining);
     textChars += text.length;
     result.push(Object.freeze({ slideNumber: item.number, text }));
-    if (text.length < slide.text.length) break;
+    if (text.length < slide.text.length) { truncated = true; break; }
   }
   if (!result.length) throw new TypeError("No readable slide content was found.");
   return Object.freeze({
     slides: Object.freeze(result),
-    slideCount: result.length,
+    slideCount: slides.length,
+    slidesExtracted: result.length,
     textChars,
-    truncated: textChars >= textLimit,
+    truncated,
     text: result.map(item => "[Slide " + item.slideNumber + "]\n" + item.text).join("\n\n")
   });
 }
