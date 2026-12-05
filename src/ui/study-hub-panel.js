@@ -896,7 +896,8 @@ export function mountStudyHubPanel({
       });
       if (generation !== pdfGeneration) return;
       pdfTextOutput.value = result.text.trim();
-      currentPdfExtractionMeta = { totalPages: result.totalPages, pagesExtracted: result.pagesExtracted, cancelled: result.cancelled };\n      savePdfTextBtn.disabled = !pdfTextOutput.value.trim();
+      currentPdfExtractionMeta = { totalPages: result.totalPages, pagesExtracted: result.pagesExtracted, cancelled: result.cancelled };
+      savePdfTextBtn.disabled = !pdfTextOutput.value.trim();
       if (result.cancelled) {
         pdfStatus.textContent = result.pagesExtracted
           ? `Extraction cancelled after ${result.pagesExtracted} page(s); partial text is shown.`
@@ -944,10 +945,10 @@ export function mountStudyHubPanel({
     extractPdfBtn.disabled = false;
     extractPdfBtn.textContent = "EXTRACT PDF TEXT";
     cancelPdfBtn.hidden = true;
-    pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, cancelPdfBtn, pdfTextOutput, savePdfTextBtn, savedPdfSelect, loadSavedPdfBtn, deleteSavedPdfBtn);
+    pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, cancelPdfBtn, pdfTextOutput, savePdfTextBtn);
     pdfStatus.textContent = `Loaded ${file.name}. Text extraction runs locally.`;
   });
-  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus);
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, savedPdfSelect, loadSavedPdfBtn, deleteSavedPdfBtn, pdfStatus);
   refreshSavedPdfTexts();
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
