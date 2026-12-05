@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import http from "node:http";
@@ -183,4 +183,31 @@ test("malformed double-slash paths return a response and do not stop the server"
     const health = await fetch(base + "/api/health");
     assert.equal(health.status, 200, "the server remains available after a malformed path");
   });
+});
+
+
+test("static server refuses source-tree symlinks that escape the allowed src directory", async t => {
+  const staticRoot = await mkdtemp(path.join(os.tmpdir(), "oracle-static-symlink-"));
+  const outsideRoot = await mkdtemp(path.join(os.tmpdir(), "oracle-outside-static-"));
+  try {
+    await mkdir(path.join(staticRoot, "src"), { recursive: true });
+    await writeFile(path.join(outsideRoot, "secret.js"), "sensitive-outside-content");
+    try {
+      await symlink(outsideRoot, path.join(staticRoot, "src", "external"), "junction");
+    } catch (error) {
+      if (["EPERM", "EACCES", "ENOTSUP", "ENOSYS"].includes(error?.code)) {
+        t.skip("This platform does not permit creating a test directory symlink.");
+        return;
+      }
+      throw error;
+    }
+    await withServer({ env: {}, staticRoot }, async base => {
+      const response = await fetch(base + "/src/external/secret.js");
+      assert.equal(response.status, 404);
+      assert.doesNotMatch(await response.text(), /sensitive-outside-content/);
+    });
+  } finally {
+    await rm(staticRoot, { recursive: true, force: true });
+    await rm(outsideRoot, { recursive: true, force: true });
+  }
 });
