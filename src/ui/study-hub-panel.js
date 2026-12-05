@@ -36,7 +36,7 @@ export function mountStudyHubPanel({
   createObjectUrl = file => URL.createObjectURL(file),
   revokeObjectUrl = url => URL.revokeObjectURL(url),
   loadPdfJsImpl = loadPdfJs,
-  documentStore = createDocumentStore()
+  pdfTextStore = createDocumentStore()
 } = {}) {
   if (!mount || !study || !documentRef || mount.dataset.ready === "true") return null;
   mount.dataset.ready = "true";
@@ -790,7 +790,7 @@ export function mountStudyHubPanel({
     }
     savePdfTextBtn.disabled = true;
     try {
-      await documentStore.save({
+      await pdfTextStore.save({
         id: currentPdfRecord.id,
         name: currentPdfFile?.name || currentPdfRecord.name,
         text: pdfTextOutput.value,
@@ -811,7 +811,7 @@ export function mountStudyHubPanel({
   const loadSavedPdfBtn = button("LOAD SAVED TEXT", "drawer-action", async () => {
     if (!savedPdfSelect.value) return;
     try {
-      const saved = await documentStore.get(savedPdfSelect.value);
+      const saved = await pdfTextStore.get(savedPdfSelect.value);
       if (!saved) {
         pdfStatus.textContent = "Saved PDF text was not found.";
         await refreshSavedPdfTexts();
@@ -827,7 +827,7 @@ export function mountStudyHubPanel({
     if (!savedPdfSelect.value) return;
     if (!confirmAction("Delete this saved extracted text from this device?")) return;
     try {
-      await documentStore.remove(savedPdfSelect.value);
+      await pdfTextStore.remove(savedPdfSelect.value);
       await refreshSavedPdfTexts();
       pdfStatus.textContent = "Saved extracted text deleted from this device.";
     } catch (error) {
@@ -836,7 +836,7 @@ export function mountStudyHubPanel({
   });
   async function refreshSavedPdfTexts() {
     try {
-      const records = await documentStore.list();
+      const records = await pdfTextStore.list();
       const options = [el("option", { value: "", textContent: records.length ? "Choose saved PDF text" : "No saved PDF text" })];
       for (const record of records) {
         options.push(el("option", {
