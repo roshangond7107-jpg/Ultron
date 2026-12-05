@@ -53,6 +53,11 @@ test("precaches core modules required by the runtime",async()=>{
  const assets=extractPrecacheAssets(source);
  assert.ok(assets.includes("src/core/language-detection.js"),"language detection must be available offline");
  assert.ok(assets.includes("src/core/mode-manager.js"),"core mode manager must be available offline");
+ assert.ok(assets.includes("src/study/docx-reader.js"),"DOCX reader must be available offline");
+ assert.ok(assets.includes("src/study/pptx-reader.js"),"PPTX reader must be available offline");
+ assert.ok(assets.includes("src/study/office-xml.js"),"Office XML parser must be available offline");
+ assert.ok(assets.includes("vendor/jszip/jszip.min.js"),"local JSZip runtime must be available offline");
+ assert.ok(assets.includes("vendor/jszip/LICENSE.markdown"),"local JSZip license must be included");
 });
 test("precaches every first-party JavaScript module so offline startup imports cannot fail",async()=>{
  const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
