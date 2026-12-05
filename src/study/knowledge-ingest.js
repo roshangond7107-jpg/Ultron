@@ -1,13 +1,14 @@
+import { chunkKnowledgeText } from "./knowledge-chunker.js";
 import { createKnowledgeId } from "./knowledge-schema.js";
 const sourceTypeForDocument=fileType=>({pdf:"pdf",docx:"docx",pptx:"pptx",xlsx:"xlsx",csv:"csv",txt:"txt",md:"md","ocr-image":"txt"})[String(fileType||"").toLowerCase()]||"txt";
 const itemText=(value,max=10000)=>String(value??"").trim().slice(0,max);
 function tags(value){return Array.isArray(value)?value.filter(Boolean).map(String).slice(0,30):[];}
 export async function ingestSavedDocument(store,documentRecord){
  if(!store||!documentRecord?.id)throw new TypeError("A knowledge store and saved document are required.");
- const id="document-"+String(documentRecord.id),source=await store.addSource({id,sourceType:sourceTypeForDocument(documentRecord.fileType),origin:"local-file",title:documentRecord.name||"Saved document",documentId:String(documentRecord.id),metadata:{fileType:documentRecord.fileType||"pdf",characterCount:String(documentRecord.text||"").length,pageCount:Number(documentRecord.pageCount)||0,chunkCount:Number(documentRecord.chunkCount)||0,tableCount:Number(documentRecord.tableCount)||0,ocrPageCount:Number(documentRecord.ocrPageCount)||0}});
- const fullText=String(documentRecord.text||""),excerpt=fullText.slice(0,1000),content=fullText.trim()?fullText.slice(0,10000):"Document metadata imported. Extracted text is not available yet.";
- const item=await store.addItem({id:"item-"+id,sourceId:source.id,type:"reference",text:content,truthState:"unknown",evidence:[{sourceId:source.id,excerpt}],tags:[documentRecord.fileType||"document"]});
- return{source,item,truncated:fullText.length>10000};
+ const id="document-"+String(documentRecord.id),fullText=String(documentRecord.text||""),chunks=chunkKnowledgeText(id,fullText),source=await store.addSource({id,sourceType:sourceTypeForDocument(documentRecord.fileType),origin:"local-file",title:documentRecord.name||"Saved document",documentId:String(documentRecord.id),metadata:{fileType:documentRecord.fileType||"pdf",characterCount:String(documentRecord.text||"").length,pageCount:Number(documentRecord.pageCount)||0,chunkCount:Number(documentRecord.chunkCount)||0,tableCount:Number(documentRecord.tableCount)||0,ocrPageCount:Number(documentRecord.ocrPageCount)||0}});
+ const excerpt=fullText.slice(0,1000),content=fullText.trim()?fullText.slice(0,10000):"Document metadata imported. Extracted text is not available yet.";
+ const item=await store.addItem({id:"item-"+id,sourceId:source.id,type:"reference",text:content,truthState:"unknown",evidence:[{sourceId:source.id,excerpt}],tags:[documentRecord.fileType||"document"]});if(chunks.length)await store.addChunks(chunks);
+ return{source,item,chunksAdded:chunks.length,truncated:fullText.length>10000};
 }
 export async function ingestStudyRecords(store,{notes=[],lessons=[],mistakes=[],tasks=[]}={}){
  if(!store)throw new TypeError("A knowledge store is required.");
@@ -17,9 +18,9 @@ export async function ingestStudyRecords(store,{notes=[],lessons=[],mistakes=[],
   ...mistakes.map(item=>({id:"mistake-"+item.id,sourceType:"study-record",title:item.question||"Mistake note",itemType:"question",text:"Question: "+String(item.question||"")+(item.correctAnswer?"\nReference answer: "+item.correctAnswer:""),tags:[item.topic||"General",item.reviewed?"reviewed":"pending"],recordType:"mistake"})),
   ...tasks.map(item=>({id:"task-"+item.id,sourceType:"study-record",title:item.title||"Study task",itemType:"task",text:"Task: "+String(item.title||"")+". Priority: "+String(item.priority||"medium")+(item.dueAt?" · Due: "+new Date(item.dueAt).toISOString():"")+". Status: "+(item.done?"completed":"open"),tags:[item.priority||"medium",item.done?"completed":"open"],recordType:"task"}))
  ];
- let sourcesAdded=0,itemsAdded=0;
- for(const entry of entries){const sourceId="study-"+entry.id,source=await store.addSource({id:sourceId,sourceType:entry.sourceType,origin:"study-record",title:entry.title,documentId:entry.id,metadata:{recordType:entry.recordType}});sourcesAdded++;const content=itemText(entry.text)||entry.title;await store.addItem({id:"item-"+sourceId,sourceId:source.id,type:entry.itemType,text:content,truthState:"unknown",evidence:[{sourceId:source.id,excerpt:content.slice(0,1000)}],tags:entry.tags});itemsAdded++;}
- return{sourcesAdded,itemsAdded};
+ let sourcesAdded=0,itemsAdded=0,chunksAdded=0;
+ for(const entry of entries){const sourceId="study-"+entry.id,source=await store.addSource({id:sourceId,sourceType:entry.sourceType,origin:"study-record",title:entry.title,documentId:entry.id,metadata:{recordType:entry.recordType}});sourcesAdded++;const content=itemText(entry.text)||entry.title;await store.addItem({id:"item-"+sourceId,sourceId:source.id,type:entry.itemType,text:content,truthState:"unknown",evidence:[{sourceId:source.id,excerpt:content.slice(0,1000)}],tags:entry.tags});const chunks=chunkKnowledgeText(source.id,content);if(chunks.length){await store.addChunks(chunks);chunksAdded+=chunks.length;}itemsAdded++;}
+ return{sourcesAdded,itemsAdded,chunksAdded};
 }
 export async function ingestLink(store,{url,title=""}={}){
  if(!store)throw new TypeError("A knowledge store is required.");
