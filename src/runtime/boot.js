@@ -11,6 +11,8 @@ import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
 import { createConversationEngine } from "../ai/conversation-engine.js";
 import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
 import { createTaskManager } from "../agents/task-manager.js";
+import { createTaskJournal } from "../agents/task-journal.js";
+import { createTaskJournalEventSink } from "../agents/task-journal-event-sink.js";
 import { createTaskEventClient } from "../agents/task-event-client.js";
 import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
@@ -38,7 +40,11 @@ const providerRouter = createProviderRouter();
 const providerConsent = createProviderConsentStore();
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
 const taskEventClient = createTaskEventClient();
+const taskJournal = createTaskJournal();
+taskJournal.recoverInterrupted();
+const taskJournalSink = createTaskJournalEventSink({ journal: taskJournal });
 const taskManager = createTaskManager({ orchestrator: agents, onEvent: event => {
+  taskJournalSink.onEvent(event);
   taskEventClient.append(event);
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:task-update", { detail: { taskId: event.taskId, type: event.type } }));
 } });
@@ -147,7 +153,10 @@ const runtime = Object.freeze({
     cancel: id => taskManager.cancel(id),
     get: id => taskManager.get(id),
     list: () => taskManager.list(),
-    wait: id => taskManager.wait(id)
+    wait: id => taskManager.wait(id),
+    history: () => taskJournal.list(),
+    historyHealth: () => taskJournal.health(),
+    clearHistory: () => taskJournal.clear()
   })
 });
 
