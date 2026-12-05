@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { chromium } from "playwright";
+import JSZip from "jszip";
 
 const baseUrl = process.env.ORACLE_BASE_URL || "http://127.0.0.1:3000";
 const launchOptions = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
@@ -141,6 +142,38 @@ try {
   const xlsxBytes = Buffer.concat(xlsxChunks);
   assert.deepEqual(Array.from(xlsxBytes.subarray(0, 4)), [0x50, 0x4b, 0x03, 0x04], "XLSX download must be a real ZIP workbook");
   assert.equal(await page.locator('#studyMount button').filter({ hasText: /^DELETE$/ }).last().count(), 1);
+
+  // Exercise the actual browser-side Office readers and local IndexedDB save path.
+  const makeOfficeArchive = async entries => {
+    const zip = new JSZip();
+    for (const [path, xml] of Object.entries(entries)) zip.file(path, xml);
+    return zip.generateAsync({ type: "nodebuffer" });
+  };
+  await page.locator("#studyMount summary").filter({ hasText: "TIMETABLE, REMINDERS, PDF & BACKUP" }).click();
+  const wordXml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>ORACLE local Word reader smoke</w:t></w:r></w:p></w:body></w:document>';
+  const docxBytes = await makeOfficeArchive({ "word/document.xml": wordXml });
+  await page.locator('#studyMount input[aria-label="Choose a DOCX file"]').setInputFiles({
+    name: "oracle-office-smoke.docx",
+    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    buffer: docxBytes
+  });
+  await page.getByText(/Extracted .* from oracle-office-smoke\.docx and saved locally/i).waitFor({ timeout: 10000 });
+  assert.ok(await page.locator('#studyMount textarea[aria-label="Extracted PDF text"]').inputValue().then(value => value.includes("ORACLE local Word reader smoke")));
+
+  const pptxBytes = await makeOfficeArchive({
+    "ppt/slides/slide10.xml": '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Slide ten content</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>',
+    "ppt/slides/slide2.xml": '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Slide two content</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>'
+  });
+  await page.locator('#studyMount input[aria-label="Choose a PPTX file"]').setInputFiles({
+    name: "oracle-office-smoke.pptx",
+    mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    buffer: pptxBytes
+  });
+  await page.getByText(/Extracted 2 slide\(s\) from oracle-office-smoke\.pptx and saved locally/i).waitFor({ timeout: 10000 });
+  const officeCitationButton = page.locator('#studyMount button').filter({ hasText: "SHOW PAGE CITATIONS" }).last();
+  await officeCitationButton.click();
+  await page.getByText(/oracle-office-smoke\.pptx, slide 2/).waitFor({ timeout: 5000 });
+  await page.getByText(/oracle-office-smoke\.pptx, slide 10/).waitFor({ timeout: 5000 });
 
   await page.locator('[data-tab="settings"]').click();
   await page.locator("#responseLanguage").selectOption("hinglish");
