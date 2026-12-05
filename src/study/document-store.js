@@ -258,7 +258,8 @@ export function createDocumentStore(options = {}) {
 
   async function remove(id) {
     if (typeof id !== "string" || !ID_PATTERN.test(id)) return false;
-    if (!await get(id)) return false;
+    const existing = await run("readonly", store => store.get(id));
+    if (!existing) return false;
     await run("readwrite", store => store.delete(id));
     return true;
   }
