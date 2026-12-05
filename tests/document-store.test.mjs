@@ -41,6 +41,7 @@ function fakeIndexedDB() {
     }
   };
   return {
+    seed(value) { data.set(value.id, structuredClone(value)); },
     open() {
       const req = {};
       queueMicrotask(() => {
@@ -57,14 +58,36 @@ test("stores extracted text in IndexedDB and retrieves it after recreating the s
   let now = 1000;
   const idb = fakeIndexedDB();
   const first = createDocumentStore({ indexedDB: idb, now: () => now });
-  await first.save({ id: "sw-pdf-1", name: "Biology.pdf", text: "Page one text", pageCount: 3, pagesExtracted: 3 });
+  await first.save({ id: "sw-pdf-1", name: "Biology.pdf", text: "[Page 1]\\nCell membrane\\n[Page 2]\\nNucleus\\n[Page 3]\\nMitochondria", pages: [{ pageNumber: 1, text: "Cell membrane" }, { pageNumber: 2, text: "Nucleus" }, { pageNumber: 3, text: "Mitochondria" }], pageCount: 3, pagesExtracted: 3 });
   now = 2000;
   const next = createDocumentStore({ indexedDB: idb, now: () => now });
   const item = await next.get("sw-pdf-1");
-  assert.equal(item.text, "Page one text");
+  assert.match(item.text, /Cell membrane/);
   assert.equal(item.pageCount, 3);
+  assert.equal(item.chunkCount, 3);
+  assert.equal((await next.getChunks("sw-pdf-1"))[1].pageStart, 2);
   assert.equal(item.createdAt, 1000);
   assert.equal(item.updatedAt, 1000);
+});
+
+test("upgrades legacy saved text into page-referenced chunks on first read", async () => {
+  const idb = fakeIndexedDB();
+  idb.seed({
+    id: "sw-legacy",
+    name: "Legacy.pdf",
+    text: "\\n[Page 1]\\nLegacy biology text\\n[Page 4]\\nLegacy physics text",
+    pageCount: 4,
+    pagesExtracted: 2,
+    complete: false,
+    createdAt: 100,
+    updatedAt: 200
+  });
+  const store = createDocumentStore({ indexedDB: idb });
+  const saved = await store.get("sw-legacy");
+  assert.equal(saved.schemaVersion, 2);
+  assert.equal(saved.chunkCount, 2);
+  assert.deepEqual(saved.chunks.map(chunk => chunk.pageStart), [1, 4]);
+  assert.deepEqual((await store.getChunks("sw-legacy")).map(chunk => chunk.pageNumbers), [[1], [4]]);
 });
 
 test("lists metadata without loading extracted text and sorts newest first", async () => {
