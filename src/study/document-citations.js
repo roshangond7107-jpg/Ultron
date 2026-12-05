@@ -62,8 +62,9 @@ export function formatDocumentCitations(chunks, documents) {
   for (const chunk of chunks) {
     const document = lookup.get(chunk?.documentId);
     const citation = createDocumentCitation(chunk, document);
-    if (citation && !seen.has(citation.id)) {
-      seen.add(citation.id);
+    const pageReference = citation ? citation.sourceId + ":" + citation.pages.join(",") : "";
+    if (citation && !seen.has(pageReference)) {
+      seen.add(pageReference);
       result.push(citation);
     }
   }
@@ -83,8 +84,9 @@ export function appendDocumentCitations(answer, citations) {
       id: citation?.sourceId,
       name: citation?.sourceName
     });
-    if (normalized && !seen.has(normalized.id)) {
-      seen.add(normalized.id);
+    const pageReference = normalized ? normalized.sourceId + ":" + normalized.pages.join(",") : "";
+    if (normalized && !seen.has(pageReference)) {
+      seen.add(pageReference);
       safe.push(normalized);
     }
   }
