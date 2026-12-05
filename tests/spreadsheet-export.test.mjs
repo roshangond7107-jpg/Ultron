@@ -20,7 +20,7 @@ test("XLSX is a valid ZIP package with inline strings and no formula cells", () 
   assert.match(text, /&amp;/);
   assert.match(text, /&lt;/);
   assert.doesNotMatch(text, /<f[ >]/);
-  assert.match(text, /'=1\+1/);
+  assert.match(text, />=1\+1<\/t>/);
 });
 
 test("XLSX strips XML control characters and makes worksheet names unique and valid", () => {
