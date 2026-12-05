@@ -7,6 +7,7 @@ import { extractPdfTextInChunks } from "../study/pdf-extraction.js";
 import { formatDocumentCitations } from "../study/document-citations.js";
 import { readDocxArchive } from "../study/docx-reader.js";
 import { readPptxArchive } from "../study/pptx-reader.js";
+import { readXlsxArchive } from "../study/xlsx-reader.js";
 
 const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_OFFICE_FILE_BYTES = 25 * 1024 * 1024;
@@ -639,6 +640,7 @@ export function mountStudyHubPanel({
   const documentSec = section("DOCUMENT TABLES · LOCAL", { open: false });
   const documentStore = createDocumentTableStore();
   const documentInput = el("input", { className: "ui-field", type: "file", accept: ".csv,.tsv,text/csv,text/tab-separated-values", "aria-label": "Import CSV or TSV table" });
+  const xlsxInput = el("input", { className: "ui-field", type: "file", accept: ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "aria-label": "Import XLSX workbook" });
   const documentStatus = el("p", { className: "study-status-msg", role: "status", "aria-live": "polite", textContent: "Import a CSV or TSV file to keep a local table for export." });
   const documentList = el("div");
   const downloadBlob = (blob, filename) => {
@@ -693,9 +695,33 @@ export function mountStudyHubPanel({
       documentStatus.textContent = error.message || "Could not import this table.";
     } finally { documentInput.value = ""; }
   });
+  xlsxInput.addEventListener("change", async () => {
+    const file = xlsxInput.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 25 * 1024 * 1024) throw new RangeError("XLSX workbooks must be 25 MB or smaller.");
+      documentStatus.textContent = "Reading workbook locally…";
+      const JSZip = await loadJsZipImpl();
+      const archive = await JSZip.loadAsync(await file.arrayBuffer(), { checkCRC32: false });
+      const result = await readXlsxArchive(archive, { DOMParserImpl });
+      const tables = result.tables
+        .filter(table => table.rows.some(row => row.some(value => String(value ?? "").trim())))
+        .map(table => ({ name: file.name + " — " + table.sheetName, rows: table.rows }));
+      if (!tables.length) throw new TypeError("The workbook contains no non-empty worksheet tables.");
+      const saved = documentStore.addMany(tables);
+      renderDocumentTables();
+      documentStatus.textContent = "Imported " + saved.length + " sheet(s) from " + file.name +
+        " locally (" + result.rowCount + " rows).";
+      if (result.formulaCellCount) {
+        documentStatus.textContent += " Formula cells use cached values only; no formulas were calculated or executed.";
+      }
+    } catch (error) {
+      documentStatus.textContent = error.message || "Could not import this XLSX workbook.";
+    } finally { xlsxInput.value = ""; }
+  });
   documentSec.body.append(
-    el("p", { textContent: "CSV and TSV files stay on this device. Exported spreadsheets are literal text cells; formulas are not executed." }),
-    documentInput, documentStatus, documentList
+    el("p", { textContent: "CSV, TSV and XLSX files stay on this device. Imported formula cells use cached values only; formulas are never executed. Exports are literal text cells." }),
+    documentInput, xlsxInput, documentStatus, documentList
   );
   renderDocumentTables();
 
