@@ -23,6 +23,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
+      - name: Install pinned PDF.js build source
+        run: npm install --prefix "$RUNNER_TEMP/oracle-pdfjs" --no-save --no-package-lock --ignore-scripts pdfjs-dist@4.10.38
+      - name: Generate local PDF.js assets
+        env:
+          PDFJS_DIST_DIR: ${{ runner.temp }}/oracle-pdfjs/node_modules/pdfjs-dist
+        run: npm run vendor:pdfjs
+      - name: Verify local PDF.js assets
+        env:
+          PDFJS_DIST_DIR: ${{ runner.temp }}/oracle-pdfjs/node_modules/pdfjs-dist
+        run: npm run vendor:pdfjs:check
       - run: npm install --no-audit --no-fund
       # Never regenerate here: CI must fail when a stale cache fingerprint is committed.
       - run: npm run sw:cache:check
