@@ -1,3 +1,25 @@
+# Current continuation checkpoint — 2026-12-05 (after PR #200)
+
+This checkpoint supersedes older notes below that say page-linked PDF chunks are pending.
+
+- Verified `main`: `a8b0df07e7c75cfc944060381a70e814c38a0558`.
+- PR #193 delivered local PDF.js and selectable text extraction; PR #197 added batched extraction, progress and cancellation; PR #199 added explicit IndexedDB save/reopen/delete; PR #200 added page-linked chunks and lazy migration from the earlier text-only IndexedDB format. These are merged.
+- Saved PDF text remains opt-in, local to IndexedDB, limited to 25 documents and 5 MB extracted text per document. It is not uploaded or included in the Study Hub JSON backup.
+- PDF limits remain 50 MB per source file, 300 extracted pages and 5 MB of extracted page text. OCR is not included.
+- PR #194 delivered local task history with generic metadata only. Interrupted tasks are marked interrupted and never auto-resumed.
+- Current branch `agent/document-page-citations` adds validated source/page citation formatting and a Study Hub preview action. It is not merged until checks pass. Citations are not yet automatically attached to AI-generated answers.
+- Remaining document-reader stages: reading positions/bookmarks (#66), DOCX/PPTX/XLSX/TXT import (#67–#70), OCR (#71–#72), one consolidated explainer/summary path (#73–#76), and read-aloud (#77). Reconcile #78 with the merged #191 CSV/XLSX export.
+- PR #145 remains held; current main already includes its important launcher and helper-origin protections.
+- No Android, wearable or hardware behavior was changed by PRs #193, #194, #197, #199 or #200.
+
+## Current next steps
+
+1. Finish and validate local source/page citation previews (#65).
+2. Add reading positions/bookmarks (#66) without implying cross-device sync.
+3. Port document formats and OCR in dependency order with file-type, size and memory limits.
+4. Keep AI answer citations grounded in actual stored chunks; do not infer missing source pages.
+5. Preserve Node 20/22, cache-fingerprint, PWA, secret-scan, browser, Windows and Pages/Lighthouse checks.
+
 # Current continuation checkpoint — 2026-12-05 (after PR #199)
 
 This checkpoint supersedes older notes below that describe extracted PDF text as unpersisted or say task history is pending.
