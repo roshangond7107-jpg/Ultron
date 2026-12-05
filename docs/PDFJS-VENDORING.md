@@ -23,3 +23,7 @@ Keep the browser module and worker on the exact same pinned version. To upgrade,
 ## Study Hub limits
 
 PDF preview uses the browser's local file URL. Text extraction uses PDF.js locally and is limited to files up to 50 MB, the first 300 pages, and 5 MB of extracted text in this initial slice. Batched extraction, progress reporting and cancellation are available. Extracted text is saved only after an explicit **Save text to library** action; saved text lives in browser IndexedDB, can be reopened or deleted in Study Hub, and is not uploaded or included in the Study Hub JSON backup. The local library is limited to 25 documents and 5 MB of text per document. Scanned-page OCR, page-linked chunks, citations and reading-position sync remain later stages. No PDF contents are uploaded by this workflow.
+
+## Page-aware chunks
+
+Each extracted page is retained as a separate local page record. The IndexedDB document store builds overlapping text chunks (1,200 characters by default, with up to 150 characters of overlap) and records the exact source page number, character offsets, and document-scoped chunk ID. Chunks never cross page boundaries. The database schema advances to version 2; existing saved text is upgraded lazily the first time it is opened, using its existing `[Page N]` markers. No text is sent to a server.
