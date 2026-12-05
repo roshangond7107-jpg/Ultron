@@ -8,6 +8,7 @@ import { formatDocumentCitations } from "../study/document-citations.js";
 import { readDocxArchive } from "../study/docx-reader.js";
 import { readPptxArchive } from "../study/pptx-reader.js";
 import { readXlsxArchive } from "../study/xlsx-reader.js";
+import { readTextDocument } from "../study/text-reader.js";
 
 const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_OFFICE_FILE_BYTES = 25 * 1024 * 1024;
@@ -1136,7 +1137,45 @@ export function mountStudyHubPanel({
   }
   docxInput.addEventListener("change", () => readOfficeFile(docxInput.files?.[0], "docx", docxStatus));
   pptxInput.addEventListener("change", () => readOfficeFile(pptxInput.files?.[0], "pptx", pptxStatus));
-  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus);
+  const textReaderLabel = el("p", {
+    textContent: "TEXT DOCUMENTS · TXT and Markdown are imported as plain text. Markdown is not rendered as HTML."
+  });
+  const textDocumentInput = el("input", {
+    className: "ui-field", type: "file", accept: ".txt,.md,.markdown,text/plain,text/markdown",
+    "aria-label": "Choose a TXT or Markdown file"
+  });
+  const textDocumentStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  textDocumentStatus.textContent = "Choose a text file to save it to the local document library.";
+  textDocumentInput.addEventListener("change", async () => {
+    const file = textDocumentInput.files?.[0];
+    if (!file) return;
+    try {
+      textDocumentStatus.textContent = "Reading text locally…";
+      const result = await readTextDocument(file);
+      const id = result.fileType + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      await study.documents.save({
+        id,
+        name: result.name,
+        fileType: result.fileType,
+        pages: [{ pageNumber: 1, text: result.text }],
+        pageCount: 1,
+        pagesExtracted: 1,
+        complete: true
+      });
+      pdfTextOutput.value = result.text;
+      pdfControlsHost.append(pdfTextOutput);
+      activeSavedDocumentId = id;
+      currentPdfExtractionResult = null;
+      savePdfTextBtn.hidden = true;
+      await refreshSavedDocuments();
+      textDocumentStatus.textContent = "Imported " + result.name + " locally (" +
+        result.characterCount.toLocaleString() + " characters, " + result.lineCount + " lines).";
+    } catch (error) {
+      textDocumentStatus.textContent = error.message || "Could not read this text document.";
+    } finally { textDocumentInput.value = ""; }
+  });
+
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus);
   void refreshSavedDocuments();
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
