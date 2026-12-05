@@ -31,7 +31,8 @@ export function mountStudyHubPanel({
   confirmAction = message => (typeof globalThis.confirm === "function" ? globalThis.confirm(message) : true),
   documentRef = globalThis.document,
   createObjectUrl = file => URL.createObjectURL(file),
-  revokeObjectUrl = url => URL.revokeObjectURL(url)
+  revokeObjectUrl = url => URL.revokeObjectURL(url),
+  loadPdfJsImpl = loadPdfJs
 } = {}) {
   if (!mount || !study || !documentRef || mount.dataset.ready === "true") return null;
   mount.dataset.ready = "true";
@@ -792,7 +793,7 @@ export function mountStudyHubPanel({
     pdfTextOutput.value = "";
     let pdfDocument = null;
     try {
-      const pdfjs = await loadPdfJs();
+      const pdfjs = await loadPdfJsImpl();
       pdfDocument = await pdfjs.getDocument({
         data: new Uint8Array(await file.arrayBuffer()),
         isEvalSupported: false
