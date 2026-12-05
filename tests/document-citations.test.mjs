@@ -54,3 +54,17 @@ test("rejects malformed collections and ignores forged citation labels", () => {
   assert.throws(() => appendDocumentCitations("Answer", null), /array/);
   assert.equal(appendDocumentCitations("Answer", [{ label: "[Fake.pdf, p. 99]" }]).text, "Answer");
 });
+
+test("labels Office citations by section and slide rather than PDF page", () => {
+  const docx = createDocumentCitation(
+    { documentId: "word", pageNumbers: [1] },
+    { id: "word", name: "Notes.docx", fileType: "docx" }
+  );
+  const pptx = createDocumentCitation(
+    { documentId: "slides", pageNumbers: [2, 3] },
+    { id: "slides", name: "Lecture.pptx", fileType: "pptx" }
+  );
+  assert.equal(docx.label, "[Notes.docx, section 1]");
+  assert.equal(pptx.label, "[Lecture.pptx, slides 2–3]");
+  assert.equal(appendDocumentCitations("Overview", [pptx]).text, "Overview [Lecture.pptx, slides 2–3]");
+});
