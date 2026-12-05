@@ -20,7 +20,7 @@ export function chunkPdfPages(pages, { documentId, maxChars = DEFAULT_MAX_CHARS 
       throw new TypeError("Each PDF page must have a unique positive page number.");
     }
     seenPages.add(pageNumber);
-    if (!source) continue;
+    if (!source.trim()) continue;
 
     let start = 0;
     while (start < source.length) {
