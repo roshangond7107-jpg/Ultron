@@ -414,7 +414,9 @@ test("Study Hub reads DOCX and PPTX locally and saves source-aware Office text",
   const output = mount.findAll(n => n.getAttribute("aria-label") === "Extracted PDF text")[0];
   assert.match(output.value, /\[Slide 2\]/);
   assert.ok(output.value.indexOf("[Slide 2]") < output.value.indexOf("[Slide 10]"));
-  const showCitations = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SHOW PAGE CITATIONS")[0];
+  const lectureRow = mount.findAll(n => n.className === "study-inline-form study-saved-document" &&
+    n.children.some(child => child.textContent.includes("Lecture.pptx")))[0];
+  const showCitations = lectureRow.findAll(n => n.tagName === "BUTTON" && n.textContent === "SHOW PAGE CITATIONS")[0];
   await Promise.all(showCitations.handlers.click.map(handler => handler()));
   const citationLabels = mount.findAll(n => n.textContent.includes("Lecture.pptx"));
   assert.ok(citationLabels.some(n => n.textContent.includes("slides 2, 10")));
