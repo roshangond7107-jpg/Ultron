@@ -345,3 +345,33 @@ html[data-assistant-mode="ultron"] #dashboardDrawer{
 label.telemetry-note{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--fg)}
 label.telemetry-note input[type="checkbox"]{accent-color:var(--glow);flex:none}
 #systemsMount select.telemetry-action{width:100%;max-width:100%}
+
+/* Voice assistant controls */
+.voice-actions{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
+.voice-settings{display:grid;gap:10px;min-width:0;width:100%;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface-2)}
+.voice-settings legend{padding:0 6px;color:var(--glow);font:10px ui-monospace,monospace;letter-spacing:.14em}
+.voice-settings label{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);align-items:center;gap:10px;min-width:0;color:var(--fg);font-size:12px}
+.voice-settings label:has(input[type="checkbox"]){grid-template-columns:auto minmax(0,1fr)}
+.voice-settings select,.voice-settings input[type="text"]{width:100%;min-width:0;padding:8px;border:1px solid var(--line-hot);border-radius:var(--radius-sm);background:var(--surface);color:var(--fg);font:inherit}
+.voice-settings input[type="range"]{width:100%;min-width:0;accent-color:var(--glow)}
+.voice-settings input[type="checkbox"]{width:18px;height:18px;flex:none;accent-color:var(--glow)}
+.voice-settings .voice-actions{justify-content:flex-start}
+.voice-profile-status{color:var(--dim);font:11px ui-monospace,monospace;overflow-wrap:anywhere}
+.wake-phrase-settings{display:grid;gap:8px;min-width:0;width:100%;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel)}
+.wake-phrase-settings legend{padding:0 5px;color:var(--glow);font:10px ui-monospace,monospace;letter-spacing:.1em}
+.wake-phrase-settings label{display:flex;align-items:center;gap:8px;min-width:0;color:var(--fg);font-size:12px}
+.wake-phrase-settings input[type="text"]{width:100%;min-width:0;padding:8px;border:1px solid var(--line-hot);border-radius:var(--radius-sm);background:var(--surface);color:var(--fg)}
+.wake-phrase-settings input[type="checkbox"]{width:18px;height:18px;flex:none;accent-color:var(--glow)}
+.voice-preview{display:grid;gap:8px;width:100%;margin:8px 0;padding:12px;border:1px solid var(--line-hot);border-radius:var(--radius-lg);background:var(--surface-2)}
+.voice-preview[hidden]{display:none}
+.voice-preview h2{margin:0;color:var(--glow);font:600 11px ui-monospace,monospace;letter-spacing:.1em}
+.voice-preview p{margin:0;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.voice-preview-actions{display:flex;gap:8px;flex-wrap:wrap}
+.voice-preview-actions button{min-height:40px;flex:1 1 120px}
+#voiceHelpDialog{max-width:min(560px,92vw);max-height:82vh;overflow:auto;border:1px solid var(--line-hot);border-radius:var(--radius-lg);background:var(--surface);color:var(--fg);padding:18px}
+#voiceHelpDialog::backdrop{background:rgba(0,0,0,.72)}
+#voiceHelpDialog h2{margin:0 0 8px;color:var(--glow);font:600 13px ui-monospace,monospace;letter-spacing:.12em}
+#voiceHelpDialog dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;font-size:13px}
+#voiceHelpDialog dt{color:var(--glow);font:11px ui-monospace,monospace;letter-spacing:.08em;padding-top:2px}
+#voiceHelpDialog dd{margin:0;color:var(--fg);overflow-wrap:anywhere}
+@media(max-width:420px){.voice-settings label{grid-template-columns:1fr}.voice-settings label:has(input[type="checkbox"]){grid-template-columns:auto minmax(0,1fr)}}

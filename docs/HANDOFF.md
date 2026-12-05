@@ -246,3 +246,13 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - Added a request-wide exception boundary and explicit JSON-object validation for `/api/chat`; malformed paths and null/array/scalar bodies have regression tests.
 - Regression coverage is in `tests/server.test.mjs`; Node 20/22, service-worker cache, PWA and Chromium smoke checks passed on the final PR head/merge baseline.
 - Owner follow-up: delete the old local `agents/windows/pairing-token` file and restart the Windows helper to generate a fresh token. This is a local action and is not performed by repository changes.
+
+
+## Bilingual Hindi/English/Hinglish voice assistant — 2026-12-05
+
+- Branch: `codex/voice-assistant-v1`, PR #173. Merged `origin/main` `e6a0f03` into the branch to resolve drift; no rebase and no force-push.
+- Consolidated the existing voice modules into one command path instead of duplicating them: `command-language.js` is the single English/Hindi/Hinglish command-alias normalizer, `reply-language.js` owns reply/recognition language state, and `voice-commands.js` owns stop, mute, hands-free, wake-phrase, review and barge-in controls.
+- Voice features now include Hindi/Devanagari, Hinglish and English commands and spoken replies; adaptive recognition language that follows the last detected language; explicit "speak in Hindi/English/Hinglish" commands that update listening, replies and the saved per-mode profile together; conversation mode; push-to-talk; wake phrase; barge-in with a self-echo guard; review-before-run; voice picker; rate, pitch and volume controls; per-mode ORACLE/ULTRON voice profiles; localized errors and fallbacks; microphone denied/timeout handling; and a "Voice commands" help dialog.
+- Voice controls stay in the main VOICE panel. The dashboard Settings tab no longer moves `#voiceLanguage`, `#responseLanguage` or `#speechRate` into `#settingsMount`, and its copy points back to the main panel.
+- Local verification on the merged tree: `npm test` passed 348/348, `npm run sw:cache:check` passed with `oracle-618f368e8e06`, and `npm run pwa:check` passed 17/17. Fresh-service-worker Chromium smoke had no console errors and verified typed Hindi/Hinglish/English commands, preview run and cancel, wake-phrase persistence, ORACLE/ULTRON profile switching, denied-microphone fallback, the help dialog and reload persistence.
+- Final PR #173 ULTRON checks and Browser smoke (Playwright) are recorded after the merge in the follow-up status refresh.

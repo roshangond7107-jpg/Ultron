@@ -39,7 +39,7 @@ drawer.innerHTML =
   '<section class="drawer-section active" id="workspace-panel-systems" role="tabpanel" aria-labelledby="workspace-tab-systems" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device, AI provider consent, Windows helper and approval centre. No external AI runs without opt-in.</p><div id="systemsMount"></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-study" role="tabpanel" aria-labelledby="workspace-tab-study" data-section="study" hidden><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: tasks, focus timer, flashcards, notes, lessons, timetable and PDF reader.</p><div id="studyMount"></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-memory" role="tabpanel" aria-labelledby="workspace-tab-memory" data-section="memory" hidden><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section>' +
-  '<section class="drawer-section" id="workspace-panel-settings" role="tabpanel" aria-labelledby="workspace-tab-settings" data-section="settings" hidden><div class="drawer-card"><h3>VOICE &amp; DISPLAY</h3><p>Voice language, reply style and temporary network access.</p><div id="settingsMount"></div><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section>' +
+  '<section class="drawer-section" id="workspace-panel-settings" role="tabpanel" aria-labelledby="workspace-tab-settings" data-section="settings" hidden><div class="drawer-card"><h3>DISPLAY &amp; NETWORK</h3><p>Reply style, display preferences and temporary network access. Voice controls live in the main VOICE panel.</p><div id="settingsMount"></div><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section>' +
   '<section class="drawer-section" id="workspace-panel-diagnostics" role="tabpanel" aria-labelledby="workspace-tab-diagnostics" data-section="diagnostics" hidden><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-privacy" role="tabpanel" aria-labelledby="workspace-tab-privacy" data-section="privacy" hidden><div class="drawer-card"><h3>PRIVACY &amp; PERMISSIONS</h3><p>Study data stays in this browser on this device. No cloud sync is enabled.</p><div id="privacyMount"></div><button class="drawer-action" data-command="enable notifications">Request notification permission</button></div></section>';
 
@@ -142,13 +142,6 @@ function mountExisting() {
 }
 new MutationObserver(mountExisting).observe(document.body, { childList: true, subtree: true });
 mountExisting();
-
-const voice = $("voiceLanguage");
-const response = $("responseLanguage");
-const rate = $("speechRate");
-if (voice) $("settingsMount").append(voice.parentElement);
-if (response) $("settingsMount").append(response.parentElement);
-if (rate) $("settingsMount").append(rate.parentElement);
 
 const prefsKey = "oracle_reply_preferences";
 let prefs = { humour: "off", responseLength: "balanced" };

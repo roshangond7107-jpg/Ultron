@@ -2,7 +2,8 @@ export function createModeManager({
   getStorage = () => globalThis.localStorage,
   identity,
   button,
-  documentRef = globalThis.document
+  documentRef = globalThis.document,
+  onChange = () => {}
 } = {}) {
   const KEY = "oracle_mode";
   const valid = value => value === "ULTRON" ? "ULTRON" : "ORACLE";
@@ -21,6 +22,7 @@ export function createModeManager({
     active = valid(mode);
     try { getStorage().setItem(KEY, active); } catch {}
     render();
+    onChange(active);
     return active;
   }
   function toggle() { return set(active === "ORACLE" ? "ULTRON" : "ORACLE"); }

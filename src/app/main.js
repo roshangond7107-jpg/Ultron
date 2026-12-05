@@ -1,13 +1,35 @@
 import { createLegacyStore, LEGACY_KEYS } from "./legacy-store.js";
 import { createModeManager } from "./mode-manager.js";
 import { safeCalculate } from "./safe-calculator.js";
-import { createSpeechTranscriptAccumulator } from "./speech-results.js";
 import { parseChatGPTCommand } from "./chatgpt-command.js";
+import { createVoiceProfileManager } from "./voice-profile.js";
+import { voiceFallbackMessage } from "./voice-fallback.js";
+import { resolveReplyLanguage, detectReplyLanguage, languageCommandState, resolveRecognitionLanguage } from "./reply-language.js";
+import { extractWakePhraseCommand, readWakePhraseSettings, writeWakePhraseSettings } from "./wake-phrase.js";
+import { normalizeCommandLanguage } from "./command-language.js";
+import { normalizeVoiceTranscript } from "./voice-preview.js";
+import { readVoiceSettings, writeVoiceSettings } from "./voice-settings.js";
+import { parseVoiceControl, canInterruptWhileSpeaking, isLikelyEcho } from "./voice-commands.js";
+import { createVoiceSession } from "./voice-session.js";
+import { createSpeechOutput } from "./speech-output.js";
+import { voiceReply } from "./voice-replies.js";
+import { localizeReply } from "./voice-localization.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
 const KEYS = LEGACY_KEYS;
-const modeManager = createModeManager({ identity: $("identity"), button: $("modeToggle") });
+let voiceProfiles = null;
+let refreshVoicePicker = () => {};
+const modeManager = createModeManager({
+  identity: $("identity"),
+  button: $("modeToggle"),
+  onChange: mode => {
+    adaptiveListenLanguage = "";
+    voiceProfiles?.apply(mode);
+    refreshVoicePicker();
+    voice?.setLanguage?.(recognitionLanguage());
+  }
+});
 // A small built-in lesson demonstrates the offline lesson workflow.
 try {
   const savedLessons = store.get('lessons');
@@ -21,22 +43,43 @@ try {
 } catch(e) {}
 const sites = {chatgpt:'https://chatgpt.com',youtube:'https://www.youtube.com',google:'https://www.google.com',gmail:'https://mail.google.com',whatsapp:'https://web.whatsapp.com',maps:'https://maps.google.com',instagram:'https://www.instagram.com',github:'https://github.com',wikipedia:'https://www.wikipedia.org'};
 let nested = false, capture = null, speaking = false, pending = null, quiz = null, watch = 0, lessonSession = null, studyStarted = null, wakeLock = null;
-const voiceLanguage = (() => {
-  let value = "en-IN";
-  try {
-    const saved = localStorage.getItem("oracle_voice_language");
-    if (saved === "hi-IN" || saved === "en-IN") value = saved;
-  } catch {}
-  const control = $("voiceLanguage");
-  if (control) {
-    control.value = value;
-    control.addEventListener("change", () => {
-      value = control.value === "hi-IN" ? "hi-IN" : "en-IN";
-      try { localStorage.setItem("oracle_voice_language", value); } catch {}
-    });
+const voiceSettings = readVoiceSettings();
+let wakePhraseSettings = readWakePhraseSettings();
+voiceProfiles = createVoiceProfileManager({
+  getMode: () => modeManager.get(),
+  languageControl: $("voiceLanguage"),
+  rateControl: $("speechRate"),
+  pitchControl: $("speechPitch"),
+  volumeControl: $("speechVolume"),
+  voiceControl: $("voicePicker"),
+  statusControl: $("voiceProfileStatus")
+});
+voiceProfiles.apply(modeManager.get());
+refreshVoicePicker = () => {
+  const control = $("voicePicker");
+  if (!control) return;
+  const savedURI = voiceProfiles.get().voiceURI;
+  const voices = "speechSynthesis" in window ? speechSynthesis.getVoices() : [];
+  control.replaceChildren();
+  const automatic = document.createElement("option");
+  automatic.value = "";
+  automatic.textContent = "Automatic (best match)";
+  control.append(automatic);
+  for (const voice of voices) {
+    const option = document.createElement("option");
+    option.value = voice.voiceURI;
+    option.textContent = voice.name + " (" + voice.lang + ")";
+    control.append(option);
   }
-  return { get: () => value };
-})();
+  control.disabled = voices.length === 0;
+  control.value = savedURI && voices.some(voice => voice.voiceURI === savedURI) ? savedURI : "";
+};
+if ("speechSynthesis" in window) {
+  if (typeof speechSynthesis.addEventListener === "function") speechSynthesis.addEventListener("voiceschanged", refreshVoicePicker);
+  else speechSynthesis.onvoiceschanged = refreshVoicePicker;
+}
+refreshVoicePicker();
+const voiceLanguage = { get: () => voiceProfiles.get().language };
 
 let activeReplyLanguage = "en";
 const responseLanguage = (() => {
@@ -45,42 +88,31 @@ const responseLanguage = (() => {
     const saved = localStorage.getItem("oracle_response_language");
     if (["auto", "hinglish", "hi", "en"].includes(saved)) value = saved;
   } catch {}
+  if (value !== "auto") activeReplyLanguage = value;
   const control = $("responseLanguage");
   if (control) {
     control.value = value;
     control.addEventListener("change", () => {
       value = ["auto", "hinglish", "hi", "en"].includes(control.value) ? control.value : "auto";
+      activeReplyLanguage = value === "auto" ? "en" : value;
+      adaptiveListenLanguage = "";
+      voice?.setLanguage?.(recognitionLanguage());
       try { localStorage.setItem("oracle_response_language", value); } catch {}
     });
   }
-  function detect(input) {
-    const value = String(input || "");
-    if (/[\u0900-\u097F]/.test(value)) return "hi";
-    if (/\b(kya|kaise|hai|hain|mujhe|mera|meri|kr|karo|karna|btao|batao|nahi|nahin|haan|achha|theek|kyu|kyun|tum|aap|abhi|kuch|kro|ka|ki|ko|se|mein|mai)\b/i.test(value)) return "hinglish";
-    return "en";
-  }
   return {
     get: () => value,
-    resolve: input => value === "auto" ? detect(input) : value,
-    setActiveFromInput: input => { activeReplyLanguage = value === "auto" ? detect(input) : value; },
+    set: next => {
+      value = ["auto", "hinglish", "hi", "en"].includes(next) ? next : "auto";
+      activeReplyLanguage = value === "auto" ? "en" : value;
+      if (control) control.value = value;
+      try { localStorage.setItem("oracle_response_language", value); } catch {}
+    },
+    resolve: input => resolveReplyLanguage(input, "auto", value),
+    setActiveFromInput: (input, override = "auto") => { activeReplyLanguage = resolveReplyLanguage(input, override, value); },
     current: () => activeReplyLanguage
   };
 })();
-function localizeReply(value) {
-  if (typeof value !== "string" || activeReplyLanguage === "en") return value;
-  const phrases = {
-    "That is not one of my commands. You can ask ChatGPT, or say help.": activeReplyLanguage === "hi" ? "यह कमांड अभी समझ नहीं आई। 'Help' बोलें या लिखें।" : "Yeh command abhi mujhe samajh nahi aayi. 'Help' bolo ya likho.",
-    "Note saved.": activeReplyLanguage === "hi" ? "नोट सेव हो गया है।" : "Note save ho gaya.",
-    "Task added.": activeReplyLanguage === "hi" ? "टास्क जोड़ दिया गया है।" : "Task add ho gaya.",
-    "Question saved.": activeReplyLanguage === "hi" ? "सवाल सेव हो गया है।" : "Question save ho gaya.",
-    "No notes yet.": activeReplyLanguage === "hi" ? "अभी कोई नोट्स सेव नहीं हैं।" : "Abhi koi notes saved nahi hain.",
-    "No tasks yet.": activeReplyLanguage === "hi" ? "अभी कोई टास्क नहीं है।" : "Abhi koi tasks nahi hain.",
-    "I could not read that sum. Check the expression and try again.": activeReplyLanguage === "hi" ? "गणना समझ नहीं आई। एक्सप्रेशन जाँचकर फिर कोशिश करें।" : "Calculation samajh nahi aayi. Expression check karke dobara try karo.",
-    "The AI request could not be completed.": activeReplyLanguage === "hi" ? "AI अनुरोध पूरा नहीं हो पाया। फिर कोशिश करें।" : "AI request complete nahi ho paayi. Dobara try karo."
-  };
-  return Object.entries(phrases).reduce((output, [english, translated]) => output.replaceAll(english, translated), value);
-}
-
 function add(text, mine, url){
   const row = document.createElement('div');
   row.className = 'msg-row' + (mine ? ' msg-me' : '');
@@ -111,26 +143,35 @@ function add(text, mine, url){
   $('log').scrollTop = $('log').scrollHeight;
   return row;
 }
-function say(text, url){
-  text = localizeReply(text);
-  $('mic').dataset.state = 'speaking';
+let spokenHistory = [];
+const speechOutput = createSpeechOutput({
+  synth: "speechSynthesis" in window ? window.speechSynthesis : null,
+  Utterance: window.SpeechSynthesisUtterance,
+  getVoices: () => "speechSynthesis" in window ? window.speechSynthesis.getVoices() : [],
+  onChunk: chunk => {
+    spokenHistory.push({ text: chunk, at: Date.now() });
+    if (spokenHistory.length > 4) spokenHistory.shift();
+  },
+  onState: state => {
+    speaking = state === "speaking";
+    const stop = $("stopSpeaking");
+    if (stop) { stop.disabled = !speaking; stop.hidden = !speaking; }
+    if (!listening) $('mic').dataset.state = state;
+  }
+});
+function say(text, url, localize = true){
+  if (localize) text = localizeReply(text, activeReplyLanguage);
   if (capture){ capture.push(text); if (url) add(text, false, url); return; }
   add(text, false, url);
-  if (!('speechSynthesis' in window)) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = voiceLanguage.get();
-  const rateControl = $("speechRate");
-  u.rate = rateControl ? Math.max(0.7, Math.min(1.3, Number(rateControl.value) || 1)) : 1;
-  speaking = true;
-  const stopBtn = $("stopSpeaking");
-  if (stopBtn) stopBtn.hidden = false;
-  u.onend = u.onerror = () => {
-    speaking = false;
-    $('mic').dataset.state = listening ? 'listening' : 'idle';
-    if (stopBtn) stopBtn.hidden = true;
-  };
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
+  if (voiceSettings.muted) { speaking = false; if (!listening) $('mic').dataset.state = 'idle'; return; }
+  const profile = voiceProfiles.get();
+  speechOutput.speak(text, {
+    lang: voiceLanguage.get(),
+    voiceURI: profile.voiceURI,
+    rate: profile.rate,
+    pitch: profile.pitch,
+    volume: profile.volume
+  });
 }
 function openUrl(msg, url){
   try { const target = new URL(url, location.href); if (!['https:','http:','tel:','sms:','mailto:'].includes(target.protocol)) return say('That link type is not allowed.'); if (['https:','http:'].includes(target.protocol) && !window.ULTRON?.isOnline?.()) return say("Network access is off. Say ‘go online’ to allow it temporarily, or keep working offline."); say(msg, target.href); }
@@ -138,7 +179,7 @@ function openUrl(msg, url){
 }
 const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const clockText = d => d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
-const dateText = d => d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const dateText = d => d.toLocaleDateString(activeReplyLanguage === 'hi' ? 'hi-IN' : 'en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const numbered = a => a.map((x,i)=>`${i+1}. ${x}`).join('\n');
 let lastCommandContext = null;
 const push = (k,v) => { const a=store.get(k);a.push(v);store.set(k,a);lastCommandContext={key:k,item:v,fingerprint:JSON.stringify(v),at:Date.now()};return v; };
@@ -289,50 +330,13 @@ async function lookup(topic){
     if (!r.ok) throw 0;
     const x = Object.values((await r.json()).query?.pages || {})[0];
     if (!x || !x.extract) return say('I found nothing on Wikipedia for ' + topic + '.', page);
-    say(x.title + ', from Wikipedia:\n' + x.extract, x.fullurl);
+    say(x.title + ', from Wikipedia:\n' + x.extract, x.fullurl, false);
   } catch (e) { say('I cannot fetch it from this copy of Oracle or this connection. Open Wikipedia instead.', page); }
 }
 let follow = null;
 function askFor(question, next){ follow = next; say(question); }
 function natural(c){
-  let t = String(c || '').trim().replace(/^((please|can you|could you|would you|will you|i want you to|i need you to|kindly)[,\s]+)+/i,'').replace(/^what's\b/i,'what is').replace(/[,\s]+please$/i,'');
-  if (/^(go online|go offline)$/i.test(t)) return t.toLowerCase();
-  const aliases = [
-    [/^नोट (?:बनाओ|लिखो)\s+(.+)$/u,'note $1'],
-    [/^(?:मेरे )?नोट्स (?:दिखाओ|पढ़ो)$/u,'read notes'],
-    [/^(?:मेरे )?टास्क (?:दिखाओ|बताओ)$/u,'my tasks'],
-    [/^टास्क जोड़ो\s+(.+)$/u,'add task $1'],
-    [/^टाइमर (?:लगाओ|चलाओ)\s+(.+)$/u,'set a timer for $1'],
-    [/^मुझे याद दिलाना\s+(.+)$/u,'remind me $1'],
-    [/^(?:मदद|सहायता)$/u,'help'],
-    [/^(?:ऑरैकल|ओरेकल) मोड$/u,'oracle mode'],
-    [/^अल्ट्रॉन मोड$/u,'ultron mode'],
-    [/^(?:note likho|note banao)\s+(.+)$/i,'note $1'],
-    [/^(?:notes dikhao|mere notes dikhao)$/i,'read notes'],
-    [/^(?:tasks dikhao|mere tasks dikhao)$/i,'my tasks'],
-    [/^(?:task add karo|mera task add karo)\s+(.+)$/i,'add task $1'],
-    [/^(?:timer lagao|timer chalao)\s+(.+)$/i,'set a timer for $1'],
-    [/^mujhe yaad dilana\s+(.+)$/i,'remind me $1'],
-    [/^(?:madad|help karo)$/i,'help'],
-    [/^oracle mode$/i,'oracle mode'],
-    [/^ultron mode$/i,'ultron mode']
-  ];
-  for (const [pattern,replacement] of aliases) if(pattern.test(t)) return t.replace(pattern,replacement).trim();
-  const rules = [
-    [/^(?:add|put) (.+?) (?:to|on|in) (?:my )?(?:tasks?|to.?do)(?: list)?$/i, 'add task $1'],
-    [/^(?:i (?:have|need) to) (.+)$/i, 'add task $1'],
-    [/^(?:make a note|write down|remember)(?: that| of)? (.+)$/i, 'note $1'],
-    [/^(?:what are my tasks|what do i (?:have|need) to do(?: today)?|show(?: me)? my tasks)$/i, 'my tasks'],
-    [/^(?:what are my notes|show me my notes)$/i, 'read notes'],
-    [/^wake me(?: up)? at (.+)$/i, 'set an alarm for $1'],
-    [/^(?:start|put) (?:a )?timer (?:for|of) (.+)$/i, 'set a timer for $1'],
-    [/^(?:what is my schedule|what classes do i have)(?: for| on)? ?(today|tomorrow|\w+day)?$/i, 'timetable $1'],
-    [/^(?:test me|quiz me)$/i, 'start quiz'],
-    [/^(?:launch|go to) (.+)$/i, 'open $1'],
-    [/^look up (.+)$/i, 'search for $1']
-  ];
-  for (const [r, to] of rules) if (r.test(t)) return t.replace(r, to).trim();
-  return t;
+  return normalizeCommandLanguage(c);
 }
 function followUp(c){
   const t = c.toLowerCase().trim();
@@ -476,14 +480,14 @@ function run(raw){
   if (l==='study summary') {const all=store.get('studySessions'),today=new Date().toDateString(),week=Date.now()-7*86400000,day=all.filter(x=>new Date(x.endedAt).toDateString()===today).reduce((n,x)=>n+x.minutes,0),wk=all.filter(x=>x.endedAt>=week).reduce((n,x)=>n+x.minutes,0),subjects={};all.forEach(x=>subjects[x.subject]=(subjects[x.subject]||0)+x.minutes);const weak=store.get('lessonResults').flatMap(x=>x.weakTopics||[]);return say('Study today: '+day+' min. Last 7 days: '+wk+' min.\n'+Object.entries(subjects).map(([k,v])=>k+': '+v+' min').join('\n')+'\nWeak topics: '+(weak.length?weak.join(', '):'None recorded yet.'));}
   if (l==='weak topics') {const weak=store.get('lessonResults').flatMap(x=>x.weakTopics||[]);return say(weak.length?numbered([...new Set(weak)]):'No weak topics recorded yet.');}
 
-  if (l === 'stop listening'){ $('hands').checked = false; if (voice && listening) voice.stop(); return say('Okay, I have stopped listening.'); }
+  if (l === 'stop listening'){ $('hands').checked = false; updateVoiceSettings({ handsFree: false }); voice?.stop?.(); return say('Okay, I have stopped listening.'); }
   if (follow){
     const next = follow; follow = null;
     if (/^(stop|cancel|never ?mind)$/.test(l)) return say('Okay, cancelled.');
     return next(c);
   }
   if (l === 'stop' || l === 'stop quiz'){
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    speechOutput.cancel();
     if (quiz){ quiz = null; return say('Quiz stopped.'); }
     return add('Okay.');
   }
@@ -606,8 +610,21 @@ Pending reminders: ${e.length}.`);
     const a = Math.min(+m[1], +m[2]), b = Math.max(+m[1], +m[2]); return say(String(a + Math.floor(Math.random()*(b-a+1))));
   }
   if (l === 'tell me a joke'){
-    const j = ['Why did the student eat his homework? The teacher said it was a piece of cake.','Why was the maths book sad? It had too many problems.','Parallel lines have so much in common. It is a shame they will never meet.'];
-    return say(j[Math.floor(Math.random()*j.length)]);
+    const language = responseLanguage.current();
+    const jokes = language === 'hi' ? [
+      'छात्र ने होमवर्क क्यों खाया? शिक्षक ने कहा था कि यह केक का टुकड़ा है।',
+      'गणित की किताब उदास क्यों थी? उसमें बहुत सारी समस्याएँ थीं।',
+      'समांतर रेखाओं में बहुत समानता है। अफ़सोस, वे कभी नहीं मिलेंगी।'
+    ] : language === 'hinglish' ? [
+      'Student ne homework kyun khaya? Teacher ne kaha tha ki yeh piece of cake hai.',
+      'Maths book udaas kyun thi? Usme bahut saare problems the.',
+      'Parallel lines mein bahut similarity hai. Afsos, woh kabhi milengi nahi.'
+    ] : [
+      'Why did the student eat his homework? The teacher said it was a piece of cake.',
+      'Why was the maths book sad? It had too many problems.',
+      'Parallel lines have so much in common. It is a shame they will never meet.'
+    ];
+    return say(jokes[Math.floor(Math.random()*jokes.length)]);
   }
   if ((m = c.match(/^my name is (.+)$/i))){ store.set('name', [m[1]]); return say('Nice to meet you, ' + m[1] + '.'); }
   if (l === 'who am i'){ const n = store.get('name')[0]; return say(n ? 'You are ' + n + '.' : 'Tell me by saying: my name is, then your name.'); }
@@ -665,86 +682,353 @@ Pending reminders: ${e.length}.`);
       language: responseLanguage.current(),
       preferences: (()=>{try{return JSON.parse(localStorage.getItem("oracle_reply_preferences")||"{}")}catch{return{}}})()
     }).then(result => {
-      if (result.ok) say(result.text);
-      else say(result.text || "The AI request could not be completed.");
+      if (result.ok) say(result.text, undefined, false);
+      else if (result.text) say(result.text, undefined, false);
+      else say("The AI request could not be completed.");
     }).catch(() => say("The AI request could not be completed. Please try again."));
     return;
   }
   say('That is not one of my commands. You can ask ChatGPT, or say help.', chatgpt(c));
 }
 const chatgpt = q => 'https://chatgpt.com/?q=' + encodeURIComponent(q);
-function handle(text){ add(text, true); responseLanguage.setActiveFromInput(text); run(text); }
+function handle(text){
+  const clean = String(text || "").trim();
+  if (!clean) return;
+  if (voicePreviewPending) hideVoicePreview();
+  add(clean, true);
+  responseLanguage.setActiveFromInput(clean);
+  const action = parseVoiceControl(clean);
+  if (action) return applyVoiceControl(action);
+  run(clean);
+}
 $('f').onsubmit = e => { e.preventDefault(); const v = $('t').value; $('t').value=''; if (v.trim()) handle(v); };
 $('modeToggle').onclick = () => {
   const next = modeManager.toggle();
   say(next + ' mode activated. Your conversation, saved data and commands remain shared.');
 };
 modeManager.render();
-$("stopSpeaking")?.addEventListener("click",()=>{if("speechSynthesis" in window)speechSynthesis.cancel();speaking=false;const stopBtn=$("stopSpeaking");if(stopBtn)stopBtn.hidden=true;$("mic").dataset.state=listening?"listening":"idle";status("Speech stopped.");});
 
 const status = t => $('status').textContent = t;
-const lit = on => { $('mic').classList.toggle('on', on); $('mic').dataset.state = on ? 'listening' : 'idle'; status(on ? 'Listening…' : 'Tap the core to speak'); };
+const lit = on => {
+  $('mic').classList.toggle('on', on);
+  $('mic').dataset.state = on ? 'listening' : 'idle';
+  $('mic').setAttribute('aria-pressed', String(on));
+  const cancel = $("cancelVoice");
+  if (cancel) cancel.disabled = !on;
+  status(on ? 'Listening…' : 'Tap the core to speak');
+};
 function heard(text){
-  text = text.trim();
-  if (!text || ($('hands').checked && speaking)) return false;
+  text = String(text || '').trim();
+  if (!text) return false;
   handle(text);
   return true;
 }
-const blocked = 'Microphone is blocked. Allow it for this page, then tap the core again. Typing still works.';
-let voice = null, listening = false;
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-function browserVoice(){
-  if (!SR) return null;
-  let rec;
-  const v = {
-    start(){
-      rec = new SR(); rec.lang = voiceLanguage.get();
-      const transcriptAccumulator = createSpeechTranscriptAccumulator();
-      rec.onresult = e => {
-        const transcript = transcriptAccumulator.push(e.results);
-        if (transcript) heard(transcript);
-        else {
-          const interim = Array.from(e.results || [])
-            .filter(result => !result.isFinal)
-            .map(result => result[0]?.transcript || "")
-            .join(" ").trim();
-          if (interim) status(interim);
-        }
-      };
-      rec.onerror = e => {        if (e.error === 'no-speech' || e.error === 'aborted') return;
-        $('hands').checked = false;
-        say(e.error === 'not-allowed' ? blocked : 'Microphone problem: ' + e.error);
-      };
-      rec.onend = () => { listening = false; lit(false); if ($('hands').checked) setTimeout(function again(){ if (speaking) return setTimeout(again, 400); if (!listening && $('hands').checked) v.start(); }, 400); };
-      try { rec.start(); listening = true; lit(true); } catch(e){}
-    },
-    stop(){ $('hands').checked = false; if (rec) rec.abort(); }
-  };
-  return v;
+function recognitionLanguage(){
+  return resolveRecognitionLanguage(voiceProfiles.get().language, adaptiveListenLanguage, responseLanguage.get());
+}
+let voice = null;
+let listening = false;
+let adaptiveListenLanguage = "";
+let voicePreviewPending = false;
+
+function voiceMessage(key) {
+  return voiceReply(key, activeReplyLanguage);
+}
+function syncVoiceSettings(){
+  const pairs = [["muteReplies", "muted"], ["previewVoice", "previewBeforeRun"], ["bargeIn", "bargeIn"], ["hands", "handsFree"]];
+  for (const [id, key] of pairs) { const el = $(id); if (el) el.checked = Boolean(voiceSettings[key]); }
+  if ($("wakePhraseEnabled")) $("wakePhraseEnabled").checked = wakePhraseSettings.enabled;
+  if ($("wakePhraseText")) $("wakePhraseText").value = wakePhraseSettings.phrase;
+}
+function updateVoiceSettings(patch){
+  Object.assign(voiceSettings, writeVoiceSettings(patch));
+  syncVoiceSettings();
+}
+function hideVoicePreview(){
+  const panel = $("voicePreview");
+  voicePreviewPending = false;
+  if (panel) { panel.hidden = true; panel.dataset.command = ""; }
+}
+function showVoicePreview(text){
+  const panel = $("voicePreview");
+  if (!panel || !$("voicePreviewText")) return heard(text);
+  voicePreviewPending = true;
+  $("voicePreviewText").textContent = text;
+  panel.dataset.command = text;
+  panel.hidden = false;
+  status("Review the transcript, then run or cancel.");
+  $("voicePreviewRun")?.focus();
+}
+function applyVoiceControl(action){
+  const languageState = languageCommandState(action);
+  if (languageState) {
+    adaptiveListenLanguage = languageState.adaptive;
+    voiceProfiles.setProfile(modeManager.get(), { language: languageState.profile });
+    responseLanguage.set(languageState.reply);
+    voice?.setLanguage?.(languageState.listen || recognitionLanguage());
+    say(voiceReply(languageState.message, languageState.voice));
+    return true;
+  }
+  switch (action) {
+    case "stop-listening":
+      $("hands").checked = false;
+      updateVoiceSettings({ handsFree: false });
+      voice?.stop?.();
+      status(voiceMessage("stopped"));
+      return true;
+    case "cancel-listening":
+      $("hands").checked = false;
+      updateVoiceSettings({ handsFree: false });
+      voice?.cancel?.();
+      status(voiceMessage("cancelled"));
+      return true;
+    case "stop-speaking":
+      speechOutput.cancel();
+      status("Speech stopped.");
+      return true;
+    case "mute":
+      updateVoiceSettings({ muted: true });
+      speechOutput.cancel();
+      add(voiceMessage("muted"));
+      return true;
+    case "unmute":
+      updateVoiceSettings({ muted: false });
+      say(voiceMessage("unmuted"));
+      return true;
+    case "voice-help":
+      $("voiceHelpButton")?.click();
+      return true;
+    case "hands-free-on":
+      $("hands").checked = true;
+      updateVoiceSettings({ handsFree: true });
+      startVoice(true);
+      say(voiceMessage("handsFreeOn"));
+      return true;
+    case "hands-free-off":
+      $("hands").checked = false;
+      updateVoiceSettings({ handsFree: false });
+      voice?.stop?.();
+      say(voiceMessage("handsFreeOff"));
+      return true;
+    case "preview-on":
+      updateVoiceSettings({ previewBeforeRun: true });
+      say(voiceMessage("previewOn"));
+      return true;
+    case "preview-off":
+      updateVoiceSettings({ previewBeforeRun: false });
+      hideVoicePreview();
+      say(voiceMessage("previewOff"));
+      return true;
+    case "barge-in-on":
+      updateVoiceSettings({ bargeIn: true });
+      say(voiceMessage("bargeInOn"));
+      return true;
+    case "barge-in-off":
+      updateVoiceSettings({ bargeIn: false });
+      say(voiceMessage("bargeInOff"));
+      return true;
+    default:
+      return false;
+  }
+}
+function processVoiceInput(raw){
+  const text = normalizeVoiceTranscript(raw);
+  if (!text) return false;
+  const command = extractWakePhraseCommand(text, wakePhraseSettings);
+  if (command === null) {
+    status('Say "' + wakePhraseSettings.phrase + '" before a command.');
+    return false;
+  }
+  if (!command) {
+    say(voiceMessage("listening"));
+    return true;
+  }
+  if (isLikelyEcho(command, spokenHistory)) return false;
+  const action = parseVoiceControl(command);
+  if (!action && voiceProfiles.get().language === "auto") {
+    const next = detectReplyLanguage(command) === "hi" ? "hi-IN" : "en-IN";
+    if (next !== adaptiveListenLanguage) {
+      adaptiveListenLanguage = next;
+      if ($("hands").checked) voice?.setLanguage?.(next);
+    }
+  }
+  const speakingNow = speechOutput.isSpeaking();
+  if (!canInterruptWhileSpeaking({
+    speaking: speakingNow,
+    bargeIn: voiceSettings.bargeIn,
+    action,
+    wakePhraseEnabled: wakePhraseSettings.enabled,
+    command
+  })) return false;
+  if (speakingNow) speechOutput.cancel();
+  if (action) return applyVoiceControl(action);
+  if (voicePreviewPending) return false;
+  if (voiceSettings.previewBeforeRun) { showVoicePreview(command); return true; }
+  return heard(command);
+}
+function noVoice(){ say(voiceReply("unsupported", activeReplyLanguage)); }
+
+function startVoice(continuous = $("hands").checked){
+  if (!voice) return noVoice();
+  if (speechOutput.isSpeaking()) speechOutput.cancel();
+  return voice.start({ lang: recognitionLanguage(), continuous });
 }
 function claudeVoice(d){
   d.onPartial(({text}) => { if (text) status(text); });
-  d.onFinal(({text}) => { if (heard(text) && !$('hands').checked) d.stop().catch(() => {}); });
+  d.onFinal(({text}) => {
+    const handled = processVoiceInput(text);
+    if (handled && !$("hands").checked) d.stop().catch(() => {});
+  });
   d.onState(({state, reason}) => {
-    listening = state !== 'idle'; lit(state === 'listening');
-    if (state === 'idle'){
-      $('hands').checked = false;
-      if (reason === 'not_granted') say(blocked);
-      else if (reason && !['stopped','viewer_stopped','hidden','dismissed'].includes(reason)) status('Voice stopped (' + reason + '). Tap to retry or type.');
+    listening = state !== "idle";
+    lit(state === "listening");
+    if (state === "idle"){
+      $("hands").checked = false;
+      updateVoiceSettings({ handsFree: false });
+      if (reason === "not_granted") say(voiceReply("micDenied", activeReplyLanguage));
+      else if (reason && !["stopped","viewer_stopped","hidden","dismissed"].includes(reason)) status("Voice stopped (" + reason + "). Tap to retry or type.");
     }
   });
-  return { start(){ d.start().catch(() => {}); }, stop(){ d.stop().catch(() => {}); } };
+  return {
+    start(){ d.start().catch(() => {}); },
+    stop(){ d.stop().catch(() => {}); },
+    cancel(){ d.stop().catch(() => {}); },
+    setLanguage(){},
+    isActive(){ return listening; }
+  };
 }
-function noVoice(){ say('Voice is not available here. Open this page in Chrome, or type your command.'); }
-if (window.claude && window.claude.use){
-  status('Connecting voice…');
-  window.claude.use('dictation').then(d => { voice = d ? claudeVoice(d) : null; status(d ? 'Tap the core to speak' : 'Voice not available here. Type below.'); });
-} else voice = browserVoice();
-$('mic').onclick = () => { if (!voice) return noVoice(); listening ? voice.stop() : voice.start(); };
-$('hands').onchange = () => {
-  if (!voice){ $('hands').checked = false; return noVoice(); }
-  if ($('hands').checked){ if (!listening) voice.start(); } else if (listening) voice.stop();
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const voiceSession = createVoiceSession({
+  lang: recognitionLanguage(),
+  onState: state => {
+    listening = state === "listening" || state === "requesting" || state === "restarting";
+    if (state === "listening") lit(true);
+    else if (state === "requesting") {
+      status("Allow microphone access in the browser prompt…");
+      const cancel = $("cancelVoice");
+      if (cancel) cancel.disabled = false;
+    }
+    else if (state === "restarting") {
+      status("Reconnecting microphone…");
+      const cancel = $("cancelVoice");
+      if (cancel) cancel.disabled = false;
+    }
+    else {
+      $("mic").classList.remove("on");
+      $("mic").dataset.state = "idle";
+      $("mic").setAttribute("aria-pressed", "false");
+      const cancel = $("cancelVoice");
+      if (cancel) cancel.disabled = true;
+      if ($("hands").checked) {
+        $("hands").checked = false;
+        updateVoiceSettings({ handsFree: false });
+      }
+      if (!$("hands").checked) status("Tap the core to speak");
+    }
+  },
+  onInterim: text => { if (text) status(text); },
+  onFinal: text => {
+    processVoiceInput(text);
+    if (!$("hands").checked) voiceSession.stop();
+  },
+  onError: ({ reason, fatal }) => {
+    if (reason === "no-speech" || reason === "aborted") return;
+    if (fatal) {
+      $("hands").checked = false;
+      updateVoiceSettings({ handsFree: false });
+    }
+    if (reason === "not-allowed" || reason === "service-not-allowed" || reason === "audio-capture") {
+      say(voiceReply("micDenied", activeReplyLanguage));
+    } else if (reason === "mic-timeout") {
+      say(voiceReply("micTimeout", activeReplyLanguage));
+    } else if (reason === "unsupported") {
+      noVoice();
+    } else {
+      say(voiceFallbackMessage(reason));
+    }
+  }
+});
+if (SR) {
+  voice = voiceSession;
+} else if (window.claude && window.claude.use) {
+  status("Connecting voice…");
+  window.claude.use("dictation").then(d => {
+    voice = d ? claudeVoice(d) : null;
+    status(d ? "Tap the core to speak" : "Voice not available here. Type below.");
+  });
+} else {
+  voice = voiceSession;
+}
+$("mic").onclick = () => {
+  if (!voice) return noVoice();
+  if (voice.isActive?.()) voice.stop();
+  else startVoice($("hands").checked);
 };
+$("hands").onchange = () => {
+  updateVoiceSettings({ handsFree: $("hands").checked });
+  if (!voice){ $("hands").checked = false; return noVoice(); }
+  if ($("hands").checked) startVoice(true);
+  else voice.stop();
+};
+$("cancelVoice")?.addEventListener("click", () => {
+  voice?.cancel?.();
+  $("hands").checked = false;
+  updateVoiceSettings({ handsFree: false });
+  status(voiceMessage("cancelled"));
+});
+$("stopSpeaking")?.addEventListener("click", () => {
+  speechOutput.cancel();
+  const stopBtn = $("stopSpeaking");
+  if (stopBtn) stopBtn.hidden = true;
+  status("Speech stopped.");
+});
+for (const [id, key] of [["muteReplies", "muted"], ["previewVoice", "previewBeforeRun"], ["bargeIn", "bargeIn"]]) {
+  const el = $(id);
+  if (!el) continue;
+  el.checked = Boolean(voiceSettings[key]);
+  el.addEventListener("change", () => {
+    updateVoiceSettings({ [key]: el.checked });
+    if (key === "muted" && el.checked) speechOutput.cancel();
+  });
+}
+$("wakePhraseEnabled")?.addEventListener("change", event => {
+  wakePhraseSettings = writeWakePhraseSettings({ enabled: event.target.checked });
+  syncVoiceSettings();
+});
+$("wakePhraseText")?.addEventListener("change", event => {
+  wakePhraseSettings = writeWakePhraseSettings({ phrase: event.target.value });
+  syncVoiceSettings();
+});
+$("voiceLanguage")?.addEventListener("change", () => {
+  adaptiveListenLanguage = "";
+  voice?.setLanguage?.(recognitionLanguage());
+});
+$("voiceHelpButton")?.addEventListener("click", () => {
+  const dialog = $("voiceHelpDialog");
+  if (!dialog || dialog.open) return;
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+});
+$("voiceHelpClose")?.addEventListener("click", () => {
+  const dialog = $("voiceHelpDialog");
+  if (!dialog) return;
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
+});
+$("voicePreviewRun")?.addEventListener("click", () => {
+  const text = $("voicePreview")?.dataset.command || "";
+  hideVoicePreview();
+  if (text) heard(text);
+});
+$("voicePreviewCancel")?.addEventListener("click", () => {
+  hideVoicePreview();
+  status(voiceMessage("cancelled"));
+});
+syncVoiceSettings();
+// A fresh page cannot keep a microphone session alive without a user gesture,
+// so do not show Conversation mode as enabled after a reload.
+if (voiceSettings.handsFree) updateVoiceSettings({ handsFree: false });
 const tick = () => $('clock').textContent = new Date().toLocaleTimeString('en-IN');
 if (typeof setInterval === 'function' && !window.noTick) setInterval(tick, 1000);
 tick();

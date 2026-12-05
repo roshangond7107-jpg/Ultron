@@ -1,0 +1,87 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createSpeechOutput } from "../src/app/speech-output.js";
+
+function fakeSynth() {
+  return {
+    spoken: [],
+    cancels: 0,
+    speak(utterance) { this.spoken.push(utterance); },
+    cancel() { this.cancels += 1; },
+    resume() {}
+  };
+}
+
+class FakeUtterance {
+  constructor(text) { this.text = text; }
+}
+
+test("speech output speaks chunks in order and reports speaking state", () => {
+  const synth = fakeSynth();
+  const states = [];
+  const chunks = [];
+  const output = createSpeechOutput({
+    synth,
+    Utterance: FakeUtterance,
+    getVoices: () => [{ voiceURI: "hi-1", lang: "hi-IN" }],
+    onState: state => states.push(state),
+    onChunk: chunk => chunks.push(chunk)
+  });
+
+  assert.equal(output.speak("One. Two.", { lang: "en-IN" }), true);
+  assert.equal(synth.spoken.length, 1);
+  assert.equal(synth.spoken[0].text, "One.");
+  assert.equal(output.isSpeaking(), true);
+  assert.deepEqual(chunks, ["One."]);
+
+  synth.spoken[0].onend();
+  assert.equal(synth.spoken.length, 2);
+  assert.equal(synth.spoken[1].text, "Two.");
+
+  synth.spoken[1].onend();
+  assert.equal(output.isSpeaking(), false);
+  assert.deepEqual(states, ["speaking", "idle"]);
+});
+
+test("a new reply cancels the previous queue and ignores stale callbacks", () => {
+  const synth = fakeSynth();
+  const output = createSpeechOutput({ synth, Utterance: FakeUtterance, getVoices: () => [] });
+
+  output.speak("First sentence. Second sentence.", { lang: "en-IN" });
+  const first = synth.spoken[0];
+  output.speak("Replacement.", { lang: "en-IN" });
+
+  assert.equal(synth.cancels >= 1, true);
+  first.onend();
+  assert.equal(synth.spoken.length, 2, "stale utterance must not enqueue another chunk");
+  assert.equal(synth.spoken[1].text, "Replacement.");
+});
+
+test("cancel stops speech and clears the queue", () => {
+  const synth = fakeSynth();
+  const output = createSpeechOutput({ synth, Utterance: FakeUtterance, getVoices: () => [] });
+  output.speak("A. B. C.", { lang: "en-IN" });
+  output.cancel();
+  assert.equal(output.isSpeaking(), false);
+  assert.deepEqual(output.getQueue(), []);
+  synth.spoken[0].onend();
+  assert.equal(synth.spoken.length, 1);
+});
+
+test("speech output degrades safely without a synthesiser", () => {
+  const output = createSpeechOutput({ synth: null, Utterance: null, getVoices: () => [] });
+  assert.equal(output.speak("Hello"), false);
+  assert.equal(output.isSpeaking(), false);
+  output.cancel();
+});
+
+test("utterance construction failures do not throw", () => {
+  const synth = fakeSynth();
+  const output = createSpeechOutput({
+    synth,
+    Utterance: class { constructor() { throw new Error("blocked"); } },
+    getVoices: () => []
+  });
+  assert.equal(output.speak("Hello"), true);
+  assert.equal(output.isSpeaking(), false);
+});
