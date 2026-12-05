@@ -1,10 +1,11 @@
 # Last known-good main commit
 
-- Commit: `ffc9ebbc404b7ffc9cd93d1fb8ff6a10b35faa36`
+- Commit: `bbbc381644bc11e4da08e5a8ec7d49b603432fe5`
 - Date: 2026-12-05
 - Branch: `main`
-- Scope: PR #170 merged CI cache verification, test-gated GitHub Pages deployment, and cache-only hosted offline behavior.
-- Required test evidence: ULTRON checks run `47456728501` passed on PR #170 head `cfb5911a294cfbb116d7371ecfc44c61553aa864`, including cache fingerprint, PWA checks, and Node 20/22 test suites.
-- Browser evidence: Chromium smoke run `47456728490` passed; Windows startup run `47456728480` passed.
-- This is the last verified main commit before the current security-hardening task. The current task is not part of this baseline until its own checks pass and it is merged.
-- Previous recorded last-good: `a6c773d059d301503923a828080f2ca765a00b60`.
+- Scope: PR #171 closes the local server's pairing-token static-file exposure, rejects non-loopback Host headers before API routing, and prevents malformed requests from terminating the server.
+- Required test evidence: ULTRON checks run `47482865896` passed on merge commit `bbbc381644bc11e4da08e5a8ec7d49b603432fe5`, including cache fingerprint, PWA readiness, and Node 20/22 test suites.
+- Browser evidence: Chromium smoke run `47482771352` passed on PR #171 head `5d48a1497258c946db5e0c6a39d39f6e1938c11f`.
+- Security boundary: static hosting allows only the app shell, service worker, manifest, app icons, and `src/` assets. The helper pairing token is no longer a public static asset.
+- Physical Windows helper restart and old-token deletion are owner-side follow-up steps and have not been performed by CI.
+- Previous recorded last-good: `ffc9ebbc404b7ffc9cd93d1fb8ff6a10b35faa36`.
