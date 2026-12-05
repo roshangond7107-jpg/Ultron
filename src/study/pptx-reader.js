@@ -75,7 +75,8 @@ export async function readPptxArchive(archive, {
   if (!result.length) throw new TypeError("No readable slide content was found.");
   return Object.freeze({
     slides: Object.freeze(result),
-    slideCount: slides.length,
+    slideCount: slides.at(-1).number,
+    slidesFound: slides.length,
     slidesExtracted: result.length,
     textChars,
     truncated,
