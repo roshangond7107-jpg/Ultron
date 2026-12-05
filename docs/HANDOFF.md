@@ -1,3 +1,16 @@
+# Current continuation checkpoint — 2026-12-05 (repository audit after PR #191)
+
+This checkpoint supersedes any older status statements below that describe PR #191 as draft/unmerged or claim that the main branch lacks the local table workflow.
+
+- Verified default branch: `main`, commit `95ee5365e367208496efe77a3966948fa1b0573c`.
+- PR #191 is merged and deployed. It provides local CSV/TSV table import, browser-local table storage, deletion, safe CSV export and dependency-free XLSX export. It does **not** extract content from PDF, DOCX, PPTX or XLSX files.
+- Current document-reader backlog #61–#78 is not merge-ready as a single stack. The prerequisite chain #54–#59 is blocked at #54 (dirty/conflicting against current main); #55–#59 are stacked on that chain. Do not retarget or merge the stack wholesale.
+- PR #61 is only the PDF.js local-vendoring foundation. Its current approach generates `vendor/pdfjs/` in `postinstall`, but the Pages workflow currently uploads the repository root without installing npm dependencies in the build job. As authored, the generated files would be absent from the deployed artifact and the service-worker precache would fail. A safe port must add deterministic asset generation to the Pages build artifact path (and install dependencies in the test job), preserve the current Node 20/22, cache-fingerprint, PWA and secret-scan checks, and test offline PDF extraction before advancing to #62.
+- Reader stack map: #61 local PDF.js; #62 batched/cancellable PDF extraction; #63 IndexedDB document persistence; #64 page-referenced chunks; #65 citations; #66 reading positions/bookmarks; #67 DOCX; #68 PPTX; #69 XLSX/CSV parsing; #70 TXT/Markdown; #71 OCR; #72 OCR quality; #73/#74 overlapping paragraph-explainer approaches; #75/#76 overlapping document-summary approaches; #77 read-aloud; #78 table export. #78's CSV/XLSX export overlaps functionality now delivered by #191 and must be reconciled rather than transplanted.
+- PR #145 remains non-mergeable and should not be merged. Its important launcher behavior (Node 20+ check, dependency setup, health polling, reuse of running services, optional helper startup) is already present in the current mainline launcher. Its helper-origin allowlist/CORS and offline-fetch allowlist protections are also present in current mainline. Current launcher has additional noninteractive flags. Only any demonstrably unique, still-missing tests or documentation should be ported after a focused diff review.
+- PR #190 task-journal runtime integration is dirty against main; do not merge blindly. The task-journal foundation remains separate from durable background execution; interrupted tasks must not auto-resume.
+- No code or deployment changes were made by this audit checkpoint. The next safe implementation slice is an isolated PDF.js foundation branch from current main, with the Pages asset-generation gap fixed before reader UI changes.
+
 ## Continuation checkpoint — 2026-12-05 (local table import/export)
 
 - PR #191 now implements a user-facing local CSV/TSV table workflow in Study Hub: import (5 MB / 50,000 rows / 256 columns / 25 saved tables), local persistence, deletion, CSV export and real XLSX export via a small built-in ZIP writer.
