@@ -108,7 +108,8 @@ test("rejects arbitrary user content and enforces file, text and page limits", a
   await assert.rejects(store.save({ id: "sw-x", name: "X.pdf", text: "text", prompt: "do not store" }), /Only document id/);
   await assert.rejects(store.save({ id: "sw-x", name: "X.pdf", text: "x".repeat(5 * 1024 * 1024 + 1) }), /5 MB local limit/);
   await assert.rejects(store.save({ id: "sw-x", name: "X.pdf", text: "x", pageCount: 100001 }), /page metadata/);
-  await assert.rejects(store.save({ id: "sw-x", name: "X.pdf", text: "x", pageCount: 2, pagesExtracted: 1, complete: true }), /page metadata/);\n  await assert.rejects(store.save({ id: "sw-x", name: "X.pdf", text: "x", pageCount: 500, pagesExtracted: 301, complete: false }), /page metadata/);
+  await assert.rejects(store.save({ id: "sw-x", name: "X.pdf", text: "x", pageCount: 2, pagesExtracted: 1, complete: true }), /page metadata/);
+  await assert.rejects(store.save({ id: "sw-x", name: "X.pdf", text: "x", pageCount: 500, pagesExtracted: 301, complete: false }), /page metadata/);
 });
 
 test("bounds the local document library and sanitizes display names", async () => {
