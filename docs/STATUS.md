@@ -299,3 +299,10 @@ The earlier dated progress sections below this executive summary are historical 
 - PR #145 remains on hold due to divergence; current mainline has newer Windows helper and launcher integration. No owner-machine verification is claimed.
 
 - GitHub Pages build and deployment both succeeded for main commit `6fe9aca73a9edc80315ed4ee02e968dc9280145c` (runs `47530304791` and `47530305589`).
+
+
+## XLSX workbook import in progress — 2026-12-05
+
+- Clean branch `agent/local-xlsx-workbook-import` is implementing multi-sheet XLSX import into the existing local Study Hub table store.
+- It uses pinned local JSZip, strict worksheet path checks, hardened XML parsing, bounded decompression/cell/text limits, and cached formula values only (no formula execution).
+- CSV/TSV import and CSV/XLSX export remain unchanged. The XLSX workbook import is not on main until all CI checks pass.
