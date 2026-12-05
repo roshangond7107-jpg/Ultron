@@ -836,7 +836,7 @@ export function mountStudyHubPanel({
       savedDocumentsHost.replaceChildren(...records.map(record => {
         const row = el("div", { className: "study-inline-form study-saved-document" });
         const label = el("p", {
-          textContent: `${record.name} · ${record.pagesExtracted}/${record.pageCount} pages · ${record.chunkCount} chunks${record.complete ? "" : " · partial"}`
+          textContent: `${record.name} · ${record.fileType === "pptx" ? record.pagesExtracted + " slides" : record.pagesExtracted + "/" + record.pageCount + " pages"} · ${record.chunkCount} chunks${record.complete ? "" : " · partial"}`
         });
         const openSavedBtn = button("OPEN SAVED TEXT", "drawer-action", async () => {
           try {
