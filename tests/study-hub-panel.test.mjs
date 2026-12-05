@@ -257,3 +257,45 @@ test("Study Hub imports a local CSV table and exposes real CSV/XLSX downloads", 
     else globalThis.localStorage = previousStorage;
   }
 });
+
+test("Study Hub extraction can be cancelled and keeps completed page text", async () => {
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000 });
+  const mount = new FakeNode("div");
+  let cancelButton;
+  const pdfjs = {
+    GlobalWorkerOptions: {},
+    getDocument: () => ({
+      promise: Promise.resolve({
+        numPages: 4,
+        getPage: async pageNumber => ({
+          getTextContent: async () => {
+            if (pageNumber === 1) {
+              assert.equal(cancelButton.disabled, false);
+              cancelButton.click();
+            }
+            return { items: [{ str: "Local page " + pageNumber }] };
+          }
+        }),
+        destroy: async () => {}
+      })
+    })
+  };
+  mountStudyHubPanel({
+    mount, study, documentRef: fakeDocument(),
+    loadPdfJsImpl: async () => pdfjs,
+    createObjectUrl: file => "blob:pdf-test-" + file.name,
+    revokeObjectUrl: () => {}
+  });
+  const input = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PDF file")[0];
+  input.files = [{ name: "cancel.pdf", size: 100, arrayBuffer: async () => new ArrayBuffer(1) }];
+  input.dispatchEvent("change");
+  cancelButton = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "CANCEL EXTRACTION")[0];
+  const extract = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "EXTRACT PDF TEXT")[0];
+  await Promise.all(extract.handlers.click.map(handler => handler()));
+  const output = mount.findAll(n => n.getAttribute("aria-label") === "Extracted PDF text")[0];
+  assert.match(output.value, /Local page 1/);
+  assert.doesNotMatch(output.value, /Local page 2/);
+  assert.equal(cancelButton.disabled, true);
+  const statuses = mount.findAll(n => n.getAttribute("aria-live") === "polite").map(n => n.textContent);
+  assert.ok(statuses.some(status => status.includes("Extraction cancelled after 1 of 4 pages")));
+});
