@@ -25,11 +25,18 @@ const PROFILES = {
   ORACLE: "You are ORACLE, the default assistant identity. Be calm, clear, conversational and helpful. Explain at an appropriate level.",
   ULTRON: "You are ULTRON, the advanced operating identity. Be focused, concise, strategic and execution-oriented. Never claim an action succeeded until verified."
 };
+const VENDOR_ASSETS = new Set([
+  "vendor/jszip/jszip.min.js",
+  "vendor/jszip/LICENSE.markdown",
+  "vendor/pdfjs/4.10.38/pdf.min.mjs",
+  "vendor/pdfjs/4.10.38/pdf.worker.min.mjs",
+  "vendor/pdfjs/4.10.38/LICENSE"
+]);
 const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml",
-  ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8"
+  ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8", ".markdown": "text/plain; charset=utf-8"
 };
 
 function isLoopbackAddress(address) {
@@ -307,8 +314,9 @@ export function createAppServer({
     const staticRootPath = path.resolve(staticRoot);
     const sourceRootPath = path.resolve(staticRootPath, "src");
     const isSourceAsset = relative.startsWith("src/") && target.startsWith(sourceRootPath + path.sep);
+    const isVendorAsset = VENDOR_ASSETS.has(relative);
     const isPublicRootAsset = ["index.html", "sw.js", "manifest.json", "icon-192.png", "icon-512.png"].includes(relative);
-    if (!isSourceAsset && !isPublicRootAsset) return send(res, 404, { error: "Not found." });
+    if (!isSourceAsset && !isVendorAsset && !isPublicRootAsset) return send(res, 404, { error: "Not found." });
     if (!target.startsWith(staticRootPath + path.sep) && target !== path.resolve(staticRootPath, "index.html")) {
       return send(res, 403, { error: "Path rejected." });
     }
@@ -319,6 +327,13 @@ export function createAppServer({
         const realSourceRoot = await fs.promises.realpath(sourceRootPath);
         if (!realSourceRoot.startsWith(realStaticRoot + path.sep) ||
             !realTarget.startsWith(realSourceRoot + path.sep)) {
+          return send(res, 404, { error: "Not found." });
+        }
+      }
+      if (isVendorAsset) {
+        const realVendorRoot = await fs.promises.realpath(path.resolve(staticRootPath, "vendor"));
+        if (!realVendorRoot.startsWith(realStaticRoot + path.sep) ||
+            !realTarget.startsWith(realVendorRoot + path.sep)) {
           return send(res, 404, { error: "Not found." });
         }
       } else if (realTarget !== path.resolve(realStaticRoot, relative)) {
