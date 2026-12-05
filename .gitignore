@@ -5,3 +5,4 @@ node_modules/
 .oracle-local/
 .DS_Store
 vendor/pdfjs/
+vendor/jszip/
