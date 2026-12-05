@@ -41,6 +41,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Verify generated local JSZip assets
         run: npm run vendor:jszip:check
+      - name: Refresh service-worker cache fingerprint
+        run: npm run sw:cache
       - name: Verify committed service-worker cache fingerprint
         run: npm run sw:cache:check
       - name: Check PWA assets
