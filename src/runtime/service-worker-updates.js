@@ -9,6 +9,7 @@ export function installServiceWorkerUpdatePrompt({
   let hadController = Boolean(serviceWorker.controller);
   let registration = null;
   let banner = null;
+  let updatePending = false;
   let disposed = false;
 
   const showPrompt = () => {
@@ -40,20 +41,26 @@ export function installServiceWorkerUpdatePrompt({
   };
 
   const onControllerChange = () => {
-    if (hadController) showPrompt();
-    else hadController = true;
+    if (hadController) {
+      updatePending = true;
+      showPrompt();
+    } else hadController = true;
   };
 
   const onVisibilityChange = () => {
-    if (documentRef.visibilityState !== "visible" || !registration?.update) return;
-    Promise.resolve(registration.update()).catch(() => {});
+    if (documentRef.visibilityState !== "visible") return;
+    if (updatePending) showPrompt();
+    if (registration?.update) Promise.resolve(registration.update()).catch(() => {});
   };
 
   const onUpdateFound = () => {
     const installing = registration?.installing;
     if (!installing?.addEventListener) return;
     installing.addEventListener("statechange", () => {
-      if (installing.state === "installed" && serviceWorker.controller) showPrompt();
+      if (installing.state === "installed" && serviceWorker.controller) {
+        updatePending = true;
+        showPrompt();
+      }
     });
   };
 
