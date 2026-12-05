@@ -22,6 +22,9 @@ test("extracts all pages in bounded batches and reports progress", async () => {
     yieldControl: async () => yields.push(true)
   });
   assert.equal(result.pagesExtracted, 12);
+  assert.equal(result.pages.length, 12);
+  assert.equal(result.pages[0].pageNumber, 1);
+  assert.equal(result.pages[0].text, "Text 1 continued");
   assert.equal(result.cancelled, false);
   assert.equal(result.truncated, false);
   assert.deepEqual(pdf.calls, Array.from({ length: 12 }, (_, i) => i + 1));
