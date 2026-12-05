@@ -437,3 +437,15 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - PR #145 remains open and held for conflict/dependency review. PR #175 remains a task-journal foundation only, not runtime-wired and not a background execution system.
 - Latest inventory snapshot: 154 branch refs, 85 open PRs. Branch deletion was not performed because the connected GitHub actions do not provide a safe branch-delete operation. Historical inventory rows remain preserved pending a complete per-branch diff/dependency audit.
 - Owner manual laptop/Android checks remain limited to app opening and button/mode-toggle behavior; no claims of full hardware/provider verification.
+
+
+## Current continuation — document-reader and laptop integration (2026-12-05)
+
+- Verified main baseline: `51534539657cecec81cb69b2a9c901f64aacb4d4`. PR #193 added the pinned, locally vendored PDF.js foundation; PR #197 added cancellable batched PDF extraction with progress and partial-text preservation; PR #204 added IndexedDB-backed reading positions and bookmarks with local revision/tombstone metadata.
+- PR #204 merged as `51534539657cecec81cb69b2a9c901f64aacb4d4`. Its Node 20/22, PWA/cache, secret-scan, Chromium and Windows startup checks passed. Main's ULTRON checks and GitHub Pages deployment also passed on this exact commit.
+- CSV/TSV local table import/export and XLSX export are already on main from the separate Study Hub table workflow. This is not the same as importing arbitrary XLSX workbooks or extracting embedded tables from PDFs/Office files.
+- PR #205 was based on the pre-bookmark mainline and became non-mergeable after #204 landed. Its DOCX/PPTX implementation is being ported to a fresh branch, `agent/office-readers-after-bookmarks`, so the document-store schema, bookmarks, citations, UI and service-worker assets can be integrated without overwriting #204.
+- The Office reader port uses pinned local JSZip assets and local XML parsing. It reads text only; it does not execute macros, embedded objects or external links. It includes file-size, XML-size, archive-entry, slide-count and extracted-text limits. Do not merge until fresh Node 20/22, PWA/cache, secret-scan, Chromium and Windows checks pass on the integrated branch.
+- PR #145 remains held: it is substantially behind and diverged from main. The current mainline already contains the Windows helper client/panel and a more recent launcher; no wholesale merge or cherry-pick from #145 is justified. The Office-reader integration adds only the needed launcher check for missing generated local reader assets.
+- Still pending after Office integration: audit the remaining legacy reader PRs for features already on main, then decide whether XLSX workbook import, TXT/Markdown, OCR, summaries, explainers and read-aloud should be ported as isolated, tested features. No claim of OCR support for scanned PDFs.
+- The owner's physical Windows laptop verification remains separate from CI. CI smoke tests do not prove that the owner's local install is updated or that every local button works.
