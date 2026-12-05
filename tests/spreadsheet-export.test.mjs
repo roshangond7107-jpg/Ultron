@@ -29,7 +29,7 @@ test("XLSX strips XML control characters and makes worksheet names unique and va
     { name: "Bad:Name", rows: [["Second"]] }
   ]);
   const text = new TextDecoder().decode(bytes);
-  assert.doesNotMatch(text, /\u0001/);
+  assert.ok(text.includes("<t xml:space=\"preserve\">AB</t>"), "XML cell text must not contain forbidden control characters");
   assert.match(text, /Bad Name/);
   assert.match(text, /Bad Name 2/);
 });
