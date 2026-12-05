@@ -1,4 +1,4 @@
-const C = 'oracle-6ccabe6e174d';
+const C = 'oracle-ca150cc3b309';
 const IS_LOCAL_SERVER = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname);
 let networkModeUpdates = Promise.resolve();
 self.addEventListener('message', e => {
