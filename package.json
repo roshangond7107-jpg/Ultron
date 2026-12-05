@@ -11,6 +11,16 @@
     "pwa:check": "node scripts/check-pwa-readiness.mjs",
     "prestart": "npm run sw:cache",
     "vendor:pdfjs": "node scripts/copy-pdfjs.mjs",
-    "vendor:pdfjs:check": "node scripts/copy-pdfjs.mjs --check"
+    "vendor:pdfjs:check": "node scripts/copy-pdfjs.mjs --check",
+    "vendor:jszip": "node scripts/copy-jszip.mjs",
+    "vendor:jszip:check": "node scripts/copy-jszip.mjs --check",
+    "postinstall": "npm run vendor:pdfjs && npm run vendor:jszip"
+  },
+  "dependencies": {
+    "pdfjs-dist": "4.10.38",
+    "jszip": "3.10.1"
+  },
+  "devDependencies": {
+    "@xmldom/xmldom": "0.8.11"
   }
 }
