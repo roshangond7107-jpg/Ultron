@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { chromium } from "playwright";
+import JSZip from "jszip";
 
 const baseUrl = process.env.ORACLE_BASE_URL || "http://127.0.0.1:3000";
 const launchOptions = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
@@ -141,6 +142,27 @@ try {
   const xlsxBytes = Buffer.concat(xlsxChunks);
   assert.deepEqual(Array.from(xlsxBytes.subarray(0, 4)), [0x50, 0x4b, 0x03, 0x04], "XLSX download must be a real ZIP workbook");
   assert.equal(await page.locator('#studyMount button').filter({ hasText: /^DELETE$/ }).last().count(), 1);
+  const workbookZip = new JSZip();
+  const workbookMain = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+  const workbookRel = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const packageRel = 'xmlns="http://schemas.openxmlformats.org/package/2006/relationships"';
+  workbookZip.file("xl/workbook.xml", '<workbook ' + workbookMain + ' ' + workbookRel + '><sheets><sheet name="Biology" sheetId="1" r:id="rId1"/><sheet name="Chemistry" sheetId="2" r:id="rId2"/></sheets></workbook>');
+  workbookZip.file("xl/_rels/workbook.xml.rels", '<Relationships ' + packageRel + '><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>');
+  workbookZip.file("xl/worksheets/sheet1.xml", '<worksheet ' + workbookMain + '><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Cell</t></is></c></row><row r="2"><c r="A2"><f>1+1</f><v>2</v></c></row></sheetData></worksheet>');
+  workbookZip.file("xl/worksheets/sheet2.xml", '<worksheet ' + workbookMain + '><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Ionic bond</t></is></c></row></sheetData></worksheet>');
+  const workbookBytes = await workbookZip.generateAsync({ type: "nodebuffer" });
+  await page.locator('#studyMount input[aria-label="Import XLSX workbook"]').setInputFiles({
+    name: "oracle-workbook-smoke.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: workbookBytes
+  });
+  await page.getByText(/Imported 2 sheet\(s\) from oracle-workbook-smoke\.xlsx locally/i).waitFor({ timeout: 10000 });
+  const workbookTables = await page.evaluate(() => JSON.parse(localStorage.getItem("oracle_study_document_tables_v1") || "[]")
+    .filter(item => item.name.startsWith("oracle-workbook-smoke.xlsx")));
+  assert.equal(workbookTables.length, 2, "both XLSX worksheets should be stored locally");
+  assert.equal(workbookTables[0].rows[1][0], "2", "browser import should preserve cached formula values without evaluating formulas");
+  assert.match(await page.locator("#studyMount").textContent(), /cached values only/);
+
 
   await page.locator('[data-tab="settings"]').click();
   await page.locator("#responseLanguage").selectOption("hinglish");
