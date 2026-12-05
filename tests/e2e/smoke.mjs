@@ -120,7 +120,7 @@ try {
   await tableInput.setInputFiles({
     name: "oracle-export-smoke.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from('Topic,Fact\\nCell,Membrane\\nFormula,=1+1\\n')
+    buffer: Buffer.from('Topic,Fact\nCell,Membrane\nFormula,=1+1\n')
   });
   await page.getByText(/Imported oracle-export-smoke\.csv locally/i).waitFor({ timeout: 5000 });
   const csvDownloadPromise = page.waitForEvent("download");
@@ -130,7 +130,7 @@ try {
   const csvStream = await csvDownload.createReadStream();
   let csvContent = "";
   for await (const chunk of csvStream) csvContent += chunk.toString("utf8");
-  assert.match(csvContent, /' =1\+1|','=1\+1|"'=1\+1"/, "CSV export must neutralize formula cells");
+  assert.ok(csvContent.includes("\"\x27=1+1\""), "CSV export must neutralize formula cells: " + JSON.stringify(csvContent));
   const xlsxDownloadPromise = page.waitForEvent("download");
   await page.locator('#studyMount button').filter({ hasText: /^XLSX$/ }).last().click();
   const xlsxDownload = await xlsxDownloadPromise;
