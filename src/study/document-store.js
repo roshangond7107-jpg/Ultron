@@ -1,7 +1,7 @@
 import { chunkPdfPages } from "./pdf-chunker.js";
 
 const DB_NAME = "oracle-study-documents";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE = "documents";
 const MAX_DOCUMENTS = 25;
 const MAX_TEXT_CHARS = 5 * 1024 * 1024;
@@ -73,6 +73,8 @@ function metadata(record) {
     pageCount: record.pageCount,
     pagesExtracted: record.pagesExtracted,
     chunkCount: record.chunkCount,
+    readingPosition: record.readingPosition || null,
+    bookmarkCount: Array.isArray(record.bookmarks) ? record.bookmarks.filter(item => !item.deletedAt).length : 0,
     complete: record.complete,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt
@@ -155,20 +157,23 @@ export function createDocumentStore(options = {}) {
     let value = await run("readonly", store => store.get(id));
     if (!value) return null;
 
-    if (value.schemaVersion !== 2 || !Array.isArray(value.pages)) {
+    if (value.schemaVersion !== 3 || !Array.isArray(value.pages)) {
       let pages;
-      try { pages = normalizePages(pagesFromLegacyText(value.text)); } catch { return null; }
-      if (!pages.length) return null;
-      const pageCount = Math.max(Number(value.pageCount) || 0, pages.at(-1)?.pageNumber || pages.length);
+      try {
+        pages = normalizePages(Array.isArray(value.pages) ? value.pages : pagesFromLegacyText(value.text));
+      } catch { return null; }
+      const pageCount = Math.max(Number(value.pageCount) || 0, pages.at(-1)?.pageNumber || 0);
       const pagesExtracted = pages.length;
       const migrated = {
-        schemaVersion: 2,
+        schemaVersion: 3,
         id: value.id,
         name: cleanName(value.name),
         pages,
         pageCount,
         pagesExtracted,
         chunkCount: chunkPdfPages(pages, { documentId: value.id }).length,
+        readingPosition: value.readingPosition || null,
+        bookmarks: Array.isArray(value.bookmarks) ? value.bookmarks : [],
         complete: value.complete === true && pagesExtracted === pageCount,
         createdAt: Number(value.createdAt) || timestamp(),
         updatedAt: Number(value.updatedAt) || timestamp()
@@ -198,6 +203,8 @@ export function createDocumentStore(options = {}) {
         pageCount: Number(record.pageCount) || 0,
         pagesExtracted: Number(record.pagesExtracted) || 0,
         chunkCount: 0,
+        readingPosition: null,
+        bookmarkCount: 0,
         complete: record.complete === true,
         createdAt: Number(record.createdAt) || 0,
         updatedAt: Number(record.updatedAt) || 0
@@ -214,11 +221,10 @@ export function createDocumentStore(options = {}) {
     const name = cleanName(input.name);
     if (!ID_PATTERN.test(id) || !name) throw new TypeError("A valid document id and name are required.");
     const pages = normalizePages(input.pages ?? pagesFromLegacyText(input.text));
-    if (!pages.length) throw new TypeError("At least one extracted page is required.");
-    const pageCount = Number(input.pageCount ?? pages.at(-1).pageNumber);
+    const pageCount = Number(input.pageCount ?? pages.at(-1)?.pageNumber ?? 0);
     const pagesExtracted = Number(input.pagesExtracted ?? pages.length);
     const complete = input.complete === undefined ? true : input.complete;
-    if (!Number.isInteger(pageCount) || pageCount < pages.at(-1).pageNumber || pageCount > MAX_PAGES ||
+    if (!Number.isInteger(pageCount) || pageCount < (pages.at(-1)?.pageNumber || 0) || pageCount > MAX_PAGES ||
         !Number.isInteger(pagesExtracted) || pagesExtracted !== pages.length ||
         typeof complete !== "boolean" || (complete && pagesExtracted !== pageCount)) {
       throw new TypeError("Document page metadata is invalid.");
@@ -235,13 +241,15 @@ export function createDocumentStore(options = {}) {
       if (current.length >= limit) throw new RangeError("Local document library is full. Remove a saved document first.");
     }
     const record = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       id,
       name,
       pages,
       pageCount,
       pagesExtracted,
       chunkCount: chunkPdfPages(pages, { documentId: id }).length,
+      readingPosition: previous?.readingPosition || null,
+      bookmarks: previous?.bookmarks || [],
       complete,
       createdAt: previous?.createdAt ?? updatedAt,
       updatedAt
@@ -254,6 +262,100 @@ export function createDocumentStore(options = {}) {
     const record = await get(id);
     if (!record) return Object.freeze([]);
     return chunkPdfPages(record.pages, { ...options, documentId: record.id });
+  }
+
+  async function ensure({ id, name, pageCount = 0 } = {}) {
+    const key = typeof id === "string" ? id.trim() : "";
+    const safeName = cleanName(name);
+    if (!ID_PATTERN.test(key) || !safeName) throw new TypeError("A valid document id and name are required.");
+    const existing = await get(key);
+    if (existing) return metadata(existing);
+    const count = Number(pageCount);
+    if (!Number.isInteger(count) || count < 0 || count > MAX_PAGES) throw new TypeError("Document page count is invalid.");
+    const updatedAt = timestamp();
+    if (updatedAt === null) throw new Error("Document-store clock is unavailable.");
+    const current = await list();
+    if (current.length >= limit) throw new RangeError("Local document library is full. Remove a saved document first.");
+    const record = {
+      schemaVersion: 3, id: key, name: safeName, pages: [], pageCount: count,
+      pagesExtracted: 0, chunkCount: 0, readingPosition: null, bookmarks: [],
+      complete: false, createdAt: updatedAt, updatedAt
+    };
+    await run("readwrite", store => store.put(record));
+    return metadata(record);
+  }
+
+  function validatePage(record, page) {
+    const value = Math.floor(Number(page));
+    if (!Number.isSafeInteger(value) || value < 1 || (record.pageCount > 0 && value > record.pageCount)) {
+      throw new TypeError("Page must be between 1 and the document page count.");
+    }
+    return value;
+  }
+
+  function cleanBookmarkLabel(value, fallback) {
+    return String(value || fallback).replace(/[\\r\\n]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 100) || fallback;
+  }
+
+  async function getReadingPosition(id) {
+    const record = await get(id);
+    return record?.readingPosition ? Object.freeze({ ...record.readingPosition }) : null;
+  }
+
+  async function setReadingPosition(id, page) {
+    const record = await get(id);
+    if (!record) throw new Error("Saved document not found.");
+    const value = validatePage(record, page);
+    const updatedAt = timestamp();
+    if (updatedAt === null) throw new Error("Document-store clock is unavailable.");
+    const revision = (record.readingPosition?.revision || 0) + 1;
+    record.readingPosition = { page: value, updatedAt, revision, syncState: "local" };
+    record.updatedAt = updatedAt;
+    await run("readwrite", store => store.put(record));
+    return Object.freeze({ ...record.readingPosition });
+  }
+
+  async function getBookmarks(id, { includeDeleted = false } = {}) {
+    const record = await get(id);
+    if (!record) return Object.freeze([]);
+    return Object.freeze((record.bookmarks || [])
+      .filter(item => includeDeleted || !item.deletedAt)
+      .map(item => Object.freeze({ ...item }))
+      .sort((a, b) => a.page - b.page || a.createdAt - b.createdAt));
+  }
+
+  async function addBookmark(id, page, label) {
+    const record = await get(id);
+    if (!record) throw new Error("Saved document not found.");
+    const value = validatePage(record, page);
+    const createdAt = timestamp();
+    if (createdAt === null) throw new Error("Document-store clock is unavailable.");
+    const bookmark = {
+      id: "bookmark-" + createdAt.toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+      documentId: id, page: value, label: cleanBookmarkLabel(label, "Page " + value),
+      createdAt, updatedAt: createdAt, revision: 1, deletedAt: null, syncState: "local"
+    };
+    record.bookmarks = [...(record.bookmarks || []), bookmark];
+    record.updatedAt = createdAt;
+    await run("readwrite", store => store.put(record));
+    return Object.freeze({ ...bookmark });
+  }
+
+  async function removeBookmark(id, bookmarkId) {
+    const record = await get(id);
+    if (!record) return false;
+    const index = (record.bookmarks || []).findIndex(item => item.id === bookmarkId && !item.deletedAt);
+    if (index < 0) return false;
+    const updatedAt = timestamp();
+    if (updatedAt === null) throw new Error("Document-store clock is unavailable.");
+    const bookmark = record.bookmarks[index];
+    record.bookmarks[index] = {
+      ...bookmark, deletedAt: updatedAt, updatedAt,
+      revision: (bookmark.revision || 0) + 1, syncState: "local"
+    };
+    record.updatedAt = updatedAt;
+    await run("readwrite", store => store.put(record));
+    return true;
   }
 
   async function remove(id) {
@@ -278,5 +380,5 @@ export function createDocumentStore(options = {}) {
     }
   }
 
-  return Object.freeze({ save, get, list, getChunks, remove, clear, health, maxDocuments: limit });
+  return Object.freeze({ ensure, save, get, list, getChunks, getReadingPosition, setReadingPosition, getBookmarks, addBookmark, removeBookmark, remove, clear, health, maxDocuments: limit });
 }
