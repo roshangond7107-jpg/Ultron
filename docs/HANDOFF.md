@@ -1,3 +1,23 @@
+# Current continuation checkpoint — 2026-12-05 (after PR #193)
+
+This checkpoint supersedes older notes below that say PDF.js is only planned or that no PDF extraction is available.
+
+- Verified `main`: `752c4fca62672274db6ba0945808c8b5b49a9ab7`.
+- PR #193 is merged. GitHub Actions confirmed Node 20/22 tests, secret scan, Windows startup smoke, Chromium browser smoke, Pages build/deployment and Lighthouse workflow success.
+- Study Hub now extracts selectable PDF text locally with PDF.js 4.10.38. The build generates the pinned browser module, matching worker and license; generated assets are ignored and created in CI before deployment. A dedicated service-worker cache supports offline use without changing the app-shell cache fingerprint.
+- Initial PDF limits: 50 MB per file, 300 pages and 5 MB of extracted text. Scanned PDFs with no selectable text are identified; OCR, cancellable/batched extraction, persistence, page citations and bookmarks remain later stages.
+- Next document-reader stages #62–#66 remain pending. DOCX/PPTX/XLSX/TXT parsing, OCR, explainers, summaries and read-aloud (#67–#77) are also pending. Reconcile #78 with the already merged #191 CSV/XLSX table export.
+- PR #145 remains held; current main already contains its important launcher and helper-origin protections. No wholesale merge is justified.
+- Task-history integration is being rebuilt in isolated branch `agent/task-journal-safe-history`. It is not merged. The port removes arbitrary task titles/summaries from persisted data, keeps a generic label only, and preserves the rule that interrupted tasks are never auto-resumed.
+- No Android, wearable or hardware behavior was changed by PR #193.
+
+## Current next steps
+
+1. Complete and validate the isolated local task-history port, then merge only if the full test matrix passes.
+2. Continue document-reader #62–#66 in dependency order, beginning with bounded, cancellable PDF extraction and then IndexedDB/page-linked chunks/citations.
+3. Keep #145 held unless a unique missing launcher fix is demonstrated.
+4. Maintain Node 20/22, PWA/cache, secret-scan, browser, Windows and Pages/Lighthouse checks for each release slice.
+
 # Current continuation checkpoint — 2026-12-05 (repository audit after PR #191)
 
 This checkpoint supersedes any older status statements below that describe PR #191 as draft/unmerged or claim that the main branch lacks the local table workflow.
