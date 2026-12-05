@@ -75,7 +75,7 @@ export async function auditPwaReadiness({ root = ROOT, readFileImpl = readFile, 
 
   let swMatch = html.match(/serviceWorker\.register\(\s*["']([^"']+)["']/);
   if (!swMatch) {
-    const moduleMatch = html.match(/<script\\b[^>]*\\bsrc=["']([^"']*service-worker-updates\\.js)["'][^>]*>/i);
+    const moduleMatch = html.match(/<script\b[^>]*\bsrc=["']([^"']*service-worker-updates\.js)["'][^>]*>/i);
     if (moduleMatch) {
       try {
         const registrationModule = await readFileImpl(localAsset(root, moduleMatch[1]), "utf8");
