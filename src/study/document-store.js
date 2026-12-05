@@ -156,7 +156,9 @@ export function createDocumentStore(options = {}) {
     if (!value) return null;
 
     if (value.schemaVersion !== 2 || !Array.isArray(value.pages)) {
-      const pages = normalizePages(pagesFromLegacyText(value.text));
+      let pages;
+      try { pages = normalizePages(pagesFromLegacyText(value.text)); } catch { return null; }
+      if (!pages.length) return null;
       const pageCount = Math.max(Number(value.pageCount) || 0, pages.at(-1)?.pageNumber || pages.length);
       const pagesExtracted = pages.length;
       const migrated = {
