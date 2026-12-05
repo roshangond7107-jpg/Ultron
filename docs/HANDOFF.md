@@ -1,3 +1,23 @@
+# Current continuation checkpoint — 2026-12-05 (after PR #194)
+
+This checkpoint supersedes older status statements below that describe the PDF reader as unavailable or the task journal as still pending.
+
+- Verified `main`: `9120b696b4e89ee0985cb6bac2cbc8ebaabb6d30`.
+- PR #193 is merged and deployed. Study Hub has local PDF text extraction through pinned PDF.js 4.10.38, with a 50 MB file limit, 300-page limit and 5 MB extracted-text limit. The module, worker and license are generated during CI/Pages builds and precached in a separate offline cache.
+- PR #194 is merged and deployed. Runtime task history stores generic local metadata only, exposes read-only history/health and explicit clear, and marks unfinished records interrupted on startup. It never resumes tasks or bypasses approval.
+- Current branch `agent/pdf-batched-cancel` ports the next PDF stage: bounded page batches, progress updates, a cancel control and partial-text preservation. It is not merged until CI passes.
+- Remaining document-reader work: IndexedDB persistence (#63), page-linked chunks (#64), citations (#65), reading-position/bookmarks (#66), DOCX/PPTX/XLSX/TXT import (#67–#70), OCR (#71–#72), one consolidated explainer/summary approach (#73–#76), and read-aloud (#77). Reconcile #78 with the already merged #191 CSV/XLSX export.
+- PR #145 remains held. Current main already includes its important launcher and helper-origin protections; no wholesale merge is justified.
+- No Android, wearable or hardware behavior was changed by PRs #193–#194.
+
+## Current next steps
+
+1. Finish and validate cancellable PDF extraction (#62).
+2. Port IndexedDB persistence, page-linked chunks and citations (#63–#65) as isolated increments.
+3. Keep reading-position/bookmark work (#66) separate from cloud sync; do not imply sync is implemented.
+4. Port document formats and OCR in dependency order, with file-size/type limits and local processing by default.
+5. Preserve Node 20/22, cache-fingerprint, PWA, secret-scan, browser, Windows and Pages/Lighthouse checks.
+
 # Current continuation checkpoint — 2026-12-05 (after PR #193)
 
 This checkpoint supersedes older notes below that say PDF.js is only planned or that no PDF extraction is available.
