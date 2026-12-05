@@ -517,8 +517,10 @@ test("Study Hub imports a multi-sheet XLSX workbook locally without evaluating f
     const statuses = mount.findAll(node => node.getAttribute("aria-live") === "polite").map(node => node.textContent);
     assert.ok(statuses.some(status => status.includes("Imported 2 sheet(s) from NEET-notes.xlsx locally")), statuses.join(" | "));
     assert.ok(statuses.some(status => status.includes("cached values only")), statuses.join(" | "));
-    const importedRows = mount.findAll(node => node.className === "study-row" && node.textContent.includes("NEET-notes.xlsx"));
-    assert.equal(importedRows.length, 2);
+    const stored = JSON.parse(globalThis.localStorage.getItem("oracle_study_document_tables_v1") || "[]");
+    assert.equal(stored.length, 2);
+    assert.deepEqual(stored.map(item => item.name), ["NEET-notes.xlsx — Biology", "NEET-notes.xlsx — Chemistry"]);
+    assert.equal(stored[0].rows[1][0], "2", "formula cells import only the cached value");
   } finally {
     if (previousStorage === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = previousStorage;
