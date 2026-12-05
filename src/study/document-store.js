@@ -253,7 +253,7 @@ export function createDocumentStore(options = {}) {
   async function getChunks(id, options = {}) {
     const record = await get(id);
     if (!record) return Object.freeze([]);
-    return chunkPdfPages(record.pages, { documentId: record.id, ...options });
+    return chunkPdfPages(record.pages, { ...options, documentId: record.id });
   }
 
   async function remove(id) {
