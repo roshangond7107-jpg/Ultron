@@ -22,6 +22,7 @@ function memoryDocumentStore(now = () => 1700000000000) {
       return { id: record.id, name: record.name, pageCount: record.pageCount, pagesExtracted: record.pagesExtracted, chunkCount: record.chunkCount, complete: record.complete, createdAt: record.createdAt, updatedAt: record.updatedAt };
     },
     async get(id) { return records.has(id) ? { ...records.get(id) } : null; },
+    async getChunks(id) { const record = records.get(id); return (record?.pages || []).map((page, index) => ({ id: id + "-chunk-" + index, documentId: id, chunkIndex: index, pageStart: page.pageNumber, pageEnd: page.pageNumber, pageNumbers: [page.pageNumber], text: page.text })); },
     async getChunks(id) {
       const record = records.get(id);
       return record?.pages?.map((page, chunkIndex) => ({ id: id + "-chunk-" + chunkIndex, documentId: id, chunkIndex, text: page.text, pageStart: page.pageNumber, pageEnd: page.pageNumber, pageNumbers: [page.pageNumber] })) || [];
@@ -334,6 +335,37 @@ test("Study Hub saves extracted text only on request and can reopen or delete it
   await Promise.all(remove.handlers.click.map(handler => handler()));
   assert.equal((await documents.list()).length, 0);
   assert.equal(output.value, "");
+});
+
+test("Study Hub previews grounded page citations from saved local PDF chunks", async () => {
+  const documents = memoryDocumentStore();
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000, documentStore: documents });
+  const mount = new FakeNode("div");
+  const pdfjs = {
+    GlobalWorkerOptions: {},
+    getDocument: () => ({
+      promise: Promise.resolve({
+        numPages: 2,
+        getPage: async pageNumber => ({
+          getTextContent: async () => ({ items: [{ str: "Local source page " + pageNumber }] })
+        }),
+        destroy: async () => {}
+      })
+    })
+  };
+  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), loadPdfJsImpl: async () => pdfjs });
+  const input = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PDF file")[0];
+  input.files = [{ name: "Cell.pdf", size: 100, arrayBuffer: async () => new ArrayBuffer(1) }];
+  input.dispatchEvent("change");
+  const extract = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "EXTRACT PDF TEXT")[0];
+  await Promise.all(extract.handlers.click.map(handler => handler()));
+  const save = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SAVE TEXT TO LIBRARY")[0];
+  await Promise.all(save.handlers.click.map(handler => handler()));
+  const show = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SHOW PAGE CITATIONS")[0];
+  await Promise.all(show.handlers.click.map(handler => handler()));
+  const status = mount.findAll(n => n.getAttribute("aria-live") === "polite").map(n => n.textContent).join(" ");
+  assert.match(status, /\\[Cell.pdf, p. 1\\]/);
+  assert.match(status, /\\[Cell.pdf, p. 2\\]/);
 });
 
 test("Study Hub imports a local CSV table and exposes real CSV/XLSX downloads", async () => {
