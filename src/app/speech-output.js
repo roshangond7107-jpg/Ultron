@@ -47,24 +47,6 @@ export function createSpeechOutput({
     queue = chunks.slice();
     const monitorSynth = typeof synth.speaking === "boolean" && typeof synth.pending === "boolean";
 
-    const scheduleWatchdog = (startedAt, deadlineMs) => {
-      if (!monitorSynth) return;
-      clearWatchdog();
-      watchdog = setTimeout(() => {
-        watchdog = null;
-        if (id !== generation || !speaking) return;
-        const timedOut = Date.now() - startedAt >= deadlineMs;
-        if (timedOut) {
-          try { synth.cancel?.(); } catch {}
-          next();
-        } else if (!synth.speaking && !synth.pending && !synth.paused) {
-          next();
-        } else {
-          scheduleWatchdog(startedAt, deadlineMs);
-        }
-      }, watchdogMs);
-    };
-
     const next = () => {
       clearWatchdog();
       if (id !== generation) return;
@@ -83,15 +65,48 @@ export function createSpeechOutput({
       utterance.rate = rate;
       utterance.pitch = pitch;
       utterance.volume = volume;
-      utterance.onend = () => { if (id === generation) next(); };
-      utterance.onerror = () => { if (id === generation) next(); };
+
+      // A browser may dispatch onerror as a side effect of cancel(). Settle each
+      // utterance exactly once so a watchdog timeout cannot advance two chunks.
+      let settled = false;
+      const finish = () => {
+        if (settled || id !== generation) return;
+        settled = true;
+        clearWatchdog();
+        next();
+      };
+      utterance.onend = finish;
+      utterance.onerror = finish;
+
       onChunk(chunk);
       setSpeaking(true);
       try { synth.resume?.(); } catch {}
       try {
         synth.speak(utterance);
-        const deadlineMs = typeof maxUtteranceMs === "number" ? maxUtteranceMs : Math.max(6000, chunk.length * 160);
-        scheduleWatchdog(Date.now(), deadlineMs);
+        if (monitorSynth) {
+          const startedAt = Date.now();
+          const deadlineMs = typeof maxUtteranceMs === "number"
+            ? Math.max(1, maxUtteranceMs)
+            : Math.max(6000, chunk.length * 160);
+          let observedActive = Boolean(synth.speaking || synth.pending);
+          const checkProgress = () => {
+            watchdog = null;
+            if (settled || id !== generation || !speaking) return;
+            if (synth.speaking || synth.pending) observedActive = true;
+            const elapsed = Date.now() - startedAt;
+            if (elapsed >= deadlineMs) {
+              settled = true;
+              try { synth.cancel?.(); } catch {}
+              clearWatchdog();
+              next();
+            } else if (observedActive && !synth.speaking && !synth.pending && !synth.paused) {
+              finish();
+            } else {
+              watchdog = setTimeout(checkProgress, watchdogMs);
+            }
+          };
+          watchdog = setTimeout(checkProgress, watchdogMs);
+        }
       } catch {
         clearWatchdog();
         setSpeaking(false);
