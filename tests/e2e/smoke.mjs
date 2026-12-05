@@ -68,7 +68,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#identity")?.textContent === "ORACLE");
 
   await page.locator("#mic").click();
-  await page.getByText(/Microphone is blocked/i).waitFor({ state: "visible", timeout: 5000 });
+  await page.getByText(/Microphone (access )?is blocked/i).waitFor({ state: "visible", timeout: 5000 });
   assert.equal(await page.locator("#hands").isChecked(), false, "denied microphone should leave hands-free mode off");
 
   await page.locator("#dashboardToggle").waitFor({ state: "visible", timeout: 10000 });
