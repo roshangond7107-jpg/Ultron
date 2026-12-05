@@ -90,9 +90,10 @@ test("enforces archive entry, sheet, row, XML-part and aggregate XML limits", as
   const oversizedPart = { ...basic, "xl/worksheets/sheet1.xml": entry("<worksheet/>", 21 * 1024 * 1024) };
   await assert.rejects(() => readXlsxArchive(archive(oversizedPart), { DOMParserImpl: DOMParser }), /20 MB XML-part limit/);
 
+  const oneSheet = [{ name: "A", target: "worksheets/sheet1.xml" }];
   const aggregate = {
-    "xl/workbook.xml": entry(workbook([]), 18 * 1024 * 1024),
-    "xl/_rels/workbook.xml.rels": entry(relationships([]), 18 * 1024 * 1024),
+    "xl/workbook.xml": entry(workbook(oneSheet), 18 * 1024 * 1024),
+    "xl/_rels/workbook.xml.rels": entry(relationships(oneSheet), 18 * 1024 * 1024),
     "xl/sharedStrings.xml": entry('<sst ' + MAIN + '/>', 18 * 1024 * 1024)
   };
   await assert.rejects(() => readXlsxArchive(archive(aggregate), { DOMParserImpl: DOMParser }), /50 MB aggregate XML limit/);
