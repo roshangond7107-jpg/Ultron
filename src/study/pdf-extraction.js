@@ -83,6 +83,7 @@ export async function extractPdfTextInChunks(document, {
 
   return {
     text: chunks.join(""),
+    pages,
     pagesExtracted,
     totalPages,
     textChars,
