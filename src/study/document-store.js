@@ -67,7 +67,7 @@ function formatPages(pages) {
 
 function metadata(record) {
   return Object.freeze({
-    schemaVersion: 2,
+    schemaVersion: Number(record.schemaVersion) || 2,
     id: record.id,
     name: record.name,
     pageCount: record.pageCount,
@@ -195,7 +195,7 @@ export function createDocumentStore(options = {}) {
   async function list() {
     const rows = await run("readonly", store => store.getAll());
     return Object.freeze((rows || []).map(record => {
-      if (record.schemaVersion === 2 && Array.isArray(record.pages)) return metadata(record);
+      if (record.schemaVersion === 3 && Array.isArray(record.pages)) return metadata(record);
       return Object.freeze({
         schemaVersion: 1,
         id: record.id,
