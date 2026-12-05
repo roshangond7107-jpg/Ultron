@@ -1,5 +1,14 @@
 # Shared handoff and request board
 
+## ChatGPT-A continuation — 2026-12-05
+
+- PR #180 merged as `863a25ce28aa5731d70936a57a7e88a9101d1b78`. The workflow now runs the Node 20/22 matrix, service-worker cache check, PWA readiness and pinned Gitleaks scan for pull requests targeting any branch, while preserving the stable `test` required-check job.
+- PR #179 merged as `e43185be9bd9e27941c77269ca3e6ea786db32de`. It ports local knowledge chunking, IndexedDB source/chunk/optional-embedding storage, ingestion and BM25/hybrid retrieval onto the current Study Hub without replacing the newer dashboard or service-worker network behavior.
+- PR #179 validation passed: Node 20 and Node 22 each ran 386/386 tests; service-worker cache and PWA checks passed; Gitleaks passed; Windows laptop startup smoke and Chromium Playwright smoke passed. No embedding model is installed or generated. Saved study data is imported only after explicit user action; saved links are recorded but not fetched.
+- Superseded drafts #174 and #177 were closed after their current-main ports were created and verified. PR #79 was closed after confirming its export UI depends on the unmerged legacy spreadsheet/document extraction stack; its branch and CSV formula-injection mitigation remain preserved. PR #134 was closed because its base PR #131 is closed unmerged; its branch remains preserved.
+- PR #145 remains on hold for conflict/dependency review. The legacy document/OCR, communication and knowledge stacks remain separate drafts; do not merge them as a batch or overwrite current main. The connector does not expose safe branch deletion, so stale branch refs were not deleted.
+- Owner manually confirmed that the latest app opens and tested buttons respond on the Windows laptop; Android buttons and several features also work. This is a limited manual smoke check, not full hardware/provider verification.
+
 Append one row for every completed task. Keep request rows open until the owner records a response.
 
 ## ChatGPT-A task log
@@ -269,4 +278,4 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - Fixed stranded `OPEN MEMORY` toggle button in `src/ui/memory-dashboard.js` + `src/ui/premium-dashboard.js` so both the button and `#ultron-memory-dashboard` move together into `#memoryMount` (`Memory` tab).
 - Fixed study reminder chat delivery (`oracle:reminder-due` event handled in `src/app/main.js`), emergency-lock Windows panel status synchronization (`src/runtime/boot.js` + `src/ui/windows-agent-panel.js`), and added a synthesis watchdog & upper-bound reset in `src/app/speech-output.js` so `#stopSpeaking` never remains stuck if `speechSynthesis` drops `onend`.
 - Fixed CSS glitches across `src/ui/futuristic.css` and `src/ui/premium-dashboard.css`: adaptive `body.workspace-docked` grid rows without `grid-row: 4` overlap or bottom misalignment, balanced 3x2 `.drawer-tabs`, wrapping `Compact HUD` layout preventing vertical `#status` wrapping and truncated selects, 2-column expanded voice controls, ULTRON targeting reticle clearance above `#status`, reset `#voiceLanguage`/`#responseLanguage` `margin-left: 0`, disabled button styles, and compact `<=480px` mobile spacing keeping `#log` visible above `#f` on `360x640`.
-- Verified with expanded `tests/speech-output.test.mjs`, `tests/windows-agent-panel.test.mjs`, `tests/e2e/smoke.mjs`, `npm test` (352/352), `tests/agent-windows-*.test.mjs` (88/88), `npm run sw:cache:check`, `npm run pwa:check`, and desktop/docked/mobile Playwright screenshot inspection.
+- Verified with expanded `tests/speech-output.test.mjs`, `tests/windows-agent-panel.test.mjs`, `tests/e2e/smoke.mjs`, `npm test`, `tests/agent-windows-*.test.mjs` (88/88), `npm run sw:cache:check`, `npm run pwa:check`, and desktop/docked/mobile Playwright screenshot inspection after merging `origin/main` `48fb85e`.

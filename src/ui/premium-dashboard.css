@@ -138,6 +138,8 @@ form{
 .study-stat strong{display:block;margin-top:3px;font:700 14px ui-monospace,monospace;color:var(--fg)}
 .study-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed var(--line)}
 .study-row:last-child{border-bottom:0}
+.study-row > strong,.study-row > p,.study-row > small{flex-basis:100%;margin:2px 0;overflow-wrap:anywhere}
+.study-row > small{color:var(--dim)}
 .study-row-text{flex:1;min-width:140px;font-size:12px;color:var(--fg);overflow-wrap:anywhere}
 .study-inline-form{padding:8px;margin:6px 0;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2)}
 .study-flashcard{

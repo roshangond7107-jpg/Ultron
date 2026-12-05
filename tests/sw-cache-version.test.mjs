@@ -46,7 +46,7 @@ test("the committed service-worker cache matches actual precache file contents",
   assetContents[asset]=await readFile(new URL("../"+relativePath,import.meta.url));
  }
  const result=updateServiceWorkerCache(source,{assetContents});
- assert.equal(result.changed,false,"run npm run sw:cache after editing any precached file");
+ assert.equal(result.changed,false,"run npm run sw:cache after editing any precached file; expected "+result.cacheName);
 });
 test("precaches core modules required by the runtime",async()=>{
  const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
