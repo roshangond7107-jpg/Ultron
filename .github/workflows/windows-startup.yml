@@ -49,6 +49,9 @@ jobs:
           }
       - name: Run Windows helper tests
         run: node --test tests/agent-windows-*.test.mjs
+      - name: Simulate missing generated reader assets on an existing install
+        shell: pwsh
+        run: Remove-Item -Force vendor/jszip/jszip.min.js
       - name: Smoke-test the real one-click launcher
         shell: pwsh
         run: |
