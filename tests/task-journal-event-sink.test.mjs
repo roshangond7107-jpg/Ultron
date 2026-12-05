@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTaskJournal } from "../src/agents/task-journal.js";
-import { createTaskJournalEventSink, createJournaledTaskManager } from "../src/agents/task-journal-event-sink.js";
+import { createTaskJournal } from "../lib/agents/task-journal.js";
+import { createTaskJournalEventSink, createJournaledTaskManager } from "../lib/agents/task-journal-event-sink.js";
 
 function memoryStorage() {
   let value = null;
