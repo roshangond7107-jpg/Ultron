@@ -6,7 +6,7 @@ Study Hub can extract text from .docx and .pptx files entirely in the browser. J
 
 - DOCX: paragraphs, formatted text runs, explicit tabs and line breaks, and text inside table cells
 - PPTX: text from slide shapes and tables, ordered by the actual numeric slide filename
-- Extracted text is saved to the existing local IndexedDB document library and can be reopened, searched, read aloud, cited by section/slide, or deleted there
+- Extracted text is saved to the existing local IndexedDB document library and can be reopened, cited by section/slide, or deleted there
 
 ## Safety limits
 
