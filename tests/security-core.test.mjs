@@ -22,6 +22,11 @@ test("permission manager defaults unknown actions to ask-first and blocks sensit
     assert.equal(manager.getPermission(action), PERMISSION_LEVELS.BLOCKED, action);
     assert.equal(manager.setPermission(action, PERMISSION_LEVELS.ALLOWED), PERMISSION_LEVELS.BLOCKED);
   }
+  for (const action of ["one-time-password", "one-time-code", "one-time-pin", "one_time_password", "o.t.p.", "o-t-p", "pass-code"]) {
+    assert.equal(manager.getPermission(action), PERMISSION_LEVELS.BLOCKED, action);
+    assert.equal(manager.setPermission(action, PERMISSION_LEVELS.ALLOWED), PERMISSION_LEVELS.BLOCKED, action);
+    assert.equal(manager.registerAction(action, PERMISSION_LEVELS.ALLOWED), PERMISSION_LEVELS.BLOCKED, action);
+  }
   manager.setPermission("notes.search", PERMISSION_LEVELS.ALLOWED);
   assert.equal(manager.getPermission("notes.search"), PERMISSION_LEVELS.ALLOWED);
 });
