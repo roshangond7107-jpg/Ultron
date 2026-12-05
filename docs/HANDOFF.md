@@ -1,5 +1,16 @@
 # Shared handoff and request board
 
+
+## Current ChatGPT-A continuation — 2026-12-05 (final pass)
+
+- PR #183 merged as `0ac4ed6f07106954a34c10b4d9129e02e851fb44`: speech utterances now settle once so a watchdog timeout cannot race a cancellation-triggered browser callback and skip queued chunks. Regression coverage passed Node 20/22 and Chromium smoke.
+- PR #185 merged as `3a2ca8d96f4b366e8c6ad0780422d0d95f34d645`: sensitive permission aliases are hard-blocked after normalization; static hosting resolves real paths and rejects symlink escapes from `src/`. Final head passed 391/391 tests on Node 20/22, cache fingerprint `oracle-886274154deb`, PWA 17/17, Gitleaks, Chromium smoke and Windows startup smoke.
+- Mainline knowledge search is integrated by #179; current stacked-PR CI and pinned secret scanning are integrated by #180. Old drafts #177 and #174 remain closed as superseded.
+- CSV/XLSX export is not merged. PR #78 depends on the unmerged document-reader stack and main has no document-store or JSZip dependency. Review comment #7435714219 records CSV formula-injection and XML-control hardening needed before a safe port. PR #79 remains closed/unmerged; its stronger CSV sanitizer is reference material only.
+- Branch inventory snapshot: 152 branches; 85 open PRs; 66 branches without an open PR (31 associated with merged PRs, 28 with closed-unmerged PRs, 7 with no associated PR found). No branches were deleted; safe GitHub branch deletion is not available through this connector. Preserve and inspect before cleanup.
+- The owner's laptop and Android check remains limited to the app opening and a working mode-toggle button on laptop, plus working Android buttons/features. No exhaustive physical hardware, microphone, camera, provider credential or wearable test is claimed.
+
+
 ## ChatGPT-A continuation — 2026-12-05
 
 - PR #180 merged as `863a25ce28aa5731d70936a57a7e88a9101d1b78`. The workflow now runs the Node 20/22 matrix, service-worker cache check, PWA readiness and pinned Gitleaks scan for pull requests targeting any branch, while preserving the stable `test` required-check job.
