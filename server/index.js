@@ -313,16 +313,28 @@ export function createAppServer({
       return send(res, 403, { error: "Path rejected." });
     }
     try {
-      const stat = await fs.promises.stat(target);
+      const realStaticRoot = await fs.promises.realpath(staticRootPath);
+      const realTarget = await fs.promises.realpath(target);
+      if (isSourceAsset) {
+        const realSourceRoot = await fs.promises.realpath(sourceRootPath);
+        if (!realSourceRoot.startsWith(realStaticRoot + path.sep) ||
+            !realTarget.startsWith(realSourceRoot + path.sep)) {
+          return send(res, 404, { error: "Not found." });
+        }
+      } else if (realTarget !== path.resolve(realStaticRoot, relative)) {
+        // Root allow-list entries must be regular files, not symlinks to other data.
+        return send(res, 404, { error: "Not found." });
+      }
+      const stat = await fs.promises.stat(realTarget);
       if (!stat.isFile()) throw new Error("Not a file");
       res.writeHead(200, {
-        "content-type": MIME[path.extname(target)] || "application/octet-stream",
+        "content-type": MIME[path.extname(realTarget)] || "application/octet-stream",
         "x-content-type-options": "nosniff",
         "referrer-policy": "no-referrer",
         "x-frame-options": "DENY"
       });
       if (req.method === "HEAD") return res.end();
-      fs.createReadStream(target).pipe(res);
+      fs.createReadStream(realTarget).pipe(res);
     } catch { return send(res, 404, { error: "Not found." }); }
     } catch {
       if (res.destroyed || res.writableEnded) return;
