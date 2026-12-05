@@ -114,6 +114,33 @@ try {
   await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
   assert.equal(await page.evaluate(name => window.ULTRON.study.tasks.list().find(task => task.title === name)?.priority, taskName), "high");
 
+  // Import a local CSV and exercise real browser CSV/XLSX downloads.
+  const tableInput = page.locator('#studyMount input[aria-label="Import CSV or TSV table"]');
+  await tableInput.setInputFiles({
+    name: "oracle-export-smoke.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from('Topic,Fact\\nCell,Membrane\\nFormula,=1+1\\n')
+  });
+  await page.getByText(/Imported oracle-export-smoke\.csv locally/i).waitFor({ timeout: 5000 });
+  const csvDownloadPromise = page.waitForEvent("download");
+  await page.locator('#studyMount button').filter({ hasText: /^CSV$/ }).last().click();
+  const csvDownload = await csvDownloadPromise;
+  assert.match(csvDownload.suggestedFilename(), /oracle-export-smoke.*\.csv$/i);
+  const csvStream = await csvDownload.createReadStream();
+  let csvContent = "";
+  for await (const chunk of csvStream) csvContent += chunk.toString("utf8");
+  assert.match(csvContent, /' =1\+1|','=1\+1|"'=1\+1"/, "CSV export must neutralize formula cells");
+  const xlsxDownloadPromise = page.waitForEvent("download");
+  await page.locator('#studyMount button').filter({ hasText: /^XLSX$/ }).last().click();
+  const xlsxDownload = await xlsxDownloadPromise;
+  assert.match(xlsxDownload.suggestedFilename(), /oracle-export-smoke.*\.xlsx$/i);
+  const xlsxStream = await xlsxDownload.createReadStream();
+  const xlsxChunks = [];
+  for await (const chunk of xlsxStream) xlsxChunks.push(chunk);
+  const xlsxBytes = Buffer.concat(xlsxChunks);
+  assert.deepEqual(Array.from(xlsxBytes.subarray(0, 4)), [0x50, 0x4b, 0x03, 0x04], "XLSX download must be a real ZIP workbook");
+  assert.equal(await page.locator('#studyMount button').filter({ hasText: /^DELETE$/ }).last().count(), 1);
+
   await page.locator('[data-tab="settings"]').click();
   await page.locator("#responseLanguage").selectOption("hinglish");
   await page.locator("#voiceLanguage").selectOption("hi-IN");
