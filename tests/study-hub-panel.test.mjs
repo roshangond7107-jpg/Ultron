@@ -364,8 +364,8 @@ test("Study Hub previews grounded page citations from saved local PDF chunks", a
   const show = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SHOW PAGE CITATIONS")[0];
   await Promise.all(show.handlers.click.map(handler => handler()));
   const status = mount.findAll(n => n.getAttribute("aria-live") === "polite").map(n => n.textContent).join(" ");
-  assert.match(status, /\\[Cell.pdf, p. 1\\]/);
-  assert.match(status, /\\[Cell.pdf, p. 2\\]/);
+  assert.match(status, /\[Cell\.pdf, p\. 1\]/);
+  assert.match(status, /\[Cell\.pdf, p\. 2\]/);
 });
 
 test("Study Hub imports a local CSV table and exposes real CSV/XLSX downloads", async () => {
