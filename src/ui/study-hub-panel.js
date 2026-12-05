@@ -1,6 +1,7 @@
 import { createKnowledgeStore } from "../study/knowledge-store.js";
 import { ingestLink, ingestStudyRecords } from "../study/knowledge-ingest.js";
 import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
+import { buildCsv, buildXlsx, createStudyCsvRows, createStudyExportSheets } from "../study/spreadsheet-export.js";
 
 /**
  * Interactive Study Hub drawer panel.
@@ -700,6 +701,33 @@ export function mountStudyHubPanel({
   pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus);
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const exportStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const downloadExport = (blob, extension) => {
+    const url = createObjectUrl(blob);
+    const a = el("a", {
+      href: url,
+      download: "oracle-study-data-" + new Date().toISOString().slice(0, 10) + "." + extension
+    });
+    a.click();
+    revokeObjectUrl(url);
+  };
+  const csvExportBtn = button("EXPORT CSV", "drawer-action", () => {
+    try {
+      downloadExport(new Blob([buildCsv(createStudyCsvRows(study))], { type: "text/csv;charset=utf-8" }), "csv");
+      exportStatus.textContent = "Study data exported as CSV.";
+    } catch (error) {
+      exportStatus.textContent = error.message || "CSV export failed.";
+    }
+  });
+  const xlsxExportBtn = button("EXPORT XLSX", "drawer-action", () => {
+    try {
+      const bytes = buildXlsx(createStudyExportSheets(study));
+      downloadExport(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "xlsx");
+      exportStatus.textContent = "Study data exported as XLSX.";
+    } catch (error) {
+      exportStatus.textContent = error.message || "XLSX export failed.";
+    }
+  });
   const backupBtn = button(study.backupReminderDue() ? "BACKUP REMINDER · EXPORT NOW" : "EXPORT STUDY BACKUP", "drawer-action", () => {
     const blob = new Blob([study.backup()], { type: "application/json" });
     const url = createObjectUrl(blob);
@@ -760,6 +788,9 @@ export function mountStudyHubPanel({
     el("div", { className: "study-inline-form" }, [
       el("p", { textContent: "PRIVACY: " + (study.dataStatus().localOnly ? "LOCAL-ONLY STORAGE · NO CLOUD SYNC" : "Storage status unavailable") }),
       backupBtn,
+      csvExportBtn,
+      xlsxExportBtn,
+      exportStatus,
       restoreInput,
       backupStatus
     ])
