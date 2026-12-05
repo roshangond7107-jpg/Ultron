@@ -75,3 +75,33 @@ html[data-assistant-mode="ultron"] #mic i:nth-child(3){background:radial-gradien
 }
 
 #studyMount input,#studyMount select{max-width:100%;font:inherit}#studyMount li{margin:4px 0}
+
+/* Voice assistant controls */
+.voice-actions{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.voice-settings{display:grid;gap:10px;min-width:0;margin:10px 0;padding:12px;border:1px solid #482126;border-radius:12px;background:#0d0607}
+.voice-settings legend{padding:0 6px;color:#ff858b;font:10px ui-monospace,monospace;letter-spacing:.14em}
+.voice-settings label{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);align-items:center;gap:10px;min-width:0;color:#e8d5d7;font-size:12px}
+.voice-settings label:has(input[type="checkbox"]){grid-template-columns:auto minmax(0,1fr)}
+.voice-settings select,.voice-settings input[type="text"]{width:100%;min-width:0;padding:8px;border:1px solid #713039;border-radius:7px;background:#10090a;color:#fff;font:inherit}
+.voice-settings input[type="range"]{width:100%;min-width:0;accent-color:#ef3945}
+.voice-settings input[type="checkbox"]{width:18px;height:18px;flex:none;accent-color:#ef3945}
+.voice-settings .voice-actions{justify-content:flex-start}
+.voice-profile-status{color:#c98a8d;font:11px ui-monospace,monospace;overflow-wrap:anywhere}
+.wake-phrase-settings{display:grid;gap:8px;min-width:0;margin:10px 0;padding:10px;border:1px solid #482126;border-radius:10px}
+.wake-phrase-settings legend{padding:0 5px;color:#ff858b;font:10px ui-monospace,monospace;letter-spacing:.1em}
+.wake-phrase-settings label{display:flex;align-items:center;gap:8px;min-width:0;color:#e8d5d7;font-size:12px}
+.wake-phrase-settings input[type="text"]{width:100%;min-width:0;padding:8px;border:1px solid #713039;border-radius:7px;background:#10090a;color:#fff}
+.wake-phrase-settings input[type="checkbox"]{width:18px;height:18px;flex:none;accent-color:#ef3945}
+.voice-preview{display:grid;gap:8px;margin:8px 0;padding:12px;border:1px solid #713039;border-radius:12px;background:#14090b}
+.voice-preview[hidden]{display:none}
+.voice-preview h2{margin:0;color:#ff858b;font:600 11px ui-monospace,monospace;letter-spacing:.1em}
+.voice-preview p{margin:0;color:#ffe9e9;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.voice-preview-actions{display:flex;gap:8px;flex-wrap:wrap}
+.voice-preview-actions button{min-height:40px;flex:1 1 120px}
+#voiceHelpDialog{max-width:min(560px,92vw);max-height:82vh;overflow:auto;border:1px solid #713039;border-radius:14px;background:#0d0607;color:#ffe9e9;padding:18px}
+#voiceHelpDialog::backdrop{background:rgba(0,0,0,.72)}
+#voiceHelpDialog h2{margin:0 0 8px;color:#ff858b;font:600 13px ui-monospace,monospace;letter-spacing:.12em}
+#voiceHelpDialog dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;font-size:13px}
+#voiceHelpDialog dt{color:#ff858b;font:11px ui-monospace,monospace;letter-spacing:.08em;padding-top:2px}
+#voiceHelpDialog dd{margin:0;color:#e8d5d7;overflow-wrap:anywhere}
+@media(max-width:420px){.voice-settings label{grid-template-columns:1fr}.voice-settings label:has(input[type="checkbox"]){grid-template-columns:auto minmax(0,1fr)}}
