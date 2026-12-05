@@ -1,4 +1,5 @@
-const C = 'oracle-82ef2f6e5cd6';
+const C = 'oracle-5051d3906c16';
+const IS_LOCAL_SERVER = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname);
 let networkModeUpdates = Promise.resolve();
 self.addEventListener('message', e => {
   if (!e.data || e.data.type !== 'ORACLE_NETWORK_MODE') return;
@@ -45,17 +46,18 @@ self.addEventListener('fetch', e => {
         try { return await fetch(e.request); } catch { return new Response('Local Windows helper is unavailable.', { status: 503 }); }
       }
       if (url.origin !== location.origin || e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return new Response('Offline mode: network requests are blocked.', { status: 503 });
-      // Localhost is the app's own server, not the public internet. Keep same-origin
-      // runtime modules available even when external network access is disabled.
-      // This also lets older installations recover when a previous precache was incomplete.
-      try {
-        const response = await fetch(e.request);
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(C).then(cache => cache.put(e.request, copy));
-          return response;
-        }
-      } catch { /* Fall back to the offline cache below. */ }
+      // The localhost app server is a local runtime, not the public internet.
+      // Hosted deployments must be cache-only in offline mode.
+      if (IS_LOCAL_SERVER) {
+        try {
+          const response = await fetch(e.request);
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(C).then(cache => cache.put(e.request, copy));
+            return response;
+          }
+        } catch { /* Fall back to the offline cache below. */ }
+      }
       const cache = await caches.open(C);
       return (await cache.match(e.request)) || new Response('Offline mode: this resource is not cached.', { status: 503 });
     }

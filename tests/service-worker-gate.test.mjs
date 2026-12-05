@@ -21,6 +21,7 @@ test("service worker blocks cross-origin traffic while offline and allows it onl
     self: {
       clients: { claim: async () => {} },
       registration: { scope: "https://app.example/" },
+      location: { hostname: "app.example" },
       addEventListener: (type, listener) => listeners.set(type, listener),
       skipWaiting: async () => {}
     },
@@ -78,6 +79,7 @@ test("service worker claims existing clients when activated", async () => {
     self: {
       clients: { claim: async () => { claimed = true; } },
       registration: { scope: "https://app.example/" },
+      location: { hostname: "app.example" },
       addEventListener: (type, listener) => listeners.set(type, listener),
       skipWaiting: async () => {}
     },

@@ -1,7 +1,7 @@
 name: ULTRON checks
 on:
   push:
-    branches: ["phase-4-9/mega-build"]
+    branches: ["main", "phase-4-9/mega-build"]
   pull_request:
     branches: ["main"]
 jobs:
@@ -16,12 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-      # Regenerate the precache fingerprint after source edits, then verify it.
-      - run: npm run sw:cache
+      # Never regenerate here: CI must fail when a stale cache fingerprint is committed.
       - run: npm run sw:cache:check
       - run: npm run pwa:check
       - run: npm test
-
   # Keep the stable required-check name used by main branch protection.
   test:
     runs-on: ubuntu-latest
