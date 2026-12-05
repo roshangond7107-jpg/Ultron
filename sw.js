@@ -54,18 +54,18 @@ self.addEventListener('fetch', e => {
         try { return await fetch(e.request); } catch { return new Response('Local Windows helper is unavailable.', { status: 503 }); }
       }
       if (url.origin !== location.origin || e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return new Response('Offline mode: network requests are blocked.', { status: 503 });
-      // The localhost app server is a local runtime, not the public internet.
-      // Hosted deployments must be cache-only in offline mode.
-      if (IS_LOCAL_SERVER) {
-        try {
-          const response = await fetch(e.request);
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(C).then(cache => cache.put(e.request, copy));
-            return response;
-          }
-        } catch { /* Fall back to the offline cache below. */ }
-      }
+      // Same-origin app-shell files are safe to fetch: the privacy gate is for
+      // external services and API/data requests, not for loading ORACLE itself.
+      // Try the hosted app first so deployments can update even while external
+      // network access remains disabled; use the local cache when disconnected.
+      try {
+        const response = await fetch(e.request);
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(C).then(cache => cache.put(e.request, copy));
+          return response;
+        }
+      } catch { /* Fall back to the offline app-shell cache below. */ }
       const cache = await caches.open(C);
       const cached = await cache.match(e.request);
       if (cached) return cached;
