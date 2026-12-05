@@ -75,6 +75,16 @@ test("precaches every first-party JavaScript module so offline startup imports c
 test("service worker removes obsolete app caches and never serves stale assets from them",async()=>{
  const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  assert.match(source,/name !== C && name !== 'oracle-settings'/);
- assert.match(source,/const cache = await caches\.open\(C\); return \(await cache\.match\(e\.request\)\)/);
+ assert.match(source,/Localhost is the app's own server/);
+ assert.match(source,/const response = await fetch\(e\.request\)/);
+ assert.match(source,/const cache = await caches\.open\(C\)/);
  assert.doesNotMatch(source,/caches\.match\(e\.request\)/);
+});
+
+
+test("offline mode still fetches same-origin local assets before cache fallback",async()=>{
+ const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
+ const offlineBranch=source.split("if (!online) {")[1].split("\n    }")[0];
+ assert.ok(offlineBranch.indexOf("await fetch(e.request)")>=0,"local server should be tried while offline");
+ assert.ok(offlineBranch.indexOf("await fetch(e.request)")<offlineBranch.indexOf("await caches.open(C)"),"cache should be fallback after local fetch");
 });
