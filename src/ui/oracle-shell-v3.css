@@ -37,7 +37,7 @@ header .dashboard-toggle{margin-left:auto}
 .hud-network.is-offline{color:#d2a5a9;border-color:rgba(210,165,169,.25)}
 .hud-mini-btn{min-height:30px;padding:6px 10px;border:1px solid var(--o-line);border-radius:9px;background:#17232e;color:#c4d2d9;font:550 10px Inter,system-ui,sans-serif}
 #quickNetworkToggle{margin-left:auto}
-#compactStageToggle{display:none}
+#compactStageToggle{display:inline-flex;align-items:center;justify-content:center}
 .emergency-banner,.mount-error-banner{flex:none;border-radius:10px}
 .chat-pane{
  flex:1;min-height:0;display:grid;grid-template-rows:auto auto minmax(120px,1fr) auto;
