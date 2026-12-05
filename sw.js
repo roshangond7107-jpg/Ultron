@@ -1,4 +1,4 @@
-const C = 'oracle-pending-xlsx';
+const C = 'oracle-0161228e0ee4';
 const PDFJS_CACHE = 'oracle-pdfjs-4.10.38';
 const IS_LOCAL_SERVER = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname);
 let networkModeUpdates = Promise.resolve();
