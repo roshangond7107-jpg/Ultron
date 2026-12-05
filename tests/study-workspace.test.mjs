@@ -12,3 +12,16 @@ test("backup reminder becomes due after configured interval and can be marked co
 test("exam study planner distributes topics and revision schedules 1/3/7 days",()=>{let n=Date.UTC(2026,11,3);const w=createStudyWorkspace({storage:memory(),now:()=>n});const exam=w.exams.add("NEET",n+5*86400000);const plan=w.planner.create(exam.id,["Cell","Genetics","Ecology"]);assert.equal(plan.length,3);assert.equal(w.planner.list().length,3);const rev=w.revision.schedule("Organic Chemistry");assert.deepEqual(rev.map(x=>x.revisionDay),[1,3,7]);});
 
 test("reminders expose due items and safely reschedule repeats after notification",()=>{let n=1000;const w=createStudyWorkspace({storage:memory(),now:()=>n});const r=w.reminders.add("Study",1000,"daily");assert.equal(w.reminders.due().length,1);const notified=w.reminders.markNotified(r.id);assert.equal(notified.at,86401000);assert.equal(w.reminders.due().length,0);n+=86400000;assert.equal(w.reminders.due().length,1);});
+
+test("reuses PDF progress for the same file metadata without storing PDF bytes",()=>{
+ const w=createStudyWorkspace({storage:memory()});
+ const first=w.pdf.add("NCERT.pdf",0,{fileSize:2048,lastModified:1700000000000});
+ w.pdf.setPage(first.id,42);
+ const reopened=w.pdf.add("NCERT.pdf",0,{fileSize:2048,lastModified:1700000000000});
+ assert.equal(reopened.id,first.id);
+ assert.equal(reopened.lastPage,42);
+ const different=w.pdf.add("NCERT.pdf",0,{fileSize:4096,lastModified:1700000000000});
+ assert.notEqual(different.id,first.id);
+ assert.equal(w.pdf.list().every(item=>item.storageMode==="local-file-required"),true);
+ assert.equal("bytes" in w.pdf.list()[0],false);
+});
