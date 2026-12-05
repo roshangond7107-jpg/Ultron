@@ -3,19 +3,19 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** e43185be9bd9e27941c77269ca3e6ea786db32de
+**Reviewed commit:** 3a2ca8d96f4b366e8c6ad0780422d0d95f34d645
 **Application version in package/runtime:** 0.8.0  
 **Review date:** 2026-12-05
 
 ## Executive status
 
-The current main branch contains a modular browser-based PWA, a Node.js same-origin AI gateway with OpenAI/Claude/Gemini/Grok adapters, task-aware routing and explicit per-provider opt-in, a local-first Study Hub, an approval centre for task/device actions, per-command allow/ask-first/block controls, a temporary offline-by-default network gate, and a confirmation-gated emergency lock. The Windows helper browser bridge and Windows 11 one-click launcher are integrated. PR #151 merged provider-specific consent, PR #152 merged the device-readiness panel, PR #180 consolidated CI for stacked pull requests, and PR #179 added the local knowledge store and search to the current Study Hub. PR #179 passed Node 20/22, service-worker cache, PWA, Gitleaks, Windows startup and Chromium Playwright checks; the full Node suite passed 386/386 on both versions. PR #150 adds the multi-provider router, approval-centre integration and passive device profiles. Device profiles are readiness metadata only: account pairing, encrypted sync, Android agents, wearable pairing and task handoff are not implemented. Live external provider calls are not validated because no provider credentials are configured. Durable background recovery, universal document parsing/OCR, embedding-model generation, source-grounded answer generation and specialised agents remain unimplemented or partial.
+The current main branch contains a modular browser-based PWA, a Node.js same-origin AI gateway with OpenAI/Claude/Gemini/Grok adapters, task-aware routing and explicit per-provider opt-in, a local-first Study Hub, an approval centre for task/device actions, per-command allow/ask-first/block controls, a temporary offline-by-default network gate, and a confirmation-gated emergency lock. The Windows helper browser bridge and Windows 11 one-click launcher are integrated. PR #151 merged provider-specific consent, PR #152 merged the device-readiness panel, PR #180 consolidated CI, PR #179 added local knowledge search, PR #183 hardened speech queue completion, and PR #185 hardened permission and static-file boundaries. The final PR #185 head passed 391/391 tests on Node 20/22, service-worker cache verification, PWA readiness 17/17, Gitleaks, Chromium smoke and Windows startup smoke. PR #150 adds the multi-provider router, approval-centre integration and passive device profiles. Device profiles are readiness metadata only: account pairing, encrypted sync, Android agents, wearable pairing and task handoff are not implemented. Live external provider calls are not validated because no provider credentials are configured. Durable background recovery, universal document parsing/OCR, embedding-model generation, source-grounded answer generation and specialised agents remain unimplemented or partial.
 
-The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); the current CI suite is 386 tests. PR #146's Windows launcher checks Node.js 20+, starts/reuses the app and helper, and waits for health endpoints. A native Windows CI workflow has tested the launcher on a GitHub-hosted Windows runner. The owner confirmed the latest UI opens and tested buttons respond on the Windows laptop; Android buttons and several features also work. This is a limited manual smoke test, not exhaustive verification of microphone/camera permissions, provider credentials or wearable hardware. No claim is made that all project requirements are complete.
+The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); the current CI suite is 391 tests. PR #146's Windows launcher checks Node.js 20+, starts/reuses the app and helper, and waits for health endpoints. A native Windows CI workflow has tested the launcher on a GitHub-hosted Windows runner. The owner confirmed the latest UI opens and tested buttons respond on the Windows laptop; Android buttons and several features also work. This is a limited manual smoke test, not exhaustive verification of microphone/camera permissions, provider credentials or wearable hardware. No claim is made that all project requirements are complete.
 
 ## Verified repository baseline
 
-- `main` points to `e43185be9bd9e27941c77269ca3e6ea786db32de` after PR #179; PR #180 added the current stacked-PR CI workflow.
+- `main` points to `3a2ca8d96f4b366e8c6ad0780422d0d95f34d645` after PR #185. PR #183 made the speech watchdog race-safe; PR #185 hardened sensitive permission aliases and static-file symlink containment. The final PR #185 head passed 391/391 tests on Node 20 and Node 22, the service-worker cache check (`oracle-886274154deb`), PWA readiness (17/17), Gitleaks, Chromium smoke and Windows startup smoke.
 - The root contains `index.html`, `src/`, `server/`, `agents/windows/`, `tests/`, `sw.js`, `package.json`, and GitHub workflows.
 - `package.json` reports version `0.8.0`, uses ES modules, and defines `npm test` as `node --test`.
 - `index.html` loads the modular app entry point in `src/app/main.js` and runtime modules in `src/runtime/boot.js`.
@@ -92,7 +92,7 @@ This consolidated file supersedes them as the current status summary, but the ar
 
 ## Current release safety
 
-- Last known-good main is `bbbc381644bc11e4da08e5a8ec7d49b603432fe5` (PR #171); see [LAST-GOOD.md](LAST-GOOD.md) for exact checks.
+- Last known-good main is `3a2ca8d96f4b366e8c6ad0780422d0d95f34d645` (PR #185); see [LAST-GOOD.md](LAST-GOOD.md) for exact checks.
 - Keep the branch inventory and remote branches preserved until the owner approves the inventory table.
 - The user has a low-end Windows laptop; keep modules lightweight and avoid mandatory heavyweight dependencies.
 - No user data has been modified by this documentation work.
@@ -132,3 +132,12 @@ The earlier dated progress sections below this executive summary are historical 
 - The server now serves only `index.html`, `sw.js`, `manifest.json`, `icon-192.png`, `icon-512.png`, and files contained within `src/`. The API rejects Host headers other than `127.0.0.1:<port>` and `localhost:<port>`.
 - The historical phase reports remain preserved in both their original root locations and `docs/archive/` per the repository's S-06 preservation rule. No branch deletion was performed; the branch inventory still requires owner approval.
 - No LICENSE was added because the repository owner has not selected a license. Public visibility alone does not grant reuse permission.
+
+
+## Current integration and branch inventory — 2026-12-05
+
+- PR #183 merged the speech watchdog race fix; PR #185 merged permission-alias hardening and real-path containment for static assets. Current verified baseline: 391/391 Node 20 and Node 22 tests, service-worker cache `oracle-886274154deb`, PWA readiness 17/17, Gitleaks, Chromium smoke and Windows startup smoke.
+- The owner confirmed the current app opens and one laptop mode-toggle button responds; Android buttons and several features also work. This remains a limited manual smoke check.
+- Current inventory snapshot: 152 branches, 85 open pull requests, 66 branches without an open PR. Of those 66, 31 have merged PRs, 28 are associated with closed-unmerged PRs, and 7 have no associated PR found. Branch heads may contain later work than their PR merge; inspect before cleanup.
+- No branch refs were deleted. The available GitHub connector does not expose a safe GitHub branch-delete action. Preserve orphan and closed-unmerged branches until their contents are reviewed.
+- CSV/XLSX table export remains unintegrated. PR #78 is stacked on the legacy document-reader chain, while current main has no document store or JSZip dependency. A review comment records the missing CSV formula-prefix cases and XML control-character hardening required before a clean mainline port.
