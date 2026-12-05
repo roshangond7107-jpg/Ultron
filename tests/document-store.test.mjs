@@ -58,7 +58,7 @@ test("stores extracted text in IndexedDB and retrieves it after recreating the s
   let now = 1000;
   const idb = fakeIndexedDB();
   const first = createDocumentStore({ indexedDB: idb, now: () => now });
-  await first.save({ id: "sw-pdf-1", name: "Biology.pdf", text: ["[Page 1]", "Cell membrane", "[Page 2]", "Nucleus", "[Page 3]", "Mitochondria"].join("\\n"), pages: [{ pageNumber: 1, text: "Cell membrane" }, { pageNumber: 2, text: "Nucleus" }, { pageNumber: 3, text: "Mitochondria" }], pageCount: 3, pagesExtracted: 3 });
+  await first.save({ id: "sw-pdf-1", name: "Biology.pdf", text: ["[Page 1]", "Cell membrane", "[Page 2]", "Nucleus", "[Page 3]", "Mitochondria"].join("\n"), pages: [{ pageNumber: 1, text: "Cell membrane" }, { pageNumber: 2, text: "Nucleus" }, { pageNumber: 3, text: "Mitochondria" }], pageCount: 3, pagesExtracted: 3 });
   now = 2000;
   const next = createDocumentStore({ indexedDB: idb, now: () => now });
   const item = await next.get("sw-pdf-1");
@@ -75,7 +75,7 @@ test("upgrades legacy saved text into page-referenced chunks on first read", asy
   idb.seed({
     id: "sw-legacy",
     name: "Legacy.pdf",
-    text: ["[Page 1]", "Legacy biology text", "[Page 4]", "Legacy physics text"].join("\\n"),
+    text: ["[Page 1]", "Legacy biology text", "[Page 4]", "Legacy physics text"].join("\n"),
     pageCount: 4,
     pagesExtracted: 2,
     complete: false,
