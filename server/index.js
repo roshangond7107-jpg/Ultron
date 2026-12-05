@@ -321,6 +321,7 @@ export function createAppServer({
       });
       if (req.method === "HEAD") return res.end();
       fs.createReadStream(target).pipe(res);
+    } catch { return send(res, 404, { error: "Not found." }); }
     } catch {
       if (res.destroyed || res.writableEnded) return;
       if (res.headersSent) return res.destroy();
