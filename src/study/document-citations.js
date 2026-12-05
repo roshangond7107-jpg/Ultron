@@ -85,7 +85,8 @@ export function appendDocumentCitations(answer, citations) {
       chunkIndex: citation?.chunkIndex
     }, {
       id: citation?.sourceId,
-      name: citation?.sourceName
+      name: citation?.sourceName,
+      fileType: citation?.fileType
     });
     const pageReference = normalized ? normalized.sourceId + ":" + normalized.pages.join(",") : "";
     if (normalized && !seen.has(pageReference)) {
