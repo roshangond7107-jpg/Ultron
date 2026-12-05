@@ -287,3 +287,13 @@ The earlier dated progress sections below this executive summary are historical 
 - PR #205 is not safe to merge as-is because it was based on the pre-#204 mainline and became dirty after #204 merged. Its changes are being ported rather than merged wholesale.
 - PR #145 is held for review: its branch is diverged and behind main; the current mainline already has the Windows helper runtime/UI and newer launcher behavior. Do not merge #145 wholesale.
 - No owner-machine Windows verification is claimed. No Android behavior was changed.
+
+
+## Final verified reader integration — 2026-12-05
+
+- Main commit `6fe9aca73a9edc80315ed4ee02e968dc9280145c` includes local PDF.js, cancellable extraction/progress, IndexedDB page text/chunks/citations, local reading positions/bookmarks, DOCX and PPTX text extraction, file-type-aware citations, and local JSZip assets.
+- PR #206 passed Node 20/22, PWA/cache, secret scan, Chromium smoke and Windows startup smoke before merge. Windows startup also verified repair of missing generated JSZip assets. Mainline ULTRON checks passed after merge; Pages build succeeded and deployment is being checked on this commit.
+- The local server now serves assets under `vendor/` only when their real paths remain inside the repository's vendor directory. Regression tests reject traversal and symlink escapes; root files and other repository directories remain blocked.
+- PR #205 is closed as superseded by #206. PR #203 was closed as a duplicate of #197. Neither should be reopened or merged.
+- Arbitrary XLSX workbook import, TXT/Markdown, OCR, document explanation/summaries and read-aloud remain pending. Existing CSV/TSV table import/export and XLSX export are already integrated.
+- PR #145 remains on hold due to divergence; current mainline has newer Windows helper and launcher integration. No owner-machine verification is claimed.
