@@ -157,7 +157,13 @@ try {
     mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     buffer: docxBytes
   });
-  await page.getByText(/Extracted .* from oracle-office-smoke\.docx and saved locally/i).waitFor({ timeout: 10000 });
+  const docxStatus = page.locator('#studyMount [aria-label="DOCX import status"]');
+  await page.waitForFunction(() => {
+    const node = document.querySelector('#studyMount [aria-label="DOCX import status"]');
+    return node && !node.textContent.startsWith("Reading ");
+  }, null, { timeout: 10000 });
+  const docxStatusText = await docxStatus.textContent();
+  assert.match(docxStatusText, /saved locally/i, "DOCX import status: " + docxStatusText);
   assert.ok(await page.locator('#studyMount textarea[aria-label="Extracted PDF text"]').inputValue().then(value => value.includes("ORACLE local Word reader smoke")));
 
   const pptxBytes = await makeOfficeArchive({
