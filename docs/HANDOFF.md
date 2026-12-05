@@ -1,3 +1,11 @@
+## ChatGPT continuation — 2026-12-05 (B-060 export core, partial)
+
+- Created draft PR #191 from `agent/B-060-export-core` on current mainline. It adds a dependency-injected CSV/XLSX export core and behavior tests without importing the unmerged document-reader stack or adding a package dependency.
+- Security coverage includes CSV formula-like cells after leading whitespace/control/BOM, unique sanitized CSV filenames, inline-string XLSX cells (no formula elements), XML 1.0 code-point filtering, duplicate worksheet names, and table/row/column limits.
+- PR #191 checks passed on head `1f772d6ad2fbc9ce3a5df9e55f9efb7e33197b5b`: Node 20, Node 22, stable `test`, pinned secret scan, Chromium smoke, and Windows startup smoke. Service-worker cache fingerprint is `oracle-613ea8b2db35`.
+- This is a core-only partial, not a completed user-facing export feature. Current `main` still lacks the IndexedDB document/table store and local JSZip asset needed by the PR #78 UI. Keep PR #191 draft; do not merge until a real data source, CSV ZIP/XLSX download integration, browser behavior tests, and document-reader dependencies are safely integrated.
+- PR #78 remains open and stacked on #55–#76; PR #79 remains closed/unmerged. Do not merge either branch wholesale. PR #145 remains held; the owner confirmed laptop startup and a mode-toggle work, so no launcher rewrite is justified without a reproducible failure.
+
 # Shared handoff and request board
 
 
