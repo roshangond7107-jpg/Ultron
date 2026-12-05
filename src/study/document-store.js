@@ -248,8 +248,8 @@ export function createDocumentStore(options = {}) {
       pageCount,
       pagesExtracted,
       chunkCount: chunkPdfPages(pages, { documentId: id }).length,
-      readingPosition: previous?.readingPosition || null,
-      bookmarks: previous?.bookmarks || [],
+      readingPosition: previous?.readingPosition?.page <= pageCount ? previous.readingPosition : null,
+      bookmarks: (previous?.bookmarks || []).filter(item => item.deletedAt || item.page <= pageCount),
       complete,
       createdAt: previous?.createdAt ?? updatedAt,
       updatedAt
@@ -330,9 +330,12 @@ export function createDocumentStore(options = {}) {
     const value = validatePage(record, page);
     const createdAt = timestamp();
     if (createdAt === null) throw new Error("Document-store clock is unavailable.");
+    const bookmarkLabel = cleanBookmarkLabel(label, "Page " + value);
+    const existing = (record.bookmarks || []).find(item => !item.deletedAt && item.page === value && item.label === bookmarkLabel);
+    if (existing) return Object.freeze({ ...existing });
     const bookmark = {
       id: "bookmark-" + createdAt.toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-      documentId: id, page: value, label: cleanBookmarkLabel(label, "Page " + value),
+      documentId: id, page: value, label: bookmarkLabel,
       createdAt, updatedAt: createdAt, revision: 1, deletedAt: null, syncState: "local"
     };
     record.bookmarks = [...(record.bookmarks || []), bookmark];
