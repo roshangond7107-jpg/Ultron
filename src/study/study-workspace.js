@@ -1,9 +1,11 @@
 /** Local-first structured study workspace. No sync or background network activity. */
+import { createDocumentStore } from "./document-store.js";
 const KEYS=["tasks","notes","timetable","reminders","exams","flashcards","mistakes","lessons","quizResults","studySessions","pdfLibrary"];
 const copy=x=>JSON.parse(JSON.stringify(x)), makeId=()=>"sw-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
 const clean=x=>typeof x==="string"?x.trim().slice(0,2000):"";
 const time=x=>{if(x===null||x===undefined||x==="")return null;const n=x instanceof Date?x.getTime():new Date(x).getTime();return Number.isFinite(n)?n:null;};
-export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Date.now(),prefix="oracle_study_"}={}){
+export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Date.now(),prefix="oracle_study_",documentStore=createDocumentStore()}={}){
+ if(!documentStore||typeof documentStore.save!=="function"||typeof documentStore.get!=="function"||typeof documentStore.list!=="function"||typeof documentStore.remove!=="function")throw TypeError("A compatible local document store is required.");
  const read=k=>{try{const x=JSON.parse(storage?.getItem(prefix+k)||"[]");return Array.isArray(x)?x:[]}catch{return[]}};
  const write=(k,v)=>{try{storage?.setItem(prefix+k,JSON.stringify(v));return true}catch{return false}};
  const list=k=>copy(read(k));
@@ -39,5 +41,5 @@ export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Da
  const restore=d=>{d=typeof d==="string"?JSON.parse(d):d;if(!d||d.version!==1||!d.collections)throw TypeError("Unsupported study backup.");for(const k of KEYS)if(!Array.isArray(d.collections[k]??[])||(d.collections[k]??[]).length>10000)throw TypeError("Invalid backup collection: "+k);for(const k of KEYS)if(!write(k,d.collections[k]??[]))throw Error("Could not restore "+k);settings.set(d.settings||{});return true};
  const focusPlan=(focus=25,brk=5)=>({focusMinutes:Math.max(5,Math.min(90,Number(focus)||25)),breakMinutes:Math.max(1,Math.min(30,Number(brk)||5)),cycles:4});
  const dataStatus=()=>({localOnly:true,collections:KEYS.length,storageAvailable:!!storage,collectionsWithData:KEYS.filter(k=>list(k).length>0)});
- return Object.freeze({tasks,notes,timetable,reminders,exams,flashcards,mistakes,lessons,quiz,sessions,pdf,settings,search,dailySummary,weeklyAnalytics,planner,revision,backup,restore,markBackupDone,backupReminderDue,focusPlan,dataStatus});
+ return Object.freeze({tasks,notes,timetable,reminders,exams,flashcards,mistakes,lessons,quiz,sessions,pdf,documents:documentStore,settings,search,dailySummary,weeklyAnalytics,planner,revision,backup,restore,markBackupDone,backupReminderDue,focusPlan,dataStatus});
 }
