@@ -70,21 +70,18 @@ test("precaches every first-party JavaScript module so offline startup imports c
 test("service worker removes obsolete app caches and never serves stale assets from them",async()=>{
  const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  assert.match(source,/name !== C && name !== PDFJS_CACHE && name !== 'oracle-settings'/);
- assert.match(source,/localhost app server is a local runtime/i);
+ assert.match(source,/same-origin app-shell files are safe to fetch/i);
  assert.match(source,/const cache = await caches.open\(C\)/);
  assert.doesNotMatch(source,/caches\.match\(e\.request\)/);
 });
-test("hosted offline mode is cache-only while loopback development may use its local server",async()=>{
+test("offline privacy mode blocks external/API requests but permits same-origin app-shell refresh",async()=>{
  const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
- assert.match(source,/const IS_LOCAL_SERVER = \['localhost', '127\.0\.0\.1', '\[::1\]'\]/);
  const offlineBranch=source.split("if (!online) {")[1].split("\n    }")[0];
- const localFetch=offlineBranch.indexOf("if (IS_LOCAL_SERVER)");
- const localGuard=offlineBranch.match(/if \(IS_LOCAL_SERVER\) \{([\s\S]*?)\n      \}/);
- const cacheFallback=offlineBranch.indexOf("await caches.open(C)");
- assert.ok(localFetch>=0,"only loopback hosts should attempt a same-origin network request");
- assert.ok(localGuard,"the local fetch must be enclosed by the loopback guard");
- assert.match(localGuard[1],/await fetch\(e\.request\)/);
- assert.ok(cacheFallback>localFetch,"the cache remains the fallback after the loopback-only fetch");
+ assert.match(offlineBranch,/url\.origin !== location\.origin/);
+ assert.match(offlineBranch,/url\.pathname\.startsWith\('\/api\/'\)/);
+ assert.match(offlineBranch,/await fetch\(e\.request\)/);
+ assert.match(offlineBranch,/await caches\.open\(C\)/);
+ assert.match(offlineBranch,/cache\.match\(e\.request\)/);
 });
 
 test("precaches local Office readers and their runtime assets", async () => {
