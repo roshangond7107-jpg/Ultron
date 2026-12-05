@@ -215,7 +215,7 @@ test("Study Hub identifies scanned PDFs that contain no selectable text", async 
       })
     })
   };
-  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), loadPdfJsImpl: async () => pdfjs });
+  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), loadPdfJsImpl: async () => pdfjs, createObjectUrl: file => "blob:pdf-test-" + file.name, revokeObjectUrl: () => {} });
   const input = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PDF file")[0];
   input.files = [{ name: "scan.pdf", size: 100, arrayBuffer: async () => new ArrayBuffer(1) }];
   input.dispatchEvent("change");
