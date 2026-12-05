@@ -239,10 +239,10 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - Owner follow-up still required on the local machine: delete `agents/windows/pairing-token`, then restart the Windows helper so it creates a fresh token. Do not reuse the exposed token.
 
 
-- Current task branch: `agent/security-static-host-crash` (PR pending).
+- Completed task: PR #171 merged as `bbbc381644bc11e4da08e5a8ec7d49b603432fe5`.
 - Confirmed issue: `server/index.js` previously served arbitrary non-hidden repository files, including the Windows helper's generated `agents/windows/pairing-token`.
 - Implemented a strict static allow-list for the app shell, service worker, manifest, two app icons, and files contained inside `src/`; helper files and other repository files are denied.
 - Added exact loopback Host-header validation for `127.0.0.1:<server-port>` and `localhost:<server-port>` before API routing.
 - Added a request-wide exception boundary and explicit JSON-object validation for `/api/chat`; malformed paths and null/array/scalar bodies have regression tests.
-- Regression coverage is in `tests/server.test.mjs`; required CI and browser checks are pending. Do not mark this task complete or merge until all required checks pass.
-- After merge, the owner must delete the old local `agents/windows/pairing-token` file and restart the Windows helper to generate a fresh token. This is a local action and is not performed by repository changes.
+- Regression coverage is in `tests/server.test.mjs`; Node 20/22, service-worker cache, PWA and Chromium smoke checks passed on the final PR head/merge baseline.
+- Owner follow-up: delete the old local `agents/windows/pairing-token` file and restart the Windows helper to generate a fresh token. This is a local action and is not performed by repository changes.
