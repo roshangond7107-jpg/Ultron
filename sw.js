@@ -30,7 +30,7 @@ self.addEventListener('install', e => e.waitUntil(Promise.all([
     'vendor/pdfjs/4.10.38/LICENSE'
   ]))
 ]).then(() => self.skipWaiting())));
-self.addEventListener('activate',, e => e.waitUntil((async () => { const names = await caches.keys(); await Promise.all(names.filter(name => name.startsWith('oracle-') && name !== C && name !== PDFJS_CACHE && name !== 'oracle-settings').map(name => caches.delete(name))); await self.clients.claim(); })()));
+self.addEventListener('activate', e => e.waitUntil((async () => { const names = await caches.keys(); await Promise.all(names.filter(name => name.startsWith('oracle-') && name !== C && name !== PDFJS_CACHE && name !== 'oracle-settings').map(name => caches.delete(name))); await self.clients.claim(); })()));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   e.respondWith((async () => {
