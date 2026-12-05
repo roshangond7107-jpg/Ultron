@@ -1,3 +1,24 @@
+# Current repository review — 2026-12-05 (after PR #191)
+
+**Verified main commit:** `95ee5365e367208496efe77a3966948fa1b0573c`  
+**Current delivery:** PR #191 merged and deployed; local CSV/TSV table import and CSV/XLSX export are available in Study Hub. General document extraction remains incomplete.
+
+## Current priority decisions
+
+1. **Document readers (#61–#78):** do not merge the historical stack wholesale. Its prerequisite chain #54–#59 is blocked at #54, which is dirty against current main. PR #61 is a reasonable first isolated port, but its generated PDF.js assets must be present in the Pages artifact. The existing Pages build currently uploads the root without running npm install; simply adding a postinstall hook is insufficient. Preserve the existing Node 20/22 test matrix, service-worker cache check, PWA readiness and pinned secret scan. Continue #62–#77 only after the PDF.js asset and offline extraction path pass. Reconcile #78 with the already merged #191 table workflow.
+2. **Windows launcher (#145):** keep held. Current main already includes Node version validation, dependency installation, app/helper health polling, service reuse, optional helper startup and no-helper fallback. Current main also contains the helper's explicit loopback-origin/CORS preflight allowlist and offline fetch allowlist. PR #145 is dirty/non-mergeable; no wholesale merge is justified.
+3. **Security/reliability:** PR #190 task-journal runtime integration is also dirty against main. Audit and port only isolated, non-conflicting changes; do not label the journal as durable background execution or allow automatic task resumption.
+4. **Regression/deployment:** require the current CI matrix, PWA/cache checks, secret scan, browser smoke where applicable, and Pages/Lighthouse deployment checks on each implementation slice. Repository connector inspection does not constitute local or physical-device testing.
+5. **Documentation:** this checkpoint supersedes older notes below where they say #191 is unmerged or main lacks the table workflow. Keep historical entries for audit trail, but do not treat them as current status.
+
+## Document-reader dependency map
+
+- #61 local PDF.js vendoring; #62 cancellable batched PDF extraction; #63 IndexedDB text persistence; #64 page-referenced chunks; #65 citations; #66 reading positions/bookmarks.
+- #67 DOCX; #68 PPTX; #69 XLSX/CSV reader; #70 TXT/Markdown; #71 local English/Hindi OCR; #72 OCR quality/progress.
+- #73 and #74 are overlapping paragraph-explainer approaches; #75 and #76 are overlapping summary approaches. Choose one approach after reviewing current AI-composer contracts and avoid duplicate UI.
+- #77 read-aloud; #78 table export. #78 overlaps #191's safe CSV/XLSX export core and must be reconciled.
+- The #54–#59 prerequisite branch chain is not safe to merge wholesale; #54 is dirty against current main. Rebuild required document-reader dependencies on current main rather than pulling unrelated stacked Study Hub changes.
+
 # ORACLE / ULTRON — Project Status
 
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
