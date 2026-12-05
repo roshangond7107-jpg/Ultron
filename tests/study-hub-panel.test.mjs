@@ -152,3 +152,27 @@ test("Study Hub inline note search and PDF replacement stay clean and bounded", 
   assert.equal(frames[0].src, "blob:test-2-chapter2.pdf");
   assert.deepEqual(revoked, ["blob:test-1-chapter1.pdf"]);
 });
+
+test("Study Hub exposes working CSV and XLSX export actions", () => {
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000 });
+  study.notes.add("Organic", "Acidity notes");
+  const mount = new FakeNode("div");
+  const downloads = [];
+  mountStudyHubPanel({
+    mount,
+    study,
+    documentRef: fakeDocument(),
+    confirmAction: () => true,
+    createObjectUrl: blob => { downloads.push(blob); return "blob:test-export"; },
+    revokeObjectUrl: () => {}
+  });
+  const csv = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "EXPORT CSV")[0];
+  const xlsx = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "EXPORT XLSX")[0];
+  assert.ok(csv);
+  assert.ok(xlsx);
+  csv.click();
+  xlsx.click();
+  assert.equal(downloads.length, 2);
+  assert.equal(downloads[0].type, "text/csv;charset=utf-8");
+  assert.equal(downloads[1].type, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+});
