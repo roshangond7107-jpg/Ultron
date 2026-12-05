@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createStudyWorkspace } from "../src/study/study-workspace.js";
 import { mountStudyHubPanel } from "../src/ui/study-hub-panel.js";
+import { DOMParser } from "@xmldom/xmldom";
 
 function memoryStorage() {
   const data = new Map();
@@ -25,7 +26,7 @@ function memoryDocumentStore(now = () => 1700000000000) {
       const timestamp = now();
       const record = { ...input, readingPosition: positions.get(input.id) || previous?.readingPosition || null, createdAt: previous?.createdAt ?? timestamp, updatedAt: timestamp };
       records.set(input.id, record);
-      return { id: record.id, name: record.name, pageCount: record.pageCount, pagesExtracted: record.pagesExtracted, complete: record.complete, createdAt: record.createdAt, updatedAt: record.updatedAt };
+      return { id: record.id, name: record.name, fileType: record.fileType || "pdf", pageCount: record.pageCount, pagesExtracted: record.pagesExtracted, complete: record.complete, createdAt: record.createdAt, updatedAt: record.updatedAt };
     },
     async get(id) { return records.has(id) ? { ...records.get(id) } : null; },
     async getChunks(id) {
@@ -434,4 +435,51 @@ test("Study Hub imports a local CSV table and exposes real CSV/XLSX downloads", 
     if (previousStorage === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = previousStorage;
   }
+});
+
+test("Study Hub reads DOCX and PPTX locally without disturbing PDF reading progress", async () => {
+  const documents = memoryDocumentStore();
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000, documentStore: documents });
+  const mount = new FakeNode("div");
+  const wordXml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Local Word content</w:t></w:r></w:p></w:body></w:document>';
+  const slideXml = n => '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Slide ' + n + ' content</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>';
+  const makeArchive = entries => ({
+    files: Object.fromEntries(Object.keys(entries).map(path => [path, {}])),
+    file: path => entries[path] || null
+  });
+  const wordArchive = makeArchive({
+    "word/document.xml": { _data: { uncompressedSize: wordXml.length }, async: async () => wordXml }
+  });
+  const presentationArchive = makeArchive({
+    "ppt/slides/slide10.xml": { _data: { uncompressedSize: slideXml(10).length }, async: async () => slideXml(10) },
+    "ppt/slides/slide2.xml": { _data: { uncompressedSize: slideXml(2).length }, async: async () => slideXml(2) }
+  });
+  mountStudyHubPanel({
+    mount, study, documentRef: fakeDocument(),
+    DOMParserImpl: DOMParser,
+    loadJsZipImpl: async () => ({ loadAsync: async buffer => new Uint8Array(buffer)[0] === 1 ? wordArchive : presentationArchive })
+  });
+  const docxInput = mount.findAll(n => n.getAttribute("aria-label") === "Choose a DOCX file")[0];
+  docxInput.files = [{ name: "Notes.docx", size: 100, arrayBuffer: async () => new Uint8Array([1]).buffer }];
+  await Promise.all(docxInput.handlers.change.map(handler => handler()));
+  assert.ok(mount.findAll(n => n.getAttribute("aria-live") === "polite").some(n => n.textContent.includes("saved locally")));
+  assert.equal((await documents.list()).find(item => item.fileType === "docx").pagesExtracted, 1);
+
+  const pptxInput = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PPTX file")[0];
+  pptxInput.files = [{ name: "Lecture.pptx", size: 200, arrayBuffer: async () => new Uint8Array([2]).buffer }];
+  await Promise.all(pptxInput.handlers.change.map(handler => handler()));
+  const savedSlides = (await documents.list()).find(item => item.fileType === "pptx");
+  assert.equal(savedSlides.pagesExtracted, 2);
+  assert.equal(savedSlides.pageCount, 10);
+  assert.equal(savedSlides.complete, true);
+  const output = mount.findAll(n => n.getAttribute("aria-label") === "Extracted PDF text")[0];
+  assert.match(output.value, /\[Slide 2\]/);
+  assert.ok(output.value.indexOf("[Slide 2]") < output.value.indexOf("[Slide 10]"));
+  const lectureRow = mount.findAll(n => n.className === "study-inline-form study-saved-document" &&
+    n.children.some(child => child.textContent.includes("Lecture.pptx")))[0];
+  const showCitations = lectureRow.findAll(n => n.tagName === "BUTTON" && n.textContent === "SHOW PAGE CITATIONS")[0];
+  await Promise.all(showCitations.handlers.click.map(handler => handler()));
+  const citationLabels = mount.findAll(n => n.textContent.includes("Lecture.pptx"));
+  assert.ok(citationLabels.some(n => n.textContent.includes("slide 2")));
+  assert.ok(citationLabels.some(n => n.textContent.includes("slide 10")));
 });
