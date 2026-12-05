@@ -462,3 +462,5 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - Mainline Pages build succeeded after #206. Confirm the deployment workflow completes on this exact main commit before treating the hosted app as updated.
 - PR #145 remains held: it is diverged and behind main. Current main contains the newer Windows helper/runtime/panel and the Office-reader launcher asset-repair check. No wholesale cherry-pick is justified.
 - Owner laptop verification remains a separate manual step. CI verifies the Windows runner, not the owner's local checkout or installed browser state.
+
+- Deployment verification complete: Pages build/deployment run `47530304791` and deploy workflow run `47530305589` both succeeded for main commit `6fe9aca73a9edc80315ed4ee02e968dc9280145c`.
