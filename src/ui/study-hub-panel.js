@@ -4,6 +4,7 @@ import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
 import { createDocumentTableStore, parseDelimitedText } from "../study/document-table-store.js";
 import { buildXlsxBlob, createCsvExports } from "../study/spreadsheet-export.js";
 import { extractPdfTextInChunks } from "../study/pdf-extraction.js";
+import { formatDocumentCitations } from "../study/document-citations.js";
 
 const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
 let pdfJsPromise = null;
@@ -805,6 +806,9 @@ export function mountStudyHubPanel({
   savePdfTextBtn.hidden = true;
   const savedDocumentsStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
   const savedDocumentsHost = el("div", { className: "study-saved-documents" });
+  let activeCitationDocumentId = null;
+  const citationStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const citationsHost = el("div", { className: "study-document-citations" });
   async function refreshSavedDocuments() {
     try {
       const records = await study.documents.list();
@@ -831,6 +835,28 @@ export function mountStudyHubPanel({
             pdfStatus.textContent = "Could not open this saved document.";
           }
         });
+        const showCitationsBtn = button("SHOW PAGE CITATIONS", "drawer-action", async () => {
+          try {
+            const [saved, chunks] = await Promise.all([
+              study.documents.get(record.id),
+              study.documents.getChunks(record.id)
+            ]);
+            if (!saved || !chunks.length) {
+              activeCitationDocumentId = null;
+              citationsHost.replaceChildren();
+              citationStatus.textContent = "No page-linked text is available for citations.";
+              return;
+            }
+            const citations = formatDocumentCitations(chunks, new Map([[saved.id, saved]]));
+            activeCitationDocumentId = saved.id;
+            citationsHost.replaceChildren(...citations.map(citation => el("p", { textContent: citation.label })));
+            citationStatus.textContent = citations.length
+              ? `${citations.length} page citation(s) for ${saved.name}.`
+              : "No valid page citations are available for this document.";
+          } catch {
+            citationStatus.textContent = "Could not load page citations for this document.";
+          }
+        });
         const deleteSavedBtn = button("DELETE SAVED TEXT", "drawer-action", async () => {
           if (!confirmAction(`Delete saved text for ${record.name}?`)) return;
           try {
@@ -839,13 +865,18 @@ export function mountStudyHubPanel({
               activeSavedDocumentId = null;
               pdfTextOutput.value = "";
             }
+            if (activeCitationDocumentId === record.id) {
+              activeCitationDocumentId = null;
+              citationsHost.replaceChildren();
+              citationStatus.textContent = "";
+            }
             await refreshSavedDocuments();
             pdfStatus.textContent = "Saved document deleted from this browser.";
           } catch {
             pdfStatus.textContent = "Could not delete this saved document.";
           }
         });
-        row.append(label, openSavedBtn, deleteSavedBtn);
+        row.append(label, openSavedBtn, showCitationsBtn, deleteSavedBtn);
         return row;
       }));
       savedDocumentsStatus.textContent = records.length
@@ -956,7 +987,7 @@ export function mountStudyHubPanel({
     pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, cancelPdfBtn, pdfTextOutput);
     pdfStatus.textContent = `Loaded ${file.name}. Text extraction runs locally.`;
   });
-  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, savedDocumentsStatus, savedDocumentsHost);
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost);
   void refreshSavedDocuments();
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
