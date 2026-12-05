@@ -63,6 +63,7 @@ class FakeNode {
   append(...nodes) {
     for (const node of nodes) {
       if (typeof node === "string") continue;
+      this.children = this.children.filter(child => child !== node);
       this.children.push(node);
     }
   }
