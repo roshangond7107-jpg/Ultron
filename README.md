@@ -14,7 +14,7 @@ Both identities share the current browser's local workspace and command engine. 
 ### Assistant and runtime
 - Browser-based chat and rule-based command handling.
 - ORACLE / ULTRON identity profiles and mode switching.
-- Browser speech recognition and speech synthesis where supported, with user-selectable language and speech settings.
+- Bilingual English/Hindi/Hinglish voice commands and spoken replies with adaptive listening, conversation mode, an optional wake phrase, barge-in, command review, and per-mode ORACLE/ULTRON voice profiles; browser speech recognition and synthesis are used where supported.
 - Optional same-origin Node.js AI gateway. No external AI provider is configured by default.
 - Allow-listed tool registry and approval-gated plan execution; this is not unrestricted desktop automation.
 - Runtime commands share an explicit permission contract (`allowed`, `ask-first`, `blocked`) and a bounded, local-only audit log. Unknown commands ask first; banking, OTP and password actions are blocked.
