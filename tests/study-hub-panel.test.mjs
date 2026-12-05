@@ -376,6 +376,31 @@ test("Study Hub saves extracted text only on request and can reopen or delete it
   assert.equal(output.value, "");
 });
 
+test("Study Hub persists PDF reading position and bookmarks in the local document store", async () => {
+  const documents = memoryDocumentStore();
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000, documentStore: documents });
+  const mount = new FakeNode("div");
+  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), createObjectUrl: () => "blob:reader", revokeObjectUrl: () => {} });
+  const input = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PDF file")[0];
+  input.files = [{ name: "Reader.pdf", size: 100, arrayBuffer: async () => new ArrayBuffer(1) }];
+  await Promise.all(input.handlers.change.map(handler => handler()));
+  await Promise.resolve();
+  const page = mount.findAll(n => n.getAttribute("aria-label") === "PDF page number")[0];
+  page.value = "4";
+  const go = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "GO TO PDF PAGE")[0];
+  await Promise.all(go.handlers.click.map(handler => handler()));
+  assert.equal((await documents.getReadingPosition(study.pdf.list()[0].id)).page, 4);
+  const save = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SAVE PAGE BOOKMARK")[0];
+  await Promise.all(save.handlers.click.map(handler => handler()));
+  const bookmarks = await documents.getBookmarks(study.pdf.list()[0].id);
+  assert.equal(bookmarks.length, 1);
+  assert.equal(bookmarks[0].page, 4);
+  const show = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SHOW BOOKMARKS")[0];
+  await Promise.all(show.handlers.click.map(handler => handler()));
+  const statuses = mount.findAll(n => n.getAttribute("aria-live") === "polite").map(n => n.textContent).join(" ");
+  assert.match(statuses, /p\. 4 — Page 4/);
+});
+
 test("Study Hub imports a local CSV table and exposes real CSV/XLSX downloads", async () => {
   const previousStorage = globalThis.localStorage;
   const data = memoryStorage();
