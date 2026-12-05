@@ -8,7 +8,9 @@ const MAX_TEXT_CHARS = 5 * 1024 * 1024;
 const MAX_PAGES = 100_000;
 const MAX_EXTRACTED_PAGES = 300;
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,79}$/i;
-const INPUT_KEYS = new Set(["id", "name", "text", "pages", "pageCount", "pagesExtracted", "complete"]);
+const INPUT_KEYS = new Set(["id", "name", "fileType", "text", "pages", "pageCount", "pagesExtracted", "complete"]);
+const FILE_TYPES = new Set(["pdf", "docx", "pptx"]);
+function cleanFileType(value) { return FILE_TYPES.has(value) ? value : "pdf"; }
 
 function cleanName(value) {
   return typeof value === "string"
@@ -68,6 +70,7 @@ function formatPages(pages) {
 function metadata(record) {
   return Object.freeze({
     schemaVersion: 2,
+    fileType: cleanFileType(record.fileType),
     id: record.id,
     name: record.name,
     pageCount: record.pageCount,
@@ -182,6 +185,7 @@ export function createDocumentStore(options = {}) {
     const text = formatPages(pages);
     return Object.freeze({
       ...value,
+      fileType: cleanFileType(value.fileType),
       pages: Object.freeze(pages),
       text
     });
@@ -193,6 +197,7 @@ export function createDocumentStore(options = {}) {
       if (record.schemaVersion === 2 && Array.isArray(record.pages)) return metadata(record);
       return Object.freeze({
         schemaVersion: 1,
+        fileType: cleanFileType(record.fileType),
         id: record.id,
         name: cleanName(record.name),
         pageCount: Number(record.pageCount) || 0,
@@ -234,8 +239,11 @@ export function createDocumentStore(options = {}) {
       const current = await list();
       if (current.length >= limit) throw new RangeError("Local document library is full. Remove a saved document first.");
     }
+    const fileType = cleanFileType(input.fileType ?? previous?.fileType);
+    if (input.fileType !== undefined && !FILE_TYPES.has(input.fileType)) throw new TypeError("Document file type is not supported.");
     const record = {
       schemaVersion: 2,
+      fileType,
       id,
       name,
       pages,
