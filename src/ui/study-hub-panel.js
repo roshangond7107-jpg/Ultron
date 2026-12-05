@@ -1069,8 +1069,8 @@ export function mountStudyHubPanel({
       statusNode.textContent = error?.message || "Could not read this Office document locally.";
     }
   }
-  docxInput.addEventListener("change", () => { void readOfficeFile(docxInput.files?.[0], "docx", docxStatus); });
-  pptxInput.addEventListener("change", () => { void readOfficeFile(pptxInput.files?.[0], "pptx", pptxStatus); });
+  docxInput.addEventListener("change", () => readOfficeFile(docxInput.files?.[0], "docx", docxStatus));
+  pptxInput.addEventListener("change", () => readOfficeFile(pptxInput.files?.[0], "pptx", pptxStatus));
   pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus);
   void refreshSavedDocuments();
 
