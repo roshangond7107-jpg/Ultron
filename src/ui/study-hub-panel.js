@@ -831,16 +831,16 @@ export function mountStudyHubPanel({
       });
       if (generation !== pdfGeneration) return;
       pdfTextOutput.value = result.text;
-      if (!result.pagesExtracted) {
+      if (result.cancelled && !result.pagesExtracted) {
         pdfStatus.textContent = "Extraction cancelled before any pages were read.";
+      } else if (!result.text && !result.cancelled) {
+        pdfStatus.textContent = "No selectable text was found. This may be a scanned PDF; OCR is not included yet.";
       } else if (result.cancelled) {
         pdfStatus.textContent = `Extraction cancelled after ${result.pagesExtracted} of ${result.totalPages} pages. Partial text remains available locally.`;
       } else if (result.textLimitReached) {
         pdfStatus.textContent = `Extracted ${result.pagesExtracted} page(s); stopped at the 5 MB extracted-text safety limit.`;
       } else if (result.pageLimitReached) {
         pdfStatus.textContent = `Extracted ${result.pagesExtracted} page(s); stopped at the 300-page safety limit.`;
-      } else if (!result.text) {
-        pdfStatus.textContent = "No selectable text was found. This may be a scanned PDF; OCR is not included yet.";
       } else {
         pdfStatus.textContent = `Extracted text from all ${result.pagesExtracted} page(s). Text remains on this device.`;
       }
