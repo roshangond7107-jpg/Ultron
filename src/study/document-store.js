@@ -74,7 +74,7 @@ function metadata(record) {
     pagesExtracted: record.pagesExtracted,
     chunkCount: record.chunkCount,
     readingPosition: record.readingPosition || null,
-    bookmarkCount: Array.isArray(record.bookmarks) ? record.bookmarks.filter(item => !item.deletedAt).length : 0,
+    bookmarkCount: Array.isArray(record.bookmarks) ? record.bookmarks.filter(item => item && !item.deletedAt).length : 0,
     complete: record.complete,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt
@@ -173,7 +173,7 @@ export function createDocumentStore(options = {}) {
         pagesExtracted,
         chunkCount: chunkPdfPages(pages, { documentId: value.id }).length,
         readingPosition: value.readingPosition || null,
-        bookmarks: Array.isArray(value.bookmarks) ? value.bookmarks : [],
+        bookmarks: Array.isArray(value.bookmarks) ? value.bookmarks.filter(item => item && typeof item.id === "string" && Number.isSafeInteger(item.page) && item.page > 0) : [],
         complete: value.complete === true && pagesExtracted === pageCount,
         createdAt: Number(value.createdAt) || timestamp(),
         updatedAt: Number(value.updatedAt) || timestamp()
@@ -319,7 +319,7 @@ export function createDocumentStore(options = {}) {
     const record = await get(id);
     if (!record) return Object.freeze([]);
     return Object.freeze((record.bookmarks || [])
-      .filter(item => includeDeleted || !item.deletedAt)
+      .filter(item => item && (includeDeleted || !item.deletedAt))
       .map(item => Object.freeze({ ...item }))
       .sort((a, b) => a.page - b.page || a.createdAt - b.createdAt));
   }
@@ -331,7 +331,7 @@ export function createDocumentStore(options = {}) {
     const createdAt = timestamp();
     if (createdAt === null) throw new Error("Document-store clock is unavailable.");
     const bookmarkLabel = cleanBookmarkLabel(label, "Page " + value);
-    const existing = (record.bookmarks || []).find(item => !item.deletedAt && item.page === value && item.label === bookmarkLabel);
+    const existing = (record.bookmarks || []).find(item => item && !item.deletedAt && item.page === value && item.label === bookmarkLabel);
     if (existing) return Object.freeze({ ...existing });
     const bookmark = {
       id: "bookmark-" + createdAt.toString(36) + "-" + Math.random().toString(36).slice(2, 8),
@@ -347,7 +347,7 @@ export function createDocumentStore(options = {}) {
   async function removeBookmark(id, bookmarkId) {
     const record = await get(id);
     if (!record) return false;
-    const index = (record.bookmarks || []).findIndex(item => item.id === bookmarkId && !item.deletedAt);
+    const index = (record.bookmarks || []).findIndex(item => item && item.id === bookmarkId && !item.deletedAt);
     if (index < 0) return false;
     const updatedAt = timestamp();
     if (updatedAt === null) throw new Error("Document-store clock is unavailable.");
