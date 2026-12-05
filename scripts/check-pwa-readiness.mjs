@@ -73,8 +73,17 @@ export async function auditPwaReadiness({ root = ROOT, readFileImpl = readFile, 
     }
   }
 
-  const swMatch = html.match(/serviceWorker\.register\(\s*["']([^"']+)["']/);
-  add("service-worker-registration", Boolean(swMatch), "The app registers a service worker.");
+  let swMatch = html.match(/serviceWorker\.register\(\s*["']([^"']+)["']/);
+  if (!swMatch) {
+    const moduleMatch = html.match(/<script\\b[^>]*\\bsrc=["']([^"']*service-worker-updates\\.js)["'][^>]*>/i);
+    if (moduleMatch) {
+      try {
+        const registrationModule = await readFileImpl(localAsset(root, moduleMatch[1]), "utf8");
+        swMatch = registrationModule.match(/serviceWorker\.register\(\s*["']([^"']+)["']/);
+      } catch {}
+    }
+  }
+  add("service-worker-registration", Boolean(swMatch), "The app registers a service worker through its page or update module.");
   if (swMatch) {
     try {
       const sw = await readFileImpl(localAsset(root, swMatch[1]), "utf8");
