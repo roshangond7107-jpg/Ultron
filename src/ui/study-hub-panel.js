@@ -4,6 +4,25 @@ import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
 import { createDocumentTableStore, parseDelimitedText } from "../study/document-table-store.js";
 import { buildXlsxBlob, createCsvExports } from "../study/spreadsheet-export.js";
 
+const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_PDF_PAGES = 300;
+const MAX_PDF_TEXT_CHARS = 5 * 1024 * 1024;
+let pdfJsPromise = null;
+async function loadPdfJs() {
+  if (!pdfJsPromise) {
+    pdfJsPromise = import("../../vendor/pdfjs/4.10.38/pdf.min.mjs")
+      .then(pdfjs => {
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL("../../vendor/pdfjs/4.10.38/pdf.worker.min.mjs", import.meta.url).href;
+        return pdfjs;
+      })
+      .catch(error => {
+        pdfJsPromise = null;
+        throw error;
+      });
+  }
+  return pdfJsPromise;
+}
+
 /**
  * Interactive Study Hub drawer panel.
  * Replaces blocking prompt()/alert() popups with inline forms, flip-card reviews,
@@ -15,7 +34,8 @@ export function mountStudyHubPanel({
   confirmAction = message => (typeof globalThis.confirm === "function" ? globalThis.confirm(message) : true),
   documentRef = globalThis.document,
   createObjectUrl = file => URL.createObjectURL(file),
-  revokeObjectUrl = url => URL.revokeObjectURL(url)
+  revokeObjectUrl = url => URL.revokeObjectURL(url),
+  loadPdfJsImpl = loadPdfJs
 } = {}) {
   if (!mount || !study || !documentRef || mount.dataset.ready === "true") return null;
   mount.dataset.ready = "true";
@@ -732,12 +752,14 @@ export function mountStudyHubPanel({
 
   // Persistent PDF container (never stacks or resets when lists change)
   const pdfBox = el("div", { id: "studyPdfBox", className: "study-inline-form" });
-  const pdfLabel = el("p", { textContent: "PDF LIBRARY · local PDFs open in your browser built-in viewer. PDF search and read-aloud are unavailable until a local PDF.js copy is added." });
+  const pdfLabel = el("p", { textContent: "PDF LIBRARY · files stay on this device. Preview and extract selectable text locally; scanned-page OCR is not included yet." });
   const pdfInput = el("input", { className: "ui-field", type: "file", accept: "application/pdf,.pdf", "aria-label": "Choose a PDF file" });
   const pdfControlsHost = el("div");
   const pdfStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
   let currentPdfUrl = null;
   let currentPdfRecord = null;
+  let currentPdfFile = null;
+  let pdfGeneration = 0;
   const pageInput = el("input", { className: "ui-field", type: "number", min: "1", value: "1", "aria-label": "PDF page number" });
   const goPageBtn = button("GO TO PDF PAGE", "drawer-action", () => {
     const n = Math.max(1, Number(pageInput.value) || 1);
@@ -751,17 +773,94 @@ export function mountStudyHubPanel({
     study.pdf.bookmark(currentPdfRecord.id, n);
     pdfStatus.textContent = `Page ${n} bookmark saved.`;
   });
+  const pdfTextOutput = el("textarea", {
+    className: "ui-field",
+    rows: 10,
+    placeholder: "Extracted PDF text will appear here.",
+    "aria-label": "Extracted PDF text"
+  });
+  pdfTextOutput.readOnly = true;
+  const extractPdfBtn = button("EXTRACT PDF TEXT", "drawer-action drawer-action-primary", async () => {
+    const file = currentPdfFile;
+    if (!file) {
+      pdfStatus.textContent = "Choose a PDF before extracting text.";
+      return;
+    }
+    if (file.size > MAX_PDF_FILE_BYTES) {
+      pdfStatus.textContent = "This PDF is larger than the 50 MB local-processing limit.";
+      return;
+    }
+    const generation = pdfGeneration;
+    extractPdfBtn.disabled = true;
+    extractPdfBtn.textContent = "LOADING PDF READER…";
+    pdfTextOutput.value = "";
+    let pdfDocument = null;
+    try {
+      const pdfjs = await loadPdfJsImpl();
+      pdfDocument = await pdfjs.getDocument({
+        data: new Uint8Array(await file.arrayBuffer()),
+        isEvalSupported: false
+      }).promise;
+      if (generation !== pdfGeneration) return;
+      const limit = Math.min(pdfDocument.numPages, MAX_PDF_PAGES);
+      const pages = [];
+      let extractedTextChars = 0;
+      let textLimitReached = false;
+      for (let pageNumber = 1; pageNumber <= limit; pageNumber += 1) {
+        if (generation !== pdfGeneration) return;
+        const page = await pdfDocument.getPage(pageNumber);
+        const content = await page.getTextContent();
+        const pageText = content.items.map(item => item.str || "").join(" ");
+        const remainingChars = MAX_PDF_TEXT_CHARS - extractedTextChars;
+        const boundedText = pageText.slice(0, Math.max(0, remainingChars));
+        pages.push(`--- PAGE ${pageNumber} ---\\n` + boundedText);
+        extractedTextChars += boundedText.length;
+        if (boundedText.length < pageText.length) {
+          textLimitReached = true;
+          break;
+        }
+        pdfStatus.textContent = `Extracting page ${pageNumber} of ${limit}…`;
+      }
+      if (generation !== pdfGeneration) return;
+      pdfTextOutput.value = pages.join("\\n\\n").trim();
+      if (!extractedTextChars) {
+        pdfStatus.textContent = "No selectable text was found. This may be a scanned PDF; OCR is not included yet.";
+      } else {
+        const limitNote = textLimitReached
+          ? " · stopped at the 5 MB extracted-text safety limit"
+          : pdfDocument.numPages > limit ? " · stopped at the 300-page safety limit" : "";
+        pdfStatus.textContent = `Extracted text from ${pages.length} page(s)${limitNote}. Text remains on this device.`;
+      }
+    } catch {
+      if (generation === pdfGeneration) {
+        pdfStatus.textContent = "PDF text extraction failed. Check that the file is a valid PDF and the local reader assets are available.";
+      }
+    } finally {
+      if (pdfDocument) {
+        try { await pdfDocument.destroy(); } catch { /* The selected file may have changed. */ }
+      }
+      if (generation === pdfGeneration) {
+        extractPdfBtn.disabled = false;
+        extractPdfBtn.textContent = "EXTRACT PDF TEXT";
+      }
+    }
+  });
   pdfInput.addEventListener("change", () => {
     const file = pdfInput.files?.[0];
     if (!file) return;
+    pdfGeneration += 1;
+    currentPdfFile = file;
+    pdfTextOutput.value = "";
     if (currentPdfUrl) revokeObjectUrl(currentPdfUrl);
     currentPdfUrl = createObjectUrl(file);
     currentPdfRecord = study.pdf.add(file.name, 0);
     pageInput.value = String(currentPdfRecord.lastPage || 1);
     const frame = el("iframe", { title: "Local PDF preview", className: "study-pdf-frame" });
     frame.src = currentPdfUrl;
-    pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn);
-    pdfStatus.textContent = `Loaded ${file.name}`;
+    extractPdfBtn.disabled = false;
+    extractPdfBtn.textContent = "EXTRACT PDF TEXT";
+    pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, pdfTextOutput);
+    pdfStatus.textContent = `Loaded ${file.name}. Text extraction runs locally.`;
   });
   pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus);
 
