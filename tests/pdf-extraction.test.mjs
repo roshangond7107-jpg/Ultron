@@ -29,6 +29,8 @@ test("extracts all pages in bounded batches and reports progress", async () => {
   assert.equal(progress.at(-1).percent, 100);
   assert.equal(yields.length, 3);
   assert.match(result.text, /\[Page 12\]/);
+  assert.deepEqual(result.pages.map(page => page.pageNumber), Array.from({ length: 12 }, (_, index) => index + 1));
+  assert.equal(result.pages[0].text, "Text 1 continued");
 });
 
 test("supports documents larger than the former 500-page ceiling", async () => {
