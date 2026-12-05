@@ -24,9 +24,11 @@ test("DOCX archive validates the required main part and compressed-bomb metadata
   assert.equal(result.text, "Local text");
 });
 
-test("DOCX rejects malformed XML, DOCTYPE declarations and missing parsers", () => {
-  assert.throws(() => extractDocxText("<broken>", { DOMParserImpl: DOMParser }), /malformed/);
+test("DOCX rejects parser errors, DOCTYPE declarations, non-Word XML and missing parsers", () => {
+  const malformedParser = class { parseFromString() { return { documentElement: { localName: "parsererror" }, getElementsByTagName: () => [{}] }; } };
+  assert.throws(() => extractDocxText("<broken>", { DOMParserImpl: malformedParser }), /malformed/);
   assert.throws(() => extractDocxText("<!DOCTYPE x><document/>", { DOMParserImpl: DOMParser }), /declarations/);
+  assert.throws(() => extractDocxText("<root/>", { DOMParserImpl: DOMParser }), /valid Word/);
   assert.throws(() => extractDocxText("<x/>", { DOMParserImpl: null }), /parser is unavailable/);
 });
 
@@ -53,8 +55,9 @@ test("PPTX enforces slide, per-slide, aggregate XML and text limits", async () =
   assert.equal(result.textChars, 50);
 });
 
-test("PPTX rejects malformed or non-slide XML and reports missing parser", () => {
-  assert.throws(() => extractPptxSlideText("<bad>", 1, { DOMParserImpl: DOMParser }), /malformed/);
+test("PPTX rejects parser errors, non-slide XML and reports missing parser", () => {
+  const malformedParser = class { parseFromString() { return { documentElement: { localName: "parsererror" }, getElementsByTagName: () => [{}] }; } };
+  assert.throws(() => extractPptxSlideText("<bad>", 1, { DOMParserImpl: malformedParser }), /malformed/);
   assert.throws(() => extractPptxSlideText("<root/>", 1, { DOMParserImpl: DOMParser }), /valid PowerPoint/);
   assert.throws(() => extractPptxSlideText("<p:sld/>", 1, { DOMParserImpl: null }), /parser is unavailable/);
 });
