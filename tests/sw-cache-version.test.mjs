@@ -55,3 +55,26 @@ test("precaches core modules required by the runtime",async()=>{
  assert.ok(assets.includes("src/core/language-detection.js"),"language detection must be available offline");
  assert.ok(assets.includes("src/core/mode-manager.js"),"core mode manager must be available offline");
 });
+
+
+test("precaches every first-party JavaScript module so offline startup imports cannot fail",async()=>{
+ const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
+ const assets=extractPrecacheAssets(source);
+ const { readdir } = await import("node:fs/promises");
+ async function walk(dir){
+  const entries=await readdir(new URL("../"+dir+"/",import.meta.url),{withFileTypes:true});
+  const found=[];
+  for(const entry of entries){const path=dir+"/"+entry.name;if(entry.isDirectory())found.push(...await walk(path));else if(entry.isFile()&&entry.name.endsWith(".js"))found.push(path);}
+  return found;
+ }
+ const modules=await walk("src");
+ for(const modulePath of modules) assert.ok(assets.includes(modulePath),`missing offline module: ${modulePath}`);
+});
+
+
+test("service worker removes obsolete app caches and never serves stale assets from them",async()=>{
+ const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
+ assert.match(source,/name !== C && name !== 'oracle-settings'/);
+ assert.match(source,/const cache = await caches\.open\(C\); return \(await cache\.match\(e\.request\)\)/);
+ assert.doesNotMatch(source,/caches\.match\(e\.request\)/);
+});
