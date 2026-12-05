@@ -9,3 +9,9 @@ test("exports XLSX with multiple sheets and round-trips table values",async()=>{
 test("sanitizes duplicate sheet names and prevents formula injection",async()=>{const tables=[{sheetName:"Bad/Name",rows:[["=1+1","<tag>&"]]},{sheetName:"Bad/Name",rows:[["safe"]]}];const blob=await exportTablesToXlsx(tables,{JSZipImpl:JSZip});const archive=await JSZip.loadAsync(await blob.arrayBuffer());const workbook=await archive.file("xl/workbook.xml").async("string");assert.match(workbook,/Bad Name/);assert.match(workbook,/Bad Name \(2\)/);const sheet=await archive.file("xl/worksheets/sheet1.xml").async("string");assert.match(sheet,/t="inlineStr"/);assert.ok(!sheet.includes("<f>"));assert.match(sheet,/&lt;tag&gt;&amp;/);});
 test("rejects empty workbooks and tables over safety limits",async()=>{await assert.rejects(()=>exportTablesToXlsx([],{JSZipImpl:JSZip}),/At least one table/);await assert.rejects(()=>exportTablesToXlsx([{rows:[Array(501).fill("x")]}],{JSZipImpl:JSZip}),/column safety/);assert.throws(()=>exportTableToCsv({rows:[Array(501).fill("x")]}),/safety limits/);});
 test("rejects missing table inputs and requires local JSZip",async()=>{assert.throws(()=>exportTableToCsv(null),/table with rows/);await assert.rejects(()=>exportTablesToXlsx([{rows:[]}],{JSZipImpl:null}),/Run npm install/);});
+
+test("neutralizes CSV formula prefixes including leading control whitespace",()=>{
+ const values=["=1+1","+SUM(A1:A2)","-1+2","@SUM(A1:A2)","\t=1+1","\r=1+1","\n=1+1"," \t@command","\u0001+1","\uFEFF=1+1"];
+ const csv=exportTableToCsv({rows:values.map(value=>[value])},{bom:false});
+ for(const value of values)assert.ok(csv.includes("'" + value), "expected text marker before " + JSON.stringify(value));
+});
