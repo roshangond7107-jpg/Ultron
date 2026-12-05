@@ -1,6 +1,8 @@
 import { createKnowledgeStore } from "../study/knowledge-store.js";
 import { ingestLink, ingestStudyRecords } from "../study/knowledge-ingest.js";
 import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
+import { createDocumentTableStore, parseDelimitedText } from "../study/document-table-store.js";
+import { buildXlsxBlob, createCsvExports } from "../study/spreadsheet-export.js";
 
 /**
  * Interactive Study Hub drawer panel.
@@ -594,6 +596,70 @@ export function mountStudyHubPanel({
     knowledgeSearchInput, searchKnowledgeButton, knowledgeStatus, knowledgeOutput
   );
   refreshKnowledgeSummary().catch(error => { knowledgeStatus.textContent = error.message || "Knowledge storage is unavailable."; });
+
+  // Local document tables: explicit CSV/TSV import and safe CSV/XLSX export.
+  const documentSec = section("DOCUMENT TABLES · LOCAL", { open: false });
+  const documentStore = createDocumentTableStore();
+  const documentInput = el("input", { className: "ui-field", type: "file", accept: ".csv,.tsv,text/csv,text/tab-separated-values", "aria-label": "Import CSV or TSV table" });
+  const documentStatus = el("p", { className: "study-status-msg", role: "status", "aria-live": "polite", textContent: "Import a CSV or TSV file to keep a local table for export." });
+  const documentList = el("div");
+  const downloadBlob = (blob, filename) => {
+    const url = createObjectUrl(blob);
+    const anchor = el("a", { href: url, download: filename });
+    anchor.click();
+    setTimeout(() => revokeObjectUrl(url), 1000);
+  };
+  const renderDocumentTables = () => {
+    const tables = documentStore.list();
+    documentList.replaceChildren();
+    if (!tables.length) documentList.append(el("p", { textContent: "No imported document tables yet." }));
+    for (const table of tables) {
+      const row = el("div", { className: "study-row" });
+      row.append(el("span", { className: "study-row-text", textContent: table.name + " · " + table.rows.length + " rows" }));
+      row.append(
+        button("CSV", "drawer-action", () => {
+          try {
+            const file = createCsvExports([{ sheetName: table.name, rows: table.rows }])[0];
+            downloadBlob(new Blob([file.content], { type: "text/csv;charset=utf-8" }), file.filename);
+            documentStatus.textContent = "CSV exported: " + file.filename;
+          } catch (error) { documentStatus.textContent = error.message || "CSV export failed."; }
+        }),
+        button("XLSX", "drawer-action", async () => {
+          try {
+            const blob = await buildXlsxBlob([{ sheetName: table.name, rows: table.rows }]);
+            const filename = (table.name.replace(/[<>:"/\\|?*]/g, "-").replace(/\.[^.]+$/, "").slice(0, 90) || "table") + ".xlsx";
+            downloadBlob(blob, filename);
+            documentStatus.textContent = "Excel workbook exported: " + filename;
+          } catch (error) { documentStatus.textContent = error.message || "XLSX export failed."; }
+        }),
+        button("DELETE", "drawer-action", () => {
+          if (!confirmAction("Delete imported table " + table.name + "?")) return;
+          documentStore.remove(table.id); renderDocumentTables();
+          documentStatus.textContent = "Removed " + table.name + " from local document storage.";
+        })
+      );
+      documentList.append(row);
+    }
+  };
+  documentInput.addEventListener("change", async () => {
+    const file = documentInput.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 5 * 1024 * 1024) throw new RangeError("Choose a file smaller than 5 MB.");
+      const delimiter = file.name.toLowerCase().endsWith(".tsv") ? "\t" : ",";
+      const rows = parseDelimitedText(await file.text(), delimiter);
+      const saved = documentStore.add(file.name, rows);
+      renderDocumentTables();
+      documentStatus.textContent = "Imported " + saved.name + " locally (" + saved.rows.length + " rows).";
+    } catch (error) {
+      documentStatus.textContent = error.message || "Could not import this table.";
+    } finally { documentInput.value = ""; }
+  });
+  documentSec.body.append(
+    el("p", { textContent: "CSV and TSV files stay on this device. Exported spreadsheets are literal text cells; formulas are not executed." }),
+    documentInput, documentStatus, documentList
+  );
+  renderDocumentTables();
 
   // 5. Timetable, Reminders, Persistent PDF Library & Backups
   const scheduleSec = section("TIMETABLE, REMINDERS, PDF & BACKUP");
