@@ -24,8 +24,8 @@ function pageList(chunk) {
 }
 
 function pageLabel(pages, fileType = "pdf") {
-  const unit = fileType === "pptx" ? "slide" : fileType === "docx" ? "section" : "p.";
-  const plural = fileType === "pptx" ? "slides" : fileType === "docx" ? "sections" : "pp.";
+  const unit = fileType === "pptx" ? "slide" : ["docx", "txt", "md"].includes(fileType) ? "section" : "p.";
+  const plural = fileType === "pptx" ? "slides" : ["docx", "txt", "md"].includes(fileType) ? "sections" : "pp.";
   if (pages.length === 1) return unit === "p." ? "p. " + pages[0] : unit + " " + pages[0];
   const contiguous = pages.every((page, index) => index === 0 || page === pages[index - 1] + 1);
   return contiguous
@@ -44,7 +44,7 @@ export function createDocumentCitation(chunk, document) {
     id: sourceId + ":" + pages.join(",") + ":" + (chunkIndex ?? "na"),
     sourceId,
     sourceName,
-    fileType: document?.fileType === "docx" || document?.fileType === "pptx" ? document.fileType : "pdf",
+    fileType: ["docx", "pptx", "txt", "md"].includes(document?.fileType) ? document.fileType : "pdf",
     pages: Object.freeze(pages),
     chunkIndex,
     label: "[" + sourceName + ", " + pageLabel(pages, document?.fileType) + "]"
