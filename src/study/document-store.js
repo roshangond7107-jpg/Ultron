@@ -303,8 +303,9 @@ export function createDocumentStore(options = {}) {
   }
 
   async function setReadingPosition(id, page) {
-    const record = await get(id);
-    if (!record) throw new Error("Saved document not found.");
+    const stored = await get(id);
+    if (!stored) throw new Error("Saved document not found.");
+    const record = { ...stored, bookmarks: [...(stored.bookmarks || [])] };
     const value = validatePage(record, page);
     const updatedAt = timestamp();
     if (updatedAt === null) throw new Error("Document-store clock is unavailable.");
@@ -325,8 +326,9 @@ export function createDocumentStore(options = {}) {
   }
 
   async function addBookmark(id, page, label) {
-    const record = await get(id);
-    if (!record) throw new Error("Saved document not found.");
+    const stored = await get(id);
+    if (!stored) throw new Error("Saved document not found.");
+    const record = { ...stored, bookmarks: [...(stored.bookmarks || [])] };
     const value = validatePage(record, page);
     const createdAt = timestamp();
     if (createdAt === null) throw new Error("Document-store clock is unavailable.");
@@ -345,9 +347,10 @@ export function createDocumentStore(options = {}) {
   }
 
   async function removeBookmark(id, bookmarkId) {
-    const record = await get(id);
-    if (!record) return false;
-    const index = (record.bookmarks || []).findIndex(item => item && item.id === bookmarkId && !item.deletedAt);
+    const stored = await get(id);
+    if (!stored) return false;
+    const record = { ...stored, bookmarks: [...(stored.bookmarks || [])] };
+    const index = record.bookmarks.findIndex(item => item && item.id === bookmarkId && !item.deletedAt);
     if (index < 0) return false;
     const updatedAt = timestamp();
     if (updatedAt === null) throw new Error("Document-store clock is unavailable.");
