@@ -218,6 +218,9 @@ export function createDocumentStore(options = {}) {
     const id = typeof input.id === "string" ? input.id.trim() : "";
     const name = cleanName(input.name);
     if (!ID_PATTERN.test(id) || !name) throw new TypeError("A valid document id and name are required.");
+    const previous = await get(id);
+    const fileType = cleanFileType(input.fileType ?? previous?.fileType);
+    if (input.fileType !== undefined && !FILE_TYPES.has(input.fileType)) throw new TypeError("Document file type is not supported.");
     const pages = normalizePages(input.pages ?? pagesFromLegacyText(input.text));
     if (!pages.length) throw new TypeError("At least one extracted page is required.");
     const pageCount = Number(input.pageCount ?? pages.at(-1).pageNumber);
@@ -225,7 +228,7 @@ export function createDocumentStore(options = {}) {
     const complete = input.complete === undefined ? true : input.complete;
     if (!Number.isInteger(pageCount) || pageCount < pages.at(-1).pageNumber || pageCount > MAX_PAGES ||
         !Number.isInteger(pagesExtracted) || pagesExtracted !== pages.length ||
-        typeof complete !== "boolean" || (complete && pagesExtracted !== pageCount)) {
+        typeof complete !== "boolean" || (complete && fileType !== "pptx" && pagesExtracted !== pageCount)) {
       throw new TypeError("Document page metadata is invalid.");
     }
     const text = formatPages(pages);
@@ -234,13 +237,10 @@ export function createDocumentStore(options = {}) {
     }
     const updatedAt = timestamp();
     if (updatedAt === null) throw new Error("Document-store clock is unavailable.");
-    const previous = await get(id);
     if (!previous) {
       const current = await list();
       if (current.length >= limit) throw new RangeError("Local document library is full. Remove a saved document first.");
     }
-    const fileType = cleanFileType(input.fileType ?? previous?.fileType);
-    if (input.fileType !== undefined && !FILE_TYPES.has(input.fileType)) throw new TypeError("Document file type is not supported.");
     const record = {
       schemaVersion: 2,
       fileType,
