@@ -202,6 +202,29 @@ test("Study Hub extracts selectable PDF text through the local reader and labels
   assert.equal(receivedOptions.data instanceof Uint8Array, true);
 });
 
+test("Study Hub identifies scanned PDFs that contain no selectable text", async () => {
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000 });
+  const mount = new FakeNode("div");
+  const pdfjs = {
+    GlobalWorkerOptions: {},
+    getDocument: () => ({
+      promise: Promise.resolve({
+        numPages: 1,
+        getPage: async () => ({ getTextContent: async () => ({ items: [] }) }),
+        destroy: async () => {}
+      })
+    })
+  };
+  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), loadPdfJsImpl: async () => pdfjs });
+  const input = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PDF file")[0];
+  input.files = [{ name: "scan.pdf", size: 100, arrayBuffer: async () => new ArrayBuffer(1) }];
+  input.dispatchEvent("change");
+  const extract = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "EXTRACT PDF TEXT")[0];
+  await Promise.all(extract.handlers.click.map(handler => handler()));
+  const statuses = mount.findAll(n => n.getAttribute("aria-live") === "polite").map(n => n.textContent);
+  assert.ok(statuses.some(status => status.includes("No selectable text was found")));
+});
+
 test("Study Hub imports a local CSV table and exposes real CSV/XLSX downloads", async () => {
   const previousStorage = globalThis.localStorage;
   const data = memoryStorage();
