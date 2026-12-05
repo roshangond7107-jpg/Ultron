@@ -79,6 +79,7 @@ test("service worker claims existing clients when activated", async () => {
     self: {
       clients: { claim: async () => { claimed = true; } },
       registration: { scope: "https://app.example/" },
+      location: { hostname: "app.example" },
       addEventListener: (type, listener) => listeners.set(type, listener),
       skipWaiting: async () => {}
     },
