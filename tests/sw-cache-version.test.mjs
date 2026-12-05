@@ -93,6 +93,7 @@ test("precaches local Office readers and their runtime assets", async () => {
  for(const asset of [
   "src/study/docx-reader.js",
   "src/study/pptx-reader.js",
+  "src/study/xlsx-reader.js",
   "src/study/office-xml.js",
   "vendor/jszip/jszip.min.js",
   "vendor/jszip/LICENSE.markdown"
