@@ -213,7 +213,10 @@ test("Study Hub cancellation stops after the current page and preserves partial 
         numPages: 4,
         getPage: async pageNumber => ({
           getTextContent: async () => {
-            if (pageNumber === 1) cancelButton.click();
+            if (pageNumber === 1) {
+              assert.equal(cancelButton.hidden, false);
+              cancelButton.click();
+            }
             return { items: [{ str: "Local page " + pageNumber }] };
           }
         }),
