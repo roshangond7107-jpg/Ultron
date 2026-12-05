@@ -464,3 +464,11 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - Owner laptop verification remains a separate manual step. CI verifies the Windows runner, not the owner's local checkout or installed browser state.
 
 - Deployment verification complete: Pages build/deployment run `47530304791` and deploy workflow run `47530305589` both succeeded for main commit `6fe9aca73a9edc80315ed4ee02e968dc9280145c`.
+
+
+## Next reader increment — XLSX workbook import (2026-12-05)
+
+- A clean-mainline branch `agent/local-xlsx-workbook-import` is adding arbitrary local XLSX workbook import to Study Hub. It reuses the pinned JSZip vendor already on main, but does not reuse the historical #69 parser unchanged.
+- The parser uses the shared DTD/entity-rejecting XML parser, strict internal worksheet relationship resolution, archive-entry/XML/cell/dimension/text limits, and reads formula cached values only. It never evaluates formulas, macros, embedded objects or external links.
+- Multi-sheet imports are persisted with one localStorage write through `documentStore.addMany`, so invalid sheets or capacity failures do not leave partial imports.
+- This increment is not merged until Node 20/22, PWA/cache, secret scan, Chromium and Windows startup checks pass.
