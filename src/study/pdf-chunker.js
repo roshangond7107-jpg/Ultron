@@ -26,7 +26,7 @@ export function chunkPdfPages(pages, { documentId, maxChars = DEFAULT_MAX_CHARS 
     while (start < source.length) {
       let end = Math.min(source.length, start + limit);
       if (end < source.length) {
-        const boundary = source.lastIndexOf(" ", end);
+        const boundary = source.lastIndexOf(" ", end - 1);
         if (boundary > start + Math.floor(limit * 0.6)) end = boundary + 1;
       }
       if (end <= start) end = Math.min(source.length, start + limit);
