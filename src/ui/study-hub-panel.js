@@ -1,5 +1,5 @@
 import { createKnowledgeStore } from "../study/knowledge-store.js";
-import { ingestStudyRecords } from "../study/knowledge-ingest.js";
+import { ingestLink, ingestStudyRecords } from "../study/knowledge-ingest.js";
 import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
 
 /**
@@ -523,6 +523,8 @@ export function mountStudyHubPanel({
   const knowledgeStore = createKnowledgeStore();
   const knowledgeStatus = el("p", { className: "study-status-msg", role: "status", "aria-live": "polite", textContent: "Local knowledge is ready when you choose to import your saved study records." });
   const knowledgeSearchInput = el("input", { className: "ui-field", placeholder: "Search your saved study knowledge", "aria-label": "Search personal knowledge" });
+  const knowledgeUrlInput = el("input", { className: "ui-field", type: "url", placeholder: "https://example.org/resource", "aria-label": "Knowledge source URL" });
+  const knowledgeLinkTitleInput = el("input", { className: "ui-field", placeholder: "Link title (optional)", "aria-label": "Knowledge link title" });
   const knowledgeOutput = el("div");
   const refreshKnowledgeSummary = async () => {
     const [sources, items, chunks, embeddings] = await Promise.all([
@@ -547,6 +549,16 @@ export function mountStudyHubPanel({
         result.chunksAdded + " local chunks. Imported claims remain Unknown until verified.";
     } catch (error) {
       knowledgeStatus.textContent = error.message || "Could not import study data.";
+    }
+  });
+  const saveKnowledgeLinkButton = button("SAVE LINK AS SOURCE", "drawer-action", async () => {
+    try {
+      const result = await ingestLink(knowledgeStore, { url: knowledgeUrlInput.value, title: knowledgeLinkTitleInput.value });
+      knowledgeUrlInput.value = ""; knowledgeLinkTitleInput.value = "";
+      await refreshKnowledgeSummary();
+      knowledgeStatus.textContent = "Saved " + result.source.title + " as an Unknown link source. The page was not fetched.";
+    } catch (error) {
+      knowledgeStatus.textContent = error.message || "Could not save this link.";
     }
   });
   const searchKnowledgeButton = button("SEARCH PERSONAL KNOWLEDGE", "drawer-action", async () => {
@@ -578,7 +590,8 @@ export function mountStudyHubPanel({
   });
   knowledgeSec.body.append(
     el("p", { textContent: "Local-first study memory. Import only when you choose; search runs on this device." }),
-    importKnowledgeButton, knowledgeSearchInput, searchKnowledgeButton, knowledgeStatus, knowledgeOutput
+    importKnowledgeButton, knowledgeUrlInput, knowledgeLinkTitleInput, saveKnowledgeLinkButton,
+    knowledgeSearchInput, searchKnowledgeButton, knowledgeStatus, knowledgeOutput
   );
   refreshKnowledgeSummary().catch(error => { knowledgeStatus.textContent = error.message || "Knowledge storage is unavailable."; });
 
