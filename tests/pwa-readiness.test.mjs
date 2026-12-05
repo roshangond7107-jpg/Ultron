@@ -52,14 +52,14 @@ test("offline precache includes every new runtime dependency", async () => {
 test("PDF.js is pinned and installed into a separate offline cache", async () => {
   const worker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
   const panel = await readFile(new URL("../src/ui/study-hub-panel.js", import.meta.url), "utf8");
-  assert.match(worker, /const PDFJS_CACHE = 'oracle-pdfjs-4\\.10\\.38'/);
+  assert.ok(worker.includes("const PDFJS_CACHE = 'oracle-pdfjs-4.10.38';"));
   for (const asset of [
     "vendor/pdfjs/4.10.38/pdf.min.mjs",
     "vendor/pdfjs/4.10.38/pdf.worker.min.mjs",
     "vendor/pdfjs/4.10.38/LICENSE"
   ]) assert.ok(worker.includes("'" + asset + "'"), asset + " must be precached for offline PDF use");
-  assert.match(worker, /caches\\.open\\(PDFJS_CACHE\\)\\.then\\(c => c\\.addAll/);
-  assert.match(worker, /await pdfjsCache\\.match\\(e\\.request\\)/);
-  assert.match(panel, /vendor\\/pdfjs\\/4\\.10\\.38\\/pdf\\.min\\.mjs/);
-  assert.doesNotMatch(panel, /cdnjs\\.cloudflare\\.com\\/ajax\\/libs\\/pdf\\.js/);
+  assert.ok(worker.includes("caches.open(PDFJS_CACHE).then(c => c.addAll("));
+  assert.ok(worker.includes("await pdfjsCache.match(e.request)"));
+  assert.ok(panel.includes('import("../../vendor/pdfjs/4.10.38/pdf.min.mjs")'));
+  assert.ok(!panel.includes("cdnjs.cloudflare.com/ajax/libs/pdf.js/"));
 });
