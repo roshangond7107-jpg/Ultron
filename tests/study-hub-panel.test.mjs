@@ -485,3 +485,42 @@ test("Study Hub reads DOCX and PPTX locally and saves source-aware Office text",
   assert.ok(citationLabels.some(n => n.textContent.includes("slide 2")));
   assert.ok(citationLabels.some(n => n.textContent.includes("slide 10")));
 });
+
+test("Study Hub imports a multi-sheet XLSX workbook locally without evaluating formulas", async () => {
+  const previousStorage = globalThis.localStorage;
+  globalThis.localStorage = memoryStorage();
+  try {
+    const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000 });
+    const mount = new FakeNode("div");
+    const main = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    const relNs = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const pkg = 'xmlns="http://schemas.openxmlformats.org/package/2006/relationships"';
+    const workbook = '<workbook ' + main + ' ' + relNs + '><sheets><sheet name="Biology" sheetId="1" r:id="r1"/><sheet name="Chemistry" sheetId="2" r:id="r2"/></sheets></workbook>';
+    const rels = '<Relationships ' + pkg + '><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="r2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>';
+    const sheet1 = '<worksheet ' + main + '><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Cell</t></is></c></row><row r="2"><c r="A2"><f>1+1</f><v>2</v></c></row></sheetData></worksheet>';
+    const sheet2 = '<worksheet ' + main + '><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Ionic bond</t></is></c></row></sheetData></worksheet>';
+    const files = {
+      "xl/workbook.xml": { _data: { uncompressedSize: workbook.length }, async: async () => workbook },
+      "xl/_rels/workbook.xml.rels": { _data: { uncompressedSize: rels.length }, async: async () => rels },
+      "xl/worksheets/sheet1.xml": { _data: { uncompressedSize: sheet1.length }, async: async () => sheet1 },
+      "xl/worksheets/sheet2.xml": { _data: { uncompressedSize: sheet2.length }, async: async () => sheet2 }
+    };
+    const archive = { files: Object.fromEntries(Object.keys(files).map(key => [key, {}])), file: key => files[key] || null };
+    mountStudyHubPanel({
+      mount, study, documentRef: fakeDocument(), DOMParserImpl: DOMParser,
+      loadJsZipImpl: async () => ({ loadAsync: async () => archive })
+    });
+    const input = mount.findAll(node => node.getAttribute("aria-label") === "Import XLSX workbook")[0];
+    assert.ok(input);
+    input.files = [{ name: "NEET-notes.xlsx", size: 500, arrayBuffer: async () => new ArrayBuffer(10) }];
+    await Promise.all(input.handlers.change.map(handler => handler()));
+    const statuses = mount.findAll(node => node.getAttribute("aria-live") === "polite").map(node => node.textContent);
+    assert.ok(statuses.some(status => status.includes("Imported 2 sheet(s) from NEET-notes.xlsx locally")), statuses.join(" | "));
+    assert.ok(statuses.some(status => status.includes("cached values only")), statuses.join(" | "));
+    const importedRows = mount.findAll(node => node.className === "study-row" && node.textContent.includes("NEET-notes.xlsx"));
+    assert.equal(importedRows.length, 2);
+  } finally {
+    if (previousStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previousStorage;
+  }
+});
