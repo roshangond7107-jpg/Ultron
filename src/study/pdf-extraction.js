@@ -28,6 +28,7 @@ export async function extractPdfTextInChunks(document, {
   const textLimit = boundedInteger(maxTextChars, 5 * 1024 * 1024, 1, 20 * 1024 * 1024);
   const pagesToProcess = Math.min(totalPages, pageLimit);
   const chunks = [];
+  const pages = [];
   let pagesExtracted = 0;
   let textChars = 0;
   let cancelled = false;
@@ -69,6 +70,7 @@ export async function extractPdfTextInChunks(document, {
       const remaining = textLimit - textChars;
       const boundedText = pageText.slice(0, Math.max(0, remaining));
       chunks.push("\n[Page " + pageNumber + "]\n" + boundedText);
+      pages.push({ pageNumber, text: boundedText });
       textChars += boundedText.length;
       pagesExtracted += 1;
       if (boundedText.length < pageText.length) {
