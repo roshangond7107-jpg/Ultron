@@ -164,6 +164,7 @@ try {
   assert.match(await page.locator("#studyMount").textContent(), /cached values only/);
 
 
+  await page.locator("#voiceOptionsToggle").click();
   await page.locator('[data-tab="settings"]').click();
   await page.locator("#responseLanguage").selectOption("hinglish");
   await page.locator("#voiceLanguage").selectOption("hi-IN");
