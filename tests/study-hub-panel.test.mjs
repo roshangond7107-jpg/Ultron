@@ -152,3 +152,36 @@ test("Study Hub inline note search and PDF replacement stay clean and bounded", 
   assert.equal(frames[0].src, "blob:test-2-chapter2.pdf");
   assert.deepEqual(revoked, ["blob:test-1-chapter1.pdf"]);
 });
+
+test("Study Hub imports a local CSV table and exposes real CSV/XLSX downloads", async () => {
+  const previousStorage = globalThis.localStorage;
+  const data = memoryStorage();
+  globalThis.localStorage = data;
+  const downloads = [];
+  try {
+    const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000 });
+    const mount = new FakeNode("div");
+    mountStudyHubPanel({
+      mount, study, documentRef: fakeDocument(), confirmAction: () => true,
+      createObjectUrl: blob => { downloads.push(blob); return "blob:export-" + downloads.length; },
+      revokeObjectUrl: () => {}
+    });
+    const input = mount.findAll(n => n.getAttribute("aria-label") === "Import CSV or TSV table")[0];
+    assert.ok(input, "document import control should be mounted");
+    input.files = [{ name: "biology.csv", size: 35, text: async () => "Topic,Fact\\nCell,Membrane\\nFormula,=1+1" }];
+    await Promise.all(input.handlers.change.map(handler => handler()));
+    assert.match(mount.findAll(n => n.getAttribute("aria-live") === "polite").map(n => n.textContent).join(" "), /Imported biology\.csv locally/);
+    const csv = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "CSV")[0];
+    csv.click();
+    assert.equal(downloads[0].type, "text/csv;charset=utf-8");
+    assert.match(await downloads[0].text(), /"'=1\+1"/);
+    const xlsx = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "XLSX")[0];
+    await Promise.all(xlsx.handlers.click.map(handler => handler()));
+    assert.equal(downloads[1].type, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    const bytes = new Uint8Array(await downloads[1].arrayBuffer());
+    assert.deepEqual(Array.from(bytes.slice(0, 4)), [0x50, 0x4b, 0x03, 0x04]);
+  } finally {
+    if (previousStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previousStorage;
+  }
+});
