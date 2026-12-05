@@ -83,6 +83,40 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
   <div id="log" aria-live="polite"></div>
   <form id="f"><span class="prompt-glyph" aria-hidden="true">&gt;_</span><input type="text" id="t" aria-label="Command" placeholder="Say or type: help" autocomplete="off"><button class="btn">Send</button></form>
 </main>
+<script>
+(() => {
+  const banner = document.getElementById("mountErrorBanner");
+  let readyTimer;
+  function report(message) {
+    if (!banner) return;
+    banner.textContent = String(message || "Unknown startup error").slice(0, 240);
+    banner.hidden = false;
+    document.documentElement.dataset.oracleStartupError = "true";
+  }
+  window.addEventListener("error", event => {
+    const target = event.target;
+    if (target && target !== window && !["SCRIPT", "LINK"].includes(target.tagName)) return;
+    const source = event.filename || target?.src || target?.href || "";
+    report("ORACLE startup error: " + (event.message || "A script or stylesheet failed to load") + (source ? " · " + source : ""));
+  }, true);
+  window.addEventListener("unhandledrejection", event => {
+    const reason = event.reason;
+    report("ORACLE startup error: " + (reason?.message || String(reason || "Unhandled promise rejection")));
+  });
+  window.addEventListener("ultron:mount-error", event => {
+    report(event.detail?.message || "An ORACLE workspace panel could not start.");
+  });
+  window.addEventListener("oracle:main-ready", () => {
+    document.documentElement.dataset.oracleMainReady = "true";
+    clearTimeout(readyTimer);
+  }, { once: true });
+  readyTimer = setTimeout(() => {
+    if (document.documentElement.dataset.oracleMainReady !== "true") {
+      report("ORACLE core did not finish starting. A JavaScript module may not have loaded. Please send a screenshot of this message.");
+    }
+  }, 8000);
+})();
+</script>
 <script type="module" src="src/app/main.js"></script>
 <script>if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js');</script>
 <script type="module" src="src/ui/premium-dashboard.js"></script>
