@@ -96,3 +96,12 @@ These refs were not linked to any open or closed PR in the inspected first-page 
 - No remote branches have been deleted by this inventory.
 - The only cleanup currently proposed in PR #143 is removal of six root-level report duplicates whose archived copies remain byte-identical in `docs/archive/`.
 - To proceed with branch cleanup, the owner must approve deletion of the merged-PR branch list above. Closed-unmerged and no-PR branches require a separate review and will not be deleted under this approval.
+
+
+## Current snapshot — 2026-12-05
+
+- Branch refs: **154** (both pages of the repository branch listing).
+- Open pull requests: **85**.
+- This is a fresh count only; it does not reclassify each ref as merged, closed-unmerged, or orphaned. The older 2026-12-04 classification above is historical and should not be treated as current.
+- No branch refs were deleted. The connected GitHub toolset in this workflow does not expose a safe branch-delete action. Preserve all refs until a fresh per-branch commit and dependency comparison is completed.
+- Known active blockers: #78 is stacked on an unmerged document-reader chain; #145 is held for launcher conflict/dependency review; #175 is a task-journal foundation without runtime integration.
