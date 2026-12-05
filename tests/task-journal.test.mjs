@@ -43,6 +43,8 @@ test("enforces legal state transitions and bounded progress", () => {
   assert.equal(journal.update("task-state-1", { status: "completed" }), null);
   assert.equal(journal.update("task-state-1", { status: "running" }).status, "running");
   assert.equal(journal.update("task-state-1", { step: 2 }).step, 2);
+  assert.equal(journal.update("task-state-1", { step: 1 }), null);
+  assert.equal(journal.update("task-state-1", { totalSteps: 8 }), null);
   assert.equal(journal.update("task-state-1", { step: 5 }), null);
   assert.equal(journal.update("task-state-1", { title: "Do not persist" }), null);
   assert.equal(journal.update("task-state-1", { status: "waiting-approval" }).requiresApproval, true);
