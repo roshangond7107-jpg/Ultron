@@ -11,6 +11,24 @@ function memoryStorage() {
   };
 }
 
+function memoryDocumentStore(now = () => 1700000000000) {
+  const records = new Map();
+  return {
+    async save(input) {
+      const previous = records.get(input.id);
+      const timestamp = now();
+      const record = { ...input, createdAt: previous?.createdAt ?? timestamp, updatedAt: timestamp };
+      records.set(input.id, record);
+      return { id: record.id, name: record.name, pageCount: record.pageCount, pagesExtracted: record.pagesExtracted, complete: record.complete, createdAt: record.createdAt, updatedAt: record.updatedAt };
+    },
+    async get(id) { return records.has(id) ? { ...records.get(id) } : null; },
+    async list() {
+      return [...records.values()].map(({ text, ...record }) => record).sort((a, b) => b.updatedAt - a.updatedAt);
+    },
+    async remove(id) { return records.delete(id); }
+  };
+}
+
 class FakeNode {
   constructor(tagName) {
     this.tagName = tagName.toUpperCase();
@@ -267,6 +285,50 @@ test("Study Hub identifies scanned PDFs that contain no selectable text", async 
   await Promise.all(extract.handlers.click.map(handler => handler()));
   const statuses = mount.findAll(n => n.getAttribute("aria-live") === "polite").map(n => n.textContent);
   assert.ok(statuses.some(status => status.includes("No selectable text was found")));
+});
+
+test("Study Hub saves extracted text only on request and can reopen or delete it locally", async () => {
+  const documents = memoryDocumentStore();
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000, documentStore: documents });
+  const mount = new FakeNode("div");
+  const pdfjs = {
+    GlobalWorkerOptions: {},
+    getDocument: () => ({
+      promise: Promise.resolve({
+        numPages: 1,
+        getPage: async () => ({ getTextContent: async () => ({ items: [{ str: "Mitochondria are semi-autonomous." }] }) }),
+        destroy: async () => {}
+      })
+    })
+  };
+  mountStudyHubPanel({
+    mount,
+    study,
+    documentRef: fakeDocument(),
+    confirmAction: () => true,
+    loadPdfJsImpl: async () => pdfjs,
+    createObjectUrl: file => "blob:pdf-test-" + file.name,
+    revokeObjectUrl: () => {}
+  });
+  const input = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PDF file")[0];
+  input.files = [{ name: "Biology.pdf", size: 100, arrayBuffer: async () => new ArrayBuffer(1) }];
+  input.dispatchEvent("change");
+  const extract = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "EXTRACT PDF TEXT")[0];
+  await Promise.all(extract.handlers.click.map(handler => handler()));
+  const save = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SAVE TEXT TO LIBRARY")[0];
+  assert.equal(save.hidden, false);
+  assert.equal((await documents.list()).length, 0, "extraction alone must not persist document text");
+  await Promise.all(save.handlers.click.map(handler => handler()));
+  const saved = await documents.list();
+  assert.equal(saved.length, 1);
+  const open = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "OPEN SAVED TEXT")[0];
+  await Promise.all(open.handlers.click.map(handler => handler()));
+  const output = mount.findAll(n => n.getAttribute("aria-label") === "Extracted PDF text")[0];
+  assert.match(output.value, /Mitochondria are semi-autonomous/);
+  const remove = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "DELETE SAVED TEXT")[0];
+  await Promise.all(remove.handlers.click.map(handler => handler()));
+  assert.equal((await documents.list()).length, 0);
+  assert.equal(output.value, "");
 });
 
 test("Study Hub imports a local CSV table and exposes real CSV/XLSX downloads", async () => {
