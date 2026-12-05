@@ -22,6 +22,7 @@ test("deduplicates exact chunk citations and resolves maps or document arrays", 
   const chunks = [
     { documentId: "a", pageNumbers: [1], chunkIndex: 0 },
     { documentId: "a", pageNumbers: [1], chunkIndex: 0 },
+    { documentId: "a", pageNumbers: [1], chunkIndex: 3 },
     { documentId: "b", pageNumbers: [7], chunkIndex: 1 }
   ];
   const docs = [{ id: "a", name: "A.pdf" }, { id: "b", name: "B.pdf" }];
