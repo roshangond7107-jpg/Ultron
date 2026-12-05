@@ -23,12 +23,14 @@ function pageList(chunk) {
   return pages.length <= 300 ? pages : [];
 }
 
-function pageLabel(pages) {
-  if (pages.length === 1) return "p. " + pages[0];
+function pageLabel(pages, fileType = "pdf") {
+  const unit = fileType === "pptx" ? "slide" : fileType === "docx" ? "section" : "p.";
+  const plural = fileType === "pptx" ? "slides" : fileType === "docx" ? "sections" : "pp.";
+  if (pages.length === 1) return unit === "p." ? "p. " + pages[0] : unit + " " + pages[0];
   const contiguous = pages.every((page, index) => index === 0 || page === pages[index - 1] + 1);
   return contiguous
-    ? "pp. " + pages[0] + "–" + pages[pages.length - 1]
-    : "pp. " + pages.join(", ");
+    ? plural + " " + pages[0] + "–" + pages[pages.length - 1]
+    : plural + " " + pages.join(", ");
 }
 
 export function createDocumentCitation(chunk, document) {
@@ -42,9 +44,10 @@ export function createDocumentCitation(chunk, document) {
     id: sourceId + ":" + pages.join(",") + ":" + (chunkIndex ?? "na"),
     sourceId,
     sourceName,
+    fileType: document?.fileType === "docx" || document?.fileType === "pptx" ? document.fileType : "pdf",
     pages: Object.freeze(pages),
     chunkIndex,
-    label: "[" + sourceName + ", " + pageLabel(pages) + "]"
+    label: "[" + sourceName + ", " + pageLabel(pages, document?.fileType) + "]"
   });
 }
 
@@ -82,7 +85,8 @@ export function appendDocumentCitations(answer, citations) {
       chunkIndex: citation?.chunkIndex
     }, {
       id: citation?.sourceId,
-      name: citation?.sourceName
+      name: citation?.sourceName,
+      fileType: citation?.fileType
     });
     const pageReference = normalized ? normalized.sourceId + ":" + normalized.pages.join(",") : "";
     if (normalized && !seen.has(pageReference)) {
