@@ -1,12 +1,14 @@
+import { chunkPdfPages } from "./pdf-chunker.js";
+
 const DB_NAME = "oracle-study-documents";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = "documents";
 const MAX_DOCUMENTS = 25;
 const MAX_TEXT_CHARS = 5 * 1024 * 1024;
 const MAX_PAGES = 100_000;
 const MAX_EXTRACTED_PAGES = 300;
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,79}$/i;
-const INPUT_KEYS = new Set(["id", "name", "text", "pageCount", "pagesExtracted", "complete"]);
+const INPUT_KEYS = new Set(["id", "name", "text", "pages", "pageCount", "pagesExtracted", "complete"]);
 
 function metadata(record) {
   return Object.freeze({
@@ -14,6 +16,7 @@ function metadata(record) {
     name: record.name,
     pageCount: record.pageCount,
     pagesExtracted: record.pagesExtracted,
+    chunkCount: record.chunkCount || 0,
     complete: record.complete,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt
@@ -24,6 +27,46 @@ function cleanName(value) {
   return typeof value === "string"
     ? value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[\\/]/g, "-").replace(/\s+/g, " ").trim().slice(0, 120)
     : "";
+}
+
+function pagesFromText(value) {
+  const text = typeof value === "string" ? value : "";
+  const pages = [];
+  const pattern = /\[Page (\d+)\]\n([\s\S]*?)(?=\n\[Page \d+\]\n|$)/g;
+  let match;
+  while ((match = pattern.exec(text))) {
+    const pageNumber = Number(match[1]);
+    if (Number.isSafeInteger(pageNumber) && pageNumber > 0) {
+      pages.push({ pageNumber, text: match[2] });
+    }
+  }
+  return pages;
+}
+
+function normalizePages(inputPages, text, pageCount, pagesExtracted) {
+  const pages = inputPages === undefined ? pagesFromText(text) : inputPages;
+  if (!Array.isArray(pages) || pages.length > MAX_EXTRACTED_PAGES || pages.length !== pagesExtracted) {
+    throw new TypeError("Document page text does not match the extracted-page count.");
+  }
+  const seen = new Set();
+  let totalChars = 0;
+  const normalized = [];
+  for (const page of pages) {
+    if (!page || typeof page !== "object" || Array.isArray(page) ||
+        Object.keys(page).some(key => key !== "pageNumber" && key !== "text")) {
+      throw new TypeError("Document page text is invalid.");
+    }
+    const pageNumber = Number(page.pageNumber);
+    if (!Number.isSafeInteger(pageNumber) || pageNumber < 1 || pageNumber > pageCount ||
+        seen.has(pageNumber) || typeof page.text !== "string") {
+      throw new TypeError("Document page text is invalid.");
+    }
+    seen.add(pageNumber);
+    totalChars += page.text.length;
+    if (totalChars > MAX_TEXT_CHARS) throw new RangeError("Document page text exceeds the 5 MB local limit.");
+    normalized.push({ pageNumber, text: page.text });
+  }
+  return normalized;
 }
 
 export function createDocumentStore(options = {}) {
@@ -86,9 +129,7 @@ export function createDocumentStore(options = {}) {
         tx.oncomplete = () => resolve(result);
         tx.onerror = () => reject(tx.error || new Error("Document storage transaction failed."));
         tx.onabort = () => reject(tx.error || new Error("Document storage transaction was aborted."));
-      } catch (error) {
-        reject(error);
-      }
+      } catch (error) { reject(error); }
     });
   }
 
@@ -100,8 +141,15 @@ export function createDocumentStore(options = {}) {
 
   async function get(id) {
     if (typeof id !== "string" || !ID_PATTERN.test(id)) return null;
-    const value = await run("readonly", store => store.get(id));
-    return value ? Object.freeze({ ...value }) : null;
+    let value = await run("readonly", store => store.get(id));
+    if (!value) return null;
+    if (value.schemaVersion !== 2 || !Array.isArray(value.chunks)) {
+      const pages = pagesFromText(value.text);
+      const chunks = chunkPdfPages(pages, { documentId: value.id });
+      value = { ...value, schemaVersion: 2, chunks, chunkCount: chunks.length };
+      await run("readwrite", store => store.put(value));
+    }
+    return Object.freeze({ ...value, chunks: value.chunks.map(chunk => ({ ...chunk, pageNumbers: [...chunk.pageNumbers] })) });
   }
 
   async function list() {
@@ -114,7 +162,7 @@ export function createDocumentStore(options = {}) {
   async function save(input) {
     if (!input || typeof input !== "object" || Array.isArray(input) ||
         Object.keys(input).some(key => !INPUT_KEYS.has(key))) {
-      throw new TypeError("Only document id, name, extracted text and page metadata can be saved.");
+      throw new TypeError("Only document id, name, extracted text, page text and page metadata can be saved.");
     }
     const id = typeof input.id === "string" ? input.id.trim() : "";
     const name = cleanName(input.name);
@@ -131,6 +179,8 @@ export function createDocumentStore(options = {}) {
         typeof complete !== "boolean" || (complete && pagesExtracted !== pageCount)) {
       throw new TypeError("Document page metadata is invalid.");
     }
+    const pages = normalizePages(input.pages, text, pageCount, pagesExtracted);
+    const chunks = chunkPdfPages(pages, { documentId: id });
     const updatedAt = timestamp();
     if (updatedAt === null) throw new Error("Document-store clock is unavailable.");
     const previous = await get(id);
@@ -139,9 +189,13 @@ export function createDocumentStore(options = {}) {
       if (current.length >= limit) throw new RangeError("Local document library is full. Remove a saved document first.");
     }
     const record = {
+      schemaVersion: 2,
       id,
       name,
       text,
+      pages,
+      chunks,
+      chunkCount: chunks.length,
       pageCount,
       pagesExtracted,
       complete,
@@ -150,6 +204,14 @@ export function createDocumentStore(options = {}) {
     };
     await run("readwrite", store => store.put(record));
     return metadata(record);
+  }
+
+  async function getChunks(id) {
+    const record = await get(id);
+    return Object.freeze((record?.chunks || []).map(chunk => Object.freeze({
+      ...chunk,
+      pageNumbers: Object.freeze([...(chunk.pageNumbers || [])])
+    })));
   }
 
   async function remove(id) {
@@ -173,5 +235,5 @@ export function createDocumentStore(options = {}) {
     }
   }
 
-  return Object.freeze({ save, get, list, remove, clear, health, maxDocuments: limit });
+  return Object.freeze({ save, get, list, getChunks, remove, clear, health, maxDocuments: limit });
 }
