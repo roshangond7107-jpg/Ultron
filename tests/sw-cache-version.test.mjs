@@ -70,7 +70,7 @@ test("precaches every first-party JavaScript module so offline startup imports c
 test("service worker removes obsolete app caches and never serves stale assets from them",async()=>{
  const source=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  assert.match(source,/name !== C && name !== 'oracle-settings'/);
- assert.match(source,/Localhost app server is a local runtime/);
+ assert.match(source,/localhost app server is a local runtime/i);
  assert.match(source,/const cache = await caches.open\(C\)/);
  assert.doesNotMatch(source,/caches\.match\(e\.request\)/);
 });
