@@ -1006,7 +1006,7 @@ export function mountStudyHubPanel({
     pdfTextOutput.value = "";
     if (currentPdfUrl) revokeObjectUrl(currentPdfUrl);
     currentPdfUrl = createObjectUrl(file);
-    currentPdfRecord = study.pdf.add(file.name, 0);
+    currentPdfRecord = study.pdf.add(file.name, 0, { fileSize: file.size, lastModified: file.lastModified });
     pageInput.value = String(currentPdfRecord.lastPage || 1);
     const generation = pdfGeneration;
     currentDocumentReady = study.documents.ensure({ id: currentPdfRecord.id, name: file.name })
