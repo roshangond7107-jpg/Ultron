@@ -1,3 +1,25 @@
+# Current continuation checkpoint — 2026-12-05 (after PR #197)
+
+This checkpoint supersedes older notes below that say PDF extraction is still synchronous or task history is not yet integrated.
+
+- Verified `main` after PR #197: `3ebcf1f5c4c2a4f58e1d46e987a2c99b98a9a45d`.
+- PR #193 delivered local PDF.js and selectable text extraction; PR #197 added batched extraction, progress, cancellation and partial-text preservation. Both are merged. Their CI checks passed; Pages deployments were triggered on main.
+- PDF processing remains local: 50 MB per file, 300 extracted pages, 5 MB text output. OCR is not included.
+- PR #194 delivered local task history with generic metadata only. Interrupted tasks are marked interrupted and never auto-resumed; prompts, tool arguments and outputs are not persisted.
+- Current branch `agent/indexeddb-document-library` adds an explicit-save IndexedDB library for extracted PDF text, with reopen/delete controls and per-document limits. It is not merged until checks pass.
+- The Study Hub JSON backup intentionally does not include IndexedDB PDF text. There is no cloud sync.
+- Remaining document-reader stages: page-linked chunks (#64), citations (#65), reading positions/bookmarks (#66), DOCX/PPTX/XLSX/TXT import (#67–#70), OCR (#71–#72), one consolidated explainer/summary path (#73–#76), and read-aloud (#77). Reconcile #78 with the merged #191 CSV/XLSX export.
+- PR #145 remains held; current main already includes its important launcher and helper-origin protections.
+- No Android, wearable or hardware behavior was changed by PRs #193, #194 or #197.
+
+## Current next steps
+
+1. Finish and validate explicit local PDF text persistence (#63).
+2. Add page-linked chunks and citations (#64–#65) without copying whole documents into localStorage.
+3. Keep reading positions/bookmarks (#66) local and distinct from any future cloud sync.
+4. Port document formats and OCR in dependency order with file-type, size and memory limits.
+5. Preserve Node 20/22, cache-fingerprint, PWA, secret-scan, browser, Windows and Pages/Lighthouse checks.
+
 # Current continuation checkpoint — 2026-12-05 (after PR #194)
 
 This checkpoint supersedes older status statements below that describe the PDF reader as unavailable or the task journal as still pending.
