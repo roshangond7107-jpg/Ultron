@@ -3,6 +3,7 @@ import { ingestLink, ingestStudyRecords } from "../study/knowledge-ingest.js";
 import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
 import { createDocumentTableStore, parseDelimitedText } from "../study/document-table-store.js";
 import { buildXlsxBlob, createCsvExports } from "../study/spreadsheet-export.js";
+import { extractPdfTextInChunks } from "../study/pdf-extraction.js";
 
 const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_PDF_PAGES = 300;
@@ -773,6 +774,17 @@ export function mountStudyHubPanel({
     study.pdf.bookmark(currentPdfRecord.id, n);
     pdfStatus.textContent = `Page ${n} bookmark saved.`;
   });
+  const pdfProgress = el("progress", { max: 100, value: 0, "aria-label": "PDF extraction progress" });
+  pdfProgress.className = "study-pdf-progress";
+  const cancelPdfBtn = button("CANCEL EXTRACTION", "drawer-action", () => {
+    if (!pdfExtractionRunning) return;
+    pdfCancelRequested = true;
+    cancelPdfBtn.disabled = true;
+    pdfStatus.textContent = "Cancelling after the current page…";
+  });
+  cancelPdfBtn.disabled = true;
+  let pdfCancelRequested = false;
+  let pdfExtractionRunning = false;
   const pdfTextOutput = el("textarea", {
     className: "ui-field",
     rows: 10,
@@ -791,8 +803,12 @@ export function mountStudyHubPanel({
       return;
     }
     const generation = pdfGeneration;
+    pdfCancelRequested = false;
+    pdfExtractionRunning = true;
     extractPdfBtn.disabled = true;
-    extractPdfBtn.textContent = "LOADING PDF READER…";
+    cancelPdfBtn.disabled = false;
+    extractPdfBtn.textContent = "EXTRACTING…";
+    pdfProgress.value = 0;
     pdfTextOutput.value = "";
     let pdfDocument = null;
     try {
@@ -802,34 +818,31 @@ export function mountStudyHubPanel({
         isEvalSupported: false
       }).promise;
       if (generation !== pdfGeneration) return;
-      const limit = Math.min(pdfDocument.numPages, MAX_PDF_PAGES);
-      const pages = [];
-      let extractedTextChars = 0;
-      let textLimitReached = false;
-      for (let pageNumber = 1; pageNumber <= limit; pageNumber += 1) {
-        if (generation !== pdfGeneration) return;
-        const page = await pdfDocument.getPage(pageNumber);
-        const content = await page.getTextContent();
-        const pageText = content.items.map(item => item.str || "").join(" ");
-        const remainingChars = MAX_PDF_TEXT_CHARS - extractedTextChars;
-        const boundedText = pageText.slice(0, Math.max(0, remainingChars));
-        pages.push(`--- PAGE ${pageNumber} ---\\n` + boundedText);
-        extractedTextChars += boundedText.length;
-        if (boundedText.length < pageText.length) {
-          textLimitReached = true;
-          break;
+      const result = await extractPdfTextInChunks(pdfDocument, {
+        batchSize: 3,
+        maxPages: MAX_PDF_PAGES,
+        maxTextChars: MAX_PDF_TEXT_CHARS,
+        shouldCancel: () => pdfCancelRequested || generation !== pdfGeneration,
+        onProgress: ({ pagesExtracted, totalPages, percent }) => {
+          if (generation !== pdfGeneration) return;
+          pdfProgress.value = percent;
+          pdfStatus.textContent = `Extracted ${pagesExtracted} of ${Math.min(totalPages, MAX_PDF_PAGES)} pages (${percent}%)…`;
         }
-        pdfStatus.textContent = `Extracting page ${pageNumber} of ${limit}…`;
-      }
+      });
       if (generation !== pdfGeneration) return;
-      pdfTextOutput.value = pages.join("\\n\\n").trim();
-      if (!extractedTextChars) {
+      pdfTextOutput.value = result.text;
+      if (result.cancelled && !result.pagesExtracted) {
+        pdfStatus.textContent = "Extraction cancelled before any pages were read.";
+      } else if (!result.text && !result.cancelled) {
         pdfStatus.textContent = "No selectable text was found. This may be a scanned PDF; OCR is not included yet.";
+      } else if (result.cancelled) {
+        pdfStatus.textContent = `Extraction cancelled after ${result.pagesExtracted} of ${result.totalPages} pages. Partial text remains available locally.`;
+      } else if (result.textLimitReached) {
+        pdfStatus.textContent = `Extracted ${result.pagesExtracted} page(s); stopped at the 5 MB extracted-text safety limit.`;
+      } else if (result.pageLimitReached) {
+        pdfStatus.textContent = `Extracted ${result.pagesExtracted} page(s); stopped at the 300-page safety limit.`;
       } else {
-        const limitNote = textLimitReached
-          ? " · stopped at the 5 MB extracted-text safety limit"
-          : pdfDocument.numPages > limit ? " · stopped at the 300-page safety limit" : "";
-        pdfStatus.textContent = `Extracted text from ${pages.length} page(s)${limitNote}. Text remains on this device.`;
+        pdfStatus.textContent = `Extracted text from all ${result.pagesExtracted} page(s). Text remains on this device.`;
       }
     } catch {
       if (generation === pdfGeneration) {
@@ -840,7 +853,9 @@ export function mountStudyHubPanel({
         try { await pdfDocument.destroy(); } catch { /* The selected file may have changed. */ }
       }
       if (generation === pdfGeneration) {
+        pdfExtractionRunning = false;
         extractPdfBtn.disabled = false;
+        cancelPdfBtn.disabled = true;
         extractPdfBtn.textContent = "EXTRACT PDF TEXT";
       }
     }
@@ -859,7 +874,11 @@ export function mountStudyHubPanel({
     frame.src = currentPdfUrl;
     extractPdfBtn.disabled = false;
     extractPdfBtn.textContent = "EXTRACT PDF TEXT";
-    pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, pdfTextOutput);
+    pdfCancelRequested = true;
+    pdfExtractionRunning = false;
+    cancelPdfBtn.disabled = true;
+    pdfProgress.value = 0;
+    pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, cancelPdfBtn, pdfProgress, pdfTextOutput);
     pdfStatus.textContent = `Loaded ${file.name}. Text extraction runs locally.`;
   });
   pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus);
