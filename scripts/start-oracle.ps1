@@ -51,11 +51,28 @@ if ($nodeMajor -lt 20) {
   exit 1
 }
 
-if (-not (Test-Path (Join-Path $Root "node_modules"))) {
-  Write-Host "First run: installing project dependencies..."
-  & npm.cmd install
+$RequiredRuntimeAssets = @(
+  "node_modules/pdfjs-dist/package.json",
+  "node_modules/jszip/package.json",
+  "vendor/pdfjs/4.10.38/pdf.min.mjs",
+  "vendor/pdfjs/4.10.38/pdf.worker.min.mjs",
+  "vendor/jszip/jszip.min.js",
+  "vendor/jszip/LICENSE.markdown"
+)
+$MissingRuntimeAssets = @($RequiredRuntimeAssets | Where-Object { -not (Test-Path (Join-Path $Root $_)) })
+if ($MissingRuntimeAssets.Count -gt 0) {
+  Write-Host "Installing or repairing project dependencies and local reader assets..."
+  $MissingRuntimeAssets | ForEach-Object { Write-Host "  Missing: $_" -ForegroundColor Yellow }
+  & npm.cmd install --no-audit --no-fund
   if ($LASTEXITCODE -ne 0) {
     Write-Host "Dependency installation failed. No project files were deleted." -ForegroundColor Red
+    if (-not $NoPause) { Read-Host "Press Enter to close" }
+    exit 1
+  }
+  $StillMissing = @($RequiredRuntimeAssets | Where-Object { -not (Test-Path (Join-Path $Root $_)) })
+  if ($StillMissing.Count -gt 0) {
+    Write-Host "Required local runtime assets are still missing after npm install:" -ForegroundColor Red
+    $StillMissing | ForEach-Object { Write-Host "  $_" }
     if (-not $NoPause) { Read-Host "Press Enter to close" }
     exit 1
   }
