@@ -162,7 +162,9 @@ export function createAppServer({
       } catch { return send(res, 403, { error: "Invalid request origin." }); }
     }
 
-    const url = new URL(req.url || "/", "http://localhost");
+    let url;
+    try { url = new URL(req.url || "/", "http://localhost"); }
+    catch { return send(res, 400, { error: "Invalid request path." }); }
     if (url.pathname === "/api/health" && req.method === "GET") {
       return send(res, 200, { ok: true, aiConfigured: providerRegistry.hasAny() });
     }
