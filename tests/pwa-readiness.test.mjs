@@ -66,5 +66,6 @@ test("PDF.js is pinned and installed into a separate offline cache", async () =>
   assert.ok(worker.includes("'src/study/document-store.js'"), "local document persistence must be available offline");
   assert.ok(worker.includes("'src/study/pdf-chunker.js'"), "page-linked PDF chunks must be available offline");
   assert.ok(worker.includes("'src/study/document-citations.js'"), "document citations must be available offline");
+  assert.ok(worker.includes("'src/study/text-reader.js'"), "TXT and Markdown reading must be available offline");
   assert.ok(!panel.includes("cdnjs.cloudflare.com/ajax/libs/pdf.js/"));
 });
