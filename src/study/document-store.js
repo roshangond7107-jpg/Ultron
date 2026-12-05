@@ -225,7 +225,6 @@ export function createDocumentStore(options = {}) {
     if (typeof input.text === "string" && input.text.trim() !== text.trim()) {
       throw new TypeError("Extracted text must match the supplied page records.");
     }
-    if (text.length > MAX_TEXT_CHARS) throw new RangeError("Extracted document text exceeds the 5 MB local limit.");
     const updatedAt = timestamp();
     if (updatedAt === null) throw new Error("Document-store clock is unavailable.");
     const previous = await get(id);
