@@ -1,3 +1,25 @@
+# Current continuation checkpoint — 2026-12-05 (after PR #199)
+
+This checkpoint supersedes older notes below that describe extracted PDF text as unpersisted or say task history is pending.
+
+- Verified `main`: `057b694401e924998c919b20278f98fa8dd28acd`.
+- PR #193 delivered local PDF.js and selectable text extraction; PR #197 added batched extraction, progress, cancellation and partial-text preservation; PR #199 added explicit IndexedDB save/reopen/delete. These are merged. Each PR's Node 20/22, PWA/cache, secret scan, browser smoke and Windows startup checks passed; Pages deployments were triggered on main.
+- PDF limits: 50 MB per file, 300 extracted pages and 5 MB extracted page text. OCR is not included.
+- Saved text is opt-in, local to IndexedDB, limited to 25 documents, and excluded from localStorage and the Study Hub JSON backup. No cloud sync or upload.
+- PR #194 delivered local task history with generic metadata only. Interrupted tasks are marked interrupted and never auto-resumed.
+- Current branch `agent/page-linked-pdf-chunks` adds stable page-linked chunks derived from saved page records and migrates older text-only IndexedDB records. It is not merged until checks pass.
+- Remaining document-reader stages: citations (#65), reading positions/bookmarks (#66), DOCX/PPTX/XLSX/TXT import (#67–#70), OCR (#71–#72), one consolidated explainer/summary path (#73–#76), and read-aloud (#77). Reconcile #78 with the merged #191 CSV/XLSX export.
+- PR #145 remains held; current main already includes its important launcher and helper-origin protections.
+- No Android, wearable or hardware behavior was changed by PRs #193, #194, #197 or #199.
+
+## Current next steps
+
+1. Finish and validate page-linked chunks (#64) and the version-one IndexedDB migration.
+2. Add page citations (#65) that resolve to exact document/page ranges and remain local.
+3. Keep reading positions/bookmarks (#66) distinct from any future cloud sync.
+4. Port document formats and OCR in dependency order with file-type, size and memory limits.
+5. Preserve Node 20/22, cache-fingerprint, PWA, secret-scan, browser, Windows and Pages/Lighthouse checks.
+
 # Current continuation checkpoint — 2026-12-05 (after PR #197)
 
 This checkpoint supersedes older notes below that say PDF extraction is still synchronous or task history is not yet integrated.
