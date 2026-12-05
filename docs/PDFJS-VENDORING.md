@@ -23,3 +23,7 @@ Keep the browser module and worker on the exact same pinned version. To upgrade,
 ## Study Hub limits
 
 PDF preview uses the browser's local file URL. Text extraction uses PDF.js locally and is limited to files up to 50 MB, the first 300 pages, and 5 MB of extracted text in this initial slice. Batched extraction, progress reporting and cancellation are available. Scanned-page OCR, persisted extracted text, page citations and reading-position sync remain later stages. No PDF contents are uploaded by this workflow.
+
+## Saved extracted text
+
+Study Hub can explicitly save extracted text to the browser's local IndexedDB database. The library keeps metadata separate from text when listing saved items, supports loading and explicit deletion, and is capped at 25 documents with a 5 MB extracted-text limit per document. It never silently evicts older saved documents to make room; the user must delete an item before the library accepts another. Saved text stays in that browser profile on that device and is not synced or uploaded by this feature. Browser site-data clearing may remove it.
