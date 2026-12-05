@@ -198,6 +198,10 @@ export function createTaskManager({ orchestrator, onEvent = null, maxTasks = 100
       if (task.status === "paused") {
         task.status = "running";
         task.pauseGate?.resolve();
+      } else if (task.status === "pause-requested") {
+        // The task has not reached a checkpoint yet; clear the pending pause
+        // and restore the visible state so it does not remain stuck.
+        task.status = "running";
       }
       emit(task, "resumed", { step: task.activeStep || undefined });
       return snapshot(task);
