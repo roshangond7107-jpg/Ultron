@@ -38,9 +38,9 @@ export async function copyPdfJsAssets({
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const result = await copyPdfJsAssets({ checkOnly: process.argv.includes("--check") });
-    process.stdout.write(`PDF.js ${result.version} assets ${result.checked ? "verified" : "generated"} in vendor/pdfjs/${result.version}.\\n`);
+    process.stdout.write(`PDF.js ${result.version} assets ${result.checked ? "verified" : "generated"} in vendor/pdfjs/${result.version}.\n`);
   } catch (error) {
-    process.stderr.write((error.message || "Could not prepare local PDF.js assets.") + "\\n");
+    process.stderr.write((error.message || "Could not prepare local PDF.js assets.") + "\n");
     process.exitCode = 1;
   }
 }
