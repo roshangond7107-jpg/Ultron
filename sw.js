@@ -1,4 +1,4 @@
-const C = 'oracle-refresh-mobile-short-screen';
+const C = 'oracle-3c9f37536a0d';
 const PDFJS_CACHE = 'oracle-pdfjs-4.10.38';
 let networkModeUpdates = Promise.resolve();
 self.addEventListener('message', e => {
