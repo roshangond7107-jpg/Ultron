@@ -153,6 +153,55 @@ test("Study Hub inline note search and PDF replacement stay clean and bounded", 
   assert.deepEqual(revoked, ["blob:test-1-chapter1.pdf"]);
 });
 
+test("Study Hub extracts selectable PDF text through the local reader and labels pages", async () => {
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000 });
+  const mount = new FakeNode("div");
+  let receivedOptions = null;
+  const pdfjs = {
+    GlobalWorkerOptions: {},
+    getDocument: options => {
+      receivedOptions = options;
+      return {
+        promise: Promise.resolve({
+          numPages: 2,
+          getPage: async pageNumber => ({
+            getTextContent: async () => ({ items: [{ str: pageNumber === 1 ? "Cell membrane" : "Nucleus" }] })
+          }),
+          destroy: async () => {}
+        })
+      };
+    }
+  };
+  mountStudyHubPanel({
+    mount,
+    study,
+    documentRef: fakeDocument(),
+    loadPdfJsImpl: async () => pdfjs,
+    createObjectUrl: file => "blob:pdf-test-" + file.name,
+    revokeObjectUrl: () => {}
+  });
+
+  const input = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PDF file")[0];
+  input.files = [{
+    name: "biology.pdf",
+    size: 1024,
+    arrayBuffer: async () => new ArrayBuffer(4)
+  }];
+  input.dispatchEvent("change");
+
+  const extract = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "EXTRACT PDF TEXT")[0];
+  assert.ok(extract, "PDF extraction control should be available after selecting a file");
+  await Promise.all(extract.handlers.click.map(handler => handler()));
+
+  const output = mount.findAll(n => n.getAttribute("aria-label") === "Extracted PDF text")[0];
+  assert.match(output.value, /--- PAGE 1 ---/);
+  assert.match(output.value, /Cell membrane/);
+  assert.match(output.value, /--- PAGE 2 ---/);
+  assert.match(output.value, /Nucleus/);
+  assert.equal(receivedOptions.isEvalSupported, false);
+  assert.equal(receivedOptions.data instanceof Uint8Array, true);
+});
+
 test("Study Hub imports a local CSV table and exposes real CSV/XLSX downloads", async () => {
   const previousStorage = globalThis.localStorage;
   const data = memoryStorage();
