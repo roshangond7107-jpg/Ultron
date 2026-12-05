@@ -346,18 +346,23 @@ label.telemetry-note{display:flex;align-items:center;justify-content:space-betwe
 label.telemetry-note input[type="checkbox"]{accent-color:var(--glow);flex:none}
 #systemsMount select.telemetry-action{width:100%;max-width:100%}
 
-/* Voice assistant controls */
+/* Voice assistant controls (compact by default so #log stays above the fold) */
 .voice-actions{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
-.voice-settings{display:grid;gap:10px;min-width:0;width:100%;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface-2)}
+.voice-settings{display:grid;gap:10px;min-width:0;width:100%;margin:4px 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface-2)}
 .voice-settings legend{padding:0 6px;color:var(--glow);font:10px ui-monospace,monospace;letter-spacing:.14em}
-.voice-settings label{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);align-items:center;gap:10px;min-width:0;color:var(--fg);font-size:12px}
+.voice-settings label{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);align-items:center;gap:8px;min-width:0;color:var(--fg);font-size:12px}
 .voice-settings label:has(input[type="checkbox"]){grid-template-columns:auto minmax(0,1fr)}
-.voice-settings select,.voice-settings input[type="text"]{width:100%;min-width:0;padding:8px;border:1px solid var(--line-hot);border-radius:var(--radius-sm);background:var(--surface);color:var(--fg);font:inherit}
+.voice-settings select,.voice-settings input[type="text"]{width:100%;min-width:0;padding:6px 8px;border:1px solid var(--line-hot);border-radius:var(--radius-sm);background:var(--surface);color:var(--fg);font:inherit;font-size:12px}
 .voice-settings input[type="range"]{width:100%;min-width:0;accent-color:var(--glow)}
 .voice-settings input[type="checkbox"]{width:18px;height:18px;flex:none;accent-color:var(--glow)}
 .voice-settings .voice-actions{justify-content:flex-start}
 .voice-profile-status{color:var(--dim);font:11px ui-monospace,monospace;overflow-wrap:anywhere}
-.wake-phrase-settings{display:grid;gap:8px;min-width:0;width:100%;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel)}
+html:not(.voice-expanded) .voice-settings{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px 10px;gap:8px}
+html:not(.voice-expanded) .voice-settings > label:nth-of-type(n+3),
+html:not(.voice-expanded) .voice-settings > .voice-actions,
+html:not(.voice-expanded) .voice-settings > .voice-profile-status,
+html:not(.voice-expanded) .wake-phrase-settings{display:none}
+.wake-phrase-settings{display:grid;gap:8px;min-width:0;width:100%;margin:6px 0;padding:10px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel)}
 .wake-phrase-settings legend{padding:0 5px;color:var(--glow);font:10px ui-monospace,monospace;letter-spacing:.1em}
 .wake-phrase-settings label{display:flex;align-items:center;gap:8px;min-width:0;color:var(--fg);font-size:12px}
 .wake-phrase-settings input[type="text"]{width:100%;min-width:0;padding:8px;border:1px solid var(--line-hot);border-radius:var(--radius-sm);background:var(--surface);color:var(--fg)}
@@ -374,4 +379,8 @@ label.telemetry-note input[type="checkbox"]{accent-color:var(--glow);flex:none}
 #voiceHelpDialog dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;font-size:13px}
 #voiceHelpDialog dt{color:var(--glow);font:11px ui-monospace,monospace;letter-spacing:.08em;padding-top:2px}
 #voiceHelpDialog dd{margin:0;color:var(--fg);overflow-wrap:anywhere}
-@media(max-width:420px){.voice-settings label{grid-template-columns:1fr}.voice-settings label:has(input[type="checkbox"]){grid-template-columns:auto minmax(0,1fr)}}
+@media(max-width:480px){
+  html:not(.voice-expanded) .voice-settings{grid-template-columns:1fr;gap:6px}
+  .voice-settings label{grid-template-columns:minmax(84px,auto) minmax(0,1fr)}
+  .voice-settings label:has(input[type="checkbox"]){grid-template-columns:auto minmax(0,1fr)}
+}
