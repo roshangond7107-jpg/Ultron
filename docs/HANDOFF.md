@@ -247,12 +247,12 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - Regression coverage is in `tests/server.test.mjs`; Node 20/22, service-worker cache, PWA and Chromium smoke checks passed on the final PR head/merge baseline.
 - Owner follow-up: delete the old local `agents/windows/pairing-token` file and restart the Windows helper to generate a fresh token. This is a local action and is not performed by repository changes.
 
+## Bilingual Hindi/English/Hinglish voice assistant - 2026-12-05
 
-## Bilingual Hindi/English/Hinglish voice assistant — 2026-12-05
-
-- Branch: `codex/voice-assistant-v1`, PR #173. Merged `origin/main` `e6a0f03` into the branch to resolve drift; no rebase and no force-push.
+- Branch: `codex/voice-assistant-v1`, PR #173; merged as `66564c6ec874c16593eee339706f28a7b1a783ef`. Merged `origin/main` `e6a0f03` into the branch before merge; no rebase and no force-push.
 - Consolidated the existing voice modules into one command path instead of duplicating them: `command-language.js` is the single English/Hindi/Hinglish command-alias normalizer, `reply-language.js` owns reply/recognition language state, and `voice-commands.js` owns stop, mute, hands-free, wake-phrase, review and barge-in controls.
 - Voice features now include Hindi/Devanagari, Hinglish and English commands and spoken replies; adaptive recognition language that follows the last detected language; explicit "speak in Hindi/English/Hinglish" commands that update listening, replies and the saved per-mode profile together; conversation mode; push-to-talk; wake phrase; barge-in with a self-echo guard; review-before-run; voice picker; rate, pitch and volume controls; per-mode ORACLE/ULTRON voice profiles; localized errors and fallbacks; microphone denied/timeout handling; and a "Voice commands" help dialog.
 - Voice controls stay in the main VOICE panel. The dashboard Settings tab no longer moves `#voiceLanguage`, `#responseLanguage` or `#speechRate` into `#settingsMount`, and its copy points back to the main panel.
 - Local verification on the merged tree: `npm test` passed 348/348, `npm run sw:cache:check` passed with `oracle-618f368e8e06`, and `npm run pwa:check` passed 17/17. Fresh-service-worker Chromium smoke had no console errors and verified typed Hindi/Hinglish/English commands, preview run and cancel, wake-phrase persistence, ORACLE/ULTRON profile switching, denied-microphone fallback, the help dialog and reload persistence.
-- Final PR #173 ULTRON checks and Browser smoke (Playwright) are recorded after the merge in the follow-up status refresh.
+- GitHub evidence: PR #173 ULTRON checks run `47488642329` and Browser smoke (Playwright) run `47488642350` passed on head `e28a6fe8b5880bc60b8001d6c05c030d03a5af88`; Windows laptop startup smoke run `47488642331` also passed. Post-merge ULTRON checks run `47488758791` and Pages deploy/Lighthouse run `47488758602` passed on `66564c6`.
+- The Playwright smoke now matches the voice layer's "Microphone access is blocked" copy. A docs-only follow-up fixes `docs/HANDOFF.md` invalid UTF-8 that broke the legacy Jekyll Pages build, and `tests/docs-encoding.test.mjs` guards all Markdown files against a repeat.
