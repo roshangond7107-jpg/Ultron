@@ -256,3 +256,8 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - Local verification on the merged tree: `npm test` passed 348/348, `npm run sw:cache:check` passed with `oracle-618f368e8e06`, and `npm run pwa:check` passed 17/17. Fresh-service-worker Chromium smoke had no console errors and verified typed Hindi/Hinglish/English commands, preview run and cancel, wake-phrase persistence, ORACLE/ULTRON profile switching, denied-microphone fallback, the help dialog and reload persistence.
 - GitHub evidence: PR #173 ULTRON checks run `47488642329` and Browser smoke (Playwright) run `47488642350` passed on head `e28a6fe8b5880bc60b8001d6c05c030d03a5af88`; Windows laptop startup smoke run `47488642331` also passed. Post-merge ULTRON checks run `47488758791` and Pages deploy/Lighthouse run `47488758602` passed on `66564c6`.
 - The Playwright smoke now matches the voice layer's "Microphone access is blocked" copy. A docs-only follow-up fixes `docs/HANDOFF.md` invalid UTF-8 that broke the legacy Jekyll Pages build, and `tests/docs-encoding.test.mjs` guards all Markdown files against a repeat.
+
+## Compact voice HUD polish — 2026-12-05
+
+- Branch: `agent/ui-compact-voice-hud` (branched from `main` `5f5fc54`).
+- Centered the `#mic` reactor core and added `#voiceOptionsToggle` (`Voice options`) so advanced voice controls (`Pitch`, `Volume`, `Voice` picker, checkboxes, `Cancel voice`, and `OPTIONAL WAKE PHRASE`) stay collapsed by default while keeping `#responseLanguage` and `#voiceLanguage` compactly accessible and keeping `#chips` and `#log` visible above the fold on desktop and mobile.

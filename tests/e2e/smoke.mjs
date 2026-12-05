@@ -64,6 +64,12 @@ try {
   assert.ok(compactMicWidth <= 50, "Compact HUD should shrink the reactor orb");
   await page.locator("#compactStageToggle").click();
 
+  assert.equal(await page.locator("#speechPitch").isVisible(), false, "advanced voice controls stay collapsed by default");
+  await page.locator("#voiceOptionsToggle").click();
+  assert.equal(await page.locator("#speechPitch").isVisible(), true, "Voice options toggle expands advanced voice controls");
+  await page.locator("#voiceOptionsToggle").click();
+  assert.equal(await page.locator("#speechPitch").isVisible(), false, "Voice options toggle collapses advanced voice controls");
+
   await page.locator("#modeToggle").click();
   await page.waitForFunction(() => document.querySelector("#identity")?.textContent === "ORACLE");
 

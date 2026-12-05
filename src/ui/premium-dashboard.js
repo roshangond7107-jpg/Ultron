@@ -236,6 +236,12 @@ $("compactStageToggle")?.addEventListener("click", e => {
   e.currentTarget.textContent = active ? "Expand HUD" : "Compact HUD";
 });
 
+$("voiceOptionsToggle")?.addEventListener("click", e => {
+  const expanded = document.documentElement.classList.toggle("voice-expanded");
+  e.currentTarget.setAttribute("aria-expanded", String(expanded));
+  e.currentTarget.textContent = expanded ? "Voice options ▴" : "Voice options ▾";
+});
+
 window.addEventListener("oracle:emergency-lock", () => {
   const banner = $("emergencyBanner");
   if (banner) banner.hidden = false;
