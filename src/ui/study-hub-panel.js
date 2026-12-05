@@ -1053,7 +1053,9 @@ export function mountStudyHubPanel({
         id, name: file.name, fileType, pages, pageCount,
         pagesExtracted: pages.length, complete
       });
-      pdfTextOutput.value = fileType === "pptx"\n        ? pages.map(page => "[Slide " + page.pageNumber + "]\\n" + page.text).join("\n\n")\n        : pages[0].text;
+      pdfTextOutput.value = fileType === "pptx"
+        ? pages.map(page => "[Slide " + page.pageNumber + "]\n" + page.text).join("\n\n")
+        : pages[0].text;
       pdfControlsHost.append(pdfTextOutput);
       activeSavedDocumentId = id;
       currentPdfExtractionResult = null;
