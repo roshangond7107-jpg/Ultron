@@ -449,3 +449,18 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - PR #145 remains held: it is substantially behind and diverged from main. The current mainline already contains the Windows helper client/panel and a more recent launcher; no wholesale merge or cherry-pick from #145 is justified. The Office-reader integration adds only the needed launcher check for missing generated local reader assets.
 - Still pending after Office integration: audit the remaining legacy reader PRs for features already on main, then decide whether XLSX workbook import, TXT/Markdown, OCR, summaries, explainers and read-aloud should be ported as isolated, tested features. No claim of OCR support for scanned PDFs.
 - The owner's physical Windows laptop verification remains separate from CI. CI smoke tests do not prove that the owner's local install is updated or that every local button works.
+
+
+## Final verified state after PR #206 — 2026-12-05
+
+- Current main commit: `6fe9aca73a9edc80315ed4ee02e968dc9280145c`. PR #206 merged the local DOCX/PPTX readers, file-type-aware citations, JSZip vendoring, offline precache wiring, and the local-server vendor-asset allow-list.
+- PR #206 passed Node 20 and 22 tests, PWA/cache checks, secret scan, Chromium browser smoke, and Windows startup smoke on its exact head `562ad191dc34d0d89bac87df6193cebeb8aaf67c`. The Windows smoke also removed a generated JSZip asset and verified that the launcher repaired it before startup.
+- The browser smoke initially exposed that the local server did not serve `vendor/`. The final PR added a strict contained-subtree rule for `vendor/`, MIME types for WASM/Markdown assets, and regression coverage for traversal and symlink escape. It did not broaden static hosting to arbitrary repository paths.
+- PR #205 was closed as superseded by #206. PR #203 was already closed as a duplicate of #197. Do not merge either old branch.
+- The mainline reader set now includes local PDF extraction, cancellation/progress, IndexedDB page text/chunks/citations, reading positions/bookmarks, DOCX and PPTX text extraction. CSV/TSV table import/export and XLSX export remain available from the existing table workflow; arbitrary XLSX workbook import is still pending.
+- Next reader candidates require clean-mainline, isolated ports: XLSX workbook import, TXT/Markdown, OCR, explainers, summaries and read-aloud. Historical PRs #61–#78 must be audited for overlap before any further port; no stacked branch should be merged wholesale.
+- Mainline Pages build succeeded after #206. Confirm the deployment workflow completes on this exact main commit before treating the hosted app as updated.
+- PR #145 remains held: it is diverged and behind main. Current main contains the newer Windows helper/runtime/panel and the Office-reader launcher asset-repair check. No wholesale cherry-pick is justified.
+- Owner laptop verification remains a separate manual step. CI verifies the Windows runner, not the owner's local checkout or installed browser state.
+
+- Deployment verification complete: Pages build/deployment run `47530304791` and deploy workflow run `47530305589` both succeeded for main commit `6fe9aca73a9edc80315ed4ee02e968dc9280145c`.
