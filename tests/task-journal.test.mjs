@@ -123,7 +123,7 @@ test("storage failures do not throw or block the task journal caller", () => {
   };
   const journal = createTaskJournal({ storage: quota, now: () => 10 });
   assert.equal(journal.create({ id: "task-quota-1" }), null);
-  assert.equal(journal.health().available, true);
+  assert.equal(journal.health().available, false);
 });
 
 test("supports filtering, removal and explicit clear", () => {
