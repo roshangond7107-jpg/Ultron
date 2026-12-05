@@ -1,3 +1,7 @@
+import { createKnowledgeStore } from "../study/knowledge-store.js";
+import { ingestStudyRecords } from "../study/knowledge-ingest.js";
+import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
+
 /**
  * Interactive Study Hub drawer panel.
  * Replaces blocking prompt()/alert() popups with inline forms, flip-card reviews,
@@ -514,6 +518,70 @@ export function mountStudyHubPanel({
     ])
   );
 
+  // 5. Local knowledge library: explicit import, local keyword search, source locators.
+  const knowledgeSec = section("PERSONAL KNOWLEDGE");
+  const knowledgeStore = createKnowledgeStore();
+  const knowledgeStatus = el("p", { className: "study-status-msg", role: "status", "aria-live": "polite", textContent: "Local knowledge is ready when you choose to import your saved study records." });
+  const knowledgeSearchInput = el("input", { className: "ui-field", placeholder: "Search your saved study knowledge", "aria-label": "Search personal knowledge" });
+  const knowledgeOutput = el("div");
+  const refreshKnowledgeSummary = async () => {
+    const [sources, items, chunks, embeddings] = await Promise.all([
+      knowledgeStore.listSources(), knowledgeStore.listItems(), knowledgeStore.listChunks(), knowledgeStore.listEmbeddings()
+    ]);
+    const counts = { verified: 0, inferred: 0, unknown: 0 };
+    items.forEach(item => { counts[item.truthState] = (counts[item.truthState] || 0) + 1; });
+    knowledgeStatus.textContent = "Knowledge library · " + sources.length + " sources · " + items.length +
+      " items · " + chunks.length + " chunks · " + embeddings.length + " embeddings · " +
+      counts.verified + " verified · " + counts.inferred + " inferred · " + counts.unknown +
+      " unknown. No embedding model is installed by default.";
+  };
+  const importKnowledgeButton = button("IMPORT SAVED STUDY DATA", "drawer-action drawer-action-primary", async () => {
+    knowledgeStatus.textContent = "Importing notes, lessons, mistakes and tasks locally…";
+    try {
+      const [notes, lessons, mistakes, tasks] = await Promise.all([
+        study.notes.list(), study.lessons.list(), study.mistakes.list(), study.tasks.list()
+      ]);
+      const result = await ingestStudyRecords(knowledgeStore, { notes, lessons, mistakes, tasks });
+      await refreshKnowledgeSummary();
+      knowledgeStatus.textContent = "Imported or refreshed " + result.itemsAdded + " study records and created " +
+        result.chunksAdded + " local chunks. Imported claims remain Unknown until verified.";
+    } catch (error) {
+      knowledgeStatus.textContent = error.message || "Could not import study data.";
+    }
+  });
+  const searchKnowledgeButton = button("SEARCH PERSONAL KNOWLEDGE", "drawer-action", async () => {
+    knowledgeStatus.textContent = "Searching local knowledge…";
+    knowledgeOutput.replaceChildren();
+    try {
+      const result = await retrieveFromKnowledgeStore(knowledgeStore, knowledgeSearchInput.value, { limit: 10 });
+      const sources = await knowledgeStore.listSources();
+      const sourceMap = new Map(sources.map(item => [item.id, item]));
+      if (!result.results.length) {
+        knowledgeOutput.append(el("p", { textContent: "No matching chunks. Import study data first or try another query." }));
+      }
+      for (const item of result.results) {
+        const source = sourceMap.get(item.sourceId);
+        const locator = item.pageNumber ? "p. " + item.pageNumber :
+          item.slideNumber ? "Slide " + item.slideNumber : item.sectionName || "";
+        const heading = (source?.title || item.sourceId) + (locator ? " · " + locator : "");
+        knowledgeOutput.append(el("div", { className: "study-row" }, [
+          el("strong", { textContent: heading }),
+          el("p", { textContent: item.text }),
+          el("small", { textContent: "Score " + item.score.toFixed(3) + " · Matched: " + (item.matchedTerms.join(", ") || "semantic overlap") })
+        ]));
+      }
+      knowledgeStatus.textContent = "Found " + result.results.length + " result(s) in " + result.totalChunks +
+        " local chunks using " + result.method + " search. No model or network request was used.";
+    } catch (error) {
+      knowledgeStatus.textContent = error.message || "Knowledge search failed.";
+    }
+  });
+  knowledgeSec.body.append(
+    el("p", { textContent: "Local-first study memory. Import only when you choose; search runs on this device." }),
+    importKnowledgeButton, knowledgeSearchInput, searchKnowledgeButton, knowledgeStatus, knowledgeOutput
+  );
+  refreshKnowledgeSummary().catch(error => { knowledgeStatus.textContent = error.message || "Knowledge storage is unavailable."; });
+
   // 5. Timetable, Reminders, Persistent PDF Library & Backups
   const scheduleSec = section("TIMETABLE, REMINDERS, PDF & BACKUP");
   const scheduleListHost = el("div");
@@ -640,6 +708,7 @@ export function mountStudyHubPanel({
       renderCardsAndMistakes();
       renderNotesAndLessons();
       renderSchedule();
+      refreshKnowledgeSummary().catch(error => { knowledgeStatus.textContent = error.message || "Knowledge storage is unavailable."; });
     } catch {
       backupStatus.textContent = "This backup file could not be restored.";
     }
@@ -683,7 +752,7 @@ export function mountStudyHubPanel({
     ])
   );
 
-  mount.append(overviewWrap, focusBox, tasksSec.details, cardsSec.details, notesSec.details, scheduleSec.details);
+  mount.append(overviewWrap, focusBox, tasksSec.details, cardsSec.details, notesSec.details, knowledgeSec.details, scheduleSec.details);
   renderTasksAndExams();
   renderCardsAndMistakes();
   renderNotesAndLessons();
