@@ -3,7 +3,7 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** 3a2ca8d96f4b366e8c6ad0780422d0d95f34d645
+**Reviewed commit:** e3a95920f57482ef8f27e0f7837b65f66e495074
 **Application version in package/runtime:** 0.8.0  
 **Review date:** 2026-12-05
 
@@ -13,9 +13,17 @@ The current main branch contains a modular browser-based PWA, a Node.js same-ori
 
 The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-INVENTORY.md); the current CI suite is 391 tests. PR #146's Windows launcher checks Node.js 20+, starts/reuses the app and helper, and waits for health endpoints. A native Windows CI workflow has tested the launcher on a GitHub-hosted Windows runner. The owner confirmed the latest UI opens and tested buttons respond on the Windows laptop; Android buttons and several features also work. This is a limited manual smoke test, not exhaustive verification of microphone/camera permissions, provider credentials or wearable hardware. No claim is made that all project requirements are complete.
 
+## Current continuation review — 2026-12-05
+
+- PR #179 (knowledge search) and #180 (stacked-PR CI/Gitleaks) are merged; predecessor drafts #177 and #174 are closed as superseded. The current main tree contains the five knowledge modules and Study Hub integration.
+- PR #183/#185 speech and security fixes are merged. The task pause/resume race fix is also on main at the reviewed commit above.
+- CSV/XLSX table export remains deliberately unmerged: PR #78 is stacked on the unmerged document-reader chain; PR #79 is closed/unmerged. The current main tree has no export module. Do not transplant the export UI alone; first reconcile its document-store/JSZip dependencies and retain CSV formula-injection and XML-control protections.
+- PR #145 (Windows launcher hardening) remains open and held for conflict/dependency review. PR #175 is an optional task-journal foundation only; it is not wired into the runtime and must not be described as durable background execution.
+- Repository snapshot: 154 branch refs and 85 open PRs. Branch deletion was not performed; the connected GitHub actions available in this workflow do not expose a safe branch-delete operation.
+
 ## Verified repository baseline
 
-- `main` points to `3a2ca8d96f4b366e8c6ad0780422d0d95f34d645` after PR #185. PR #183 made the speech watchdog race-safe; PR #185 hardened sensitive permission aliases and static-file symlink containment. The final PR #185 head passed 391/391 tests on Node 20 and Node 22, the service-worker cache check (`oracle-886274154deb`), PWA readiness (17/17), Gitleaks, Chromium smoke and Windows startup smoke.
+- `main` points to `e3a95920f57482ef8f27e0f7837b65f66e495074`. PR #185 remains the security baseline; the latest commit also fixes a task pause/resume checkpoint race and refreshes the service-worker cache fingerprint (`oracle-6ccabe6e174d`). The latest main push passed the Node 20/22 runtime matrix, service-worker cache check, PWA readiness, and Gitleaks (run `47506047138`). PR #183 made the speech watchdog race-safe; PR #185 hardened sensitive permission aliases and static-file symlink containment. The final PR #185 head passed 391/391 tests on Node 20 and Node 22, the service-worker cache check (`oracle-886274154deb`), PWA readiness (17/17), Gitleaks, Chromium smoke and Windows startup smoke.
 - The root contains `index.html`, `src/`, `server/`, `agents/windows/`, `tests/`, `sw.js`, `package.json`, and GitHub workflows.
 - `package.json` reports version `0.8.0`, uses ES modules, and defines `npm test` as `node --test`.
 - `index.html` loads the modular app entry point in `src/app/main.js` and runtime modules in `src/runtime/boot.js`.
