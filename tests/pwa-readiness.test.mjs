@@ -59,6 +59,7 @@ test("PDF.js is pinned and installed into a separate offline cache", async () =>
     "vendor/pdfjs/4.10.38/LICENSE"
   ]) assert.ok(worker.includes("'" + asset + "'"), asset + " must be precached for offline PDF use");
   assert.ok(worker.includes("caches.open(PDFJS_CACHE).then(c => c.addAll("));
+  assert.ok(worker.includes(".catch(() => caches.delete(PDFJS_CACHE))"), "missing local PDF assets must not block the app shell");
   assert.ok(worker.includes("await pdfjsCache.match(e.request)"));
   assert.ok(panel.includes('import("../../vendor/pdfjs/4.10.38/pdf.min.mjs")'));
   assert.ok(!panel.includes("cdnjs.cloudflare.com/ajax/libs/pdf.js/"));
