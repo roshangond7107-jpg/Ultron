@@ -1042,18 +1042,18 @@ export function mountStudyHubPanel({
         pages = [{ pageNumber: 1, text: result.text }];
         pageCount = 1;
       } else {
-        const result = await readPptxArchive(archive);
+        const result = await readPptxArchive(archive, { DOMParserImpl });
         if (!result.textChars) throw new Error("No readable text was found in this presentation.");
         pages = result.slides.map(slide => ({ pageNumber: slide.slideNumber, text: slide.text }));
         pageCount = result.slideCount;
-        complete = !result.truncated && result.slidesExtracted === result.slideCount;
+        complete = !result.truncated && result.slidesExtracted === result.slidesFound;
       }
       const id = fileType + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
       await study.documents.save({
         id, name: file.name, fileType, pages, pageCount,
         pagesExtracted: pages.length, complete
       });
-      pdfTextOutput.value = pages.map(page => page.text).join("\n\n");
+      pdfTextOutput.value = fileType === "pptx"\n        ? pages.map(page => "[Slide " + page.pageNumber + "]\\n" + page.text).join("\n\n")\n        : pages[0].text;
       pdfControlsHost.append(pdfTextOutput);
       activeSavedDocumentId = id;
       currentPdfExtractionResult = null;
