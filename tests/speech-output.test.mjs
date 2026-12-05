@@ -101,7 +101,8 @@ test("speech output clears stuck speaking state when synthesis finishes without 
     Utterance: FakeUtterance,
     getVoices: () => [],
     onState: state => states.push(state),
-    watchdogMs: 15
+    watchdogMs: 15,
+    maxUtteranceMs: 30
   });
   assert.equal(output.speak("Hello."), true);
   assert.equal(output.isSpeaking(), true);
@@ -134,4 +135,40 @@ test("speech output enforces a safety deadline when a browser synth stalls with 
   assert.equal(output.isSpeaking(), false);
   assert.ok(canceled >= 2, "cancel should reset a stalled browser synthesiser");
   assert.deepEqual(states, ["speaking", "idle"]);
+});
+
+
+test("watchdog cancellation cannot advance the speech queue twice", async () => {
+  const synth = {
+    speaking: false,
+    pending: false,
+    paused: false,
+    spoken: [],
+    speak(utterance) {
+      this.current = utterance;
+      this.spoken.push(utterance);
+      this.speaking = true;
+    },
+    cancel() {
+      this.speaking = false;
+      this.pending = false;
+      this.current?.onerror?.();
+    },
+    resume() {}
+  };
+  const output = createSpeechOutput({
+    synth,
+    Utterance: FakeUtterance,
+    getVoices: () => [],
+    watchdogMs: 10,
+    maxUtteranceMs: 40
+  });
+
+  output.speak("First sentence. Second sentence. Third sentence.");
+  await new Promise(resolve => setTimeout(resolve, 55));
+
+  assert.equal(synth.spoken.length, 2, "a timeout for the first utterance must not skip the second chunk");
+  assert.equal(synth.spoken[1].text, "Second sentence.");
+  synth.spoken[1].onend();
+  assert.equal(synth.spoken[2].text, "Third sentence.");
 });
