@@ -1,26 +1,27 @@
-# Current continuation checkpoint — 2026-12-05 (Office reader integration)
+# Current continuation checkpoint — 2026-12-05 (after PR #204; Office reader port)
 
-This checkpoint supersedes older notes below that still describe PDF citations as pending, PR #145 as held, or DOCX/PPTX as future work.
+This checkpoint supersedes older notes below that say PDF bookmarks are pending, PR #145 is held, or DOCX/PPTX have not been started.
 
-- Base main at start of this work: `99e3ce5662c978dc9c4a9f85f3421c08245be802`.
-- Merged PDF reader stages: #193 (pinned local PDF.js and text extraction), #197 (batched/cancellable extraction and progress), #199 (explicit local IndexedDB library), #200 (page-linked chunks and lazy migration), and #202 (validated source/page citation previews).
-- Merged task journal: #194. It stores generic task lifecycle metadata only; interrupted tasks are marked interrupted and never auto-resumed.
-- PR #205 adds local DOCX/PPTX extraction, a pinned JSZip runtime generated into ignored local assets, local IndexedDB file-type metadata, section/slide citations, and offline precaching. It also repairs missing PDF.js/JSZip assets when the Windows launcher runs against an existing but incomplete node_modules folder.
-- PR #205 validation at the latest checkpoint: 466/466 tests pass on Node 20 and 22; secret scan and PWA/cache checks pass; Windows startup smoke passes, including a deliberate missing-JSZip-asset recovery test. Chromium browser smoke is still running. Do not merge until it finishes successfully.
-- PDF remains local: 50 MB source-file cap, 300 extracted pages, 5 MB extracted text, 25 saved documents. OCR is not included.
-- DOCX/PPTX extraction remains local. DOCX is represented as one logical section; PPTX retains original slide numbers. Office limits: 25 MB compressed file, 20 MB DOCX XML, up to 300 slides, 20 MB per slide XML, 50 MB aggregate slide XML, 5 MB extracted text. No macros, external links or embedded objects are executed or fetched.
-- CSV/TSV table import and safe CSV/XLSX export from #191 remain in the local Document Tables panel. XLSX import is still pending.
-- PR #145 was closed as superseded: its launcher, Windows helper and runtime bridge are already in main. PR #205 adds only the missing-generated-assets recovery check; physical owner-laptop verification is still manual.
-- Older stacked PDF PRs #61–#66 were closed as superseded by the merged mainline. Older DOCX/PPTX branches #67–#68 are superseded by #205 once it merges.
+- Verified current main before this port: `51534539657cecec81cb69b2a9c901f64aacb4d4`.
+- Merged PDF stages: #193 (pinned local PDF.js and extraction), #197 (batched/cancellable extraction), #199 (explicit IndexedDB text library), #200 (page-linked chunks), #202 (validated source/page citations), and #204 (local reading positions and bookmark records).
+- Merged task journal: #194. It stores generic lifecycle metadata only; interrupted tasks are marked interrupted and never auto-resumed.
+- Current branch `agent/local-docx-pptx-reader-rebased` ports DOCX/PPTX extraction onto schema-v3 document storage without overwriting #204's reading-position/bookmark work. It pins JSZip, precaches its local browser bundle, adds section/slide citations, and repairs missing generated reader assets on Windows startup.
+- The prior pre-rebase PR #205 passed 466/466 Node 20/22 tests, PWA/cache checks, secret scan and Windows startup smoke. Its Chromium run did not finish before main advanced with #204; the rebased branch must pass a fresh complete CI run before merge.
+- The rebased browser smoke now includes real ZIP-generated DOCX/PPTX uploads and checks local IndexedDB saves plus slide citations.
+- PDF limits remain 50 MB source, 300 extracted pages, 5 MB extracted text and 25 saved documents. OCR is not included.
+- Office limits: 25 MB compressed file, 20 MB DOCX XML, up to 300 PPTX slides, 20 MB per slide XML, 50 MB aggregate slide XML and 5 MB extracted text. No macros, external links or embedded objects are executed or fetched.
+- CSV/TSV table import and safe CSV/XLSX export from #191 remain available. XLSX import is still pending.
+- PR #145 and #190 are closed as superseded by current main. The older stacked PDF PRs #61–#66 are closed as superseded by #193/#197/#199/#200/#202/#204.
 - No Android, wearable, pocket-device or hardware behavior was changed.
 
 ## Next steps
 
-1. Wait for Chromium browser smoke on PR #205; merge only when all checks pass.
-2. Port XLSX workbook import into the existing local Document Tables store with sheet, row, column, XML and total-text limits.
-3. Add TXT/Markdown import, then OCR for scanned PDFs/images with explicit local processing and quality/progress controls.
-4. Consolidate paragraph explanation and document summaries without duplicating flows; add read-aloud only after privacy and size limits are tested.
-5. Keep Node 20/22, secret scan, PWA/cache, Chromium, Windows startup and Pages deployment checks green. Do not claim physical laptop validation from CI.
+1. Run and pass fresh Node 20/22, PWA/cache, secret-scan, Chromium and Windows startup checks on the rebased Office reader branch.
+2. Merge DOCX/PPTX only after every required check succeeds; verify the Pages deployment.
+3. Port XLSX workbook import into the existing local Document Tables store with sheet, row, column, XML and total-text limits.
+4. Add TXT/Markdown import, then OCR for scanned PDFs/images with local processing and quality/progress controls.
+5. Consolidate paragraph explanation and summaries without duplicate flows; add read-aloud after privacy and size limits are tested.
+6. Keep the handoff, status and branch-cleanup inventory synchronized with merged code. Do not claim physical laptop verification from CI.
 
 # Current continuation checkpoint — 2026-12-05 (after PR #200)
 
