@@ -146,11 +146,16 @@ export function createAppServer({
   }
   const limits = new Map();
   const server = http.createServer(async (req, res) => {
+    try {
     res.setHeader("x-content-type-options", "nosniff");
     res.setHeader("referrer-policy", "no-referrer");
     res.setHeader("x-frame-options", "DENY");
     const origin = req.headers.origin;
     const host = req.headers.host;
+    const expectedPort = server.address()?.port;
+    if (!expectedPort || ![`${"127.0.0.1"}:${expectedPort}`, `localhost:${expectedPort}`].includes(String(host || "").toLowerCase())) {
+      return send(res, 403, { error: "Only localhost Host headers are accepted." });
+    }
     if (origin) {
       try {
         if (new URL(origin).host !== host) return send(res, 403, { error: "Cross-origin request rejected." });
@@ -257,6 +262,9 @@ export function createAppServer({
       let input;
       try { input = await readJson(req); }
       catch (error) { return send(res, error.status || 400, { error: error.message }); }
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        return send(res, 400, { error: "Chat request must be a JSON object." });
+      }
       const messages = Array.isArray(input.messages) ? input.messages : [];
       const language = Object.prototype.hasOwnProperty.call(LANGUAGE_INSTRUCTIONS, input.language) ? input.language : "en";
       const preferences = input.preferences && typeof input.preferences === "object" ? input.preferences : {};
@@ -294,7 +302,12 @@ export function createAppServer({
       return send(res, 404, { error: "Not found." });
     }
     const target = path.resolve(staticRoot, relative);
-    if (!target.startsWith(path.resolve(staticRoot) + path.sep) && target !== path.resolve(staticRoot, "index.html")) {
+    const staticRootPath = path.resolve(staticRoot);
+    const sourceRootPath = path.resolve(staticRootPath, "src");
+    const isSourceAsset = relative.startsWith("src/") && target.startsWith(sourceRootPath + path.sep);
+    const isPublicRootAsset = ["index.html", "sw.js", "manifest.json", "icon-192.png", "icon-512.png"].includes(relative);
+    if (!isSourceAsset && !isPublicRootAsset) return send(res, 404, { error: "Not found." });
+    if (!target.startsWith(staticRootPath + path.sep) && target !== path.resolve(staticRootPath, "index.html")) {
       return send(res, 403, { error: "Path rejected." });
     }
     try {
@@ -308,7 +321,11 @@ export function createAppServer({
       });
       if (req.method === "HEAD") return res.end();
       fs.createReadStream(target).pipe(res);
-    } catch { send(res, 404, { error: "Not found." }); }
+    } catch {
+      if (res.destroyed || res.writableEnded) return;
+      if (res.headersSent) return res.destroy();
+      return send(res, 500, { error: "Internal server error." });
+    }
   });
   return server;
 }
