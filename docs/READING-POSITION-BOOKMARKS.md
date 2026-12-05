@@ -13,3 +13,4 @@ Bookmarks have a stable local ID, document ID, one-based page, sanitized label, 
 Re-extracting a PDF preserves its reading position and bookmarks when the page remains valid. If a new extraction reveals a smaller page count, out-of-range progress and active bookmarks are discarded; deletion tombstones are retained.
 
 All data stays in this browser's IndexedDB. `syncState: "local"` is metadata for possible future reconciliation only; it does not mean cloud sync exists.
+The lightweight Study Workspace metadata record is reused when the selected file has the same sanitized filename, byte size and last-modified timestamp. This lets the same local file recover its saved position without storing PDF bytes. Files without a usable last-modified timestamp receive a fresh local record rather than being matched by filename alone.
