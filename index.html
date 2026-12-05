@@ -39,6 +39,13 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 #chips button{flex:none;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font:12px ui-monospace,monospace;cursor:pointer}
 :focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 </style>
+<style>
+#oracle-update-banner{position:fixed;z-index:10000;inset:auto 12px max(12px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:640px;margin-inline:auto;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#081827;color:var(--fg);box-shadow:0 12px 36px rgba(0,0,0,.45);font-size:13px}
+#oracle-update-banner span{flex:1 1 240px}
+#oracle-update-banner button{padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--glow);font:600 12px system-ui,sans-serif;cursor:pointer}
+#oracle-update-banner button:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
+</style>
+
 <link rel="stylesheet" href="src/ui/futuristic.css">
 <link rel="stylesheet" href="src/ui/premium-dashboard.css">
 <header>
@@ -133,7 +140,7 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
   <form id="f"><span class="prompt-glyph" aria-hidden="true">&gt;_</span><input type="text" id="t" aria-label="Command" placeholder="Say or type: help" autocomplete="off"><button class="btn">Send</button></form>
 </main>
 <script type="module" src="src/app/main.js"></script>
-<script>if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js');</script>
+<script type="module" src="src/runtime/service-worker-updates.js"></script>
 <script type="module" src="src/ui/premium-dashboard.js"></script>
 <script type="module" src="src/runtime/boot.js"></script>
 </html>
