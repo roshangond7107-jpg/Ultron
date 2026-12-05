@@ -357,7 +357,9 @@ test("Study Hub saves extracted text only on request and can reopen or delete it
   await Promise.all(extract.handlers.click.map(handler => handler()));
   const save = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SAVE TEXT TO LIBRARY")[0];
   assert.equal(save.hidden, false);
-  assert.equal((await documents.list()).length, 0, "extraction alone must not persist document text");
+  const pending = await documents.list();
+  assert.equal(pending.length, 1, "opening a PDF may save local metadata for reading progress");
+  assert.equal(pending[0].pagesExtracted, 0, "extraction alone must not persist extracted page text");
   await Promise.all(save.handlers.click.map(handler => handler()));
   const saved = await documents.list();
   assert.equal(saved.length, 1);
