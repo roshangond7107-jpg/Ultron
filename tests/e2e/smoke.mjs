@@ -186,7 +186,9 @@ try {
   assert.ok(overflow.document <= overflow.viewport && overflow.body <= overflow.viewport, "390px viewport must not overflow horizontally: " + JSON.stringify(overflow));
 
   console.log("SMOKE: settings and composer passed");
-  await page.reload({ waitUntil: "networkidle" });
+  console.log("SMOKE: reload persistence - starting");
+  await page.reload({ waitUntil: "networkidle", timeout: 30000 });
+  console.log("SMOKE: reload persistence - page reloaded");
   try {
     await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
   } catch (error) {
@@ -200,6 +202,7 @@ try {
   assert.equal(await page.evaluate(name => window.ULTRON.study.tasks.list().find(task => task.title === name)?.priority, taskName), "high");
   assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.get("runtime.capabilities")), "blocked", "per-command permission must persist after reload");
   assert.equal(await page.evaluate(() => window.ULTRON.security.permissions.get("bank.transfer")), "blocked", "sensitive command must remain blocked after reload");
+  console.log("SMOKE: service worker control - starting");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) {
@@ -209,10 +212,12 @@ try {
       });
     }
   });
+  console.log("SMOKE: service worker control - ready");
   await page.waitForFunction(() => typeof window.ULTRON?.isOnline === "function", null, { timeout: 10000 });
   assert.equal(await page.evaluate(() => window.ULTRON.isOnline()), false, "fresh profile must start offline");
   await page.locator("#t").fill("go online");
   await page.locator("#f button").click();
+  console.log("SMOKE: online command submitted");
   try {
     await page.waitForFunction(() => Array.from(document.querySelectorAll("#log .m:not(.me)")).some(node => /Online access/.test(node.textContent)), null, { timeout: 10000 });
   } catch (error) {
@@ -226,16 +231,19 @@ try {
   const onlineReply = await page.locator("#log .m:not(.me)").last().textContent();
   assert.equal(await page.evaluate(() => window.ULTRON?.isOnline?.() === true), true, "go online command failed: " + onlineReply);
   await page.waitForTimeout(100);
+  console.log("SMOKE: online mode enabled; checking allowed probe");
   const allowedProbe = await page.evaluate(async url => {
     const response = await fetch(url);
     return { status: response.status, text: await response.text() };
   }, probeUrl);
   assert.equal(allowedProbe.status, 200, "the explicit online command should temporarily permit cross-origin requests");
   assert.equal(probeRequests, 1);
+  console.log("SMOKE: allowed probe passed; requesting offline mode");
   await page.locator("#t").fill("go offline");
   await page.locator("#f button").click();
   await page.waitForFunction(() => !window.ULTRON.isOnline());
   await page.waitForTimeout(100);
+  console.log("SMOKE: offline mode enabled; checking blocked probe");
   const blockedProbe = await page.evaluate(async url => {
     try { await fetch(url); return true; } catch { return false; }
   }, probeUrl);
@@ -246,13 +254,14 @@ try {
   });
   assert.equal(blockedProbe, false, "go offline should stop cross-origin fetches; worker=" + JSON.stringify(workerState));
   assert.equal(probeRequests, 1, "blocked cross-origin request must not reach even the local probe server");
+  console.log("SMOKE: network gate passed; switching browser offline");
   await context.setOffline(true);
+  console.log("SMOKE: offline browser state set; reloading cached app");
   const offlineResponse = await page.reload({ waitUntil: "domcontentloaded", timeout: 15000 });
   assert.ok(offlineResponse?.ok(), "offline reload should serve the cached app shell");
   await page.locator("#modeToggle").waitFor({ state: "visible", timeout: 10000 });
   await page.waitForFunction(name => window.ULTRON?.study?.tasks?.list?.().some(task => task.title === name), taskName);
   await context.setOffline(false);
-
   console.log("SMOKE: offline reload and network gating passed");
   await page.locator("#dashboardToggle").click();
   await page.locator('[data-tab="systems"]').click();
