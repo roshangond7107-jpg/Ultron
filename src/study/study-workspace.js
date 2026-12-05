@@ -5,7 +5,7 @@ const copy=x=>JSON.parse(JSON.stringify(x)), makeId=()=>"sw-"+Date.now().toStrin
 const clean=x=>typeof x==="string"?x.trim().slice(0,2000):"";
 const time=x=>{if(x===null||x===undefined||x==="")return null;const n=x instanceof Date?x.getTime():new Date(x).getTime();return Number.isFinite(n)?n:null;};
 export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Date.now(),prefix="oracle_study_",documentStore=createDocumentStore()}={}){
- if(!documentStore||typeof documentStore.save!=="function"||typeof documentStore.get!=="function"||typeof documentStore.list!=="function"||typeof documentStore.remove!=="function")throw TypeError("A compatible local document store is required.");
+ if(!documentStore||typeof documentStore.save!=="function"||typeof documentStore.get!=="function"||typeof documentStore.list!=="function"||typeof documentStore.remove!=="function"||typeof documentStore.getChunks!=="function")throw TypeError("A compatible local document store is required.");
  const read=k=>{try{const x=JSON.parse(storage?.getItem(prefix+k)||"[]");return Array.isArray(x)?x:[]}catch{return[]}};
  const write=(k,v)=>{try{storage?.setItem(prefix+k,JSON.stringify(v));return true}catch{return false}};
  const list=k=>copy(read(k));
