@@ -235,6 +235,9 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 
 
 ## Security hardening continuation — 2026-12-05
+- PR #171 merged as `bbbc381644bc11e4da08e5a8ec7d49b603432fe5`. Node 20/22, service-worker cache, PWA checks and Chromium smoke passed. Regression tests cover token-path denial, forged Host rejection, malformed JSON objects and malformed double-slash paths.
+- Owner follow-up still required on the local machine: delete `agents/windows/pairing-token`, then restart the Windows helper so it creates a fresh token. Do not reuse the exposed token.
+
 
 - Current task branch: `agent/security-static-host-crash` (PR pending).
 - Confirmed issue: `server/index.js` previously served arbitrary non-hidden repository files, including the Windows helper's generated `agents/windows/pairing-token`.
