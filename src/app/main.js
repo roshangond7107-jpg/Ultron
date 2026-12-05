@@ -754,6 +754,9 @@ for (const [label, c] of [['Good morning','good morning'],['My tasks','my tasks'
 setInterval(due, 1000);
 add(greeting());
 
+document.documentElement.dataset.oracleMainReady = "true";
+window.dispatchEvent(new Event("oracle:main-ready"));
+
 // Attach the modular local conversation store after its module bridge is ready.
 // The existing command engine and visual UI remain the source of interaction.
 window.addEventListener("ultron:ready", () => {
