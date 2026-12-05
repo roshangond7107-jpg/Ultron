@@ -294,7 +294,7 @@ export function createDocumentStore(options = {}) {
   }
 
   function cleanBookmarkLabel(value, fallback) {
-    return String(value || fallback).replace(/[\\r\\n]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 100) || fallback;
+    return String(value || fallback).replace(/[\r\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) || fallback;
   }
 
   async function getReadingPosition(id) {
