@@ -115,6 +115,7 @@ try {
   assert.equal(await page.evaluate(name => window.ULTRON.study.tasks.list().find(task => task.title === name)?.priority, taskName), "high");
 
   // Import a local CSV and exercise real browser CSV/XLSX downloads.
+  await page.locator("#studyMount summary").filter({ hasText: "DOCUMENT TABLES" }).click();
   const tableInput = page.locator('#studyMount input[aria-label="Import CSV or TSV table"]');
   await tableInput.setInputFiles({
     name: "oracle-export-smoke.csv",
