@@ -23,3 +23,15 @@ test("AI fallback avoids resending the just-persisted user turn after command no
   const source = await readFile(new URL("../src/app/main.js", import.meta.url), "utf8");
   assert.match(source, /if \(history\.length && history\[history\.length - 1\]\.role === "user"\) history\.pop\(\)/);
 });
+
+
+test("startup diagnostics expose module errors and detect a main module that never finishes", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const main = await readFile(new URL("../src/app/main.js", import.meta.url), "utf8");
+  assert.match(html, /window\.addEventListener\("error"/);
+  assert.match(html, /window\.addEventListener\("unhandledrejection"/);
+  assert.match(html, /ultron:mount-error/);
+  assert.match(html, /8000/);
+  assert.match(main, /dataset\.oracleMainReady = "true"/);
+  assert.match(main, /oracle:main-ready/);
+});
