@@ -8,4 +8,4 @@ The current Study Hub exposes an explicit **IMPORT SAVED STUDY DATA** action. It
 - Imported claims remain **Unknown** until explicitly verified.
 - No cloud sync, automatic background import, embedding model or external inference is enabled.
 
-The ingestion module also supports document text supplied by a local document adapter and user-supplied HTTP/HTTPS link references. Saving a link records its URL only; it does not fetch the page. The current Study Hub UI does not yet expose document-file or link import controls.
+The ingestion module also supports document text supplied by a local document adapter. The Study Hub exposes safe user-supplied HTTP/HTTPS link saving; saving a link records its URL only and does not fetch the page. The current Study Hub UI does not yet expose document-file import controls.
