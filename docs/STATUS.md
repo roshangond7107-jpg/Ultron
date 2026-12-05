@@ -315,3 +315,12 @@ The earlier dated progress sections below this executive summary are historical 
 - Formula cells are never evaluated; cached values only. No macros, embedded objects or external links are executed/fetched. XML/ZIP dimensions and extracted text are bounded; unsafe worksheet paths and DTD/entity declarations are rejected.
 - TXT/Markdown, OCR, paragraph explanation, summaries and read-aloud remain pending. The historical #69 implementation was not merged wholesale.
 - Pages deployment is being verified on this main commit; no owner-machine test is claimed.
+
+
+## Reader and update reliability — 2026-12-05
+
+- PR #211 merged to main as `6bbe18aa618b3a92feac69750b4a4c1c6f67c2f4`. Study Hub now imports local TXT, MD and Markdown files into the existing IndexedDB document library. The reader validates UTF-8, normalizes line endings, rejects empty/binary-looking/malformed/over-5 MB files, and keeps Markdown as plain text without rendering markup.
+- PR #211 passed Node 20/22 (489 tests each), PWA/cache checks, secret scan, Chromium smoke and Windows startup smoke. GitHub Pages build and deployment succeeded for the merge commit.
+- PR #212 (`agent/pwa-update-prompt`) adds a user-confirmed update banner for service-worker-controlled pages, checks for updates when the app becomes visible, and avoids forced reloads. It also updates PWA audit and syntax tests for module-based service-worker registration.
+- PR #212's current head is under Node 20/22, PWA/cache, secret-scan, Chromium and Windows startup validation. Do not merge until every check passes on the exact final head.
+- Automated Windows startup is not the same as validating the owner's physical laptop/browser profile. After deployment, the owner should reopen ORACLE and use the explicit update prompt when it appears; no automatic reload is performed.
