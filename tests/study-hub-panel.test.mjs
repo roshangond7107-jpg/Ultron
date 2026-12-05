@@ -13,23 +13,58 @@ function memoryStorage() {
 
 function memoryDocumentStore(now = () => 1700000000000) {
   const records = new Map();
+  const positions = new Map();
+  const bookmarks = new Map();
   return {
+    async ensure({ id, name, pageCount = 0 }) {
+      if (!records.has(id)) records.set(id, { id, name, text: "", pages: [], pageCount, pagesExtracted: 0, chunkCount: 0, complete: false, createdAt: now(), updatedAt: now() });
+      return { id, name };
+    },
     async save(input) {
       const previous = records.get(input.id);
       const timestamp = now();
-      const record = { ...input, chunkCount: input.pages?.length || 0, createdAt: previous?.createdAt ?? timestamp, updatedAt: timestamp };
+      const record = { ...input, readingPosition: positions.get(input.id) || previous?.readingPosition || null, createdAt: previous?.createdAt ?? timestamp, updatedAt: timestamp };
       records.set(input.id, record);
-      return { id: record.id, name: record.name, pageCount: record.pageCount, pagesExtracted: record.pagesExtracted, chunkCount: record.chunkCount, complete: record.complete, createdAt: record.createdAt, updatedAt: record.updatedAt };
+      return { id: record.id, name: record.name, pageCount: record.pageCount, pagesExtracted: record.pagesExtracted, complete: record.complete, createdAt: record.createdAt, updatedAt: record.updatedAt };
     },
     async get(id) { return records.has(id) ? { ...records.get(id) } : null; },
     async getChunks(id) {
       const record = records.get(id);
-      return record?.pages?.map((page, chunkIndex) => ({ id: id + "-chunk-" + chunkIndex, documentId: id, chunkIndex, text: page.text, pageStart: page.pageNumber, pageEnd: page.pageNumber, pageNumbers: [page.pageNumber] })) || [];
+      return (record?.pages || []).map((page, index) => ({
+        id: id + "-chunk-" + index, documentId: id, chunkIndex: index,
+        pageStart: page.pageNumber, pageEnd: page.pageNumber, pageNumbers: [page.pageNumber], text: page.text
+      }));
     },
     async list() {
       return [...records.values()].map(({ text, pages, ...record }) => record).sort((a, b) => b.updatedAt - a.updatedAt);
     },
-    async remove(id) { return records.delete(id); }
+    async remove(id) { positions.delete(id); bookmarks.delete(id); return records.delete(id); },
+    async getReadingPosition(id) { return positions.get(id) || null; },
+    async setReadingPosition(id, page) {
+      const previous = positions.get(id);
+      const value = { page, updatedAt: now(), revision: (previous?.revision || 0) + 1, syncState: "local" };
+      positions.set(id, value);
+      return value;
+    },
+    async addBookmark(id, page, label) {
+      const list = bookmarks.get(id) || [];
+      const existing = list.find(item => item.page === page && item.label === label);
+      if (existing) return existing;
+      const value = { id: "bookmark-" + (list.length + 1), documentId: id, page, label, createdAt: now(), updatedAt: now(), revision: 1, deletedAt: null, syncState: "local" };
+      bookmarks.set(id, [...list, value]);
+      return value;
+    },
+    async getBookmarks(id, { includeDeleted = false } = {}) {
+      return (bookmarks.get(id) || []).filter(item => includeDeleted || !item.deletedAt);
+    },
+    async removeBookmark(id, bookmarkId) {
+      const list = bookmarks.get(id) || [];
+      const item = list.find(entry => entry.id === bookmarkId && !entry.deletedAt);
+      if (!item) return false;
+      item.deletedAt = now();
+      item.revision += 1;
+      return true;
+    }
   };
 }
 
@@ -322,7 +357,9 @@ test("Study Hub saves extracted text only on request and can reopen or delete it
   await Promise.all(extract.handlers.click.map(handler => handler()));
   const save = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SAVE TEXT TO LIBRARY")[0];
   assert.equal(save.hidden, false);
-  assert.equal((await documents.list()).length, 0, "extraction alone must not persist document text");
+  const pending = await documents.list();
+  assert.equal(pending.length, 1, "opening a PDF may save local metadata for reading progress");
+  assert.equal(pending[0].pagesExtracted, 0, "extraction alone must not persist extracted page text");
   await Promise.all(save.handlers.click.map(handler => handler()));
   const saved = await documents.list();
   assert.equal(saved.length, 1);
@@ -339,6 +376,31 @@ test("Study Hub saves extracted text only on request and can reopen or delete it
   await Promise.all(remove.handlers.click.map(handler => handler()));
   assert.equal((await documents.list()).length, 0);
   assert.equal(output.value, "");
+});
+
+test("Study Hub persists PDF reading position and bookmarks in the local document store", async () => {
+  const documents = memoryDocumentStore();
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000, documentStore: documents });
+  const mount = new FakeNode("div");
+  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), createObjectUrl: () => "blob:reader", revokeObjectUrl: () => {} });
+  const input = mount.findAll(n => n.getAttribute("aria-label") === "Choose a PDF file")[0];
+  input.files = [{ name: "Reader.pdf", size: 100, arrayBuffer: async () => new ArrayBuffer(1) }];
+  await Promise.all(input.handlers.change.map(handler => handler()));
+  await Promise.resolve();
+  const page = mount.findAll(n => n.getAttribute("aria-label") === "PDF page number")[0];
+  page.value = "4";
+  const go = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "GO TO PDF PAGE")[0];
+  await Promise.all(go.handlers.click.map(handler => handler()));
+  assert.equal((await documents.getReadingPosition(study.pdf.list()[0].id)).page, 4);
+  const save = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SAVE PAGE BOOKMARK")[0];
+  await Promise.all(save.handlers.click.map(handler => handler()));
+  const bookmarks = await documents.getBookmarks(study.pdf.list()[0].id);
+  assert.equal(bookmarks.length, 1);
+  assert.equal(bookmarks[0].page, 4);
+  const show = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SHOW BOOKMARKS")[0];
+  await Promise.all(show.handlers.click.map(handler => handler()));
+  const statuses = mount.findAll(n => n.getAttribute("aria-live") === "polite").map(n => n.textContent).join(" ");
+  assert.match(statuses, /p\. 4 — Page 4/);
 });
 
 test("Study Hub imports a local CSV table and exposes real CSV/XLSX downloads", async () => {

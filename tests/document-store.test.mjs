@@ -74,7 +74,7 @@ test("stores page records and derives readable text plus stable page-linked chun
   assert.equal(item.pageCount, 2);
   assert.equal(item.createdAt, 1000);
   assert.equal(item.updatedAt, 1000);
-  assert.equal(item.schemaVersion, 2);
+  assert.equal(item.schemaVersion, 3);
   assert.equal(idb.raw("sw-pdf-1").text, undefined, "full text must be derived from stored pages, not duplicated");
   const chunks = await next.getChunks("sw-pdf-1", { maxChars: 200 });
   assert.equal(chunks.length, 2);
@@ -121,7 +121,7 @@ test("migrates version-one text-only records to page records on first read", asy
   const idb = fakeIndexedDB([legacy]);
   const store = createDocumentStore({ indexedDB: idb, now: () => 30 });
   const migrated = await store.get("sw-legacy");
-  assert.equal(migrated.schemaVersion, 2);
+  assert.equal(migrated.schemaVersion, 3);
   assert.equal(migrated.pages.length, 2);
   assert.equal(migrated.text, legacy.text);
   assert.equal(idb.raw("sw-legacy").text, undefined);
@@ -173,6 +173,70 @@ test("bounds the local document library and sanitizes display names", async () =
   await store.save({ id: "sw-b", name: "B.pdf", pages: [{ pageNumber: 1, text: "b" }] });
   assert.equal((await store.get("sw-a")).name, "A-unsafe.pdf");
   await assert.rejects(store.save({ id: "sw-c", name: "C.pdf", pages: [{ pageNumber: 1, text: "c" }] }), /library is full/);
+});
+
+test("creates a local document shell before text extraction", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
+  const record = await store.ensure({ id: "sw-pending", name: "Pending.pdf", pageCount: 9 });
+  assert.equal(record.schemaVersion, 3);
+  assert.equal(record.complete, false);
+  assert.equal(record.pageCount, 9);
+  assert.equal(record.pagesExtracted, 0);
+  assert.equal(record.bookmarkCount, 0);
+  assert.deepEqual(await store.getBookmarks("sw-pending"), []);
+});
+
+test("stores reading positions with monotonically increasing local revisions", async () => {
+  let now = 100;
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB(), now: () => now });
+  await store.ensure({ id: "sw-reader", name: "Reader.pdf", pageCount: 8 });
+  const first = await store.setReadingPosition("sw-reader", 3);
+  now = 200;
+  const second = await store.setReadingPosition("sw-reader", 5);
+  assert.deepEqual(first, { page: 3, updatedAt: 100, revision: 1, syncState: "local" });
+  assert.deepEqual(second, { page: 5, updatedAt: 200, revision: 2, syncState: "local" });
+  assert.equal((await store.getReadingPosition("sw-reader")).page, 5);
+  assert.equal((await store.list())[0].readingPosition.page, 5);
+});
+
+test("validates reading positions against the known page count", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
+  await store.ensure({ id: "sw-reader", name: "Reader.pdf", pageCount: 4 });
+  await assert.rejects(() => store.setReadingPosition("sw-reader", 0), /between 1/);
+  await assert.rejects(() => store.setReadingPosition("sw-reader", 5), /between 1/);
+  await assert.rejects(() => store.setReadingPosition("missing", 1), /not found/);
+});
+
+test("adds bookmarks with stable IDs and tombstones deletions", async () => {
+  let now = 300;
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB(), now: () => now });
+  await store.ensure({ id: "sw-reader", name: "Reader.pdf", pageCount: 6 });
+  const bookmark = await store.addBookmark("sw-reader", 4, "Important\n definition");
+  assert.equal(bookmark.page, 4);
+  assert.equal(bookmark.label, "Important definition");
+  assert.equal(bookmark.revision, 1);
+  assert.equal(bookmark.syncState, "local");
+  assert.equal((await store.getBookmarks("sw-reader"))[0].label, "Important definition");
+  now = 400;
+  assert.equal(await store.removeBookmark("sw-reader", bookmark.id), true);
+  assert.equal((await store.getBookmarks("sw-reader")).length, 0);
+  const tombstone = (await store.getBookmarks("sw-reader", { includeDeleted: true }))[0];
+  assert.equal(tombstone.deletedAt, 400);
+  assert.equal(tombstone.revision, 2);
+  assert.equal(await store.removeBookmark("sw-reader", bookmark.id), false);
+});
+
+test("re-extraction preserves reading position and bookmarks", async () => {
+  const store = createDocumentStore({ indexedDB: fakeIndexedDB() });
+  await store.save({ id: "sw-reader", name: "Reader.pdf", pages: [{ pageNumber: 1, text: "Old page" }], pageCount: 5, pagesExtracted: 1, complete: false });
+  await store.setReadingPosition("sw-reader", 2);
+  await store.addBookmark("sw-reader", 3, "Revision point");
+  await store.save({ id: "sw-reader", name: "Reader.pdf", pages: [{ pageNumber: 1, text: "Updated page" }], pageCount: 5, pagesExtracted: 1, complete: false });
+  const record = await store.get("sw-reader");
+  assert.equal(record.text, "[Page 1]\nUpdated page");
+  assert.equal(record.readingPosition.page, 2);
+  assert.equal((await store.getBookmarks("sw-reader")).length, 1);
+  assert.equal((await store.getChunks("sw-reader"))[0].pageStart, 1);
 });
 
 test("reports IndexedDB availability without throwing", async () => {

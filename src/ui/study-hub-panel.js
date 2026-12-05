@@ -760,19 +760,38 @@ export function mountStudyHubPanel({
   let currentPdfRecord = null;
   let currentPdfFile = null;
   let pdfGeneration = 0;
+  let currentDocumentReady = Promise.resolve(null);
   let cancelPdfExtraction = null;
   const pageInput = el("input", { className: "ui-field", type: "number", min: "1", value: "1", "aria-label": "PDF page number" });
-  const goPageBtn = button("GO TO PDF PAGE", "drawer-action", () => {
+  const goPageBtn = button("GO TO PDF PAGE", "drawer-action", async () => {
     const n = Math.max(1, Number(pageInput.value) || 1);
     const frame = pdfControlsHost.querySelector('iframe[title="Local PDF preview"]');
     if (frame && currentPdfUrl) frame.src = currentPdfUrl + "#page=" + n;
+    if (!currentPdfRecord) return;
+    study.pdf.setPage(currentPdfRecord.id, n);
+    try {
+      await currentDocumentReady;
+      await study.documents.setReadingPosition(currentPdfRecord.id, n);
+      pdfStatus.textContent = "Reading position saved at page " + n + ".";
+      await refreshSavedDocuments();
+    } catch {
+      pdfStatus.textContent = "Page opened, but its reading position could not be saved locally.";
+    }
   });
-  const saveBookmarkBtn = button("SAVE PAGE BOOKMARK", "drawer-action", () => {
+  const saveBookmarkBtn = button("SAVE PAGE BOOKMARK", "drawer-action", async () => {
     if (!currentPdfRecord) return;
     const n = Math.max(1, Number(pageInput.value) || 1);
     study.pdf.setPage(currentPdfRecord.id, n);
     study.pdf.bookmark(currentPdfRecord.id, n);
-    pdfStatus.textContent = `Page ${n} bookmark saved.`;
+    try {
+      await currentDocumentReady;
+      await study.documents.setReadingPosition(currentPdfRecord.id, n);
+      await study.documents.addBookmark(currentPdfRecord.id, n, "Page " + n);
+      pdfStatus.textContent = "Reading position and bookmark saved for page " + n + ".";
+      await refreshSavedDocuments();
+    } catch {
+      pdfStatus.textContent = "The legacy bookmark was saved, but the local reading-position store is unavailable.";
+    }
   });
   const pdfTextOutput = el("textarea", {
     className: "ui-field",
@@ -857,6 +876,16 @@ export function mountStudyHubPanel({
             citationStatus.textContent = "Could not load page citations for this document.";
           }
         });
+        const showBookmarksBtn = button("SHOW BOOKMARKS", "drawer-action", async () => {
+          try {
+            const bookmarks = await study.documents.getBookmarks(record.id);
+            pdfStatus.textContent = bookmarks.length
+              ? "Saved bookmarks: " + bookmarks.map(item => "p. " + item.page + " — " + item.label).join(" · ")
+              : "No saved bookmarks for this document.";
+          } catch {
+            pdfStatus.textContent = "Could not load saved bookmarks for this document.";
+          }
+        });
         const deleteSavedBtn = button("DELETE SAVED TEXT", "drawer-action", async () => {
           if (!confirmAction(`Delete saved text for ${record.name}?`)) return;
           try {
@@ -876,7 +905,7 @@ export function mountStudyHubPanel({
             pdfStatus.textContent = "Could not delete this saved document.";
           }
         });
-        row.append(label, openSavedBtn, showCitationsBtn, deleteSavedBtn);
+        row.append(label, openSavedBtn, showCitationsBtn, showBookmarksBtn, deleteSavedBtn);
         return row;
       }));
       savedDocumentsStatus.textContent = records.length
@@ -977,8 +1006,14 @@ export function mountStudyHubPanel({
     pdfTextOutput.value = "";
     if (currentPdfUrl) revokeObjectUrl(currentPdfUrl);
     currentPdfUrl = createObjectUrl(file);
-    currentPdfRecord = study.pdf.add(file.name, 0);
+    currentPdfRecord = study.pdf.add(file.name, 0, { fileSize: file.size, lastModified: file.lastModified });
     pageInput.value = String(currentPdfRecord.lastPage || 1);
+    const generation = pdfGeneration;
+    currentDocumentReady = study.documents.ensure({ id: currentPdfRecord.id, name: file.name })
+      .catch(() => {
+        if (generation === pdfGeneration) pdfStatus.textContent = "Local reading-position storage is unavailable.";
+        return null;
+      });
     const frame = el("iframe", { title: "Local PDF preview", className: "study-pdf-frame" });
     frame.src = currentPdfUrl;
     extractPdfBtn.disabled = false;
@@ -986,6 +1021,16 @@ export function mountStudyHubPanel({
     cancelPdfBtn.hidden = true;
     pdfControlsHost.replaceChildren(frame, pageInput, goPageBtn, saveBookmarkBtn, extractPdfBtn, cancelPdfBtn, pdfTextOutput);
     pdfStatus.textContent = `Loaded ${file.name}. Text extraction runs locally.`;
+    currentDocumentReady.then(async record => {
+      if (!record || generation !== pdfGeneration) return;
+      try {
+        const position = await study.documents.getReadingPosition(currentPdfRecord.id);
+        if (generation !== pdfGeneration || !position?.page) return;
+        pageInput.value = String(position.page);
+        frame.src = currentPdfUrl + "#page=" + position.page;
+      } catch { /* The preview remains usable if progress storage is unavailable. */ }
+    });
+    void currentDocumentReady.then(() => refreshSavedDocuments());
   });
   pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost);
   void refreshSavedDocuments();
