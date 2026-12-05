@@ -790,6 +790,7 @@ export function mountStudyHubPanel({
         id: currentPdfRecord.id,
         name: currentPdfFile?.name || currentPdfRecord.name || "Local PDF",
         text: pdfTextOutput.value,
+        pages: result.pages,
         pageCount: result.totalPages,
         pagesExtracted: result.pagesExtracted,
         complete: !result.cancelled && !result.truncated && !result.pageLimitReached && result.pagesExtracted === result.totalPages
@@ -810,7 +811,7 @@ export function mountStudyHubPanel({
       savedDocumentsHost.replaceChildren(...records.map(record => {
         const row = el("div", { className: "study-inline-form study-saved-document" });
         const label = el("p", {
-          textContent: `${record.name} · ${record.pagesExtracted}/${record.pageCount} pages${record.complete ? "" : " · partial"}`
+          textContent: `${record.name} · ${record.pagesExtracted}/${record.pageCount} pages · ${record.chunkCount || 0} chunks${record.complete ? "" : " · partial"}`
         });
         const openSavedBtn = button("OPEN SAVED TEXT", "drawer-action", async () => {
           try {
