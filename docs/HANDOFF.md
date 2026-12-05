@@ -1,3 +1,13 @@
+## Continuation checkpoint — 2026-12-05 (local table import/export)
+
+- PR #191 now implements a user-facing local CSV/TSV table workflow in Study Hub: import (5 MB / 50,000 rows / 256 columns / 25 saved tables), local persistence, deletion, CSV export and real XLSX export via a small built-in ZIP writer.
+- Export safety: CSV formula neutralization, safe unique filenames, XLSX inline-string cells (no formulas), XML 1.0 character filtering, unique worksheet names and bounded table sizes.
+- Service-worker precache includes `src/study/spreadsheet-export.js` and `src/study/document-table-store.js`; cache fingerprint check passes.
+- Latest fully verified implementation commit before this note: `6f96ede1c3963d2ed0e043de0d3f1149cc55e17a`.
+- Verified: Node 20 and Node 22 each passed 404 tests; secret scan passed; Chromium smoke passed with actual CSV import, formula-safe CSV download and XLSX ZIP-signature download; Windows startup workflow passed setup script, helper tests and one-click launcher smoke.
+- This delivers local CSV/TSV table export, not PDF/DOCX/PPTX/XLSX extraction. The old #61–#78 document-reader chain remains stacked and must be ported separately in dependency order; do not merge it wholesale. PR #145 remains diverged/non-mergeable (48 ahead, 46 behind); current mainline Windows setup/launcher smoke passes.
+- PR #191 should be merged only as the isolated CSV/TSV workflow, with the extraction limitation kept explicit. Do not claim general document extraction is complete.
+
 ## ChatGPT continuation — 2026-12-05 (B-060 export core, partial)
 
 - Created draft PR #191 from `agent/B-060-export-core` on current mainline. It adds a dependency-injected CSV/XLSX export core and behavior tests without importing the unmerged document-reader stack or adding a package dependency.
