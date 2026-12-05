@@ -3,7 +3,8 @@ const DB_VERSION = 1;
 const STORE = "documents";
 const MAX_DOCUMENTS = 25;
 const MAX_TEXT_CHARS = 5 * 1024 * 1024;
-const MAX_PAGES = 300;
+const MAX_PAGES = 100_000;
+const MAX_EXTRACTED_PAGES = 300;
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,79}$/i;
 const INPUT_KEYS = new Set(["id", "name", "text", "pageCount", "pagesExtracted", "complete"]);
 
@@ -124,7 +125,7 @@ export function createDocumentStore({
     const pagesExtracted = Number(input.pagesExtracted ?? pageCount);
     const complete = input.complete === undefined ? true : input.complete;
     if (!Number.isInteger(pageCount) || pageCount < 0 || pageCount > MAX_PAGES ||
-        !Number.isInteger(pagesExtracted) || pagesExtracted < 0 || pagesExtracted > pageCount ||
+        !Number.isInteger(pagesExtracted) || pagesExtracted < 0 || pagesExtracted > MAX_EXTRACTED_PAGES || pagesExtracted > pageCount ||
         typeof complete !== "boolean" || (complete && pagesExtracted !== pageCount)) {
       throw new TypeError("Document page metadata is invalid.");
     }
