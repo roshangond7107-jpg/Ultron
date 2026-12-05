@@ -1,4 +1,4 @@
-const C = 'oracle-a2e02f33f27a';
+const C = 'oracle-cb7a6872a241';
 const PDFJS_CACHE = 'oracle-pdfjs-4.10.38';
 const IS_LOCAL_SERVER = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname);
 let networkModeUpdates = Promise.resolve();
