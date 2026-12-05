@@ -1,5 +1,6 @@
 const MAX_SHEETS=100,MAX_ROWS=10000,MAX_COLUMNS=500;
 function safeCell(value){return String(value??"");}
+function safeCsvCell(value){const text=safeCell(value);return /^[\u0000-\u0020\u007f-\u009f\ufeff]*[=+\-@]/.test(text)?"'"+text:text;}
 function xmlEscape(value){return safeCell(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&apos;");}
 function columnName(index){let value=index+1,result="";while(value>0){const remainder=(value-1)%26;result=String.fromCharCode(65+remainder)+result;value=Math.floor((value-1)/26);}return result;}
 function normalizeSheetName(value,index,used){let name=String(value||"Sheet "+(index+1));for(const char of ["[","]",":","*","?","/","\\"])name=name.replaceAll(char," ");name=name.replace(/^\x27+|\x27+$/g,"").trim().slice(0,31)||"Sheet "+(index+1);const base=name;let suffix=2;while(used.has(name.toLowerCase())){const ending=" ("+suffix+")";suffix++;name=base.slice(0,31-ending.length)+ending;}used.add(name.toLowerCase());return name;}
@@ -7,7 +8,7 @@ function validateTables(tables){if(!Array.isArray(tables)||!tables.length)throw 
 export function exportTableToCsv(table,{bom=true}={}){
  if(!table||!Array.isArray(table.rows))throw new TypeError("A table with rows is required.");
  if(table.rows.length>MAX_ROWS||table.rows.some(row=>!Array.isArray(row)||row.length>MAX_COLUMNS))throw new RangeError("The table exceeds CSV export safety limits.");
- const rows=table.rows.map(row=>row.map(value=>{const text=safeCell(value);return/[",\r\n]/.test(text)||/^\s|\s$/.test(text)?'"'+text.replaceAll('"','""')+'"':text;} ).join(","));
+ const rows=table.rows.map(row=>row.map(value=>{const text=safeCsvCell(value);return/[",\r\n]/.test(text)||/^\s|\s$/.test(text)?'"'+text.replaceAll('"','""')+'"':text;} ).join(","));
  return(bom?"\uFEFF":"")+rows.join("\r\n")+"\r\n";
 }
 export async function exportTablesToXlsx(tables,{JSZipImpl=globalThis.JSZip}={}){
