@@ -15,6 +15,9 @@ function parseXml(xml, DOMParserImpl, label) {
   let parsed;
   try {
     const parser = new DOMParserImpl({
+      onError: (level, message) => {
+        if (level === "error" || level === "fatalError") errors.push(String(message));
+      },
       errorHandler: {
         warning: () => {},
         error: message => errors.push(String(message)),
