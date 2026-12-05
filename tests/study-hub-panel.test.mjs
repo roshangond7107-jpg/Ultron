@@ -420,5 +420,6 @@ test("Study Hub reads DOCX and PPTX locally and saves source-aware Office text",
   const showCitations = lectureRow.findAll(n => n.tagName === "BUTTON" && n.textContent === "SHOW PAGE CITATIONS")[0];
   await Promise.all(showCitations.handlers.click.map(handler => handler()));
   const citationLabels = mount.findAll(n => n.textContent.includes("Lecture.pptx"));
-  assert.ok(citationLabels.some(n => n.textContent.includes("slides 2, 10")));
+  assert.ok(citationLabels.some(n => n.textContent.includes("slide 2")));
+  assert.ok(citationLabels.some(n => n.textContent.includes("slide 10")));
 });
