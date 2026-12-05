@@ -1,6 +1,6 @@
 function safeName(value) {
   return String(value ?? "")
-    .replace(/[\\u0000-\\u001f\\u007f\\[\\]\\r\\n]/g, " ")
+    .replace(/\s+/g, " ")
     .replace(/\\s+/g, " ")
     .trim()
     .slice(0, 120);
