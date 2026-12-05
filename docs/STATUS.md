@@ -276,3 +276,14 @@ The earlier dated progress sections below this executive summary are historical 
 - Current inventory snapshot: 152 branches, 85 open pull requests, 66 branches without an open PR. Of those 66, 31 have merged PRs, 28 are associated with closed-unmerged PRs, and 7 have no associated PR found. Branch heads may contain later work than their PR merge; inspect before cleanup.
 - No branch refs were deleted. The available GitHub connector does not expose a safe GitHub branch-delete action. Preserve orphan and closed-unmerged branches until their contents are reviewed.
 - CSV/XLSX table export remains unintegrated. PR #78 is stacked on the legacy document-reader chain, while current main has no document store or JSZip dependency. A review comment records the missing CSV formula-prefix cases and XML control-character hardening required before a clean mainline port.
+
+
+## Verified integration update — 2026-12-05
+
+- Main baseline `51534539657cecec81cb69b2a9c901f64aacb4d4` includes local PDF.js, cancellable batched PDF text extraction, IndexedDB page text/chunks/citations, and locally persisted PDF reading positions/bookmarks.
+- PR #204 merged successfully. Its Node 20/22 runtime tests, PWA/cache checks, secret scan, Chromium smoke and Windows startup smoke passed. Mainline ULTRON checks and Pages deployment passed on the exact merge commit.
+- Study Hub already supports local CSV/TSV table workflows and XLSX export; arbitrary XLSX workbook import remains a separate capability.
+- DOCX/PPTX text extraction is being integrated on clean branch `agent/office-readers-after-bookmarks`. It is not on main yet. The integration includes local JSZip vendoring, XML parsing, file-type-aware citations, offline precache wiring, reader tests and a launcher repair check for missing generated assets. Wait for all CI checks before merge.
+- PR #205 is not safe to merge as-is because it was based on the pre-#204 mainline and became dirty after #204 merged. Its changes are being ported rather than merged wholesale.
+- PR #145 is held for review: its branch is diverged and behind main; the current mainline already has the Windows helper runtime/UI and newer launcher behavior. Do not merge #145 wholesale.
+- No owner-machine Windows verification is claimed. No Android behavior was changed.
