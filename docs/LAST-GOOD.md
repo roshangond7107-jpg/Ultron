@@ -1,14 +1,10 @@
 # Last known-good main commit
 
-- Commit: `a6c773d059d301503923a828080f2ca765a00b60`
-- Tree: `57c98e11260031a93ec587d4163d739e1d918094`
-- Date: 2026-12-04
+- Commit: `ffc9ebbc404b7ffc9cd93d1fb8ff6a10b35faa36`
+- Date: 2026-12-05
 - Branch: `main`
-- Scope: PR #160 finalized the project status and last-known-good documentation after the verified PR #157 dashboard/Study Hub UI overhaul.
-- Required test evidence: ULTRON checks run `47429739391` passed on PR #160 head `d845b3dd084d2f81ab7278c59f01d20f6d36566f`, including Node 20, Node 22, service-worker cache and PWA checks.
-- Browser evidence: Playwright smoke run `47429739359` passed on the same PR head.
-- The current automated baseline covers dashboard stability, multi-provider text routing, explicit per-provider consent, approval/permission controls and passive device readiness UI.
-- Real provider credentials/calls, live web search, image understanding, physical Windows/Android behavior, account pairing, encrypted sync and wearable hardware remain untested or unimplemented.
-- Previous recorded last-good: `d6f7b1054efa13200f638cc55a505b6f0ee4c5a9`.
-
-Update this file to the verified main commit immediately before each merge. Never record an untested feature branch as the last-good commit.
+- Scope: PR #170 merged CI cache verification, test-gated GitHub Pages deployment, and cache-only hosted offline behavior.
+- Required test evidence: ULTRON checks run `47456728501` passed on PR #170 head `cfb5911a294cfbb116d7371ecfc44c61553aa864`, including cache fingerprint, PWA checks, and Node 20/22 test suites.
+- Browser evidence: Chromium smoke run `47456728490` passed; Windows startup run `47456728480` passed.
+- This is the last verified main commit before the current security-hardening task. The current task is not part of this baseline until its own checks pass and it is merged.
+- Previous recorded last-good: `a6c773d059d301503923a828080f2ca765a00b60`.
