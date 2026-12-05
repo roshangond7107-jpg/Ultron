@@ -3,7 +3,7 @@
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** a6c773d059d301503923a828080f2ca765a00b60
+**Reviewed commit:** bbbc381644bc11e4da08e5a8ec7d49b603432fe5
 **Application version in package/runtime:** 0.8.0  
 **Review date:** 2026-12-05
 
@@ -15,13 +15,13 @@ The historical 67/67 test baseline is inventoried in [TEST-INVENTORY.md](TEST-IN
 
 ## Verified repository baseline
 
-- `main` points to `a6c773d059d301503923a828080f2ca765a00b60` after PR #160.
+- `main` points to `bbbc381644bc11e4da08e5a8ec7d49b603432fe5` after PR #171.
 - The root contains `index.html`, `src/`, `server/`, `agents/windows/`, `tests/`, `sw.js`, `package.json`, and GitHub workflows.
 - `package.json` reports version `0.8.0`, uses ES modules, and defines `npm test` as `node --test`.
 - `index.html` loads the modular app entry point in `src/app/main.js` and runtime modules in `src/runtime/boot.js`.
 - Study data is local-first and stored through localStorage in `src/study/study-workspace.js`; this is not IndexedDB or cross-device sync.
 - The server-side AI gateway is optional. No provider or paid API is enabled by default; each configured provider requires a browser-local, model-bound opt-in before chat requests are sent.
-- GitHub Actions tests and Chromium smoke workflows run on pull requests to `main`; the Windows helper workflow covers the dedicated helper lane. PR #147 adds a native Windows startup smoke test but is not merged.
+- GitHub Actions tests and Chromium smoke workflows run on pull requests to `main`; PR #147's native Windows startup smoke workflow is merged and present on `main`.
 - `docs/LAST-GOOD.md`, `docs/OWNERSHIP.md`, `docs/HANDOFF.md`, `docs/API-CONTRACT.md`, `docs/STATUS.md`, `docs/BACKLOG.md`, `docs/TEST-INVENTORY.md`, and the consolidated archive are present on main.
 
 ## Consolidated historical phase record
@@ -52,7 +52,7 @@ Status meanings: **Partial** = a useful subset exists, but material requirements
 | 3 | App and device control | Partial | `index.html`, `src/runtime/device-capabilities.js`, `src/tools/tool-registry.js`, `agents/windows/src/`. Some browser commands and explicit handoffs exist; no general supported-app automation or full Windows/Android control. |
 | 4 | Communication | Partial | `index.html` includes contact and confirmation-gated handoff flows. No verified official WhatsApp/Telegram API integration or direct message delivery is present. |
 | 5 | AI intelligence | Partial (multi-provider routing integrated) | `src/ai/provider-router.js`, `src/ai/provider-consent.js`, `server/ai-provider-registry.js`, `server/index.js`. OpenAI, Claude, Gemini and Grok adapters, task routing, manual selection and model-bound per-provider opt-in/revocation are implemented. No provider is configured by default; live external calls and local LLM inference are not validated. Hindi/English/Hinglish support remains browser-dependent. |
-| 6 | File/document intelligence | Partial | `src/ui/premium-dashboard.js`, `src/study/study-workspace.js`, `index.html`, `sw.js`. A local PDF selection/viewer and bounded extraction path exist; current UI caps extraction at 500 pages and lazily loads PDF.js. DOCX/PPTX/XLSX parsing, OCR, source/page-grounded answers and cross-device approved-folder search are not implemented. |
+| 6 | File/document intelligence | Partial | `src/ui/premium-dashboard.js`, `src/study/study-workspace.js`, `index.html`, `sw.js`. User-selected PDF viewing and page/bookmark metadata are present. General PDF text extraction, text search and read-aloud are unavailable in the current app, consistent with the README. DOCX/PPTX/XLSX parsing, OCR, source/page-grounded answers and cross-device approved-folder search are not implemented. |
 | 7 | Background agent system | Stub | `src/agents/agent-orchestrator.js`. Plans execute synchronously after approval; no persistent queue, pause/resume/cancel, restart recovery or completion notifications. |
 | 8 | Personal knowledge brain | Partial | `src/memory/memory-store.js`, `src/memory/context-retrieval.js`, `src/ui/memory-dashboard.js`. Local opt-in keyword retrieval exists; no embedding store, semantic/hybrid retrieval, source trust labels or knowledge graph. |
 | 9 | Study and productivity | Partial (substantial foundation) | `src/study/study-workspace.js`, `src/ui/premium-dashboard.js`, `tests/study-workspace.test.mjs`. Tasks, notes, timetable, reminders, exams, flashcards, mistakes, lessons, quiz results, sessions, PDF metadata, planner, revision schedule, analytics and backups exist. Preserve and regression-test these features; richer import/export, content generation and migration coverage remain. |
@@ -68,7 +68,7 @@ Status meanings: **Partial** = a useful subset exists, but material requirements
 - No real browser session was available for visual, accessibility, voice, offline or device checks.
 - The existing workflow and branch triggers should be rechecked against current CI configuration before claiming branch push coverage. See [BACKLOG.md](BACKLOG.md) and [HANDOFF.md](HANDOFF.md).
 - Do not merge until required tests pass, the app is verified to load, and the owner confirms the last-good commit.
-- `docs/LAST-GOOD.md` records `00c4cfe28a95a87ef4f1506624498b2bc76b5914` as last known-good after PR #22. PR #24 is newer but must not be treated as last-good until its browser/runtime reachability issue is verified and the owner accepts it.
+- See `docs/LAST-GOOD.md` for the current verified main commit and its Node 20/22 and Chromium evidence. Historical PR #22/#24 notes do not describe the current release baseline.
 
 ## Archived source reports
 
@@ -92,7 +92,7 @@ This consolidated file supersedes them as the current status summary, but the ar
 
 ## Current release safety
 
-- Last known-good main is `b81d0318258f7f4a2f8f3114fa7f67d541a7e48c` (PR #17); see [LAST-GOOD.md](LAST-GOOD.md) for exact checks.
+- Last known-good main is `bbbc381644bc11e4da08e5a8ec7d49b603432fe5` (PR #171); see [LAST-GOOD.md](LAST-GOOD.md) for exact checks.
 - Keep the branch inventory and remote branches preserved until the owner approves the inventory table.
 - The user has a low-end Windows laptop; keep modules lightweight and avoid mandatory heavyweight dependencies.
 - No user data has been modified by this documentation work.
@@ -122,3 +122,13 @@ The earlier dated progress sections below this executive summary are historical 
 - PR #155 aligned the project status and last-known-good records with the verified permission-centre baseline.
 - PR #156 removed unsupported image/vision capability claims from the text-only AI gateway. PR #158 corrected a test-fixture input-length mistake and reran the full suite successfully. PR #159 aligned status and last-known-good documentation with that verified baseline. PR #157 then merged the dashboard/Study Hub UI overhaul; its Node 20/22, PWA, service-worker and Chromium checks passed. PR #160 finalized the verified project-status and last-known-good baseline; its Node 20/22, PWA, service-worker and Chromium checks passed.
 - Automated browser checks use mocked provider responses. Real provider API calls remain untested until an operator configures credentials and explicitly enables a provider. Physical Windows/Android/wearable validation remains manual.
+
+
+## Security and release updates — 2026-12-05
+
+- PR #170 merged the CI cache-fingerprint verification, test-gated GitHub Pages deployment, and cache-only hosted offline behavior. Node 20/22 tests, PWA checks, Windows startup smoke and Chromium smoke passed.
+- PR #171 merged strict static-file allow-listing, exact loopback Host-header validation, and request-level error handling with malformed-body/path regression tests. Node 20/22 tests and Chromium smoke passed.
+- The Windows helper's previous pairing token may have been exposed before PR #171. The owner must delete the local `agents/windows/pairing-token` file and restart the helper to generate a new token; repository CI cannot perform this local step.
+- The server now serves only `index.html`, `sw.js`, `manifest.json`, `icon-192.png`, `icon-512.png`, and files contained within `src/`. The API rejects Host headers other than `127.0.0.1:<port>` and `localhost:<port>`.
+- The historical phase reports remain preserved in both their original root locations and `docs/archive/` per the repository's S-06 preservation rule. No branch deletion was performed; the branch inventory still requires owner approval.
+- No LICENSE was added because the repository owner has not selected a license. Public visibility alone does not grant reuse permission.
