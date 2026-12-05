@@ -52,12 +52,12 @@ if ($nodeMajor -lt 20) {
 }
 
 $RequiredRuntimeAssets = @(
-  "node_modules\\pdfjs-dist\\package.json",
-  "node_modules\\jszip\\package.json",
-  "vendor\\pdfjs\\4.10.38\\pdf.min.mjs",
-  "vendor\\pdfjs\\4.10.38\\pdf.worker.min.mjs",
-  "vendor\\jszip\\jszip.min.js",
-  "vendor\\jszip\\LICENSE.markdown"
+  "node_modules/pdfjs-dist/package.json",
+  "node_modules/jszip/package.json",
+  "vendor/pdfjs/4.10.38/pdf.min.mjs",
+  "vendor/pdfjs/4.10.38/pdf.worker.min.mjs",
+  "vendor/jszip/jszip.min.js",
+  "vendor/jszip/LICENSE.markdown"
 )
 $MissingRuntimeAssets = @($RequiredRuntimeAssets | Where-Object { -not (Test-Path (Join-Path $Root $_)) })
 if ($MissingRuntimeAssets.Count -gt 0) {
