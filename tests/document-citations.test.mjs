@@ -39,7 +39,7 @@ test("does not infer missing sources or accept mismatched document IDs", () => {
 test("sanitizes source names and appends only validated citation labels", () => {
   const citation = createDocumentCitation(
     { documentId: "x", pageNumbers: [3] },
-    { id: "x", name: "Biology]\\n.pdf" }
+    { id: "x", name: "Biology]\n.pdf" }
   );
   assert.ok(!citation.sourceName.includes("\n"));
   const result = appendDocumentCitations("Mitochondria produce ATP.", [citation, citation]);
