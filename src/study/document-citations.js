@@ -44,6 +44,7 @@ export function createDocumentCitation(chunk, document) {
     id: sourceId + ":" + pages.join(",") + ":" + (chunkIndex ?? "na"),
     sourceId,
     sourceName,
+    fileType: document?.fileType === "docx" || document?.fileType === "pptx" ? document.fileType : "pdf",
     pages: Object.freeze(pages),
     chunkIndex,
     label: "[" + sourceName + ", " + pageLabel(pages, document?.fileType) + "]"
