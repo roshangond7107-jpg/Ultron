@@ -68,3 +68,13 @@ test("XLSX sanitizes duplicate sheet names and validates limits", async () => {
   assert.throws(() => createCsvExports([{ rows: [["x".repeat(1), ...Array(256).fill("x")]] }]), /column export limit/);
   await assert.rejects(() => buildXlsxBlob([{ rows: [["x"]] }], null), /library is unavailable/);
 });
+
+test("XLSX creates a real dependency-free ZIP workbook", async () => {
+  const blob = await buildXlsxBlob([{ sheetName: "Biology", rows: [["Topic"], ["Cell"]] }]);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  assert.deepEqual(Array.from(bytes.slice(0, 4)), [0x50, 0x4b, 0x03, 0x04]);
+  const signature = new TextDecoder().decode(bytes);
+  assert.ok(signature.includes("xl/workbook.xml"));
+  assert.ok(signature.includes("xl/worksheets/sheet1.xml"));
+  assert.ok(signature.includes('t="inlineStr"'));
+});
