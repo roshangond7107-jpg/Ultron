@@ -4,6 +4,8 @@ All notable pull requests merged into `main` are recorded here automatically.
 
 ## Merged Pull Requests
 
+- 2026-12-06 — docs: refresh handover and status to PR 236 (65f04ec) (#237, commit `1764099`)
+- 2026-12-06 — build(changelog): automate merged PR entries in CHANGELOG.md (B-102) (#236, commit `65f04ec`, tasks: B-102)
 - 2026-12-06 — feat(security): add scoped permission decision log and confirmed clear-all (B-017) (#235, commit `94874e9`, tasks: B-017)
 - 2026-12-06 — test: eliminate timer flake in speech-output test (#234, commit `ca7ea51`)
 - 2026-12-06 — feat(study): add section-by-section document comparison (B-061) (#233, commit `d8f8081`, tasks: B-061)
