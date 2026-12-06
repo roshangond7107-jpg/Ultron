@@ -33,7 +33,7 @@ jobs:
         env:
           PDFJS_DIST_DIR: ${{ runner.temp }}/oracle-pdfjs/node_modules/pdfjs-dist
         run: npm run vendor:pdfjs:check
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Verify generated local JSZip assets
         run: npm run vendor:jszip:check
       # Never regenerate here: CI must fail when a stale cache fingerprint is committed.

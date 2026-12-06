@@ -38,7 +38,7 @@ jobs:
           PDFJS_DIST_DIR: ${{ runner.temp }}/oracle-pdfjs/node_modules/pdfjs-dist
         run: npm run vendor:pdfjs:check
       - name: Install project dependencies and generate local Office assets
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Verify generated local JSZip assets
         run: npm run vendor:jszip:check
       - name: Generate service-worker cache fingerprint
@@ -70,7 +70,7 @@ jobs:
           PDFJS_DIST_DIR: ${{ runner.temp }}/oracle-pdfjs/node_modules/pdfjs-dist
         run: npm run vendor:pdfjs:check
       - name: Install project dependencies and generate local Office assets
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Verify generated local JSZip assets
         run: npm run vendor:jszip:check
       - name: Generate service-worker cache fingerprint
