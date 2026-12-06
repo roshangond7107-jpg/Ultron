@@ -2,12 +2,23 @@
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216). ULTRON checks `47558833857`, Pages deploy `47558833784` and Pages build `47558833492` passed; PR #216 head `e8614ab0` also passed Browser smoke `47558557870` and Windows startup smoke `47558557820`.
-- **Local baseline (2026-12-06):** `npm.cmd test` 489/489, `sw:cache:check` `oracle-1b76dd009e85`, `pwa:check` 17/17, PDF.js/JSZip vendor checks pass.
-- **Open PRs:** 80 total (52 draft, 28 ready; 31 conflicting). Most are the old `b/...` stacked chain and are superseded by current `main`; do not merge them wholesale. See [HANDOVER.md](HANDOVER.md#6-open-pull-requests--do-not-merge-the-old-stack-wholesale).
-- **Next actions:** (1) audit/close the superseded PRs and record decisions; (2) dependency/CI hygiene (`@xmldom/xmldom` advisory, tracked lockfile, SHA-pinned Actions); (3) pick one clean-mainline feature: OCR or document summary/explain/read-aloud.
+- **Verified `main`:** `a5177ed4...` ("fix(deps): track lockfile and patch xmldom advisory", PR #219). ULTRON checks `47614214754`, Pages deploy `47614214828` and Pages build `47614214342` passed; PR #219 head passed Browser smoke `47614113649`. The ORACLE 3.0 app checkpoint is `244fe68`; `7cdaf9c` added the master roadmap.
+- **Local baseline (2026-12-06):** clean `npm.cmd ci` succeeds; `npm.cmd test` 492/492; `sw:cache:check` `oracle-1b76dd009e85`; `pwa:check` 17/17; PDF.js/JSZip vendor checks pass; `npm audit` 0 vulnerabilities.
+- **Open PRs:** 80 total (52 draft, 28 ready). Most are the old `b/...` stacked chain and are superseded by current `main`; do not merge them wholesale. Mergeability is computed lazily, so re-check each candidate. See [HANDOVER.md](HANDOVER.md#6-open-pull-requests--do-not-merge-the-old-stack-wholesale).
+- **Next actions:** (1) audit/close the superseded PRs and record decisions; (2) CI hardening — SHA-pin Actions and move off Node-20-based action majors; (3) pick one clean-mainline feature: OCR or document summary/explain/read-aloud.
 - **Owner decisions:** branch-deletion approval, next-feature choice, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
-- **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `npm install` generates the vendored PDF.js/JSZip assets and an untracked `package-lock.json`; the repo does not track a lockfile, so `npm ci` currently fails.
+- **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `package-lock.json` is tracked, so use `npm ci` for a clean install; `npm install` is only for intentional dependency changes.
+
+---
+
+## 2026-12-06 — dependency and CI hygiene (PR #219)
+
+- Tracked `package-lock.json`; `npm ci --no-audit --no-fund` succeeds from a clean `node_modules` and regenerates vendor PDF.js/JSZip via postinstall.
+- Upgraded dev-only `@xmldom/xmldom` `0.8.11` → `0.8.15`; `npm audit` is now 0 vulnerabilities.
+- Switched `test.yml`, `e2e.yml` and `pages.yml` project installs from `npm install` to `npm ci`.
+- Added `tests/dependency-lockfile.test.mjs`: lockfile/root-manifest agreement, patched xmldom minimum, and no workflow may bypass the lockfile for the project install.
+- Local: 492/492 tests, cache check and PWA 17/17 pass. Merged as `a5177ed`; post-merge ULTRON checks `47614214754`, Pages deploy `47614214828` and Pages build `47614214342` passed.
+- Remaining CI follow-up: actions are still tag-pinned and warn about Node 20 support; SHA-pinning is the next hygiene task.
 
 ---
 

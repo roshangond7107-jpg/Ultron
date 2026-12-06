@@ -1,14 +1,15 @@
-# Current verified baseline — 2026-12-06 (after PR #216)
+# Current verified baseline — 2026-12-06 (after PR #219)
 
 This checkpoint supersedes the 2026-12-05 checkpoints below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
 
-- Verified `main`: `244fe68f7eecc620d4475b02beaf349d54d78785` ("Deliver ORACLE 3.0 conversation workspace", PR #216). ULTRON checks run `47558833857`, Pages deploy `47558833784` and Pages build `47558833492` passed on this commit. PR #216 head `e8614ab0` also passed Browser smoke `47558557870` and Windows startup smoke `47558557820`.
-- Local verification on 2026-12-06: `npm.cmd test` 489/489, `sw:cache:check` `oracle-1b76dd009e85`, `pwa:check` 17/17, PDF.js/JSZip vendor checks pass.
-- Main now includes: ORACLE 3.0 conversation workspace and UI 2.0; voice assistant; multi-provider AI gateway with per-model consent; approvals and emergency lock; PWA/offline release gates; Study Hub; local PDF (extraction, progress, citations, bookmarks), DOCX/PPTX, multi-sheet XLSX, CSV/TSV and TXT/Markdown readers; local knowledge search; task journal and progress events.
+- Verified `main`: `a5177ed41160b517bfc2720e47a3e15d0f990239` ("fix(deps): track lockfile and patch xmldom advisory", PR #219). ULTRON checks run `47614214754`, Pages deploy `47614214828` and Pages build `47614214342` passed on this commit. PR #219 head `9bebb14` also passed Browser smoke `47614113649`.
+- Preceding commits on this baseline: `7cdaf9c` adds [`ORACLE-MASTER-ROADMAP.md`](ORACLE-MASTER-ROADMAP.md) (PR #218); `244fe68` delivers ORACLE 3.0 (PR #216).
+- Local verification on 2026-12-06: `npm.cmd ci` from clean succeeds, `npm.cmd test` 492/492, `sw:cache:check` `oracle-1b76dd009e85`, `pwa:check` 17/17, PDF.js/JSZip vendor checks pass, `npm audit` 0 vulnerabilities.
+- Main now includes: ORACLE 3.0 conversation workspace and UI 2.0; voice assistant; multi-provider AI gateway with per-model consent; approvals and emergency lock; PWA/offline release gates; Study Hub; local PDF (extraction, progress, citations, bookmarks), DOCX/PPTX, multi-sheet XLSX, CSV/TSV and TXT/Markdown readers; local knowledge search; task journal and progress events; tracked lockfile and `npm ci` installs.
 - Still missing or unverified: OCR, document summary/explain/read-aloud, durable background queue/recovery, account pairing/sync, Android companion, wearables, live external provider calls, and physical owner-device checks.
-- Open PRs: 80 (52 draft, 28 ready; 31 conflicting). Most are the superseded 2026-12-03 `b/...` stacked chain; do not merge wholesale. Audit current-main candidates (#214, #212, #189, #142, #19, #128/#129, #132) individually.
-- Risks: `@xmldom/xmldom@0.8.11` has high-severity advisories (`0.8.15` available); no tracked `package-lock.json`, so `npm ci` fails; branch deletion still needs owner approval; the owner should rotate the local Windows helper token.
-- Next: triage/close superseded PRs; dependency and CI hygiene; then one clean-mainline feature (OCR or summary/explain/read-aloud).
+- Open PRs: 80 (52 draft, 28 ready). Most are the superseded 2026-12-03 `b/...` stacked chain; do not merge wholesale. GitHub computes mergeability lazily, so re-check each candidate before acting. Audit current-main candidates (#214, #212, #189, #142, #19, #128/#129, #132) individually.
+- Risks: GitHub Actions are tag-pinned rather than SHA-pinned and emit Node 20 deprecation warnings; branch deletion still needs owner approval; the owner should rotate the local Windows helper token; no `LICENSE` file; `BACKLOG.md` predates recent merges.
+- Next: triage/close superseded PRs; CI hardening (SHA-pin actions, address Node 20 deprecations); then one clean-mainline feature (OCR or summary/explain/read-aloud).
 
 ---
 
