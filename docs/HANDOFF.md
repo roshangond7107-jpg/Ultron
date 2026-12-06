@@ -2,7 +2,7 @@
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `b311764...` ("docs: audit open pull requests and record verified baseline 9689465", PR #222). ULTRON checks `47615474328`, Pages deploy `47615474366` (with Lighthouse) and Pages build `47615473914` passed. It sits on the SHA-pinned CI commit `9689465` (PR #221), the dependency commit `a5177ed` (PR #219) and the ORACLE 3.0 checkpoint `244fe68`; `7cdaf9c` added the master roadmap.
+- **Verified `main`:** `f596bd5...` ("feat: local document summary and explain selection in Study Hub", PR #223). ULTRON checks `47618936796`, Pages deploy `47618936772` (with Lighthouse) and Pages build `47618936017` passed. PR #223 head `ba00dae` also passed ULTRON `47618827210`, Browser smoke `47618827327` and Windows startup `47618827298`. It sits on the docs commit `b311764` (PR #222), the SHA-pinned CI commit `9689465` (PR #221), the dependency commit `a5177ed` (PR #219) and the ORACLE 3.0 checkpoint `244fe68`; `7cdaf9c` added the master roadmap.
 - **Local baseline (2026-12-06):** clean `npm.cmd ci` succeeds; `npm.cmd test` 506/506; `sw:cache:check` `oracle-16a7421d4061`; `pwa:check` 17/17; PDF.js/JSZip vendor checks pass; `npm audit` 0 vulnerabilities.
 - **Open PRs:** 1 (#23, pending owner decision under `AGENTS.md`). The 79 superseded PRs were closed with notes on 2026-12-06; branches retained. Audit: [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md).
 - **Next actions:** (1) decide PR #23; (2) enable Dependabot for npm and Actions so pins stay fresh; (3) next reader feature: local OCR or read-aloud.
@@ -48,9 +48,10 @@
   - `summarizeDocument(chunks, {maxSentences})` scores sentences by document-relative content-word weight, deduplicates, and returns them in document order with page labels.
   - `explainSelection(chunks, text)` returns key terms, definition-like sentences elsewhere in the same document, related sentences sharing at least two key terms, and honest "not found" gaps. It never generates prose or calls a model.
   - Limits: 2 MB of input text, 4,000 sentences, 4,000-character selection; selections under 20 characters are rejected.
-- Study Hub now has `SUMMARIZE DOCUMENT` and `EXPLAIN SELECTION` actions beside the document text box, using saved page chunks when available and the open text otherwise.
+- Study Hub now has `SUMMARIZE DOCUMENT` and `EXPLAIN SELECTION` actions beside the document text box, using saved page chunks when available and the open text otherwise. Last-test labels use the saved file type (`p.`, `slides`, `sections`).
 - Added `tests/document-insights.test.mjs` (11 behavior tests) and a Study Hub panel test that opens a saved document, summarizes it, explains a real selection, and asserts page labels. `src/study/document-insights.js` is in the service-worker precache; cache is `oracle-16a7421d4061`.
 - Local: 506/506 tests pass; `sw:cache:check` and PWA 17/17 pass.
+- Merged as PR #223 (`f596bd5`); PR head `ba00dae` passed ULTRON `47618827210`, Browser smoke `47618827327` and Windows startup `47618827298`. Post-merge main runs `47618936796` (ULTRON), `47618936017` (Pages build) and `47618936772` (Pages deploy + Lighthouse) passed. Feature branch deleted after merge.
 
 ---
 

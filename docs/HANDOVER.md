@@ -3,7 +3,7 @@
 **Snapshot date:** 2026-12-06
 **Repository:** `roshangond7107-jpg/Ultron`
 **Branch:** `main`
-**Verified commit:** `b311764...` ("docs: audit open pull requests and record verified baseline 9689465", PR #222)
+**Verified commit:** `f596bd5...` ("feat: local document summary and explain selection in Study Hub", PR #223)
 **Baseline app checkpoint:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216)
 **App version:** `0.8.0`
 
@@ -25,6 +25,7 @@ Local verification on 2026-12-06:
 
 GitHub evidence on the current main:
 
+- `f596bd5`: ULTRON checks run `47618936796`, Pages deploy `47618936772` (including the Lighthouse audit) and Pages build `47618936017` passed (PR #223, local document summary/explain).
 - `b311764`: ULTRON checks `47615474328`, Pages deploy `47615474366` (including Lighthouse) and Pages build `47615473914` passed (PR #222, docs triage).
 - `9689465`: ULTRON checks run `47614970557`, Pages deploy `47614970596` (including the Lighthouse audit) and Pages build `47614969838` passed using the new SHA-pinned actions.
 - `a5177ed`: ULTRON checks run `47614214754`, Pages deploy `47614214828` and Pages build `47614214342` passed.
