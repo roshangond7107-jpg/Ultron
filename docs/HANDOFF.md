@@ -2,10 +2,10 @@
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `f596bd5...` ("feat: local document summary and explain selection in Study Hub", PR #223). ULTRON checks `47618936796`, Pages deploy `47618936772` (with Lighthouse) and Pages build `47618936017` passed. PR #223 head `ba00dae` also passed ULTRON `47618827210`, Browser smoke `47618827327` and Windows startup `47618827298`. It sits on the docs commit `b311764` (PR #222), the SHA-pinned CI commit `9689465` (PR #221), the dependency commit `a5177ed` (PR #219) and the ORACLE 3.0 checkpoint `244fe68`; `7cdaf9c` added the master roadmap.
-- **Local baseline (2026-12-06):** clean `npm.cmd ci` succeeds; `npm.cmd test` 506/506; `sw:cache:check` `oracle-16a7421d4061`; `pwa:check` 17/17; PDF.js/JSZip vendor checks pass; `npm audit` 0 vulnerabilities.
-- **Open PRs:** 1 (#23, pending owner decision under `AGENTS.md`). The 79 superseded PRs were closed with notes on 2026-12-06; branches retained. Audit: [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md).
-- **Next actions:** (1) decide PR #23; (2) enable Dependabot for npm and Actions so pins stay fresh; (3) next reader feature: local OCR or read-aloud.
+- **Verified `main`:** `c883faf...` ("feat: add local document read-aloud controls in Study Hub", PR #229), sitting on `80b32bd` ("ci: configure Dependabot for npm and GitHub Actions SHA pins", PR #225), `d19f501` (PR #224), and `f596bd5` (PR #223). PR #229 head `6c97634` passed `test-runtime (22)`, `test-runtime (24)`, `test`, `secret-scan`, `chromium-smoke`, and `windows-startup`.
+- **Local baseline (2026-12-06):** clean `npm.cmd ci` succeeds; `npm.cmd test` 511/511; `sw:cache:check` `oracle-840a1134b1d4`; `pwa:check` 17/17; PDF.js/JSZip vendor checks pass; `npm audit` 0 vulnerabilities.
+- **Open PRs:** PR #23 was closed as superseded by `src/ui/approval-center.js` + `src/security/permissions.js` (branch `b/B-003-permission-prompt` retained). Dependabot opened PRs #226-#228 (`jszip`, `pdfjs-dist`, `@xmldom/xmldom`).
+- **Next actions:** (1) triage and test Dependabot PRs #226-#228 (especially `pdfjs-dist` v4->v6); (2) implement local OCR (English/Hindi with size/page limits); (3) execute branch cleanup once `docs/BRANCH-CLEANUP-INVENTORY.md` is approved.
 - **Owner decisions:** branch-deletion approval, next-feature choice, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
 - **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `package-lock.json` is tracked, so use `npm ci` for a clean install; `npm install` is only for intentional dependency changes.
 

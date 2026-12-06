@@ -3,7 +3,7 @@
 **Snapshot date:** 2026-12-06
 **Repository:** `roshangond7107-jpg/Ultron`
 **Branch:** `main`
-**Verified commit:** `f596bd5...` ("feat: local document summary and explain selection in Study Hub", PR #223)
+**Verified commit:** `c883faf...` ("feat: add local document read-aloud controls in Study Hub", PR #229)
 **Baseline app checkpoint:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216)
 **App version:** `0.8.0`
 
@@ -16,8 +16,8 @@ Local verification on 2026-12-06:
 | Check | Result |
 |---|---|
 | `npm.cmd ci --no-audit --no-fund` | **pass** — clean install, 17 packages, postinstall regenerates vendor assets |
-| `npm.cmd test` | **506 passed, 0 failed** |
-| `npm.cmd run sw:cache:check` | **pass** — `oracle-16a7421d4061` |
+| `npm.cmd test` | **511 passed, 0 failed** |
+| `npm.cmd run sw:cache:check` | **pass** — `oracle-840a1134b1d4` |
 | `npm.cmd run pwa:check` | **17/17 pass** |
 | `npm.cmd run vendor:pdfjs:check` | **pass** — PDF.js 4.10.38 |
 | `npm.cmd run vendor:jszip:check` | **pass** — JSZip 3.10.1 |
@@ -90,7 +90,7 @@ Currently in `main`:
 - PWA shell, offline mode, content-fingerprinted service-worker cache, Pages deployment and Lighthouse workflow.
 - Study Hub with tasks, notes, timetable, reminders, exams, flashcards/SM-2, mistakes, quizzes, sessions, planning, analytics and backups.
 - Local readers for PDF (text extraction, progress, cancellation, citations, bookmarks), DOCX/PPTX text, multi-sheet XLSX, CSV/TSV and TXT/Markdown. No OCR.
-- Local document study aids: extractive five-sentence summary and explain-selection (key terms, definition sentences, related sentences) with page labels, computed entirely on-device with no AI model.
+- Local document study aids: extractive five-sentence summary, explain-selection (key terms, definition sentences, related sentences) with page labels, and local document/selection read-aloud with speed control (`0.85x`-`1.5x`) and pause/resume/stop, computed entirely on-device with no AI model.
 - Local knowledge search (BM25 lexical plus optional embeddings), source/truth-state schema, and a knowledge dashboard integration.
 - Task journal and bounded progress events; the task orchestrator is still synchronous and approval-gated.
 - Optional Windows helper bridge and Windows 11 launcher; pairing is manual and session-only.
@@ -99,7 +99,7 @@ Currently in `main`:
 
 ## 6. Open pull requests
 
-Snapshot after the 2026-12-06 closure pass: **1 open PR — #23**, which `AGENTS.md` keeps behind a separate decision. The 79 superseded PRs were closed with notes; their branches were retained, so the code is still inspectable.
+Snapshot after PR #23 closure and Dependabot activation: PR #23 was closed as superseded by `src/ui/approval-center.js` and `src/security/permissions.js` (branch `b/B-003-permission-prompt` retained). Dependabot opened PRs #226-#228 (`jszip`, `pdfjs-dist`, `@xmldom/xmldom`).
 
 The audit that drove the closures is [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md). In short: 76 of the former 80 were the 2026-12-03 `b/...` stacked chain rooted at PR #54, with cumulative diffs up to `+3735/-932`; merging any would have imported the whole chain.
 
@@ -121,9 +121,9 @@ PR policy:
 
 ## 8. Next three tasks
 
-1. **Decide PR #23.** It is the only open PR; `AGENTS.md` requires the owner to decide before it is merged or closed.
-2. **Automate pin refresh.** Enable Dependabot for npm and GitHub Actions (or a scheduled bump job) so SHA pins and the lockfile do not silently age; keep the workflow-install check green.
-3. **Next feature.** Local OCR (English/Hindi, with size/page limits) or read-aloud are the remaining reader features. Build on current `main` with behavior tests.
+1. **Triage Dependabot PRs #226-#228.** Verify `jszip` and `@xmldom/xmldom` bumps; evaluate `pdfjs-dist` v4->v6 carefully against `scripts/copy-pdfjs.mjs` and `sw.js`.
+2. **Local OCR.** Implement local OCR (English/Hindi, with size/page limits) on a clean `main` branch with behavior tests.
+3. **Branch cleanup.** Execute `docs/BRANCH-CLEANUP-INVENTORY.md` deletions once approved.
 
 ## 9. Decisions needed from the owner
 
