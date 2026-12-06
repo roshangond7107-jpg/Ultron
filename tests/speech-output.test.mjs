@@ -86,6 +86,13 @@ test("utterance construction failures do not throw", () => {
   assert.equal(output.isSpeaking(), false);
 });
 
+async function waitUntil(predicate, timeoutMs = 400) {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate() && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+}
+
 test("speech output clears stuck speaking state when synthesis finishes without onend", async () => {
   const states = [];
   const synth = {
@@ -106,7 +113,7 @@ test("speech output clears stuck speaking state when synthesis finishes without 
   });
   assert.equal(output.speak("Hello."), true);
   assert.equal(output.isSpeaking(), true);
-  await new Promise(resolve => setTimeout(resolve, 45));
+  await waitUntil(() => !output.isSpeaking());
   assert.equal(output.isSpeaking(), false);
   assert.deepEqual(states, ["speaking", "idle"]);
 });
@@ -131,7 +138,7 @@ test("speech output enforces a safety deadline when a browser synth stalls with 
     maxUtteranceMs: 20
   });
   assert.equal(output.speak("Stalled utterance."), true);
-  await new Promise(resolve => setTimeout(resolve, 60));
+  await waitUntil(() => !output.isSpeaking());
   assert.equal(output.isSpeaking(), false);
   assert.ok(canceled >= 2, "cancel should reset a stalled browser synthesiser");
   assert.deepEqual(states, ["speaking", "idle"]);
@@ -165,7 +172,7 @@ test("watchdog cancellation cannot advance the speech queue twice", async () => 
   });
 
   output.speak("First sentence. Second sentence. Third sentence.");
-  await new Promise(resolve => setTimeout(resolve, 55));
+  await waitUntil(() => synth.spoken.length >= 2);
 
   assert.equal(synth.spoken.length, 2, "a timeout for the first utterance must not skip the second chunk");
   assert.equal(synth.spoken[1].text, "Second sentence.");
