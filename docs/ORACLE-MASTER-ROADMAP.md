@@ -184,9 +184,9 @@ Owner speaks / types / uses hotkey
 
 ---
 
-## 4. Long-range roadmap — 200 milestones
+## 4. Long-range roadmap — 240 milestones
 
-Milestones are planning identifiers, not completion claims. Map each item to current backlog issues/PRs and mark it complete only with code and test evidence. Split large milestones into small tasks with acceptance criteria.
+Milestones are planning identifiers, not completion claims. The original 001–200 platform roadmap is retained; the 201–240 Windows-native workstream is the immediate delivery priority. Map each item to current backlog issues/PRs and mark it complete only with code and test evidence. Split large milestones into small tasks with acceptance criteria.
 
 ### Phase 0 — Governance and continuity (001–015)
 
