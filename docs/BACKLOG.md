@@ -1,7 +1,7 @@
 # ORACLE / ULTRON — Prioritized Backlog
 
-**Backlog version:** 1.4  
-**Source of truth:** [Master Project Brief v2.0](MASTER-BRIEF-v2.0.md)  
+**Backlog version:** 1.5  
+**Source of truth:** [ORACLE Master Roadmap](ORACLE-MASTER-ROADMAP.md), with implementation facts governed by [STATUS](STATUS.md) and [HANDOVER](HANDOVER.md).  
 **Ownership:** ChatGPT in the current project conversation is the primary developer for all lanes, by the owner's instruction on 2026-12-04. A/B labels below remain historical task/dependency labels only; they no longer assign separate owners.  
 **Dependency rule:** Items marked `needs A-xxx` wait for the corresponding backend task to be integrated and verified. Build UI against a clearly labeled mock only when the task list permits it.
 
@@ -12,7 +12,7 @@
 - **P2 — Document and knowledge capabilities:** substantial user-facing capabilities with storage, performance and privacy dependencies.
 - **P3 — Advanced integrations and automation UX:** only after dependencies, permissions and safe confirmation flows are ready.
 
-Task checkboxes below reflect the latest inspected PR/repository state on 2026-12-04. A checked box means the task deliverable is implemented and documented, not necessarily merged; merge and manual verification are tracked separately. The order below preserves the owner's requested sequence: complete S tasks first, then B tasks in order.
+The legacy A/B/S task checkboxes below are historical and have not been fully reconciled against the 2026-12-06 main branch in this vision update. Do not infer current completion from an old note; verify each task against current code, tests and PR state before starting it. A checked legacy box is not proof of release readiness. The new W-series below is the current Windows-first priority.
 
 
 
