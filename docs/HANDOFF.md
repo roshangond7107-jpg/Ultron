@@ -2,10 +2,10 @@
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `9689465...` ("ci: pin actions to commit SHAs and test Node 22/24", PR #221). ULTRON checks `47614970557`, Pages deploy `47614970596` (with Lighthouse) and Pages build `47614969838` passed. PR #221 head also passed Browser smoke `47614875725`, Windows startup `47614875735` and Windows helper `47614875695`. The ORACLE 3.0 app checkpoint is `244fe68`; `7cdaf9c` added the master roadmap.
-- **Local baseline (2026-12-06):** clean `npm.cmd ci` succeeds; `npm.cmd test` 494/494; `sw:cache:check` `oracle-1b76dd009e85`; `pwa:check` 17/17; PDF.js/JSZip vendor checks pass; `npm audit` 0 vulnerabilities.
-- **Open PRs:** 80 total (52 draft, 28 ready); 76 are the superseded `b/...` stack. Read [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md) before touching any of them; do not merge wholesale. Mergeability is computed lazily, so re-check each candidate.
-- **Next actions:** (1) get owner approval for the triage close list, then close with notes; (2) enable Dependabot for npm and Actions so pins stay fresh; (3) pick one clean-mainline feature: OCR or document summary/explain/read-aloud.
+- **Verified `main`:** `b311764...` ("docs: audit open pull requests and record verified baseline 9689465", PR #222). ULTRON checks `47615474328`, Pages deploy `47615474366` (with Lighthouse) and Pages build `47615473914` passed. It sits on the SHA-pinned CI commit `9689465` (PR #221), the dependency commit `a5177ed` (PR #219) and the ORACLE 3.0 checkpoint `244fe68`; `7cdaf9c` added the master roadmap.
+- **Local baseline (2026-12-06):** clean `npm.cmd ci` succeeds; `npm.cmd test` 506/506; `sw:cache:check` `oracle-16a7421d4061`; `pwa:check` 17/17; PDF.js/JSZip vendor checks pass; `npm audit` 0 vulnerabilities.
+- **Open PRs:** 1 (#23, pending owner decision under `AGENTS.md`). The 79 superseded PRs were closed with notes on 2026-12-06; branches retained. Audit: [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md).
+- **Next actions:** (1) decide PR #23; (2) enable Dependabot for npm and Actions so pins stay fresh; (3) next reader feature: local OCR or read-aloud.
 - **Owner decisions:** branch-deletion approval, next-feature choice, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
 - **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `package-lock.json` is tracked, so use `npm ci` for a clean install; `npm install` is only for intentional dependency changes.
 
@@ -38,6 +38,19 @@
 - Detailed recommendations: #189 duplicate of shipped CSV/XLSX export; #132/#212 patch retired UI paths; #129/#19 obsolete; #142 conflicts with the roadmap constitution; #214 premature until Android exists; #128 (changelog automation) is the only stack feature worth a fresh port after SHA pinning.
 - No PR was merged or closed; closing the superseded list awaits owner approval, and branch deletion still needs the approved inventory.
 - Recorded baseline `9689465` in `LAST-GOOD.md`, `STATUS.md` and `HANDOVER.md`; local 494/494 tests pass.
+
+---
+
+## 2026-12-06 — superseded PR cleanup + local document summary/explain
+
+- Closed 79 superseded PRs with one-line reasons after owner approval; **PR #23 remains open** because `AGENTS.md` requires a separate decision. No branches were deleted, and `docs/PR-TRIAGE-2026-12-06.md` now records the closure.
+- Added `src/study/document-insights.js`: deterministic on-device study aids.
+  - `summarizeDocument(chunks, {maxSentences})` scores sentences by document-relative content-word weight, deduplicates, and returns them in document order with page labels.
+  - `explainSelection(chunks, text)` returns key terms, definition-like sentences elsewhere in the same document, related sentences sharing at least two key terms, and honest "not found" gaps. It never generates prose or calls a model.
+  - Limits: 2 MB of input text, 4,000 sentences, 4,000-character selection; selections under 20 characters are rejected.
+- Study Hub now has `SUMMARIZE DOCUMENT` and `EXPLAIN SELECTION` actions beside the document text box, using saved page chunks when available and the open text otherwise.
+- Added `tests/document-insights.test.mjs` (11 behavior tests) and a Study Hub panel test that opens a saved document, summarizes it, explains a real selection, and asserts page labels. `src/study/document-insights.js` is in the service-worker precache; cache is `oracle-16a7421d4061`.
+- Local: 506/506 tests pass; `sw:cache:check` and PWA 17/17 pass.
 
 ---
 

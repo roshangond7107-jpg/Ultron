@@ -28,6 +28,7 @@ Both identities share the current browser's local workspace and command engine. 
 - Revision planning, daily/weekly summaries and local backup/restore.
 - User-selected PDF viewing with locally vendored PDF.js, selectable-text extraction, progress and page bookmarks, source/page citations, and cancellation/partial-text handling. Read-aloud and OCR are not implemented.
 - Local import of DOCX, PPTX, multi-sheet XLSX, CSV/TSV and TXT/Markdown files into the local document library, plus table import/export and local knowledge search.
+- Local document study aids: an extractive summary and an explain-selection view (key terms, definition sentences, related sentences) with page labels. Both run on-device with no AI model; summary is extractive, not paraphrased.
 - Study data is stored locally in this browser profile. It is not synced across devices.
 
 ### Privacy and offline behavior
