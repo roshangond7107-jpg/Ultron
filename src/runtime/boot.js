@@ -7,6 +7,7 @@ import { createProviderRouter } from "../ai/provider-router.js";
 import { createProviderConsentStore } from "../ai/provider-consent.js";
 import { createDeviceProfile } from "./device-profile.js";
 import { mountApprovalCenter } from "../ui/approval-center.js";
+import { mountPwaUpdateBanner } from "../ui/pwa-update-banner.js";
 import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
 import { createConversationEngine } from "../ai/conversation-engine.js";
 import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
@@ -390,6 +391,7 @@ function mountTelemetry() {
   mountRuntimeControls(panel);
   mountWindowsAgentPanel(runtime, panel);
   mountApprovalCenter(runtime, panel);
+  mountPwaUpdateBanner(document.querySelector("main") || panel);
   connectSameOriginAI().then(() => {
     const selector = panel.querySelector('[aria-label="Choose AI provider"]');
     if (selector) {
