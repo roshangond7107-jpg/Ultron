@@ -1,11 +1,12 @@
 # Last known-good main commit
 
-- Commit: `e3a95920f57482ef8f27e0f7837b65f66e495074`
-- Date: 2026-12-05
+- Commit: `244fe68f7eecc620d4475b02beaf349d54d78785`
+- Date: 2026-12-06
 - Branch: `main`
-- Scope: includes merged PRs #179 (local knowledge search), #180 (stacked-PR CI and pinned Gitleaks), #182 (dashboard/accessibility and UI fixes), #183 (speech queue watchdog race fix), #185 (permission alias and static symlink hardening), plus the task pause/resume checkpoint race fix.
-- Latest main validation: ULTRON checks run `47506047138` passed the Node 20 and Node 22 test jobs, service-worker cache check, PWA readiness, pinned Gitleaks scan, and stable `test` job. GitHub Pages deployment run `47506047160` succeeded.
-- Latest PR-level browser and Windows evidence: Chromium smoke and Windows startup smoke passed on the final PR #185 head; the task pause/resume fix also passed its PR browser and Windows smoke runs before merge. These are automated smoke checks, not exhaustive hardware validation.
-- Service-worker cache fingerprint at this commit: `oracle-6ccabe6e174d`.
-- Owner device check: the owner confirmed the app opens and a laptop mode-toggle button works; Android buttons and several features also work. Microphone, camera, provider credentials, helper token rotation and wearable hardware are not fully verified.
-- Outstanding: PR #145 launcher hardening is held for review; PR #78 export remains blocked by its unmerged document-reader stack; PR #175 task journal is an optional foundation without runtime wiring. No branches were deleted.
+- Scope: PR #216 delivers the ORACLE 3.0 conversation workspace on top of UI 2.0 (#215) and the premium command-surface pass (#213), with the existing voice, AI-routing/consent, approval, PWA, Study Hub, knowledge-search and local document-reader features.
+- Required test evidence: main ULTRON checks run `47558833857` passed Node 20/22 tests, service-worker cache verification, PWA readiness, pinned Gitleaks scan and the stable `test` job. Pages deploy run `47558833784` and Pages build run `47558833492` succeeded.
+- PR evidence: #216 head `e8614ab0` passed ULTRON checks `47558557823`, Browser smoke (Playwright) `47558557870` and Windows laptop startup smoke `47558557820`. The preceding UI commits `e5e9815` and `e562853` also have successful ULTRON checks and Pages deployments.
+- Local verification on 2026-12-06: `npm.cmd test` 489/489; `npm.cmd run sw:cache:check` passed with `oracle-1b76dd009e85`; `npm.cmd run pwa:check` 17/17; PDF.js 4.10.38 and JSZip 3.10.1 vendor checks passed.
+- Owner device check: CI does not prove the owner's physical Windows laptop, Android hardware, microphone quality or provider credentials. Those remain manual.
+- Outstanding: `@xmldom/xmldom@0.8.11` has high-severity advisories (fix available at `0.8.15`); no `package-lock.json` is tracked, so `npm ci` fails; 80 open PRs (52 draft, 31 conflicting) are mostly the superseded old `b/...` stack. Branch deletion and PR-close decisions need owner approval. The local Windows helper pairing token should be rotated by the owner.
+- Previous recorded last-good: `e3a95920f57482ef8f27e0f7837b65f66e495074`.

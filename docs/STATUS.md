@@ -1,3 +1,17 @@
+# Current verified baseline — 2026-12-06 (after PR #216)
+
+This checkpoint supersedes the 2026-12-05 checkpoints below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
+
+- Verified `main`: `244fe68f7eecc620d4475b02beaf349d54d78785` ("Deliver ORACLE 3.0 conversation workspace", PR #216). ULTRON checks run `47558833857`, Pages deploy `47558833784` and Pages build `47558833492` passed on this commit. PR #216 head `e8614ab0` also passed Browser smoke `47558557870` and Windows startup smoke `47558557820`.
+- Local verification on 2026-12-06: `npm.cmd test` 489/489, `sw:cache:check` `oracle-1b76dd009e85`, `pwa:check` 17/17, PDF.js/JSZip vendor checks pass.
+- Main now includes: ORACLE 3.0 conversation workspace and UI 2.0; voice assistant; multi-provider AI gateway with per-model consent; approvals and emergency lock; PWA/offline release gates; Study Hub; local PDF (extraction, progress, citations, bookmarks), DOCX/PPTX, multi-sheet XLSX, CSV/TSV and TXT/Markdown readers; local knowledge search; task journal and progress events.
+- Still missing or unverified: OCR, document summary/explain/read-aloud, durable background queue/recovery, account pairing/sync, Android companion, wearables, live external provider calls, and physical owner-device checks.
+- Open PRs: 80 (52 draft, 28 ready; 31 conflicting). Most are the superseded 2026-12-03 `b/...` stacked chain; do not merge wholesale. Audit current-main candidates (#214, #212, #189, #142, #19, #128/#129, #132) individually.
+- Risks: `@xmldom/xmldom@0.8.11` has high-severity advisories (`0.8.15` available); no tracked `package-lock.json`, so `npm ci` fails; branch deletion still needs owner approval; the owner should rotate the local Windows helper token.
+- Next: triage/close superseded PRs; dependency and CI hygiene; then one clean-mainline feature (OCR or summary/explain/read-aloud).
+
+---
+
 # Current continuation checkpoint — 2026-12-05 (after PR #200)
 
 This checkpoint supersedes older notes below that say page-linked PDF chunks are pending.
@@ -130,9 +144,9 @@ This checkpoint supersedes older notes below that say PDF.js is only planned or 
 **Master brief:** [MASTER-BRIEF-v2.0.md](MASTER-BRIEF-v2.0.md)  
 **Repository:** roshangond7107-jpg/Ultron  
 **Reviewed branch:** main  
-**Reviewed commit:** e3a95920f57482ef8f27e0f7837b65f66e495074
+**Reviewed commit:** 244fe68f7eecc620d4475b02beaf349d54d78785
 **Application version in package/runtime:** 0.8.0  
-**Review date:** 2026-12-05
+**Review date:** 2026-12-06
 
 ## Executive status
 
