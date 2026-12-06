@@ -16,7 +16,7 @@ Local verification on 2026-12-06:
 | Check | Result |
 |---|---|
 | `npm.cmd ci --no-audit --no-fund` | **pass** — clean install, 17 packages, postinstall regenerates vendor assets |
-| `npm.cmd test` | **492 passed, 0 failed** |
+| `npm.cmd test` | **494 passed, 0 failed** |
 | `npm.cmd run sw:cache:check` | **pass** — `oracle-1b76dd009e85` |
 | `npm.cmd run pwa:check` | **17/17 pass** |
 | `npm.cmd run vendor:pdfjs:check` | **pass** — PDF.js 4.10.38 |
@@ -54,7 +54,7 @@ npm.cmd run pwa:check
 npm.cmd start           # http://127.0.0.1:3000
 ```
 
-Or use `SETUP-ORACLE.bat` once and then `START-ORACLE.bat`. Node.js 20 or 22 is the CI baseline; a local Node 26 run also passed the suite. `package-lock.json` is now tracked; after intentional dependency changes run `npm.cmd install` and commit the updated lockfile.
+Or use `SETUP-ORACLE.bat` once and then `START-ORACLE.bat`. Node.js 22 or 24 is the CI baseline; a local Node 26 run also passed the suite. `package-lock.json` is tracked; after intentional dependency changes run `npm.cmd install` and commit the updated lockfile.
 
 ## 4. Architecture map
 
@@ -120,7 +120,7 @@ Recommended PR policy:
 ## 7. Known gaps and risks
 
 - **Not implemented:** local OCR for images/scanned PDFs, document summary/explain-selected-paragraph, read-aloud, durable background task queue with restart recovery, account pairing/sync, Android companion, wearables, live external provider validation.
-- **CI hardening:** GitHub Actions are referenced by tag (`checkout@v4`, `setup-node@v4`, `configure-pages@v5`, `upload-pages-artifact@v3`, `deploy-pages@v4`, `upload-artifact@v4`), not by commit SHA. Runs also warn that these actions still target Node 20 and are forced onto Node 24. Pin SHAs and update to Node-24-based action majors.
+- **CI hardening:** every workflow action is pinned to a full commit SHA with a `# vX.Y.Z` comment, enforced by `tests/ci-action-pinning.test.mjs`. The unit matrix runs Node 22 and 24. Remaining follow-up: enable Dependabot (or a scheduled job) to refresh pinned action SHAs, because pins do not update themselves.
 - **Security follow-up:** the owner must delete any old local `agents/windows/pairing-token` and restart the helper to generate a fresh token. Repository CI cannot do this.
 - **Branch cleanup:** 80 open PRs and many stale branches; branch deletion still requires explicit owner approval under `AGENTS.md`.
 - **Docs drift:** `BACKLOG.md` and much of `HANDOFF.md` predate the reader/knowledge/UI merges. Treat them as history unless refreshed.
@@ -129,7 +129,7 @@ Recommended PR policy:
 ## 8. Next three tasks
 
 1. **Triage the 80 open PRs.** Audit the main-targeted set (#214, #212, #189, #142, #19, #128/#129, #132) against current `main`, close superseded work with a note, and record the decision in `HANDOFF.md`. Do not delete branches without approval.
-2. **CI hardening.** Pin GitHub Actions to commit SHAs, move to action majors that run on Node 24 (resolving the deprecation warnings), and add a test that fails if a workflow uses a floating action tag. Optionally enable Dependabot for npm and Actions.
+2. **Automate pin refresh.** Enable Dependabot for npm and GitHub Actions (or a scheduled bump job) so SHA pins and the lockfile do not silently age; keep the workflow-install check green.
 3. **Next feature, cleanly ported.** Choose either local OCR (English/Hindi, with size/page limits) or document summary/explain/read-aloud. Build on current `main`, add behavior tests, and keep the old PRs closed as superseded.
 
 ## 9. Decisions needed from the owner
