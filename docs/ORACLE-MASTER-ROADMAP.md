@@ -12,7 +12,7 @@
 
 ## 1. Product mission
 
-Build **ORACLE** as a secure, modular, personal AI ecosystem that can converse naturally, understand user-approved context, search and explain information, work with documents, execute permitted tools, run durable background tasks, and connect supported devices over time.
+Build **ORACLE** first as a native, always-available personal computer assistant that lives on the owner's Windows laptop. It should understand natural voice commands, reason about the requested outcome, operate the owner's user-level operating system and applications through native local capabilities, research the live internet, work with local files, remember useful context, and complete multi-step tasks. The browser PWA remains a useful existing interface, but it is not the product's primary runtime or the limit of its abilities. Additional devices are future clients, not prerequisites.
 
 ORACLE should outlive any single AI provider, developer agent, device or conversation. The product owns its identity, permissions, memory formats, tool contracts, task state and user experience. External AI models are replaceable reasoning services—not the source of truth for the product.
 
@@ -28,15 +28,70 @@ ORACLE should outlive any single AI provider, developer agent, device or convers
 1. Local-first and privacy-conscious by default.
 2. Free/open-source options first; no paid service or API spend without approval.
 3. Provider-independent architecture with explicit per-provider consent.
-4. Permission-scoped tools; no unrestricted operating-system access.
+4. Broad, native, owner-authorised Windows control through a local operating layer; no security bypass or unrestricted model-to-shell execution.
 5. Human confirmation for consequential, external or irreversible actions.
 6. Preserve existing features and user data, especially Study Hub.
 7. Build incrementally, test behavior, and keep changes reversible.
 8. Distinguish implemented, tested, verified, deployed and manually checked.
 9. Support Hindi, English and Hinglish as first-class interaction languages.
 10. Prefer useful, reliable capability over feature-count claims.
+11. Windows laptop first: the owner's existing laptop is the only required device for the first complete assistant.
+12. No mandatory API, subscription, cloud account, phone, extra server or hardware purchase for the core local assistant.
+13. ORACLE is the assistant; local OS capabilities, the browser and optional reasoning providers are tools it may choose when useful.
+14. Default to local processing for wake-word detection, audio handling, device control, memory and file access; make every network data flow visible and optional.
 
 ---
+
+
+
+## 1A. Owner's clarified product direction — Windows-native personal assistant
+
+This section is the controlling product decision for future planning. It supersedes any interpretation of ORACLE as primarily an integration hub or a multi-device platform.
+
+### What the owner wants
+
+ORACLE should feel like a personal assistant that is already present on the owner's own computer:
+
+- The owner can say a configurable wake phrase such as "Hey ORACLE" or "Jarvis" while Windows is idle at the desktop. ORACLE responds naturally and opens a hands-free conversation.
+- ORACLE starts with Windows, runs quietly in the background, exposes a small tray/status surface, and does not require the browser or main app window to remain open.
+- The owner describes an outcome in ordinary language. ORACLE decides whether to answer, search the web, inspect local files, use an already-installed application, operate a browser session, or perform a multi-step workflow.
+- ORACLE can work directly with the owner's laptop: windows, applications, keyboard/mouse interaction, clipboard, screen context, permitted folders, files, local image collections, audio devices, notifications and supported user-level Windows settings.
+- ORACLE can find a requested image or document using natural-language descriptions, show the likely match, and prepare an action in the application the owner already uses. External sending, deletion, publishing, purchases and other consequential actions require a final preview and confirmation.
+- ORACLE can research current news or a complex topic, read and compare sources, produce a structured report, and speak the result. The owner can interrupt, correct the answer, request a different style or depth, and continue without restarting the task.
+- ORACLE maintains conversational context and user-controlled long-term memory so follow-up references such as "the second story" or "explain that more deeply" are understood.
+- ORACLE can run user-requested long tasks in the background, show progress, recover safely after a restart, and report completion. Proactive monitoring is opt-in and limited to topics or schedules the owner explicitly requests.
+
+### What "no integrations" means in this product
+
+The default interaction model is **local operating-system control**, not a mandatory catalogue of third-party integrations:
+
+- Use Windows-native APIs, accessibility/UI Automation, file-system APIs, process/window management and controlled keyboard/mouse automation to operate the owner's own computer.
+- Use the owner's existing signed-in browser session or installed application when the owner asks ORACLE to use a website or app. The assistant should navigate and operate it as a local computer operator, subject to the app's own sign-in and security prompts.
+- Use direct service APIs only as optional accelerators where the owner explicitly chooses them. No API key, external account integration, subscription or provider connection is required for the local desktop-control foundation.
+- Web research requires an internet connection and an accessible search/browsing route. If an AI reasoning provider is unavailable, ORACLE must say so and use a local model or a non-AI search-and-summarise path where practical; it must not pretend that a provider was contacted.
+- A command such as "ask ChatGPT" may use the owner's already signed-in browser session when available. It must not scrape private account data or bypass login, CAPTCHA, access controls or service restrictions.
+
+### Autonomy contract
+
+Autonomy is a user-configurable policy, not a binary "unrestricted" switch:
+
+| Action class | Default behaviour |
+|---|---|
+| Answer, search public web, read an approved file, open an app, switch windows, adjust ordinary UI state | May run autonomously within the owner's configured local policy |
+| Search a newly selected folder, inspect a screen, read clipboard, access private app content | Requires explicit capability permission and visible status |
+| Draft a message, prepare an upload, move files to a review folder | Prepare and preview; owner decides whether to commit |
+| Send messages, share files externally, delete/overwrite data, publish, purchase, change security settings or perform privileged system changes | Explicit confirmation immediately before execution |
+| Bypass Windows security, defeat access controls, hide activity, or access another person's account/data | Never allowed |
+
+The owner can grant standing permission to well-defined, reversible task classes and revoke it at any time. The AI model proposes actions; deterministic local policy validates and executes them. Never expose an unrestricted shell or administrator token directly to model output. Windows UAC and application sign-in controls remain authoritative.
+
+### Laptop-only first release
+
+- The first complete target is one Windows laptop. No Android phone, wearable, custom hardware, cloud server or second computer is required.
+- Keep the current PWA as a dashboard / fallback / remote UI if useful, but build a native Windows runtime and operating layer as the primary assistant.
+- Prefer lightweight local wake-word, speech, memory and deterministic OS tools. Optional local language models must be benchmarked against the owner's actual laptop; large models and GPU assumptions are not acceptable as baseline requirements.
+- Online research and optional advanced reasoning can use the internet, but the core assistant runtime, wake word, local files, permissions, task state and basic computer control remain local.
+- Android, sync, desk/pocket devices and wearables are explicitly deferred until the Windows assistant works reliably on the owner's laptop.
 
 ## 2. Existing repository reality — do not rewrite by assumption
 
@@ -72,42 +127,60 @@ The status document is a dated snapshot. Re-check the actual target branch and C
 
 ---
 
-## 3. Target architecture
+## 3. Target architecture — local Windows runtime first
 
-The architecture should evolve from existing modules rather than be rebuilt in one large rewrite.
+The Windows laptop is the first-class host. ORACLE must be a native background application with a local core and a bounded operating-system control plane. The existing PWA remains a useful interface and fallback, not the primary execution environment.
 
 ```text
-ORACLE / ULTRON experiences
-  Browser PWA | Windows helper | Android companion | future Desk/Pocket/Wearables
-                         |
-                 Authenticated API boundary
-                         |
-                    ORACLE Core
-  Conversation | Identity | Context | Memory | Planner | Task manager
-  Provider router | Tool registry | Permission manager | Audit | Knowledge
-                         |
-       +-----------------+------------------+
-       |                 |                  |
-  AI providers       Local runtime      Approved tools
-  OpenAI             Future local AI    Browser / files
-  Anthropic          Offline models     Windows helper
-  Gemini             Local processing   Official integrations
-  xAI                Local storage       Device APIs
-       |
-  Local-first data + optional encrypted sync (future, opt-in)
+Owner speaks / types / uses hotkey
+                 |
+        Local Windows Runtime
+  startup | tray | wake word | audio session
+                 |
+        ORACLE Conversation Core
+  context | adaptive response | memory | language
+                 |
+       Planner / Task Orchestrator
+  plan | checkpoints | task journal | recovery
+                 |
+      Local Policy + Capability Broker
+  permissions | previews | confirmations | audit
+                 |
+       Native Windows Operating Layer
+  windows | apps | UI Automation | input
+  files | image search | clipboard | screen
+  browser session | notifications | settings
+                 |
+       Optional reasoning / web routes
+  local model | browser research | optional provider
+                 |
+          Spoken + visual response
 ```
 
-### Architectural requirements
+### Runtime layers
 
-- Keep UI, domain logic, provider adapters, tool execution, storage and platform bridges separated.
-- Define stable interfaces and versioned contracts between modules.
-- Provider adapters normalize capabilities and errors without pretending all providers support identical features.
-- Memory and task records must be provider-neutral and exportable.
-- Tool execution must use an allow-list, validated schemas, scoped permissions, timeouts and audit events.
-- Keep secrets server-side; never put API keys in browser bundles or commits.
-- Treat model output, retrieved documents, external pages and tool results as untrusted input.
-- Design offline behavior explicitly; do not label a feature offline-capable until it is tested without network.
-- Cloud sync, remote access and device pairing require authentication, encryption, revocation and conflict handling before release.
+1. **Native Windows host:** starts at user login, runs quietly in the tray/background, manages lifecycle, microphone state, hotkeys, notifications, updates and graceful shutdown. It must not require the browser window to stay open.
+2. **Local voice loop:** wake-word detection on-device; voice activity detection; local speech-to-text and text-to-speech where practical; streaming playback, interruption/barge-in, Hindi/English/Hinglish support and typed fallback. Only the wake-word detector remains active while idle; full audio capture begins after activation.
+3. **ORACLE conversation core:** provider-independent conversation state, references to recent context, adaptive response depth/style, clarification, language preference and user-controlled memory.
+4. **Planner and durable task manager:** turn a natural-language goal into a bounded plan, choose local/browser/reasoning tools, execute step-by-step, validate results, recover from interruption and report progress.
+5. **Capability broker:** exposes typed, narrow Windows operations to the planner. It validates every action independently of model output, applies user-defined standing grants, prompts at risk boundaries, supports cancellation and writes a privacy-conscious audit record.
+6. **Windows operating layer:** native filesystem and process APIs, Windows UI Automation/accessibility, window management, clipboard, screenshot/OCR, controlled keyboard/mouse input, app launch, browser automation and supported user-level settings.
+7. **Research and reasoning routes:** use local search and a local model when feasible; use the browser for live web research and existing signed-in sites when requested; use optional provider APIs only when explicitly configured. None is the assistant's identity or a mandatory dependency for local computer control.
+8. **Existing PWA:** retain it for chat/dashboard, setup, settings, approvals, task history and browser fallback. It communicates with the local runtime over an authenticated loopback boundary.
+
+### Engineering and safety requirements
+
+- Prefer documented Windows APIs and accessibility/UI Automation. Use visible, bounded UI automation when an app has no suitable local API.
+- The assistant runs under the owner's normal Windows user account by default. Do not run permanently as Administrator. Respect UAC, Windows Defender, app sign-in and file permissions.
+- Do not implement hidden persistence, credential extraction, security bypass, stealth, remote-control listeners or arbitrary model-generated shell commands.
+- Do not expose PowerShell/cmd as an unrestricted tool. If a future maintenance tool needs a command, use a fixed operation, validated arguments, a narrow working directory and an explicit permission level.
+- No mandatory third-party API or app integration for the core. App-specific adapters are optional; first attempt to operate the already installed app or signed-in browser through local UI Automation.
+- Keep microphone, screen, clipboard, folder and application access separately permissioned, visibly indicated and revocable.
+- Low-risk reversible actions can run autonomously under standing user policy. Sending, sharing, deleting, overwriting, purchasing, publishing and privileged changes require a fresh preview and confirmation.
+- Use Windows Credential Manager or another OS-protected secret store for any optional credentials; never put secrets in browser storage, source control or model prompts.
+- Keep task execution local by default; any content sent to an online service must be shown as an explicit data boundary.
+- Maintain a lightweight baseline suitable for a modest laptop: wake-word and deterministic actions should not require a large language model or GPU. Benchmark optional models and make them replaceable.
+- Preserve the existing JavaScript/Node PWA and helper until a measured need justifies a native host technology. A small native Windows host may be introduced as a focused platform layer, not as a wholesale rewrite.
 
 ---
 
@@ -134,6 +207,27 @@ Milestones are planning identifiers, not completion claims. Map each item to cur
 015. Establish decision log and owner-approval boundaries.
 
 **Exit gate:** A new developer can inspect the repository, run the project and identify the next verified task without relying on a previous AI chat.
+
+### Verified feature inventory — what already exists versus the new target
+
+The following is a planning map of the documented `main` baseline, not a claim that every feature has been manually verified on the owner's physical laptop.
+
+| Capability | Existing baseline | Gap against the clarified vision |
+|---|---|---|
+| Conversation UI | ORACLE/ULTRON browser PWA and conversation workspace | Native Windows assistant must work without an open browser |
+| Voice | Browser-based bilingual voice input/output, optional wake phrase, barge-in and voice profiles where browser support permits | System-wide background wake word, local STT/TTS runtime, robust hands-free session independent of browser |
+| AI routing | Optional server-side OpenAI-compatible, Anthropic, Gemini and xAI/Grok adapters with model-specific consent | Must not be a required integration hub; local-first reasoning and browser-based handoff are optional routes; live provider calls remain unverified |
+| Windows access | Separate loopback Windows helper, manual pairing, allow-listed app/file opening, approved-folder listing/search, bounded clipboard and screenshot operations | Not yet a native always-on Windows agent; no broad native UI Automation, window control, keyboard/mouse workflow engine or full file/image discovery |
+| Files and documents | Local Study Hub readers for PDF, DOCX, PPTX, XLSX, CSV/TSV, TXT/Markdown; English/Hindi OCR; read-aloud; summaries/explain-selection; flashcards; section comparison; approved-folder search | General desktop-wide natural-language file discovery, image-gallery visual search and multi-step file workflows remain incomplete |
+| Web research | Browser search entry points and optional AI gateway foundations | Autonomous research planner, source extraction/comparison, long reports and spoken research sessions need completion and validation |
+| Memory / knowledge | Local persistence, knowledge schema/search, provenance and collection permissions | Reliable personal conversational memory, adaptive preference learning and retrieval across long-running sessions are partial |
+| Tasks / agents | Task manager, orchestrator foundations, task journal and progress events; approval-gated execution | Durable background queue, restart recovery, autonomous planning, checkpoints, retries and result verification remain incomplete |
+| Communication | Draft/voice-dictation and confirmation-oriented communication UX foundations | Direct operation of already signed-in communication apps through the local desktop, contact/photo matching and reliable send workflow remain incomplete |
+| Offline | Cached PWA shell and local document / study processing | No complete local speech + reasoning assistant or full offline generative intelligence |
+| Startup / presence | Windows launcher and separately started helper | No native background service, startup registration, tray lifecycle, local wake-word daemon or independent always-ready assistant |
+| Security | Loopback boundaries, pairing token, allow-lists, approvals, audit, rate limits and threat model | Broader native capabilities need per-capability grants, least privilege, rollback, action provenance and Windows-device validation |
+
+Existing implementation references include `src/app/`, `src/ai/`, `src/study/`, `src/agents/`, `server/`, `agents/windows/`, `docs/STATUS.md` and `docs/HANDOVER.md`. Read the current source and tests before marking any gap complete.
 
 ### Phase 1 — Experience and interface (016–030)
 
@@ -387,6 +481,53 @@ Milestones are planning identifiers, not completion claims. Map each item to cur
 
 ---
 
+### Phase 14 — Windows-native personal assistant (201–240) — highest implementation priority
+
+This workstream is the immediate priority and overrides the older multi-device-first sequencing. It is the concrete path from the current PWA/helper to the owner's intended always-available computer assistant.
+
+201. Write and approve a Windows-native runtime architecture decision record, preserving the existing PWA and Node core where practical.  
+202. Create a native Windows host lifecycle: launch at user login, tray controls, health state, clean shutdown and restart.  
+203. Implement a lightweight local wake-word engine with configurable wake phrase and false-activation controls.  
+204. Add explicit microphone indicator, mute switch, permission state and idle/listening/processing/speaking states.  
+205. Add local voice activity detection and speech capture after wake-word activation.  
+206. Add local multilingual speech-to-text evaluation for Hindi, English and Hinglish.  
+207. Add local text-to-speech voices, streaming playback, interruption and barge-in.  
+208. Support natural continuous conversations, follow-up references, clarifications and adaptive answer depth/style.  
+209. Add typed input and global hotkey fallback when microphone access is unavailable.  
+210. Build a Windows capability broker with typed schemas, risk classes, standing grants, revocation and audit events.  
+211. Add native app launch, close, focus, switch and process/window discovery under the owner account.  
+212. Add controlled keyboard/mouse and Windows UI Automation actions with target validation and visible feedback.  
+213. Add native filesystem search across owner-selected roots, with filters, indexing controls and cancellation.  
+214. Add natural-language local photo/gallery search using metadata, thumbnails and optional local visual indexing.  
+215. Add safe file preview, open, copy, move, rename and reversible organization workflows.  
+216. Add permissioned clipboard read/write and screenshot capture with visible activation and no silent retention.  
+217. Add screen understanding using local OCR first and optional vision reasoning when enabled.  
+218. Add browser automation that operates the owner's existing browser profile/session without bypassing login or access controls.  
+219. Add web search, page extraction, source comparison, freshness checks and citation-backed research reports.  
+220. Add spoken current-news briefings and user-requested topic research with background progress.  
+221. Add "ask this in ChatGPT" browser handoff through an existing signed-in session when available; report unavailable sessions honestly.  
+222. Add app-agnostic UI Automation workflows for already-installed applications; app-specific APIs remain optional accelerators.  
+223. Add communication-app workflows: locate a selected photo/contact, draft a message, preview the exact recipient and attachment, then confirm before sending.  
+224. Add personal memory for preferences, projects, recurring context and response style, with inspect/edit/export/delete controls.  
+225. Add durable task queue, checkpoints, pause/resume/cancel, restart recovery and duplicate-action protection.  
+226. Add task result verification, bounded retries, error recovery and clear completion reports.  
+227. Add user-defined autonomy profiles for reversible low-risk tasks and per-capability standing permissions.  
+228. Add fresh confirmation for external communication, sharing, deletion, overwrite, purchase, publishing and privileged system changes.  
+229. Add proactive reminders and scheduled research only when explicitly requested and easy to pause/revoke.  
+230. Add local knowledge search over approved documents and research archives with provenance.  
+231. Add local reasoning/model runtime evaluation against real tasks and the owner's hardware budget.  
+232. Route simple deterministic tasks locally; use local models where viable; use browser-based web research for fresh facts.  
+233. Add optional provider/API routing without making any provider, subscription or integration mandatory.  
+234. Add privacy controls for microphone, screen, clipboard, browser profile, files and network access.  
+235. Add local encrypted task/memory storage, export/backup and recovery tests.  
+236. Add resource manager for CPU, RAM, disk, microphone and model loading; idle mode must remain lightweight.  
+237. Add offline capability matrix and test wake word, speech, memory, files and deterministic tools without network.  
+238. Add signed installer/update path, safe rollback and startup recovery.  
+239. Run automated Windows behavior tests plus manual owner-laptop tests for wake word, app control, files, browser, audio and recovery.  
+240. Release the first Windows-native ORACLE milestone only when it works without an open browser and passes the owner-laptop acceptance checklist.
+
+**Phase 14 exit gate:** The owner can leave the laptop at the Windows desktop, call ORACLE by wake word, converse naturally, ask it to research the internet or operate permitted local apps/files, interrupt and redirect it, and have it complete recoverable multi-step tasks. The browser PWA is not required to remain open. No additional device or paid API is required for the local runtime and basic desktop-control foundation.
+
 ## 5. Version strategy
 
 Versions are product gates, not calendar promises.
@@ -394,13 +535,13 @@ Versions are product gates, not calendar promises.
 | Version | Definition |
 |---|---|
 | V0.x | Incremental foundation and feature development |
-| V1.0 | Reliable everyday assistant: conversation, Hindi/English voice, memory, research, safe basic tools, recovery and tested release |
-| V1.5 | Durable background tasks, stronger document intelligence and improved integrations |
-| V2.0 | Secure multi-device experience and optional local/offline intelligence |
-| V3.0 | Mature ecosystem with specialist agents and optional desk/pocket prototypes |
+| V1.0 | Windows-native always-available assistant: background runtime, local wake word, natural bilingual voice, adaptive conversation, native OS/file/app control, web research, memory, durable tasks, permission policies and owner-laptop validation |
+| V1.5 | Deeper local file/gallery intelligence, robust browser/app workflows, research workspaces and stronger offline capabilities |
+| V2.0 | Optional local/offline reasoning and, only after Windows stability, secure Android companion and cross-device continuity |
+| V3.0 | Specialist agents and optional desk/pocket prototypes; hardware remains optional |
 | V4.0 | Mature personal intelligence platform with hardened operations and supported hardware ecosystem |
 
-A version is not complete because the UI exists. Its acceptance criteria, automated tests, manual checks and release evidence must pass.
+A version is not complete because the UI exists. Its acceptance criteria, automated tests, manual checks and release evidence must pass. The Windows-native workstream (201–240) is the first delivery priority; Android, cloud sync, wearables and custom hardware are deferred and are not prerequisites for V1.0.
 
 ---
 
