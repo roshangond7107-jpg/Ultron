@@ -1,3 +1,16 @@
+# RESUME HERE — developer handover (2026-12-06)
+
+**Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
+
+- **Verified `main`:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216). ULTRON checks `47558833857`, Pages deploy `47558833784` and Pages build `47558833492` passed; PR #216 head `e8614ab0` also passed Browser smoke `47558557870` and Windows startup smoke `47558557820`.
+- **Local baseline (2026-12-06):** `npm.cmd test` 489/489, `sw:cache:check` `oracle-1b76dd009e85`, `pwa:check` 17/17, PDF.js/JSZip vendor checks pass.
+- **Open PRs:** 80 total (52 draft, 28 ready; 31 conflicting). Most are the old `b/...` stacked chain and are superseded by current `main`; do not merge them wholesale. See [HANDOVER.md](HANDOVER.md#6-open-pull-requests--do-not-merge-the-old-stack-wholesale).
+- **Next actions:** (1) audit/close the superseded PRs and record decisions; (2) dependency/CI hygiene (`@xmldom/xmldom` advisory, tracked lockfile, SHA-pinned Actions); (3) pick one clean-mainline feature: OCR or document summary/explain/read-aloud.
+- **Owner decisions:** branch-deletion approval, next-feature choice, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
+- **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `npm install` generates the vendored PDF.js/JSZip assets and an untracked `package-lock.json`; the repo does not track a lockfile, so `npm ci` currently fails.
+
+---
+
 # Current continuation checkpoint — 2026-12-05 (after PR #200)
 
 This checkpoint supersedes older notes below that say page-linked PDF chunks are pending.

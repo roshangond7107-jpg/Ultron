@@ -26,7 +26,8 @@ Both identities share the current browser's local workspace and command engine. 
 - Local Study Workspace for tasks, notes, timetable, reminders, exams and countdowns.
 - Flashcards and spaced-repetition review, mistake records, lesson records, quiz history and study-session tracking.
 - Revision planning, daily/weekly summaries and local backup/restore.
-- User-selected PDF viewing and page/bookmark metadata. PDF.js is not downloaded from the internet; text search and read-aloud remain unavailable until a reviewed local copy is added.
+- User-selected PDF viewing with locally vendored PDF.js, selectable-text extraction, progress and page bookmarks, source/page citations, and cancellation/partial-text handling. Read-aloud and OCR are not implemented.
+- Local import of DOCX, PPTX, multi-sheet XLSX, CSV/TSV and TXT/Markdown files into the local document library, plus table import/export and local knowledge search.
 - Study data is stored locally in this browser profile. It is not synced across devices.
 
 ### Privacy and offline behavior
@@ -85,7 +86,7 @@ External links and browser speech services may send the information needed for t
 ## Tests and release checks
 
 - Run the automated suite with `npm test`.
-- GitHub Actions runs the `ULTRON checks` workflow for pull requests targeting `main`.
+- GitHub Actions runs the `ULTRON checks` workflow for pull requests and main pushes, plus the Playwright browser smoke on pull requests.
 - Automated tests do not replace browser testing, screen-reader checks, phone-size layout checks, permission testing, offline reload testing or low-end-device performance measurements.
 - Before merging, follow [the last-good commit procedure](docs/LAST-GOOD.md) and the merge gates in [the backlog](docs/BACKLOG.md).
 
@@ -96,7 +97,8 @@ External links and browser speech services may send the information needed for t
 - [Beginner manual testing guide](docs/BEGINNER-TESTING.md)
 - [Prioritized task backlog](docs/BACKLOG.md)
 - [Branch cleanup inventory (approval required)](docs/BRANCH-CLEANUP-INVENTORY.md)
-- [Shared A/B handoff board](docs/HANDOFF.md)
+- [Developer handover brief (current)](docs/HANDOVER.md)
+- [Shared A/B handoff board (historical log)](docs/HANDOFF.md)
 - [API contract](docs/API-CONTRACT.md)
 - [Ownership boundaries](docs/OWNERSHIP.md)
 - [Test inventory](docs/TEST-INVENTORY.md)
