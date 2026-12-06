@@ -1,7 +1,7 @@
 # ORACLE / ULTRON — Prioritized Backlog
 
-**Backlog version:** 1.4  
-**Source of truth:** [Master Project Brief v2.0](MASTER-BRIEF-v2.0.md)  
+**Backlog version:** 1.5  
+**Source of truth:** [ORACLE Master Roadmap](ORACLE-MASTER-ROADMAP.md), with implementation facts governed by [STATUS](STATUS.md) and [HANDOVER](HANDOVER.md).  
 **Ownership:** ChatGPT in the current project conversation is the primary developer for all lanes, by the owner's instruction on 2026-12-04. A/B labels below remain historical task/dependency labels only; they no longer assign separate owners.  
 **Dependency rule:** Items marked `needs A-xxx` wait for the corresponding backend task to be integrated and verified. Build UI against a clearly labeled mock only when the task list permits it.
 
@@ -12,7 +12,77 @@
 - **P2 — Document and knowledge capabilities:** substantial user-facing capabilities with storage, performance and privacy dependencies.
 - **P3 — Advanced integrations and automation UX:** only after dependencies, permissions and safe confirmation flows are ready.
 
-Task checkboxes below reflect the latest inspected PR/repository state on 2026-12-04. A checked box means the task deliverable is implemented and documented, not necessarily merged; merge and manual verification are tracked separately. The order below preserves the owner's requested sequence: complete S tasks first, then B tasks in order.
+The legacy A/B/S task checkboxes below are historical and have not been fully reconciled against the 2026-12-06 main branch in this vision update. Do not infer current completion from an old note; verify each task against current code, tests and PR state before starting it. A checked legacy box is not proof of release readiness. The new W-series below is the current Windows-first priority.
+
+
+
+## Owner vision update — Windows-native personal assistant (2026-12-06)
+
+This priority block is the current product direction and takes precedence over older backlog sequencing that treats Android, cloud sync or third-party integrations as early prerequisites.
+
+**Product outcome:** ORACLE runs on the owner's existing Windows laptop as a native background assistant. It wakes locally, speaks naturally, understands multi-turn requests, researches the web, and operates the owner's own files, applications, browser session and user-level Windows environment. The browser PWA remains a dashboard/fallback, not a required always-open host.
+
+**No-integration default:** Do not require a service API, cloud account, paid provider, second device or custom hardware for the core assistant. Prefer Windows-native APIs, filesystem/process APIs, Windows UI Automation and controlled visible input. Use the owner's already signed-in app/browser session when asked to work in a website or application. Optional provider/app adapters may be added only when they materially improve a task and the owner chooses them.
+
+### P0 — Windows runtime and always-available voice
+
+- [ ] **W-001** Record the Windows-native architecture decision; preserve the current PWA/Node application and avoid a wholesale rewrite.
+- [ ] **W-002** Build a native Windows background host with login startup, system-tray controls, health state, graceful shutdown and restart.
+- [ ] **W-003** Add configurable local wake-word detection that works while the browser is closed.
+- [ ] **W-004** Add microphone privacy controls, visible listening states, local VAD and wake-triggered recording.
+- [ ] **W-005** Evaluate and add local Hindi/English/Hinglish speech-to-text with typed fallback.
+- [ ] **W-006** Add local text-to-speech, natural turn-taking, interruption and barge-in.
+- [ ] **W-007** Add adaptive conversation context: follow-up references, clarification, response depth/style changes and natural session continuity.
+- [ ] **W-008** Add a global hotkey and tray entry as wake-word fallbacks.
+
+### P0 — Native laptop control and local content
+
+- [ ] **W-009** Create a typed Windows capability broker with least-privilege scopes, risk classes, audit and revocation.
+- [ ] **W-010** Add app/process/window discovery, launch, focus, switch and close operations.
+- [ ] **W-011** Add validated Windows UI Automation and controlled keyboard/mouse actions.
+- [ ] **W-012** Add natural-language file search across user-selected folders, with index controls and cancellation.
+- [ ] **W-013** Add local gallery/photo search by filename, date, metadata and optional local visual similarity.
+- [ ] **W-014** Add previewable file open/copy/move/rename/organize operations with recovery.
+- [ ] **W-015** Add permissioned clipboard and screenshot workflows with visible activation.
+- [ ] **W-016** Add local OCR and screen-context understanding; optional online vision must disclose what leaves the laptop.
+- [ ] **W-017** Add safe Windows notifications, audio controls and supported user-level settings.
+
+### P0 — Browser, internet research and natural-language task execution
+
+- [ ] **W-018** Add browser automation over the owner's existing browser profile/session, without bypassing login or site controls.
+- [ ] **W-019** Add web search, page reading, source extraction, freshness checks, comparison and citations.
+- [ ] **W-020** Add multi-source research plans and structured reports for broad topics.
+- [ ] **W-021** Add spoken news briefings and spoken research results with follow-up deep dives.
+- [ ] **W-022** Add optional "ask ChatGPT" browser handoff using an already signed-in session; do not require API access.
+- [ ] **W-023** Add app-agnostic workflows for installed applications through local UI Automation; service APIs are optional, not required.
+- [ ] **W-024** Add local communication-app workflows for locating an attachment, drafting a message and previewing the exact recipient/content before confirmed send.
+
+### P1 — Memory, autonomy and resilient background tasks
+
+- [ ] **W-025** Add inspectable, editable, exportable and deletable local personal memory.
+- [ ] **W-026** Add adaptive preference memory for language, answer depth, explanation style and ongoing projects.
+- [ ] **W-027** Add durable background task queue, checkpoints, progress, pause/resume/cancel and restart recovery.
+- [ ] **W-028** Add result verification, bounded retries, duplicate-action protection and recovery reports.
+- [ ] **W-029** Add user-defined autonomy profiles and standing permission for reversible, low-risk local actions.
+- [ ] **W-030** Require fresh confirmation for sending/sharing, deletion/overwrite, purchases, publishing and privileged system changes.
+- [ ] **W-031** Add opt-in scheduled research/reminders and proactive notifications with pause/revoke controls.
+- [ ] **W-032** Add local knowledge search across approved documents and research archives with provenance.
+
+### P1 — Local intelligence, privacy and release readiness
+
+- [ ] **W-033** Benchmark local language models against actual tasks and the owner's laptop; no GPU or large-model requirement.
+- [ ] **W-034** Route deterministic actions locally, use local reasoning where practical, and use browser research for fresh internet facts.
+- [ ] **W-035** Keep provider APIs/subscriptions optional; no external provider is required for wake word, local files or basic Windows control.
+- [ ] **W-036** Add separate permissions and visible indicators for microphone, screen, clipboard, folders, browser and network.
+- [ ] **W-037** Add encrypted local task/memory storage, backup/export and restore verification.
+- [ ] **W-038** Add lightweight resource scheduling and an honest offline capability matrix.
+- [ ] **W-039** Add installer/update/rollback and reliable login startup.
+- [ ] **W-040** Complete automated Windows behavior tests and the owner's physical-laptop acceptance checklist before declaring V1.0.
+
+**Autonomy boundary:** low-risk, reversible, owner-authorised local actions may run without asking every time once the owner grants a standing policy. External communication, sharing, destructive changes and privileged operations still require a fresh preview and confirmation. Never bypass Windows security/UAC, extract credentials, hide activity or expose arbitrary shell execution to model output.
+
+**Deferred until Windows V1.0 is proven:** Android companion, account-based sync, wearables, ORACLE Desk/Pocket hardware, remote control and cloud-hosted orchestration. These are future options, not requirements for the current laptop-only project.
+
 
 ## P0 — S tasks (do first, in order)
 
