@@ -70,5 +70,16 @@ Keep software lightweight for the user's laptop. Prefer free/open-source options
 ## 17. Future requirement policy
 This is an evolving master blueprint, not a frozen specification. New ideas and features will be added as requirements. Before implementation, assess feasibility, dependencies, privacy, security, cost and compatibility. Do not silently remove existing requirements. Maintain a prioritised backlog and update versioned documentation.
 
+
+## 18. Major requirement: Human-like digital assistant
+
+The owner wants ORACLE to behave as a coherent, human-like digital assistant—not merely a chatbot or a set of disconnected integrations. ORACLE should combine natural Hindi/English/Hinglish conversation, voice input/output, user-approved visual context, reasoning, persistent user-controlled memory, planning, initiative, feedback-driven improvement and broad operation of the owner's own authorized laptop through a dedicated local runtime.
+
+The laptop is a first-class operating environment. The long-term goal is unified operation across supported applications, files and OS workflows using legitimate local interfaces and permissions—not bypassing OS security or accessing systems/data without authorization. The owner should be able to see, pause, stop and revoke activity. Sensitive, destructive, external or irreversible actions require preview and explicit confirmation; routine reversible actions may run within configured scopes.
+
+A paid AI API or subscription must not be mandatory for core functionality. Prefer local/open-source components, keep wake word, local commands, memory and computer automation independent of paid APIs, and make online/cloud reasoning optional with explicit approval and cost visibility. Local hardware limits must be measured and represented honestly.
+
+The detailed, versioned requirements and acceptance criteria are maintained in [ORACLE Human-Like Assistant Requirements](ORACLE-HUMAN-LIKE-ASSISTANT-REQUIREMENTS.md). This is a major product direction, not a claim that these capabilities are already implemented.
+
 ## Core principle
 One assistant. All connected devices. One shared intelligence. Secure, permission-based actions. Continuous expansion without rebuilding the core.

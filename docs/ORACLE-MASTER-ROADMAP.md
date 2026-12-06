@@ -675,4 +675,27 @@ ORACLE is operational only when the relevant release scope has evidence for:
 - Reproducible installation, automated tests and release rollback.
 - Clear privacy, cost and known-limitations documentation.
 
+
+## 11. Major product requirement — human-like digital assistant
+
+The owner has explicitly clarified that ORACLE should become a coherent digital assistant that behaves human-like through technology, rather than a chatbot with integrations attached. The detailed normative specification is [docs/ORACLE-HUMAN-LIKE-ASSISTANT-REQUIREMENTS.md](ORACLE-HUMAN-LIKE-ASSISTANT-REQUIREMENTS.md); the master project brief links to the same requirement.
+
+This direction extends, rather than replaces, the existing roadmap:
+- **Unified intelligence:** one core for identity, context, memory, reasoning, planning, task orchestration, tools and outcome verification.
+- **Human-like interaction:** natural turn-taking, voice, visual understanding when activated, Hindi/English/Hinglish, context awareness and consistent personality.
+- **First-class computer operation:** a dedicated local Windows runtime that can operate the owner's authorized laptop across supported applications and OS workflows using legitimate OS interfaces and scoped permissions. This is broader than a fixed set of integrations, but never means bypassing OS security or accessing unauthorized data.
+- **Autonomy:** graduated assist, prepare, supervised execution, scoped autonomy and background operation; visible status, pause, cancel, emergency stop and revocation.
+- **API independence:** no paid API or subscription is required for core operation. Local wake word, commands, memory and computer automation remain independent of paid cloud reasoning. Online/cloud capabilities are optional, consented and cost-visible.
+- **Truthful capability:** local model quality, latency and hardware constraints are benchmarked; no claim of consciousness or human-equivalent general intelligence.
+
+### Cross-phase roadmap interpretation
+
+- Phase 2–4: unify intent/context assembly, persistent provider-neutral memory, feedback and planning interfaces.
+- Phase 3: natural interruptible conversation and visible, user-activated visual context.
+- Phase 6–8: dedicated local computer runtime, broad but permission-scoped application/file workflows, durable orchestration and recovery.
+- Phase 9: local inference and offline command/voice/memory capabilities, benchmarked against the owner's actual hardware.
+- Phase 12–13: autonomy boundaries, prompt-injection defenses, auditability, emergency stop, permission revocation and acceptance testing.
+
+These are requirements to plan and implement incrementally. They are not completion claims and do not authorize unrestricted OS access, paid services or destructive actions.
+
 **North-star principle:** One personal assistant ecosystem. Multiple replaceable intelligence providers. User-owned memory and permissions. Connected devices only when secure. Continuous development that survives every AI usage limit.

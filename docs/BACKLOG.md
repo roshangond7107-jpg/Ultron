@@ -322,3 +322,23 @@ The following existing task PRs were checked against their exact head commits. E
 | B-040 | #54 | 47157744048 |
 
 The 25 audited deliverables cover mode-specific voice profiles, activity history, online/offline status, onboarding, accessibility, themes/text size, mobile layouts, safe settings backup, notification preferences, live voice transcript/cancel, transcript preview, voice picker, Hinglish evaluation corpus, push-to-talk/wake phrase, per-message language override, mixed-script command support, microphone fallback, voice help, Study Hub regression tests/module boundary, SM-2, flashcards from notes, mistake-to-flashcard links, weak-topic analytics and rule-based quizzes. PR #36 (B-017) was excluded because no successful check run was found. Stacked PRs #55–#59 were excluded because no checks were found on their current heads.
+
+
+## Major product requirement — Human-Like Digital Assistant (2026-12-06)
+
+**Status:** Requirement accepted and documented; implementation not started by this documentation change. See [ORACLE-HUMAN-LIKE-ASSISTANT-REQUIREMENTS.md](ORACLE-HUMAN-LIKE-ASSISTANT-REQUIREMENTS.md).
+
+Add the following dependency-aware work to future backlog grooming; do not mark complete until behavior tests and device evidence exist:
+
+- [ ] **HL-001 — Unified intelligence contract:** one provider-neutral core for identity, context, memory, planner, task manager, tools and outcome verification.
+- [ ] **HL-002 — Natural interaction:** interruptible voice, Hindi/English/Hinglish turn-taking and consistent personality across text/voice.
+- [ ] **HL-003 — Local runtime architecture:** design a dedicated Windows runtime that operates the owner's authorized laptop through legitimate OS interfaces; keep it separate from the PWA and enforce permissions at the runtime boundary.
+- [ ] **HL-004 — Broad computer operation:** support scoped application navigation, approved file/folder workflows, browser workflows, clipboard and screen context with visible activation and revocation.
+- [ ] **HL-005 — Autonomy controls:** implement assist, prepare, supervised, scoped-autonomous and background modes with preview, checkpoints, cancellation, emergency stop and audit history.
+- [ ] **HL-006 — API-independent core:** local wake word, local commands, memory and computer automation must not require a paid API; online/cloud reasoning remains optional and approval-gated.
+- [ ] **HL-007 — Local model and speech benchmarks:** measure memory, latency, accuracy and thermal/resource use on the owner's actual laptop before selecting runtimes/models.
+- [ ] **HL-008 — Durable agent execution:** persistent multi-step task state, restart recovery, bounded retries and verified outcomes.
+- [ ] **HL-009 — Trust and safety tests:** prompt injection, permission escalation, unauthorized file/app access, repeated actions, destructive actions and revocation tests.
+- [ ] **HL-010 — Human-like assistant acceptance suite:** end-to-end scenarios covering natural conversation, memory, planning, multi-app workflows, offline operation and honest failure reporting.
+
+**Priority/dependency note:** HL-001, HL-003 and HL-005 are architectural prerequisites. Do not attempt unrestricted OS takeover or a large rewrite. Preserve the current JavaScript PWA/Node.js stack, Study Hub and existing security boundaries; introduce the local runtime incrementally after design and behavior tests. No paid API, subscription or purchase without owner approval.

@@ -549,3 +549,11 @@ This audit excludes PR #36 (B-017) because no successful check run was found, an
 - Added an offline regression assertion in `tests/pwa-readiness.test.mjs`; `src/study/text-reader.js` is now included in the app-shell precache and the service-worker cache fingerprint was refreshed.
 - Added `docs/TEXT-MARKDOWN-READER.md`.
 - No merge has been performed. Required Node 20/22, PWA/cache, secret-scan, Chromium and Windows startup checks must pass on the final PR head before integration. Manual browser verification remains pending.
+
+
+## Documentation task — Human-Like Digital Assistant requirement (2026-12-06)
+
+- Added `docs/ORACLE-HUMAN-LIKE-ASSISTANT-REQUIREMENTS.md` as the detailed product requirement for ORACLE's human-like interaction, unified intelligence, owner-authorized laptop operation, graduated autonomy, API-independent core, local-first capability, safety and acceptance criteria.
+- Linked the requirement from `docs/MASTER-BRIEF-v2.0.md` and `docs/ORACLE-MASTER-ROADMAP.md`; added HL-001 through HL-010 planning items to `docs/BACKLOG.md`.
+- Documentation-only change on `agent/oracle-human-like-assistant-requirements`. No application code or runtime behavior changed; no tests or device behavior are claimed as verified by this task.
+- Resume: review the diff, run the repository's documentation/Markdown checks if available, then open a PR. Implementation should begin with unified-core and dedicated local-runtime design, not unrestricted OS access or a stack rewrite.
