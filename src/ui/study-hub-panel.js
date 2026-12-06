@@ -15,6 +15,7 @@ import { readDocxArchive } from "../study/docx-reader.js";
 import { readPptxArchive } from "../study/pptx-reader.js";
 import { readXlsxArchive } from "../study/xlsx-reader.js";
 import { readTextDocument } from "../study/text-reader.js";
+import { createApprovedFolderManager } from "../study/approved-folders.js";
 
 const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_OFFICE_FILE_BYTES = 25 * 1024 * 1024;
@@ -63,6 +64,8 @@ export function mountStudyHubPanel({
   loadJsZipImpl = loadJsZip,
   createOcrWorkerImpl = createLocalOcrWorker,
   rasterizePdfPageImpl = rasterizePdfPageForOcr,
+  folderManager = createApprovedFolderManager(),
+  showDirectoryPickerImpl = globalThis.showDirectoryPicker,
   DOMParserImpl = globalThis.DOMParser
 } = {}) {
   if (!mount || !study || !documentRef || mount.dataset.ready === "true") return null;
@@ -1594,8 +1597,70 @@ export function mountStudyHubPanel({
     }
   });
 
-  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, summarizeBtn, explainBtn, selectionFlashcardBtn, readAloudBtn, readAloudRate, readAloudPauseBtn, readAloudStopBtn, insightsStatus, insightsHost, ocrLabel, ocrLanguageSelect, ocrImageInput, ocrPdfPageBtn, ocrCancelBtn, ocrProgress, ocrStatus, savedDocumentsStatus, savedDocumentsHost, compareDocASelect, compareDocBSelect, compareDocsBtn, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus);
+  const folderLabel = el("p", {
+    textContent: "APPROVED FOLDERS · Search read-only folders granted via the File System Access API. Revoke access anytime."
+  });
+  const folderQueryInput = el("input", {
+    className: "ui-field",
+    placeholder: "Search approved folders (min 2 chars)…",
+    "aria-label": "Search approved folders"
+  });
+  const folderStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const approvedFoldersHost = el("div", { className: "study-approved-folders" });
+  const folderResultsHost = el("div", { className: "study-folder-results" });
+
+  async function refreshApprovedFolders() {
+    try {
+      const folders = await folderManager.listFolders();
+      approvedFoldersHost.replaceChildren(...folders.map(folder => {
+        const row = el("div", { className: "study-inline-form study-approved-folder" });
+        const name = el("span", { textContent: folder.name });
+        const revokeBtn = button("REVOKE FOLDER", "drawer-action", async () => {
+          await folderManager.revokeFolder(folder.id);
+          folderResultsHost.replaceChildren();
+          folderStatus.textContent = `Revoked access to ${folder.name}.`;
+          await refreshApprovedFolders();
+        });
+        row.append(name, revokeBtn);
+        return row;
+      }));
+      if (!folders.length && !folderStatus.textContent) {
+        folderStatus.textContent = "No approved folders yet.";
+      }
+    } catch {
+      approvedFoldersHost.replaceChildren();
+    }
+  }
+
+  const addFolderBtn = button("ADD APPROVED FOLDER", "drawer-action", async () => {
+    try {
+      const folder = await folderManager.requestFolder({ showDirectoryPicker: showDirectoryPickerImpl });
+      folderStatus.textContent = `Approved read-only access to ${folder.name}.`;
+      await refreshApprovedFolders();
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+      folderStatus.textContent = error?.message || "Could not approve this folder.";
+    }
+  });
+  const searchFoldersBtn = button("SEARCH FOLDERS", "drawer-action", async () => {
+    try {
+      const result = await folderManager.search(folderQueryInput.value);
+      folderResultsHost.replaceChildren(...result.matches.map(match =>
+        el("p", { textContent: `${match.folderName}/${match.relativePath} (${match.matchType}) · ${match.snippet}` })
+      ));
+      folderStatus.textContent = result.matches.length
+        ? `Found ${result.matches.length} match(es) across ${result.filesScanned} file(s).` +
+          (result.limitReached ? " Scan cap reached." : "")
+        : `No matches found across ${result.filesScanned} scanned file(s).`;
+    } catch (error) {
+      folderResultsHost.replaceChildren();
+      folderStatus.textContent = error?.message || "Could not search approved folders.";
+    }
+  });
+
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, summarizeBtn, explainBtn, selectionFlashcardBtn, readAloudBtn, readAloudRate, readAloudPauseBtn, readAloudStopBtn, insightsStatus, insightsHost, ocrLabel, ocrLanguageSelect, ocrImageInput, ocrPdfPageBtn, ocrCancelBtn, ocrProgress, ocrStatus, savedDocumentsStatus, savedDocumentsHost, compareDocASelect, compareDocBSelect, compareDocsBtn, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus, folderLabel, addFolderBtn, folderQueryInput, searchFoldersBtn, folderStatus, approvedFoldersHost, folderResultsHost);
   void refreshSavedDocuments();
+  void refreshApprovedFolders();
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
   const backupBtn = button(study.backupReminderDue() ? "BACKUP REMINDER · EXPORT NOW" : "EXPORT STUDY BACKUP", "drawer-action", () => {
