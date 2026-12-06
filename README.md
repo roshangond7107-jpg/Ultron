@@ -51,10 +51,10 @@ Some of these capabilities are being developed in separate pull requests. Review
 
 ## Run locally on Windows
 
-**Requirements:** Node.js 20 LTS or newer and npm.
+**Requirements:** Node.js 22 LTS or newer and npm.
 
 1. Download or clone this repository into a normal folder in your Windows user profile (avoid `Program Files` and cloud-synced folders while testing).
-2. Install Node.js 20 LTS or newer.
+2. Install Node.js 22 LTS or newer (Node 22 and Node 24 are what CI tests).
 3. Double-click `SETUP-ORACLE.bat` once to install dependencies and run the automated tests.
 4. Double-click `START-ORACLE.bat`. It starts the local ORACLE server, then starts the local Windows helper when its files are present, waits for their health checks, and opens the browser.
 5. Keep the minimized **ORACLE Server** and **Windows Helper** windows open while using the app.

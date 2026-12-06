@@ -3,9 +3,9 @@
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
 - **Verified `main`:** `a5177ed4...` ("fix(deps): track lockfile and patch xmldom advisory", PR #219). ULTRON checks `47614214754`, Pages deploy `47614214828` and Pages build `47614214342` passed; PR #219 head passed Browser smoke `47614113649`. The ORACLE 3.0 app checkpoint is `244fe68`; `7cdaf9c` added the master roadmap.
-- **Local baseline (2026-12-06):** clean `npm.cmd ci` succeeds; `npm.cmd test` 492/492; `sw:cache:check` `oracle-1b76dd009e85`; `pwa:check` 17/17; PDF.js/JSZip vendor checks pass; `npm audit` 0 vulnerabilities.
+- **Local baseline (2026-12-06):** clean `npm.cmd ci` succeeds; `npm.cmd test` 494/494; `sw:cache:check` `oracle-1b76dd009e85`; `pwa:check` 17/17; PDF.js/JSZip vendor checks pass; `npm audit` 0 vulnerabilities.
 - **Open PRs:** 80 total (52 draft, 28 ready). Most are the old `b/...` stacked chain and are superseded by current `main`; do not merge them wholesale. Mergeability is computed lazily, so re-check each candidate. See [HANDOVER.md](HANDOVER.md#6-open-pull-requests--do-not-merge-the-old-stack-wholesale).
-- **Next actions:** (1) audit/close the superseded PRs and record decisions; (2) CI hardening — SHA-pin Actions and move off Node-20-based action majors; (3) pick one clean-mainline feature: OCR or document summary/explain/read-aloud.
+- **Next actions:** (1) audit/close the superseded PRs and record decisions; (2) enable Dependabot for npm and Actions so pins stay fresh; (3) pick one clean-mainline feature: OCR or document summary/explain/read-aloud.
 - **Owner decisions:** branch-deletion approval, next-feature choice, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
 - **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `package-lock.json` is tracked, so use `npm ci` for a clean install; `npm install` is only for intentional dependency changes.
 
@@ -19,6 +19,16 @@
 - Added `tests/dependency-lockfile.test.mjs`: lockfile/root-manifest agreement, patched xmldom minimum, and no workflow may bypass the lockfile for the project install.
 - Local: 492/492 tests, cache check and PWA 17/17 pass. Merged as `a5177ed`; post-merge ULTRON checks `47614214754`, Pages deploy `47614214828` and Pages build `47614214342` passed.
 - Remaining CI follow-up: actions are still tag-pinned and warn about Node 20 support; SHA-pinning is the next hygiene task.
+
+---
+
+## 2026-12-06 — CI hardening: SHA-pinned actions, Node 22/24 matrix (PR #221)
+
+- Pinned every workflow action to a full commit SHA with a `# vX.Y.Z` comment: `checkout` v7.0.1, `setup-node` v7.2.0, `configure-pages` v6.0.0, `upload-pages-artifact` v5.0.0, `deploy-pages` v5.0.1, `upload-artifact` v7.0.2, `browser-actions/setup-chrome` v2.2.0. All action runtimes are Node 24 or composite, so the runner deprecation warnings are gone.
+- Unit matrix moved from Node 20/22 to Node 22/24; Node 20 is end-of-life and the local Node 26 run still passes.
+- Added `tests/ci-action-pinning.test.mjs`: every `uses:` must be a 40-hex SHA with a version comment, and floating `@vN` references fail the suite. Updated `tests/pages-workflow.test.mjs` and `tests/ci-runtime-matrix.test.mjs` to the new pins.
+- Docs/README now state Node 22+ locally and list Dependabot pin refresh as the remaining follow-up.
+- Local: 494/494 tests pass.
 
 ---
 

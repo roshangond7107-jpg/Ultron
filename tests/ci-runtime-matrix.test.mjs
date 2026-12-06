@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const workflow = await readFile(new URL("../.github/workflows/test.yml", import.meta.url), "utf8");
 
 test("required unit workflow tests both supported Node.js major versions", () => {
-  assert.match(workflow, /node-version: \[20, 22\]/);
+  assert.match(workflow, /node-version: \[22, 24\]/);
   assert.match(workflow, /matrix\.node-version/);
 });
 
