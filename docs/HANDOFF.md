@@ -2,10 +2,10 @@
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `65f04ec...` ("build(changelog): automate merged PR entries in CHANGELOG.md (B-102)", PR #236), sitting on `94874e9` (PR #235, scoped permission decision log + confirmed clear-all), `ca7ea51` (PR #234, speech-output timer polling fix), `d8f8081` (PR #233, document comparison), `f17e1b0` (PR #232, selection flashcards), `7af198c` (PR #231, local English/Hindi OCR), `c883faf` (PR #229, read-aloud), and `80b32bd` (PR #225, Dependabot).
-- **Local baseline (2026-12-06):** `npm.cmd test` 530/530; `sw:cache:check` `oracle-68c5a2b257b7`; `pwa:check` 17/17; PDF.js/JSZip/OCR vendor checks pass; `npm audit` 0 vulnerabilities.
-- **Open PRs:** 0 (PR #23 closed as superseded with branch preserved; Dependabot #226-#228 closed due to vendor-pinned versions).
-- **Next actions:** (1) execute branch cleanup once `docs/BRANCH-CLEANUP-INVENTORY.md` is approved; (2) add PWA service-worker update prompt (`sw.js` + client banner); (3) continue remaining backlog tasks (study dashboard/planner/backups, approved folder search B-062/B-063, orchestrator/AI provider integrations).
+- **Verified `main`:** `93604a9...` ("feat(security): add bounded API rate limiting and threat model (A-007, A-014)", PR #241), sitting on `5b9063a` (PR #240, approved folder search & revocation), `8f29e1c` (PR #239, PWA update prompt banner), `4bcbc20` (PR #238, changelog workflow fix), `1764099` (PR #237), `65f04ec` (PR #236), `94874e9` (PR #235), `ca7ea51` (PR #234), `d8f8081` (PR #233), `f17e1b0` (PR #232), `7af198c` (PR #231), `c883faf` (PR #229), and `80b32bd` (PR #225).
+- **Local baseline (2026-12-06):** `npm.cmd test` 540/540; `sw:cache:check` `oracle-6064f105d11e`; `pwa:check` 17/17; PDF.js/JSZip/OCR vendor checks pass; `npm audit` 0 vulnerabilities.
+- **Open PRs:** 0. Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` were deleted on `origin`; remaining closed-unmerged refs await a fresh inventory audit.
+- **Next actions:** (1) owner decision before altering auth/encryption defaults (`A-006` per-install API token, `A-009` encryption at rest); (2) Study Hub overview, exam planner, and versioned backups (`B-033`, `B-034`, `B-045`); (3) orchestrator/AI provider tasks (`A-032`–`A-035`, `A-056`–`A-068`) or fresh branch inventory cleanup.
 - **Owner decisions:** branch-deletion approval, next-feature choice, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
 - **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `package-lock.json` is tracked, so use `npm ci` for a clean install; `npm install` is only for intentional dependency changes.
 
