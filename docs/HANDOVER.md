@@ -3,7 +3,7 @@
 **Snapshot date:** 2026-12-06
 **Repository:** `roshangond7107-jpg/Ultron`
 **Branch:** `main`
-**Verified commit:** `a5177ed4...` ("fix(deps): track lockfile and patch xmldom advisory", PR #219)
+**Verified commit:** `9689465...` ("ci: pin actions to commit SHAs and test Node 22/24", PR #221)
 **Baseline app checkpoint:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216)
 **App version:** `0.8.0`
 
@@ -25,7 +25,9 @@ Local verification on 2026-12-06:
 
 GitHub evidence on the current main:
 
-- `a5177ed`: ULTRON checks run `47614214754` passed, Pages deploy `47614214828` and Pages build `47614214342` passed.
+- `9689465`: ULTRON checks run `47614970557`, Pages deploy `47614970596` (including the Lighthouse audit) and Pages build `47614969838` passed using the new SHA-pinned actions.
+- `a5177ed`: ULTRON checks run `47614214754`, Pages deploy `47614214828` and Pages build `47614214342` passed.
+- PR #221 head `8e3325b`: ULTRON checks `47614875676` (Node 22/24 + `test` + secret scan), Browser smoke `47614875725`, Windows startup `47614875735` and Windows helper `47614875695` passed.
 - PR #219 head `9bebb14`: ULTRON checks `47614113667` and Browser smoke `47614113649` passed.
 - PR #218 (`7cdaf9c`, roadmap docs) and PR #217 (`04eb907`, handover docs) also passed ULTRON checks and Pages deployments.
 
@@ -96,25 +98,26 @@ Currently in `main`:
 
 Snapshot on 2026-12-06: **80 open PRs** — 52 draft, 28 ready. GitHub reports mergeability lazily, so the API may show `UNKNOWN`; re-check a specific PR before acting.
 
-Almost all of them are the old 2026-12-03 stacked chain rooted at PR #54 and built on `b/...` branches, not on `main`. They were written before the current reader, knowledge, voice and UI work landed. Many are now superseded by different implementations on main. Merging or cherry-picking them wholesale would reintroduce conflicts and duplicate features.
+The full audit is in [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md). In short: **76 of 80 are the 2026-12-03 `b/...` stacked chain** rooted at PR #54. Twenty-nine of them target `main` and carry the whole accumulated chain (`+1392/-914` up to `+3735/-932`); the other 47 target another `b/...` branch, so "mergeable" only means clean against their parent. Do not merge any of them.
 
-Current `main`-targeted PRs worth individual review:
+The four current-main PRs and the visibly useful stack heads are assessed individually:
 
-| PR | State | Note |
+| PR | State | Triage result |
 |---|---|---|
-| #214 | draft, mergeable | Android browser/PWA verification gates; docs-like gate definition |
-| #212 | draft | PWA update prompt; re-check mergeability before review |
-| #189 | ready | CSV/XLSX export; main already has the hardened export core from #191 — audit before keeping |
-| #142 | ready, mergeable | Optional OpenCode multi-AI workflow docs |
-| #19 | draft, mergeable | Historical `index.html` audit/plan |
-| #128 / #129 | draft, mergeable | Stacked on `b/B-100`; changelog and Lighthouse handoff docs |
-| #132 | draft, mergeable | PDF-selection flashcards, stacked on an old document branch |
+| #214 | draft | Premature: gates for an unimplemented Android companion. Hold or close. |
+| #212 | draft | Real missing feature, but built on the retired PDF UI/cache layout. Rebuild fresh if wanted. |
+| #189 | ready | Duplicate: CSV/XLSX export already ships in `study-hub-panel.js` + `spreadsheet-export.js`. Close. |
+| #142 | ready | OpenCode workflow docs conflict with the roadmap constitution. Likely close. |
+| #19 | draft | Obsolete plan against the pre-ORACLE-3.0 `index.html`. Close. |
+| #128 | draft | Changelog automation is genuinely absent, but the workflow needs rebasing and SHA pins first. |
+| #129 | draft | Obsolete handoff request. Close. |
+| #132 | draft | Patches the retired `premium-dashboard.js` PDF UI. Idea is worth a fresh port; close as-is. |
 
 Recommended PR policy:
 
-1. Audit each candidate against current `main` before touching it.
-2. Close superseded PRs; do not delete their branches until the owner approves the branch inventory.
-3. For missing features (OCR, paragraph explainer/summary, read-aloud), write a fresh clean-mainline branch instead of merging the old stack.
+1. Audit each candidate against current `main` before touching it; the detailed evidence is in [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md).
+2. Close superseded PRs with a one-line note; do not delete their branches until the owner approves the branch inventory.
+3. For missing features (OCR, paragraph explainer/summary, read-aloud, update prompt, changelog), write a fresh clean-mainline branch instead of merging the old stack.
 4. Never merge a draft, conflicting or failing PR.
 
 ## 7. Known gaps and risks
@@ -128,13 +131,13 @@ Recommended PR policy:
 
 ## 8. Next three tasks
 
-1. **Triage the 80 open PRs.** Audit the main-targeted set (#214, #212, #189, #142, #19, #128/#129, #132) against current `main`, close superseded work with a note, and record the decision in `HANDOFF.md`. Do not delete branches without approval.
+1. **Get owner approval on the close list.** The audit in [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md) recommends closing the 76-PR `b/...` stack plus superseded singles (#189, #129, #19, #212, #142, #214 if not wanted). Close with a note only after approval; do not delete branches.
 2. **Automate pin refresh.** Enable Dependabot for npm and GitHub Actions (or a scheduled bump job) so SHA pins and the lockfile do not silently age; keep the workflow-install check green.
 3. **Next feature, cleanly ported.** Choose either local OCR (English/Hindi, with size/page limits) or document summary/explain/read-aloud. Build on current `main`, add behavior tests, and keep the old PRs closed as superseded.
 
 ## 9. Decisions needed from the owner
 
-- Approve closing the superseded PRs and deleting the merged/duplicate branches (a per-branch inventory is required first).
+- Approve the close list in [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md) (76 `b/...` PRs plus superseded singles), and later the branch-deletion inventory.
 - Choose the next feature: OCR vs. summary/explain/read-aloud.
 - Provide provider credentials only if live AI validation is required; paid API use needs explicit approval.
 - Rotate the local Windows helper pairing token.
