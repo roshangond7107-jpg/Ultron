@@ -3,7 +3,7 @@
 **Snapshot date:** 2026-12-06
 **Repository:** `roshangond7107-jpg/Ultron`
 **Branch:** `main`
-**Verified commit:** `65f04ec...` ("build(changelog): automate merged PR entries in CHANGELOG.md (B-102)", PR #236)
+**Verified commit:** `93604a9...` ("feat(security): add bounded API rate limiting and threat model (A-007, A-014)", PR #241)
 **Baseline app checkpoint:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216)
 **App version:** `0.8.0`
 
@@ -16,8 +16,8 @@ Local verification on 2026-12-06:
 | Check | Result |
 |---|---|
 | `npm.cmd ci --no-audit --no-fund` | **pass** — clean install, 17 packages, postinstall regenerates vendor assets |
-| `npm.cmd test` | **530 passed, 0 failed** |
-| `npm.cmd run sw:cache:check` | **pass** — `oracle-68c5a2b257b7` |
+| `npm.cmd test` | **540 passed, 0 failed** |
+| `npm.cmd run sw:cache:check` | **pass** — `oracle-6064f105d11e` |
 | `npm.cmd run pwa:check` | **17/17 pass** |
 | `npm.cmd run vendor:pdfjs:check` | **pass** — PDF.js 4.10.38 |
 | `npm.cmd run vendor:jszip:check` | **pass** — JSZip 3.10.1 |
@@ -88,9 +88,9 @@ Currently in `main`:
 - ORACLE/ULTRON identities, mode switching, approval centre, scoped permission decision log (`action`, `scope`, `decision`, `timestamp`) with two-step confirmed clear-all, emergency lock, and per-command permissions.
 - Bilingual English/Hindi/Hinglish voice commands and replies, wake phrase, barge-in, command review, per-mode voices.
 - Optional AI gateway with OpenAI-compatible, Anthropic, Gemini and Grok adapters, task routing, per-provider model-bound consent. No live provider call has been validated.
-- PWA shell, offline mode, content-fingerprinted service-worker cache, Pages deployment and Lighthouse workflow.
+- PWA shell, offline mode, content-fingerprinted service-worker cache, explicit update-available banner (`ORACLE_SKIP_WAITING`), Pages deployment and Lighthouse workflow.
 - Study Hub with tasks, notes, timetable, reminders, exams, flashcards/SM-2, mistakes, quizzes, sessions, planning, analytics and backups.
-- Local readers for PDF (text extraction, progress, cancellation, citations, bookmarks), DOCX/PPTX text, multi-sheet XLSX, CSV/TSV, TXT/Markdown, and local bilingual Tesseract OCR (English & Hindi for images <=10 MB and scanned PDF pages <=1.5x / 8 MP with heuristic quality indicator).
+- Local readers for PDF (text extraction, progress, cancellation, citations, bookmarks), DOCX/PPTX text, multi-sheet XLSX, CSV/TSV, TXT/Markdown, local bilingual Tesseract OCR (English & Hindi for images <=10 MB and scanned PDF pages <=1.5x / 8 MP with heuristic quality indicator), and read-only approved folder search/revocation (`B-062`/`B-063`).
 - Local document study aids: extractive five-sentence summary, explain-selection (key terms, definition sentences, related sentences) with page labels, selection-to-flashcard creation with provenance, section-by-section document comparison, and local document/selection read-aloud with speed control (`0.85x`-`1.5x`) and pause/resume/stop, computed entirely on-device with no AI model.
 - Local knowledge search (BM25 lexical plus optional embeddings), source/truth-state schema, and a knowledge dashboard integration.
 - Task journal and bounded progress events; the task orchestrator is still synchronous and approval-gated.
@@ -100,7 +100,7 @@ Currently in `main`:
 
 ## 6. Open pull requests
 
-Snapshot on 2026-12-06: **0 open PRs** (PR #23 closed as superseded by `src/ui/approval-center.js` and `src/security/permissions.js`, branch `b/B-003-permission-prompt` retained; Dependabot PRs #226-#228 closed as vendor-pinned/failing CI).
+Snapshot on 2026-12-06: **0 open PRs**. Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` from [`BRANCH-CLEANUP-INVENTORY.md`](BRANCH-CLEANUP-INVENTORY.md) were deleted; remaining closed-unmerged branches await a fresh inventory audit.
 
 The audit that drove the closures is [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md). In short: 76 of the former 80 were the 2026-12-03 `b/...` stacked chain rooted at PR #54, with cumulative diffs up to `+3735/-932`; merging any would have imported the whole chain.
 
@@ -113,7 +113,7 @@ PR policy:
 
 ## 7. Known gaps and risks
 
-- **Not implemented:** durable background task queue with restart recovery, account pairing/sync, Android companion, wearables, live external provider validation, PWA update prompt banner, approved-folder File System Access search (`B-062`/`B-063`). Document summary/explain is local and extractive; it does not paraphrase or answer questions.
+- **Not implemented:** durable background task queue with restart recovery, account pairing/sync, Android companion, wearables, live external provider validation, per-install gateway token (`A-006`), local storage encryption at rest (`A-009`). Document summary/explain is local and extractive; it does not paraphrase or answer questions.
 - **CI hardening:** every workflow action is pinned to a full commit SHA with a `# vX.Y.Z` comment, enforced by `tests/ci-action-pinning.test.mjs`. The unit matrix runs Node 22 and 24. Remaining follow-up: enable Dependabot (or a scheduled job) to refresh pinned action SHAs, because pins do not update themselves.
 - **Security follow-up:** the owner must delete any old local `agents/windows/pairing-token` and restart the helper to generate a fresh token. Repository CI cannot do this.
 - **Branch cleanup:** 1 open PR (#23, decision pending) and many stale branches; branch deletion still requires explicit owner approval under `AGENTS.md`.
@@ -122,9 +122,9 @@ PR policy:
 
 ## 8. Next three tasks
 
-1. **Branch cleanup.** Execute `docs/BRANCH-CLEANUP-INVENTORY.md` deletions once approved.
-2. **PWA update prompt.** Notify controlled clients when an updated service worker is waiting instead of silent `skipWaiting()`.
-3. **Remaining Study & Security backlog.** Approved folder search (`B-062`/`B-063`), Study overview/planner/versioned backups, and security hardening (`A-006`, `A-007`, `A-009`).
+1. **Auth/encryption decisions (`A-006`, `A-009`).** Review whether to enable a per-install API token on the local gateway and local storage encryption at rest.
+2. **Study Hub polish (`B-033`, `B-034`, `B-045`).** Study overview, exam planner auto-scheduling, and versioned backup migration tests.
+3. **Orchestrator & providers (`A-032`–`A-035`, `A-056`–`A-068`).** Multi-step async orchestrator and provider validation (live API use requires owner keys/approval).
 
 ## 9. Decisions needed from the owner
 
