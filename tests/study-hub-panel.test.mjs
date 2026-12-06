@@ -644,3 +644,43 @@ test("Study Hub runs local image OCR and PDF page OCR, saving results to the doc
   assert.equal(savedPdf.pages[0].text, "Scanned PDF page two text.");
   assert.ok(terminatedCount >= 2, "OCR worker must terminate after each job");
 });
+
+test("Study Hub creates a flashcard with document and page provenance from selected PDF text", async () => {
+  const documents = memoryDocumentStore();
+  const pages = [
+    { pageNumber: 1, text: "Mitochondria produce cellular ATP through oxidative phosphorylation." },
+    { pageNumber: 2, text: "Chloroplasts capture light energy for photosynthesis." }
+  ];
+  await documents.save({
+    id: "doc-bio-flash",
+    name: "cell-bio.pdf",
+    fileType: "pdf",
+    text: pages.map(p => p.text).join("\n\n"),
+    pages,
+    pageCount: 2,
+    pagesExtracted: 2,
+    complete: true
+  });
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000, documentStore: documents });
+  const mount = new FakeNode("div");
+  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), confirmAction: () => true });
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  const open = mount.findAll(node => node.tagName === "BUTTON" && node.textContent === "OPEN SAVED TEXT")[0];
+  await Promise.all(open.handlers.click.map(handler => handler()));
+
+  const output = mount.findAll(node => node.getAttribute("aria-label") === "Extracted PDF text")[0];
+  const selected = "Chloroplasts capture light energy for photosynthesis.";
+  output.selectionStart = output.value.indexOf(selected);
+  output.selectionEnd = output.selectionStart + selected.length;
+
+  const makeCard = mount.findAll(node => node.tagName === "BUTTON" && node.textContent === "FLASHCARD FROM SELECTION")[0];
+  assert.ok(makeCard, "FLASHCARD FROM SELECTION button should exist");
+  await Promise.all(makeCard.handlers.click.map(handler => handler()));
+
+  const cards = study.flashcards.list();
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0].topic, "cell-bio.pdf");
+  assert.match(cards[0].front, /\[cell-bio\.pdf · p\. 2\]/);
+  assert.match(cards[0].back, /Chloroplasts capture light energy/);
+});
