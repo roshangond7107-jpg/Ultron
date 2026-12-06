@@ -7,11 +7,11 @@ on:
 
 permissions:
   contents: write
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   changelog:
-    if: github.event.pull_request.merged == true
+    if: github.event.pull_request.merged == true && !startsWith(github.head_ref, 'chore/changelog-')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -22,14 +22,21 @@ jobs:
           node-version: 22
       - name: Record merged PR in CHANGELOG.md
         run: node scripts/update-changelog.mjs
-      - name: Commit changelog update if changed
+      - name: Open changelog PR if changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if git diff --quiet CHANGELOG.md; then
             echo "CHANGELOG.md already up to date."
             exit 0
           fi
+          branch="chore/changelog-${{ github.event.pull_request.number }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
           git add CHANGELOG.md
-          git commit -m "docs(changelog): record PR #${{ github.event.pull_request.number }} [skip ci]"
-          git push origin main
+          git commit -m "docs(changelog): record PR #${{ github.event.pull_request.number }}"
+          git push origin "$branch"
+          if ! gh pr create --base main --head "$branch" --title "docs(changelog): record PR #${{ github.event.pull_request.number }}" --body "Automated changelog update for merged PR #${{ github.event.pull_request.number }}."; then
+            echo "Note: Enable 'Allow GitHub Actions to create and approve pull requests' to open changelog PRs automatically; branch $branch is pushed."
+          fi
