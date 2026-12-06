@@ -722,3 +722,47 @@ test("Study Hub compares two saved documents by section locally", async () => {
   assert.match(rows, /entropy/);
   assert.match(rows, /thermo-a\.pdf \(p\. 1\) ↔ thermo-b\.md \(section 1\)/);
 });
+
+test("Study Hub approves, searches, and revokes a read-only local folder", async () => {
+  const { createApprovedFolderManager } = await import("../src/study/approved-folders.js");
+  const folderManager = createApprovedFolderManager({ indexedDB: null });
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000, documentStore: memoryDocumentStore() });
+  const mount = new FakeNode("div");
+  const fakeDir = {
+    kind: "directory",
+    name: "Lectures",
+    queryPermission: async () => "granted",
+    values: async function* () {
+      yield {
+        kind: "file",
+        name: "optics.md",
+        getFile: async () => ({ name: "optics.md", size: 42, text: async () => "Snell law governs refraction across media." })
+      };
+    }
+  };
+
+  mountStudyHubPanel({
+    mount,
+    study,
+    documentRef: fakeDocument(),
+    confirmAction: () => true,
+    folderManager,
+    showDirectoryPickerImpl: async () => fakeDir
+  });
+
+  const addBtn = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "ADD APPROVED FOLDER")[0];
+  await Promise.all(addBtn.handlers.click.map(h => h()));
+  assert.equal((await folderManager.listFolders()).length, 1);
+
+  const searchInput = mount.findAll(n => n.getAttribute("aria-label") === "Search approved folders")[0];
+  searchInput.value = "refraction";
+  const searchBtn = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SEARCH FOLDERS")[0];
+  await Promise.all(searchBtn.handlers.click.map(h => h()));
+
+  const results = mount.findAll(n => n.className === "study-folder-results")[0];
+  assert.match(results.children[0].textContent, /Lectures\/optics\.md \(content\)/);
+
+  const revokeBtn = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "REVOKE FOLDER")[0];
+  await Promise.all(revokeBtn.handlers.click.map(h => h()));
+  assert.equal((await folderManager.listFolders()).length, 0);
+});
