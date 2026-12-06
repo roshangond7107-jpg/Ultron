@@ -21,6 +21,6 @@
     "pdfjs-dist": "4.10.38"
   },
   "devDependencies": {
-    "@xmldom/xmldom": "0.8.15"
+    "@xmldom/xmldom": "0.9.12"
   }
 }
