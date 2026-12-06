@@ -1,15 +1,15 @@
-# Current verified baseline — 2026-12-06 (after PR #229)
+# Current verified baseline — 2026-12-06 (after PR #236)
 
 This checkpoint supersedes the 2026-12-05 checkpoints below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
 
-- Verified `main`: `c883faf6931d1e0ff9a6527dc382e606784f2620` ("feat: add local document read-aloud controls in Study Hub", PR #229). PR #229 head `6c97634` passed `test-runtime (22)`, `test-runtime (24)`, `test`, `secret-scan`, `chromium-smoke`, and `windows-startup`.
-- Preceding commits on this baseline: `80b32bd` configures Dependabot for npm and GitHub Actions SHA pins (PR #225); `d19f501` refreshes handover docs (PR #224); `f596bd5` adds local document summary and explain-selection (PR #223); `b311764` records the open-PR audit (PR #222); `9689465` pins workflow actions to full commit SHAs (PR #221); `a5177ed` tracks the lockfile (PR #219); `7cdaf9c` adds [`ORACLE-MASTER-ROADMAP.md`](ORACLE-MASTER-ROADMAP.md) (PR #218); `244fe68` delivers ORACLE 3.0 (PR #216).
-- Local verification on 2026-12-06: `npm.cmd ci` from clean succeeds, `npm.cmd test` 511/511, `sw:cache:check` `oracle-840a1134b1d4`, `pwa:check` 17/17, PDF.js/JSZip vendor checks pass.
-- Main now includes: ORACLE 3.0 conversation workspace and UI 2.0; voice assistant; multi-provider AI gateway with per-model consent; approvals and emergency lock; PWA/offline release gates; Study Hub; local PDF (extraction, progress, citations, bookmarks), DOCX/PPTX, multi-sheet XLSX, CSV/TSV and TXT/Markdown readers; local extractive document summary, explain-selection, and read-aloud controls; local knowledge search; task journal and progress events; tracked lockfile, `npm ci` installs, and Dependabot automation.
-- Still missing or unverified: OCR, document summarisation beyond extractive scoring (no paraphrase/Q&A), durable background queue/recovery, account pairing/sync, Android companion, wearables, live external provider calls, and physical owner-device checks.
-- Open PRs: PR #23 was closed as superseded (`b/B-003-permission-prompt` retained). Dependabot opened PRs #226-#228 (`jszip`, `pdfjs-dist`, `@xmldom/xmldom`).
+- Verified `main`: `65f04eca6abbc1c0f1a70b81eb2326de7c4de9b5` ("build(changelog): automate merged PR entries in CHANGELOG.md (B-102)", PR #236). PR #236 head `6c67601` passed `test-runtime (22)`, `test-runtime (24)`, `test`, `secret-scan`, and `chromium-smoke`.
+- Preceding commits on this baseline: `94874e9` adds scoped permission decision log + confirmed clear-all (PR #235); `ca7ea51` eliminates timer flakiness in `speech-output.test.mjs` (PR #234); `d8f8081` adds section-by-section document comparison (PR #233); `f17e1b0` adds selection flashcards with provenance (PR #232); `7af198c` adds local English/Hindi Tesseract OCR and passes Pages + Lighthouse (PR #231); `6978afc` refreshes handover docs (PR #230); `c883faf` adds Study Hub read-aloud (PR #229); `80b32bd` configures Dependabot (PR #225).
+- Local verification on 2026-12-06: `npm.cmd test` 530/530, `sw:cache:check` `oracle-68c5a2b257b7`, `pwa:check` 17/17, PDF.js/JSZip/OCR vendor checks pass, `npm audit` 0 vulnerabilities.
+- Main now includes: ORACLE 3.0 conversation workspace and UI 2.0; voice assistant; multi-provider AI gateway with per-model consent; approvals with scoped decision history and confirmed clear-all; emergency lock; PWA/offline release gates; Study Hub; local PDF (extraction, progress, citations, bookmarks), DOCX/PPTX, multi-sheet XLSX, CSV/TSV, TXT/Markdown readers, and local English/Hindi OCR; local extractive document summary, explain-selection, selection flashcards, section-by-section comparison, and read-aloud controls; local knowledge search; task journal and progress events; tracked lockfile, Dependabot, and automated changelog.
+- Still missing or unverified: PWA update prompt, approved folder search (`B-062`/`B-063`), document summarisation beyond extractive scoring (no paraphrase/Q&A), durable background queue/recovery, account pairing/sync, Android companion, wearables, live external provider calls, and physical owner-device checks.
+- Open PRs: 0 (PR #23 closed as superseded; Dependabot #226-#228 closed as vendor-pinned/failing CI).
 - Risks: branch deletion still needs owner approval; the owner should rotate the local Windows helper token; no `LICENSE` file; `BACKLOG.md` predates recent merges.
-- Next: triage Dependabot PRs #226-#228; then local OCR (English/Hindi with size/page limits).
+- Next: approve branch cleanup inventory; add PWA update prompt; continue remaining Study/Security backlog.
 
 ---
 
