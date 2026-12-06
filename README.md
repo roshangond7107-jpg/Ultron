@@ -66,7 +66,7 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000) if the browser does not open
 From the repository directory:
 
 ```powershell
-npm install
+npm ci
 npm test
 npm start
 ```
@@ -99,7 +99,7 @@ External links and browser speech services may send the information needed for t
 - [Prioritized task backlog](docs/BACKLOG.md)
 - [Branch cleanup inventory (approval required)](docs/BRANCH-CLEANUP-INVENTORY.md)
 - [Developer handover brief (current)](docs/HANDOVER.md)
-- [Shared A/B handoff board (historical log)](docs/HANDOFF.md)
+- [Historical task log and handoff evidence](docs/HANDOFF.md)
 - [API contract](docs/API-CONTRACT.md)
 - [Ownership boundaries](docs/OWNERSHIP.md)
 - [Test inventory](docs/TEST-INVENTORY.md)
