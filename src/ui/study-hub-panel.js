@@ -6,6 +6,7 @@ import { buildXlsxBlob, createCsvExports } from "../study/spreadsheet-export.js"
 import { extractPdfTextInChunks } from "../study/pdf-extraction.js";
 import { formatDocumentCitations } from "../study/document-citations.js";
 import { explainSelection, summarizeDocument } from "../study/document-insights.js";
+import { createDocumentReadAloud } from "../study/document-read-aloud.js";
 import { readDocxArchive } from "../study/docx-reader.js";
 import { readPptxArchive } from "../study/pptx-reader.js";
 import { readXlsxArchive } from "../study/xlsx-reader.js";
@@ -966,6 +967,53 @@ export function mountStudyHubPanel({
       insightsStatus.textContent = error?.message || "Could not explain this selection.";
     }
   });
+  const readAloud = createDocumentReadAloud();
+  const readAloudRate = el("select", { className: "drawer-select", "aria-label": "Read aloud speed" });
+  for (const [value, label] of [["0.85", "0.85x"], ["1", "1x"], ["1.25", "1.25x"], ["1.5", "1.5x"]]) {
+    readAloudRate.append(el("option", { value, textContent: label }));
+  }
+  readAloudRate.value = "1";
+  readAloudRate.addEventListener("change", () => {
+    readAloud.setRate(readAloudRate.value);
+  });
+  const readAloudBtn = button("READ ALOUD", "drawer-action", () => {
+    const start = pdfTextOutput.selectionStart ?? 0;
+    const end = pdfTextOutput.selectionEnd ?? 0;
+    const selectedText = pdfTextOutput.value.slice(start, end).trim();
+    const result = readAloud.start({
+      text: pdfTextOutput.value,
+      selectedText,
+      rate: readAloudRate.value
+    });
+    if (!result.ok) {
+      insightsStatus.textContent = result.reason === "unavailable"
+        ? "Speech synthesis is not available in this browser."
+        : "Extract, import or open a document first.";
+    }
+  });
+  const readAloudPauseBtn = button("PAUSE", "drawer-action", () => {
+    if (readAloud.getState().state === "paused") readAloud.resume();
+    else readAloud.pause();
+  });
+  readAloudPauseBtn.hidden = true;
+  const readAloudStopBtn = button("STOP", "drawer-action", () => {
+    readAloud.stop();
+    insightsStatus.textContent = "Read-aloud stopped.";
+  });
+  readAloudStopBtn.hidden = true;
+  readAloud.subscribe((snapshot) => {
+    const active = snapshot.state !== "idle";
+    readAloudPauseBtn.hidden = !active;
+    readAloudStopBtn.hidden = !active;
+    readAloudPauseBtn.textContent = snapshot.state === "paused" ? "RESUME" : "PAUSE";
+    if (!active) return;
+    const targetLabel = snapshot.source === "selection" ? "selection" : "document";
+    const progress = snapshot.totalChunks ? ` (part ${snapshot.chunkIndex || 1} of ${snapshot.totalChunks})` : "";
+    const note = snapshot.truncated ? " First 60,000 characters only." : "";
+    insightsStatus.textContent = snapshot.state === "paused"
+      ? `Paused ${targetLabel} read-aloud${progress}.`
+      : `Reading ${targetLabel} aloud at ${snapshot.rate}x${progress}.${note}`;
+  });
   async function refreshSavedDocuments() {
     try {
       const records = await study.documents.list();
@@ -988,6 +1036,7 @@ export function mountStudyHubPanel({
             activeSavedDocumentType = saved.fileType || "pdf";
             currentPdfExtractionResult = null;
             savePdfTextBtn.hidden = true;
+            readAloud.stop();
             insightsHost.replaceChildren();
             insightsStatus.textContent = "";
             pdfStatus.textContent = `Opened ${saved.name} from the local document library.`;
@@ -1035,6 +1084,7 @@ export function mountStudyHubPanel({
               activeSavedDocumentId = null;
               activeSavedDocumentType = "pdf";
               pdfTextOutput.value = "";
+              readAloud.stop();
               insightsHost.replaceChildren();
               insightsStatus.textContent = "";
             }
@@ -1280,7 +1330,7 @@ export function mountStudyHubPanel({
     } finally { textDocumentInput.value = ""; }
   });
 
-  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, summarizeBtn, explainBtn, insightsStatus, insightsHost, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus);
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, summarizeBtn, explainBtn, readAloudBtn, readAloudRate, readAloudPauseBtn, readAloudStopBtn, insightsStatus, insightsHost, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus);
   void refreshSavedDocuments();
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
