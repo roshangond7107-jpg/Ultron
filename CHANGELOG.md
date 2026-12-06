@@ -1,0 +1,14 @@
+# Changelog
+
+All notable pull requests merged into `main` are recorded here automatically.
+
+## Merged Pull Requests
+
+- 2026-12-06 — feat(security): add scoped permission decision log and confirmed clear-all (B-017) (#235, commit `94874e9`, tasks: B-017)
+- 2026-12-06 — test: eliminate timer flake in speech-output test (#234, commit `ca7ea51`)
+- 2026-12-06 — feat(study): add section-by-section document comparison (B-061) (#233, commit `d8f8081`, tasks: B-061)
+- 2026-12-06 — feat(study): create flashcards from document selection with provenance (B-037) (#232, commit `f17e1b0`, tasks: B-037)
+- 2026-12-06 — feat: add local English and Hindi OCR in Study Hub (#231, commit `7af198c`)
+- 2026-12-06 — docs: refresh handover to merged PR 225 and PR 229 (c883faf) (#230, commit `6978afc`)
+- 2026-12-06 — feat: add local document read-aloud controls in Study Hub (#229, commit `c883faf`)
+- 2026-12-06 — ci: configure Dependabot for npm and GitHub Actions SHA pins (#225, commit `80b32bd`)
