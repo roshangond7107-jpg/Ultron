@@ -36,6 +36,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Verify generated local JSZip assets
         run: npm run vendor:jszip:check
+      - name: Verify generated local OCR assets
+        run: npm run vendor:ocr:check
       # Never regenerate here: CI must fail when a stale cache fingerprint is committed.
       - run: npm run sw:cache:check
       - run: npm run pwa:check

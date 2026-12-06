@@ -57,7 +57,11 @@ $RequiredRuntimeAssets = @(
   "vendor/pdfjs/4.10.38/pdf.min.mjs",
   "vendor/pdfjs/4.10.38/pdf.worker.min.mjs",
   "vendor/jszip/jszip.min.js",
-  "vendor/jszip/LICENSE.markdown"
+  "vendor/jszip/LICENSE.markdown",
+  "vendor/tesseract/tesseract.min.js",
+  "vendor/tesseract/worker.min.js",
+  "vendor/tesseract/lang/eng.traineddata.gz",
+  "vendor/tesseract/lang/hin.traineddata.gz"
 )
 $MissingRuntimeAssets = @($RequiredRuntimeAssets | Where-Object { -not (Test-Path (Join-Path $Root $_)) })
 if ($MissingRuntimeAssets.Count -gt 0) {

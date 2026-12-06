@@ -7,6 +7,8 @@ import { extractPdfTextInChunks } from "../study/pdf-extraction.js";
 import { formatDocumentCitations } from "../study/document-citations.js";
 import { explainSelection, summarizeDocument } from "../study/document-insights.js";
 import { createDocumentReadAloud } from "../study/document-read-aloud.js";
+import { createLocalOcrWorker, rasterizePdfPageForOcr, validateOcrImageFile } from "../study/ocr-reader.js";
+import { summarizeOcrQuality } from "../study/ocr-quality.js";
 import { readDocxArchive } from "../study/docx-reader.js";
 import { readPptxArchive } from "../study/pptx-reader.js";
 import { readXlsxArchive } from "../study/xlsx-reader.js";
@@ -57,6 +59,8 @@ export function mountStudyHubPanel({
   revokeObjectUrl = url => URL.revokeObjectURL(url),
   loadPdfJsImpl = loadPdfJs,
   loadJsZipImpl = loadJsZip,
+  createOcrWorkerImpl = createLocalOcrWorker,
+  rasterizePdfPageImpl = rasterizePdfPageForOcr,
   DOMParserImpl = globalThis.DOMParser
 } = {}) {
   if (!mount || !study || !documentRef || mount.dataset.ready === "true") return null;
@@ -799,7 +803,7 @@ export function mountStudyHubPanel({
 
   // Persistent PDF container (never stacks or resets when lists change)
   const pdfBox = el("div", { id: "studyPdfBox", className: "study-inline-form" });
-  const pdfLabel = el("p", { textContent: "PDF LIBRARY · files stay on this device. Preview and extract selectable text locally; scanned-page OCR is not included yet." });
+  const pdfLabel = el("p", { textContent: "PDF & OCR LIBRARY · files stay on this device. Preview, extract text, or run local English/Hindi OCR." });
   const pdfInput = el("input", { className: "ui-field", type: "file", accept: "application/pdf,.pdf", "aria-label": "Choose a PDF file" });
   const pdfControlsHost = el("div");
   const pdfStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
@@ -1165,7 +1169,7 @@ export function mountStudyHubPanel({
           ? `Extraction cancelled after ${result.pagesExtracted} page(s); partial text is shown.`
           : "PDF extraction cancelled.";
       } else if (!result.textChars) {
-        pdfStatus.textContent = "No selectable text was found. This may be a scanned PDF; OCR is not included yet.";
+        pdfStatus.textContent = "No selectable text was found. This may be a scanned PDF; use OCR CURRENT PDF PAGE below.";
       } else {
         const limitNote = result.truncated
           ? " · stopped at the 5 MB extracted-text safety limit"
@@ -1330,7 +1334,182 @@ export function mountStudyHubPanel({
     } finally { textDocumentInput.value = ""; }
   });
 
-  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, summarizeBtn, explainBtn, readAloudBtn, readAloudRate, readAloudPauseBtn, readAloudStopBtn, insightsStatus, insightsHost, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus);
+  const ocrLabel = el("p", {
+    textContent: "LOCAL OCR · English and Hindi text recognition runs locally on images (max 10 MB) or one scanned PDF page at a time."
+  });
+  const ocrLanguageSelect = el("select", { className: "ui-field", "aria-label": "OCR language" }, [
+    el("option", { value: "eng+hin", textContent: "English + Hindi (eng+hin)" }),
+    el("option", { value: "eng", textContent: "English only (eng)" }),
+    el("option", { value: "hin", textContent: "Hindi only (hin)" })
+  ]);
+  ocrLanguageSelect.value = "eng+hin";
+  const ocrImageInput = el("input", {
+    className: "ui-field",
+    type: "file",
+    accept: "image/png,image/jpeg,image/webp,image/bmp,image/gif,.png,.jpg,.jpeg,.webp,.bmp,.gif",
+    "aria-label": "Choose an image for OCR"
+  });
+  const ocrProgress = el("progress", { className: "study-ocr-progress", value: 0, "aria-label": "OCR progress" });
+  ocrProgress.setAttribute("max", "100");
+  ocrProgress.hidden = true;
+  const ocrStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  ocrStatus.textContent = "Choose an image or load a PDF and click OCR CURRENT PDF PAGE.";
+  let activeOcrCancel = null;
+  let ocrBusy = false;
+  const ocrCancelBtn = button("CANCEL OCR", "drawer-action", () => {
+    activeOcrCancel?.();
+  });
+  ocrCancelBtn.hidden = true;
+
+  async function runOcrJob({ label, inputPromise, onRecognized }) {
+    if (ocrBusy) {
+      ocrStatus.textContent = "Wait for the current OCR job to finish or cancel it first.";
+      return;
+    }
+    ocrBusy = true;
+    let cancelled = false;
+    let worker = null;
+    activeOcrCancel = () => {
+      cancelled = true;
+      ocrStatus.textContent = "Cancelling local OCR…";
+      void worker?.terminate();
+    };
+    ocrCancelBtn.hidden = false;
+    ocrProgress.hidden = false;
+    ocrProgress.value = 0;
+    ocrStatus.textContent = "Preparing local OCR for " + label + "…";
+    try {
+      const input = await inputPromise();
+      if (cancelled) return;
+      worker = await createOcrWorkerImpl({
+        language: ocrLanguageSelect.value || "eng+hin",
+        onProgress: (msg) => {
+          if (cancelled) return;
+          const pct = Math.max(0, Math.min(100, Math.round((Number(msg?.progress) || 0) * 100)));
+          ocrProgress.value = pct;
+          const stage = msg?.status ? String(msg.status) : "recognizing";
+          ocrStatus.textContent = `OCR (${stage}) · ${pct}%`;
+        }
+      });
+      if (cancelled) return;
+      const result = await worker.recognize(input);
+      if (cancelled) return;
+      const quality = summarizeOcrQuality(result);
+      await onRecognized({ ...result, quality });
+      const confText = quality.confidence === null ? "confidence unrated" : `confidence ${quality.confidence}% (${quality.rating})`;
+      ocrStatus.textContent = `OCR finished (${confText}, ${quality.wordCount} words).` +
+        (quality.warning ? " " + quality.warning : " Review OCR text for recognition errors.");
+    } catch (error) {
+      if (cancelled) {
+        ocrStatus.textContent = "OCR cancelled.";
+      } else {
+        ocrStatus.textContent = error?.message || "Local OCR failed.";
+      }
+    } finally {
+      try { await worker?.terminate(); } catch {}
+      activeOcrCancel = null;
+      ocrBusy = false;
+      ocrCancelBtn.hidden = true;
+      ocrProgress.hidden = true;
+    }
+  }
+
+  ocrImageInput.addEventListener("change", async () => {
+    const file = ocrImageInput.files?.[0];
+    if (!file) return;
+    try {
+      const meta = validateOcrImageFile(file);
+      await runOcrJob({
+        label: meta.name,
+        inputPromise: async () => file,
+        onRecognized: async ({ text, quality }) => {
+          const clean = text || "(No text recognized)";
+          const id = "ocr-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+          await study.documents.save({
+            id,
+            name: meta.name + " (OCR)",
+            fileType: "txt",
+            pages: [{ pageNumber: 1, text: clean }],
+            pageCount: 1,
+            pagesExtracted: 1,
+            complete: true
+          });
+          pdfTextOutput.value = clean;
+          pdfControlsHost.append(pdfTextOutput);
+          activeSavedDocumentId = id;
+          activeSavedDocumentType = "txt";
+          currentPdfExtractionResult = null;
+          savePdfTextBtn.hidden = true;
+          insightsHost.replaceChildren();
+          insightsStatus.textContent = quality.warning || `OCR quality: ${quality.rating}.`;
+          await refreshSavedDocuments();
+        }
+      });
+    } catch (error) {
+      ocrStatus.textContent = error?.message || "Could not run image OCR.";
+    } finally {
+      ocrImageInput.value = "";
+    }
+  });
+
+  const ocrPdfPageBtn = button("OCR CURRENT PDF PAGE", "drawer-action", async () => {
+    const file = currentPdfFile;
+    if (!file || !currentPdfRecord) {
+      ocrStatus.textContent = "Choose a PDF first to run page OCR.";
+      return;
+    }
+    if (file.size > MAX_PDF_FILE_BYTES) {
+      ocrStatus.textContent = "This PDF exceeds the 50 MB local limit.";
+      return;
+    }
+    const targetPage = Math.max(1, Math.trunc(Number(pageInput.value) || 1));
+    let pdfDocument = null;
+    try {
+      await runOcrJob({
+        label: `${file.name} p. ${targetPage}`,
+        inputPromise: async () => {
+          const pdfjs = await loadPdfJsImpl();
+          pdfDocument = await pdfjs.getDocument({
+            data: new Uint8Array(await file.arrayBuffer()),
+            isEvalSupported: false
+          }).promise;
+          const rendered = await rasterizePdfPageImpl(pdfDocument, targetPage);
+          return rendered.canvas;
+        },
+        onRecognized: async ({ text }) => {
+          if (!text) return;
+          const existing = await study.documents.get(currentPdfRecord.id);
+          const pageMap = new Map((existing?.pages || []).map(p => [p.pageNumber, p.text]));
+          pageMap.set(targetPage, text);
+          const mergedPages = [...pageMap.entries()]
+            .sort((a, b) => a[0] - b[0])
+            .map(([pageNumber, pageText]) => ({ pageNumber, text: pageText }));
+          const pageCount = Math.max(existing?.pageCount || 0, pdfDocument?.numPages || 0, targetPage);
+          await study.documents.save({
+            id: currentPdfRecord.id,
+            name: file.name,
+            fileType: "pdf",
+            pages: mergedPages,
+            pageCount,
+            pagesExtracted: mergedPages.length,
+            complete: mergedPages.length >= pageCount
+          });
+          pdfTextOutput.value = mergedPages.map(p => `[Page ${p.pageNumber}]\n${p.text}`).join("\n");
+          pdfControlsHost.append(pdfTextOutput);
+          activeSavedDocumentId = currentPdfRecord.id;
+          activeSavedDocumentType = "pdf";
+          savePdfTextBtn.hidden = true;
+          await refreshSavedDocuments();
+        }
+      });
+    } finally {
+      if (pdfDocument) {
+        try { await pdfDocument.destroy(); } catch {}
+      }
+    }
+  });
+
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, summarizeBtn, explainBtn, readAloudBtn, readAloudRate, readAloudPauseBtn, readAloudStopBtn, insightsStatus, insightsHost, ocrLabel, ocrLanguageSelect, ocrImageInput, ocrPdfPageBtn, ocrCancelBtn, ocrProgress, ocrStatus, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus);
   void refreshSavedDocuments();
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });

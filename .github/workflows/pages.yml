@@ -41,6 +41,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Verify generated local JSZip assets
         run: npm run vendor:jszip:check
+      - name: Verify generated local OCR assets
+        run: npm run vendor:ocr:check
       - name: Generate service-worker cache fingerprint
         run: npm run sw:cache
       - name: Verify committed service-worker cache fingerprint
@@ -73,6 +75,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Verify generated local JSZip assets
         run: npm run vendor:jszip:check
+      - name: Verify generated local OCR assets
+        run: npm run vendor:ocr:check
       - name: Generate service-worker cache fingerprint
         run: npm run sw:cache
       - name: Configure Pages
