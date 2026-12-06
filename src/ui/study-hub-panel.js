@@ -5,6 +5,7 @@ import { createDocumentTableStore, parseDelimitedText } from "../study/document-
 import { buildXlsxBlob, createCsvExports } from "../study/spreadsheet-export.js";
 import { extractPdfTextInChunks } from "../study/pdf-extraction.js";
 import { formatDocumentCitations } from "../study/document-citations.js";
+import { explainSelection, summarizeDocument } from "../study/document-insights.js";
 import { readDocxArchive } from "../study/docx-reader.js";
 import { readPptxArchive } from "../study/pptx-reader.js";
 import { readXlsxArchive } from "../study/xlsx-reader.js";
@@ -847,6 +848,7 @@ export function mountStudyHubPanel({
   pdfTextOutput.readOnly = true;
   let currentPdfExtractionResult = null;
   let activeSavedDocumentId = null;
+  let activeSavedDocumentType = "pdf";
   const savePdfTextBtn = button("SAVE TEXT TO LIBRARY", "drawer-action", async () => {
     const result = currentPdfExtractionResult;
     if (!currentPdfRecord || !result?.textChars) return;
@@ -861,6 +863,7 @@ export function mountStudyHubPanel({
         complete: !result.cancelled && !result.truncated && !result.pageLimitReached && result.pagesExtracted === result.totalPages
       });
       activeSavedDocumentId = saved.id;
+      activeSavedDocumentType = saved.fileType || "pdf";
       pdfStatus.textContent = "Extracted text saved locally in this browser.";
       await refreshSavedDocuments();
     } catch (error) {
@@ -873,6 +876,96 @@ export function mountStudyHubPanel({
   let activeCitationDocumentId = null;
   const citationStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
   const citationsHost = el("div", { className: "study-document-citations" });
+  const insightsStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const insightsHost = el("div", { className: "study-document-insights" });
+  async function chunksForActiveDocument() {
+    if (!activeSavedDocumentId) return null;
+    try {
+      const chunks = await study.documents.getChunks(activeSavedDocumentId);
+      return chunks?.length ? chunks : null;
+    } catch {
+      return null;
+    }
+  }
+  function insightInput(chunks, text) {
+    return chunks || [{ documentId: "unsaved-document", chunkIndex: 0, pageNumbers: [], text }];
+  }
+  function showInsights(heading, rows) {
+    const list = el("ul");
+    for (const row of rows) list.append(el("li", { textContent: row }));
+    insightsHost.replaceChildren(el("p", { textContent: heading }), list);
+  }
+  const summarizeBtn = button("SUMMARIZE DOCUMENT", "drawer-action", async () => {
+    const text = pdfTextOutput.value.trim();
+    if (!text) {
+      insightsStatus.textContent = "Extract, import or open a document first.";
+      return;
+    }
+    insightsStatus.textContent = "Scoring sentences locally. No AI model is used.";
+    try {
+      const result = summarizeDocument(insightInput(await chunksForActiveDocument(), text), {
+        maxSentences: 5,
+        fileType: activeSavedDocumentType
+      });
+      if (!result.sentences.length) {
+        insightsHost.replaceChildren();
+        insightsStatus.textContent = "There is not enough prose to summarize. Try a longer document.";
+        return;
+      }
+      showInsights(
+        "EXTRACTIVE SUMMARY · " + result.sentences.length + " OF " + result.sentenceCount + " SENTENCES",
+        result.sentences.map(sentence => (sentence.label ? sentence.label + " " : "") + sentence.text)
+      );
+      insightsStatus.textContent = "Summarized locally from this document. No AI model was used." +
+        (result.truncated ? " Only the first part of a very large document was read." : "");
+    } catch (error) {
+      insightsHost.replaceChildren();
+      insightsStatus.textContent = error?.message || "Could not summarize this document.";
+    }
+  });
+  const explainBtn = button("EXPLAIN SELECTION", "drawer-action", async () => {
+    const start = pdfTextOutput.selectionStart ?? 0;
+    const end = pdfTextOutput.selectionEnd ?? 0;
+    const selected = pdfTextOutput.value.slice(start, end).trim();
+    if (selected.length < 20) {
+      insightsStatus.textContent = "Select at least 20 characters inside the extracted text box first.";
+      return;
+    }
+    insightsStatus.textContent = "Looking for definitions and related sentences locally.";
+    try {
+      const result = explainSelection(
+        insightInput(await chunksForActiveDocument(), pdfTextOutput.value),
+        selected,
+        { maxRelated: 3, maxDefinitions: 3, fileType: activeSavedDocumentType }
+      );
+      const rows = [
+        "Key terms: " + result.keyTerms.map(item => item.surface).join(", ") + "."
+      ];
+      for (const definition of result.definitions) {
+        rows.push("Definition · " + definition.term + ": " + definition.text +
+          (definition.label ? " [" + definition.label + "]" : ""));
+      }
+      if (!result.definitions.length) {
+        rows.push("No definition sentence for these terms was found in this document.");
+      } else if (result.missingTerms.length) {
+        rows.push("No definition found for: " + result.missingTerms.join(", ") + ".");
+      }
+      for (const related of result.related) {
+        rows.push("Related" + (related.label ? " [" + related.label + "]" : "") + ": " + related.text);
+      }
+      if (!result.related.length) {
+        rows.push("No other sentence in this document shares two or more key terms.");
+      }
+      showInsights("LOCAL EXPLANATION · NO AI MODEL", rows);
+      insightsStatus.textContent = result.foundInDocument
+        ? "Shown from this document only. Nothing was generated or sent anywhere." +
+          (result.selectionTruncated ? " The selection was shortened to its first 4,000 characters." : "")
+        : "The selection was not found verbatim in the saved text, so results come from the open text.";
+    } catch (error) {
+      insightsHost.replaceChildren();
+      insightsStatus.textContent = error?.message || "Could not explain this selection.";
+    }
+  });
   async function refreshSavedDocuments() {
     try {
       const records = await study.documents.list();
@@ -892,8 +985,11 @@ export function mountStudyHubPanel({
             pdfTextOutput.value = saved.text;
             pdfControlsHost.append(pdfTextOutput);
             activeSavedDocumentId = saved.id;
+            activeSavedDocumentType = saved.fileType || "pdf";
             currentPdfExtractionResult = null;
             savePdfTextBtn.hidden = true;
+            insightsHost.replaceChildren();
+            insightsStatus.textContent = "";
             pdfStatus.textContent = `Opened ${saved.name} from the local document library.`;
           } catch {
             pdfStatus.textContent = "Could not open this saved document.";
@@ -937,7 +1033,10 @@ export function mountStudyHubPanel({
             await study.documents.remove(record.id);
             if (activeSavedDocumentId === record.id) {
               activeSavedDocumentId = null;
+              activeSavedDocumentType = "pdf";
               pdfTextOutput.value = "";
+              insightsHost.replaceChildren();
+              insightsStatus.textContent = "";
             }
             if (activeCitationDocumentId === record.id) {
               activeCitationDocumentId = null;
@@ -1047,6 +1146,10 @@ export function mountStudyHubPanel({
     pdfGeneration += 1;
     currentPdfFile = file;
     currentPdfExtractionResult = null;
+    activeSavedDocumentId = null;
+    activeSavedDocumentType = "pdf";
+    insightsHost.replaceChildren();
+    insightsStatus.textContent = "";
     savePdfTextBtn.hidden = true;
     pdfTextOutput.value = "";
     if (currentPdfUrl) revokeObjectUrl(currentPdfUrl);
@@ -1124,6 +1227,7 @@ export function mountStudyHubPanel({
         : pages[0].text;
       pdfControlsHost.append(pdfTextOutput);
       activeSavedDocumentId = id;
+      activeSavedDocumentType = fileType;
       currentPdfExtractionResult = null;
       savePdfTextBtn.hidden = true;
       await refreshSavedDocuments();
@@ -1165,6 +1269,7 @@ export function mountStudyHubPanel({
       pdfTextOutput.value = result.text;
       pdfControlsHost.append(pdfTextOutput);
       activeSavedDocumentId = id;
+      activeSavedDocumentType = result.fileType;
       currentPdfExtractionResult = null;
       savePdfTextBtn.hidden = true;
       await refreshSavedDocuments();
@@ -1175,7 +1280,7 @@ export function mountStudyHubPanel({
     } finally { textDocumentInput.value = ""; }
   });
 
-  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus);
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, summarizeBtn, explainBtn, insightsStatus, insightsHost, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus);
   void refreshSavedDocuments();
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });

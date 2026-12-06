@@ -1,15 +1,15 @@
-# Current verified baseline — 2026-12-06 (after PR #221)
+# Current verified baseline — 2026-12-06 (after PR #222)
 
 This checkpoint supersedes the 2026-12-05 checkpoints below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
 
-- Verified `main`: `9689465364baf1c2aab7568dd78a8eb44f77b181` ("ci: pin actions to commit SHAs and test Node 22/24", PR #221). ULTRON checks run `47614970557`, Pages deploy `47614970596` (including Lighthouse) and Pages build `47614969838` passed on this commit. PR #221 head `8e3325b` also passed Browser smoke `47614875725`, Windows startup `47614875735` and Windows helper `47614875695`.
-- Preceding commits on this baseline: `a5177ed` tracks the lockfile and patches xmldom (PR #219); `7cdaf9c` adds [`ORACLE-MASTER-ROADMAP.md`](ORACLE-MASTER-ROADMAP.md) (PR #218); `244fe68` delivers ORACLE 3.0 (PR #216).
-- Local verification on 2026-12-06: `npm.cmd ci` from clean succeeds, `npm.cmd test` 494/494, `sw:cache:check` `oracle-1b76dd009e85`, `pwa:check` 17/17, PDF.js/JSZip vendor checks pass, `npm audit` 0 vulnerabilities.
-- Main now includes: ORACLE 3.0 conversation workspace and UI 2.0; voice assistant; multi-provider AI gateway with per-model consent; approvals and emergency lock; PWA/offline release gates; Study Hub; local PDF (extraction, progress, citations, bookmarks), DOCX/PPTX, multi-sheet XLSX, CSV/TSV and TXT/Markdown readers; local knowledge search; task journal and progress events; tracked lockfile and `npm ci` installs.
-- Still missing or unverified: OCR, document summary/explain/read-aloud, durable background queue/recovery, account pairing/sync, Android companion, wearables, live external provider calls, and physical owner-device checks.
-- Open PRs: 80 (52 draft, 28 ready). 76 are the superseded 2026-12-03 `b/...` stacked chain; do not merge wholesale. The per-PR audit and close recommendations are in [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md).
+- Verified `main`: `b311764829e63e09cf80753ef71d4e9cf7037e4e` ("docs: audit open pull requests and record verified baseline 9689465", PR #222). ULTRON checks run `47615474328`, Pages deploy `47615474366` (including Lighthouse) and Pages build `47615473914` passed on this commit.
+- Preceding commits on this baseline: `9689465` pins workflow actions to full commit SHAs and moves the unit matrix to Node 22/24 (PR #221); `a5177ed` tracks the lockfile and patches xmldom (PR #219); `7cdaf9c` adds [`ORACLE-MASTER-ROADMAP.md`](ORACLE-MASTER-ROADMAP.md) (PR #218); `244fe68` delivers ORACLE 3.0 (PR #216).
+- Local verification on 2026-12-06: `npm.cmd ci` from clean succeeds, `npm.cmd test` 506/506, `sw:cache:check` `oracle-16a7421d4061`, `pwa:check` 17/17, PDF.js/JSZip vendor checks pass, `npm audit` 0 vulnerabilities.
+- Main now includes: ORACLE 3.0 conversation workspace and UI 2.0; voice assistant; multi-provider AI gateway with per-model consent; approvals and emergency lock; PWA/offline release gates; Study Hub; local PDF (extraction, progress, citations, bookmarks), DOCX/PPTX, multi-sheet XLSX, CSV/TSV and TXT/Markdown readers; local extractive document summary and explain-selection with page labels; local knowledge search; task journal and progress events; tracked lockfile and `npm ci` installs.
+- Still missing or unverified: OCR, read-aloud, document summarisation beyond extractive scoring (no paraphrase/Q&A), durable background queue/recovery, account pairing/sync, Android companion, wearables, live external provider calls, and physical owner-device checks.
+- Open PRs: 1 (#23, pending an owner decision under `AGENTS.md`). The other 79 were closed on 2026-12-06 as superseded with notes; branches were retained. Audit: [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md).
 - Risks: pinned action SHAs need periodic refresh (enable Dependabot); branch deletion still needs owner approval; the owner should rotate the local Windows helper token; no `LICENSE` file; `BACKLOG.md` predates recent merges.
-- Next: owner approval of the PR close list; automate dependency/action pin refresh; then one clean-mainline feature (OCR or summary/explain/read-aloud).
+- Next: decide PR #23; automate dependency/action pin refresh; then local OCR or read-aloud.
 
 ---
 

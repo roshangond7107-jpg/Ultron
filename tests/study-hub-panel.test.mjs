@@ -526,3 +526,55 @@ test("Study Hub imports a multi-sheet XLSX workbook locally without evaluating f
     else globalThis.localStorage = previousStorage;
   }
 });
+
+test("Study Hub summarizes and explains a saved document locally with page labels", async () => {
+  const documents = memoryDocumentStore();
+  const pages = [
+    { pageNumber: 1, text: "Osmosis is the movement of water across a membrane. Cells rely on osmosis to regulate pressure." },
+    { pageNumber: 2, text: "Cells use osmosis and diffusion to regulate water pressure in tissues." }
+  ];
+  await documents.save({
+    id: "pdf-insights",
+    name: "Biology.pdf",
+    fileType: "pdf",
+    text: pages.map(page => page.text).join("\n\n"),
+    pages,
+    pageCount: 2,
+    pagesExtracted: 2,
+    complete: true
+  });
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000, documentStore: documents });
+  const mount = new FakeNode("div");
+  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), confirmAction: () => true });
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  const open = mount.findAll(node => node.tagName === "BUTTON" && node.textContent === "OPEN SAVED TEXT")[0];
+  assert.ok(open, "saved document should expose an open action");
+  await Promise.all(open.handlers.click.map(handler => handler()));
+
+  const output = mount.findAll(node => node.getAttribute("aria-label") === "Extracted PDF text")[0];
+  assert.match(output.value, /Osmosis is the movement/);
+
+  const summarize = mount.findAll(node => node.tagName === "BUTTON" && node.textContent === "SUMMARIZE DOCUMENT")[0];
+  assert.ok(summarize, "summarize action should be available");
+  await Promise.all(summarize.handlers.click.map(handler => handler()));
+
+  const insights = mount.findAll(node => node.className === "study-document-insights")[0];
+  let rows = insights.findAll(node => node.tagName === "LI").map(node => node.textContent);
+  assert.ok(rows.length >= 2, rows.join(" | "));
+  assert.ok(rows.some(row => /^p\. \d /.test(row)), rows.join(" | "));
+
+  const selected = "Cells rely on osmosis to regulate pressure.";
+  output.selectionStart = output.value.indexOf(selected);
+  output.selectionEnd = output.selectionStart + selected.length;
+
+  const explain = mount.findAll(node => node.tagName === "BUTTON" && node.textContent === "EXPLAIN SELECTION")[0];
+  assert.ok(explain, "explain action should be available");
+  await Promise.all(explain.handlers.click.map(handler => handler()));
+
+  rows = insights.findAll(node => node.tagName === "LI").map(node => node.textContent);
+  const joined = rows.join(" | ");
+  assert.match(joined, /Definition · osmosis: Osmosis is the movement/);
+  assert.match(joined, /\[p\. 1\]/);
+  assert.match(joined, /Related \[p\. 2\]: Cells use osmosis and diffusion/);
+});

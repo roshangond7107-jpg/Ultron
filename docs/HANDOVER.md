@@ -3,7 +3,7 @@
 **Snapshot date:** 2026-12-06
 **Repository:** `roshangond7107-jpg/Ultron`
 **Branch:** `main`
-**Verified commit:** `9689465...` ("ci: pin actions to commit SHAs and test Node 22/24", PR #221)
+**Verified commit:** `b311764...` ("docs: audit open pull requests and record verified baseline 9689465", PR #222)
 **Baseline app checkpoint:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216)
 **App version:** `0.8.0`
 
@@ -16,8 +16,8 @@ Local verification on 2026-12-06:
 | Check | Result |
 |---|---|
 | `npm.cmd ci --no-audit --no-fund` | **pass** — clean install, 17 packages, postinstall regenerates vendor assets |
-| `npm.cmd test` | **494 passed, 0 failed** |
-| `npm.cmd run sw:cache:check` | **pass** — `oracle-1b76dd009e85` |
+| `npm.cmd test` | **506 passed, 0 failed** |
+| `npm.cmd run sw:cache:check` | **pass** — `oracle-16a7421d4061` |
 | `npm.cmd run pwa:check` | **17/17 pass** |
 | `npm.cmd run vendor:pdfjs:check` | **pass** — PDF.js 4.10.38 |
 | `npm.cmd run vendor:jszip:check` | **pass** — JSZip 3.10.1 |
@@ -25,6 +25,7 @@ Local verification on 2026-12-06:
 
 GitHub evidence on the current main:
 
+- `b311764`: ULTRON checks `47615474328`, Pages deploy `47615474366` (including Lighthouse) and Pages build `47615473914` passed (PR #222, docs triage).
 - `9689465`: ULTRON checks run `47614970557`, Pages deploy `47614970596` (including the Lighthouse audit) and Pages build `47614969838` passed using the new SHA-pinned actions.
 - `a5177ed`: ULTRON checks run `47614214754`, Pages deploy `47614214828` and Pages build `47614214342` passed.
 - PR #221 head `8e3325b`: ULTRON checks `47614875676` (Node 22/24 + `test` + secret scan), Browser smoke `47614875725`, Windows startup `47614875735` and Windows helper `47614875695` passed.
@@ -88,57 +89,45 @@ Currently in `main`:
 - PWA shell, offline mode, content-fingerprinted service-worker cache, Pages deployment and Lighthouse workflow.
 - Study Hub with tasks, notes, timetable, reminders, exams, flashcards/SM-2, mistakes, quizzes, sessions, planning, analytics and backups.
 - Local readers for PDF (text extraction, progress, cancellation, citations, bookmarks), DOCX/PPTX text, multi-sheet XLSX, CSV/TSV and TXT/Markdown. No OCR.
+- Local document study aids: extractive five-sentence summary and explain-selection (key terms, definition sentences, related sentences) with page labels, computed entirely on-device with no AI model.
 - Local knowledge search (BM25 lexical plus optional embeddings), source/truth-state schema, and a knowledge dashboard integration.
 - Task journal and bounded progress events; the task orchestrator is still synchronous and approval-gated.
 - Optional Windows helper bridge and Windows 11 launcher; pairing is manual and session-only.
 - ORACLE 3.0 conversation workspace CSS (PR #216) on top of UI 2.0 (PR #215) and the premium command-surface pass (PR #213).
 - Reproducible install: tracked `package-lock.json`, `npm ci` in all workflows, patched `@xmldom/xmldom@0.8.15`, and a regression test that fails if CI bypasses the lockfile (PR #219).
 
-## 6. Open pull requests — do not merge the old stack wholesale
+## 6. Open pull requests
 
-Snapshot on 2026-12-06: **80 open PRs** — 52 draft, 28 ready. GitHub reports mergeability lazily, so the API may show `UNKNOWN`; re-check a specific PR before acting.
+Snapshot after the 2026-12-06 closure pass: **1 open PR — #23**, which `AGENTS.md` keeps behind a separate decision. The 79 superseded PRs were closed with notes; their branches were retained, so the code is still inspectable.
 
-The full audit is in [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md). In short: **76 of 80 are the 2026-12-03 `b/...` stacked chain** rooted at PR #54. Twenty-nine of them target `main` and carry the whole accumulated chain (`+1392/-914` up to `+3735/-932`); the other 47 target another `b/...` branch, so "mergeable" only means clean against their parent. Do not merge any of them.
+The audit that drove the closures is [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md). In short: 76 of the former 80 were the 2026-12-03 `b/...` stacked chain rooted at PR #54, with cumulative diffs up to `+3735/-932`; merging any would have imported the whole chain.
 
-The four current-main PRs and the visibly useful stack heads are assessed individually:
+PR policy:
 
-| PR | State | Triage result |
-|---|---|---|
-| #214 | draft | Premature: gates for an unimplemented Android companion. Hold or close. |
-| #212 | draft | Real missing feature, but built on the retired PDF UI/cache layout. Rebuild fresh if wanted. |
-| #189 | ready | Duplicate: CSV/XLSX export already ships in `study-hub-panel.js` + `spreadsheet-export.js`. Close. |
-| #142 | ready | OpenCode workflow docs conflict with the roadmap constitution. Likely close. |
-| #19 | draft | Obsolete plan against the pre-ORACLE-3.0 `index.html`. Close. |
-| #128 | draft | Changelog automation is genuinely absent, but the workflow needs rebasing and SHA pins first. |
-| #129 | draft | Obsolete handoff request. Close. |
-| #132 | draft | Patches the retired `premium-dashboard.js` PDF UI. Idea is worth a fresh port; close as-is. |
-
-Recommended PR policy:
-
-1. Audit each candidate against current `main` before touching it; the detailed evidence is in [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md).
-2. Close superseded PRs with a one-line note; do not delete their branches until the owner approves the branch inventory.
-3. For missing features (OCR, paragraph explainer/summary, read-aloud, update prompt, changelog), write a fresh clean-mainline branch instead of merging the old stack.
+1. Audit any new candidate against current `main` before touching it.
+2. Close superseded PRs with a one-line note; do not delete branches until the owner approves the branch inventory.
+3. For missing features (OCR, read-aloud, update prompt, changelog), write a fresh clean-mainline branch instead of reopening the old stack.
 4. Never merge a draft, conflicting or failing PR.
 
 ## 7. Known gaps and risks
 
-- **Not implemented:** local OCR for images/scanned PDFs, document summary/explain-selected-paragraph, read-aloud, durable background task queue with restart recovery, account pairing/sync, Android companion, wearables, live external provider validation.
+- **Not implemented:** local OCR for images/scanned PDFs, read-aloud, durable background task queue with restart recovery, account pairing/sync, Android companion, wearables, live external provider validation. Document summary/explain is local and extractive; it does not paraphrase or answer questions.
 - **CI hardening:** every workflow action is pinned to a full commit SHA with a `# vX.Y.Z` comment, enforced by `tests/ci-action-pinning.test.mjs`. The unit matrix runs Node 22 and 24. Remaining follow-up: enable Dependabot (or a scheduled job) to refresh pinned action SHAs, because pins do not update themselves.
 - **Security follow-up:** the owner must delete any old local `agents/windows/pairing-token` and restart the helper to generate a fresh token. Repository CI cannot do this.
-- **Branch cleanup:** 80 open PRs and many stale branches; branch deletion still requires explicit owner approval under `AGENTS.md`.
+- **Branch cleanup:** 1 open PR (#23, decision pending) and many stale branches; branch deletion still requires explicit owner approval under `AGENTS.md`.
 - **Docs drift:** `BACKLOG.md` and much of `HANDOFF.md` predate the reader/knowledge/UI merges. Treat them as history unless refreshed.
 - **License:** no `LICENSE` file; the owner has not chosen one.
 
 ## 8. Next three tasks
 
-1. **Get owner approval on the close list.** The audit in [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md) recommends closing the 76-PR `b/...` stack plus superseded singles (#189, #129, #19, #212, #142, #214 if not wanted). Close with a note only after approval; do not delete branches.
+1. **Decide PR #23.** It is the only open PR; `AGENTS.md` requires the owner to decide before it is merged or closed.
 2. **Automate pin refresh.** Enable Dependabot for npm and GitHub Actions (or a scheduled bump job) so SHA pins and the lockfile do not silently age; keep the workflow-install check green.
-3. **Next feature, cleanly ported.** Choose either local OCR (English/Hindi, with size/page limits) or document summary/explain/read-aloud. Build on current `main`, add behavior tests, and keep the old PRs closed as superseded.
+3. **Next feature.** Local OCR (English/Hindi, with size/page limits) or read-aloud are the remaining reader features. Build on current `main` with behavior tests.
 
 ## 9. Decisions needed from the owner
 
-- Approve the close list in [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md) (76 `b/...` PRs plus superseded singles), and later the branch-deletion inventory.
-- Choose the next feature: OCR vs. summary/explain/read-aloud.
+- Approve the branch-deletion inventory. The PR close list was already approved and executed on 2026-12-06 (79 closed, #23 held).
+- Choose the next reader feature: local OCR vs. read-aloud. Summary/explain is now delivered.
 - Provide provider credentials only if live AI validation is required; paid API use needs explicit approval.
 - Rotate the local Windows helper pairing token.
 - Choose a license if the repository is to grant reuse rights.
