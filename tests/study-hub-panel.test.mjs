@@ -578,3 +578,69 @@ test("Study Hub summarizes and explains a saved document locally with page label
   assert.match(joined, /\[p\. 1\]/);
   assert.match(joined, /Related \[p\. 2\]: Cells use osmosis and diffusion/);
 });
+
+test("Study Hub runs local image OCR and PDF page OCR, saving results to the document store", async () => {
+  const documents = memoryDocumentStore();
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000, documentStore: documents });
+  const mount = new FakeNode("div");
+  let terminatedCount = 0;
+
+  mountStudyHubPanel({
+    mount,
+    study,
+    documentRef: fakeDocument(),
+    confirmAction: () => true,
+    createObjectUrl: () => "blob:local-pdf",
+    revokeObjectUrl: () => {},
+    loadPdfJsImpl: async () => ({
+      getDocument: () => ({
+        promise: Promise.resolve({
+          numPages: 2,
+          getPage: async () => ({ getViewport: ({ scale }) => ({ width: 500 * scale, height: 700 * scale }) }),
+          destroy: async () => {}
+        })
+      })
+    }),
+    rasterizePdfPageImpl: async (_doc, pageNumber) => ({ canvas: { width: 500, height: 700 }, pageNumber }),
+    createOcrWorkerImpl: async ({ language, onProgress }) => {
+      onProgress?.({ status: "recognizing text", progress: 1 });
+      return {
+        recognize: async (input) => ({
+          text: input?.name ? "Scanned notes from image." : "Scanned PDF page two text.",
+          confidence: 88,
+          language
+        }),
+        terminate: async () => { terminatedCount += 1; }
+      };
+    }
+  });
+
+  const imageInput = mount.findAll(node => node.getAttribute("aria-label") === "Choose an image for OCR")[0];
+  assert.ok(imageInput, "OCR image input should be mounted");
+  imageInput.files = [{ name: "board.png", type: "image/png", size: 1200 }];
+  await Promise.all(imageInput.handlers.change.map(handler => handler()));
+
+  let list = await documents.list();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].name, "board.png (OCR)");
+  const output = mount.findAll(node => node.getAttribute("aria-label") === "Extracted PDF text")[0];
+  assert.equal(output.value, "Scanned notes from image.");
+
+  const pdfInput = mount.findAll(node => node.getAttribute("aria-label") === "Choose a PDF file")[0];
+  pdfInput.files = [{ name: "chapter.pdf", type: "application/pdf", size: 2400, lastModified: 1, arrayBuffer: async () => new ArrayBuffer(8) }];
+  pdfInput.dispatchEvent("change");
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  const pageInput = mount.findAll(node => node.getAttribute("aria-label") === "PDF page number")[0];
+  pageInput.value = "2";
+  const ocrPdfBtn = mount.findAll(node => node.tagName === "BUTTON" && node.textContent === "OCR CURRENT PDF PAGE")[0];
+  await Promise.all(ocrPdfBtn.handlers.click.map(handler => handler()));
+
+  list = await documents.list();
+  const pdfDoc = list.find(item => item.name === "chapter.pdf");
+  assert.ok(pdfDoc, "PDF document record should store OCR page text");
+  const savedPdf = await documents.get(pdfDoc.id);
+  assert.equal(savedPdf.pages[0].pageNumber, 2);
+  assert.equal(savedPdf.pages[0].text, "Scanned PDF page two text.");
+  assert.ok(terminatedCount >= 2, "OCR worker must terminate after each job");
+});

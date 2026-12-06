@@ -29,6 +29,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Verify generated local JSZip assets
         run: npm run vendor:jszip:check
+      - name: Verify generated local OCR assets
+        run: npm run vendor:ocr:check
       - name: Install browser test runner without changing project dependencies
         run: npm install --no-save --no-package-lock playwright@1.56.1
       - name: Install Chromium
