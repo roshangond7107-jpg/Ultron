@@ -7,6 +7,7 @@ import { extractPdfTextInChunks } from "../study/pdf-extraction.js";
 import { formatDocumentCitations } from "../study/document-citations.js";
 import { explainSelection, summarizeDocument } from "../study/document-insights.js";
 import { buildFlashcardFromSelection } from "../study/document-flashcards.js";
+import { compareDocuments } from "../study/document-compare.js";
 import { createDocumentReadAloud } from "../study/document-read-aloud.js";
 import { createLocalOcrWorker, rasterizePdfPageForOcr, validateOcrImageFile } from "../study/ocr-reader.js";
 import { summarizeOcrQuality } from "../study/ocr-quality.js";
@@ -881,6 +882,37 @@ export function mountStudyHubPanel({
   savePdfTextBtn.hidden = true;
   const savedDocumentsStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
   const savedDocumentsHost = el("div", { className: "study-saved-documents" });
+  const compareDocASelect = el("select", { className: "ui-field", "aria-label": "First document to compare" });
+  const compareDocBSelect = el("select", { className: "ui-field", "aria-label": "Second document to compare" });
+  const compareDocsBtn = button("COMPARE DOCUMENTS", "drawer-action", async () => {
+    const idA = compareDocASelect.value;
+    const idB = compareDocBSelect.value;
+    if (!idA || !idB || idA === idB) {
+      insightsHost.replaceChildren();
+      insightsStatus.textContent = "Choose two different saved documents to compare.";
+      return;
+    }
+    try {
+      const [docA, docB] = await Promise.all([study.documents.get(idA), study.documents.get(idB)]);
+      const diff = compareDocuments(docA, docB);
+      const rows = [
+        `Overall lexical overlap: ${diff.overlapScore}%`,
+        diff.sharedTerms.length ? `Shared key terms: ${diff.sharedTerms.join(", ")}` : "Shared key terms: none.",
+        diff.onlyInA.length ? `Unique to ${diff.docAName}: ${diff.onlyInA.join(", ")}` : `Unique to ${diff.docAName}: none.`,
+        diff.onlyInB.length ? `Unique to ${diff.docBName}: ${diff.onlyInB.join(", ")}` : `Unique to ${diff.docBName}: none.`
+      ];
+      for (const match of diff.sectionMatches) {
+        rows.push(`${match.labelA} ↔ ${match.labelB} (${match.similarity}% overlap: ${match.sharedTerms.join(", ")})`);
+      }
+      if (diff.unmatchedInA.length) rows.push(`Unmatched in ${diff.docAName}: ${diff.unmatchedInA.join(", ")}`);
+      if (diff.unmatchedInB.length) rows.push(`Unmatched in ${diff.docBName}: ${diff.unmatchedInB.join(", ")}`);
+      showInsights(`DOCUMENT COMPARISON · ${diff.docAName} VS ${diff.docBName}`, rows);
+      insightsStatus.textContent = `Compared ${diff.docAName} and ${diff.docBName} locally (${diff.overlapScore}% overlap).`;
+    } catch (error) {
+      insightsHost.replaceChildren();
+      insightsStatus.textContent = error?.message || "Could not compare the selected documents.";
+    }
+  });
   let activeCitationDocumentId = null;
   const citationStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
   const citationsHost = el("div", { className: "study-document-citations" });
@@ -1141,6 +1173,22 @@ export function mountStudyHubPanel({
       savedDocumentsStatus.textContent = records.length
         ? `${records.length} saved document(s) stored locally.`
         : "No saved text documents yet.";
+      const prevA = compareDocASelect.value;
+      const prevB = compareDocBSelect.value;
+      compareDocASelect.replaceChildren(...records.map(r => el("option", { value: r.id, textContent: r.name })));
+      compareDocBSelect.replaceChildren(...records.map(r => el("option", { value: r.id, textContent: r.name })));
+      if (records.length >= 2) {
+        compareDocASelect.value = records.some(r => r.id === prevA) ? prevA : records[0].id;
+        compareDocBSelect.value = records.some(r => r.id === prevB && r.id !== compareDocASelect.value)
+          ? prevB
+          : records.find(r => r.id !== compareDocASelect.value)?.id || records[1].id;
+      } else if (records.length === 1) {
+        compareDocASelect.value = records[0].id;
+        compareDocBSelect.value = records[0].id;
+      } else {
+        compareDocASelect.value = "";
+        compareDocBSelect.value = "";
+      }
     } catch {
       savedDocumentsHost.replaceChildren();
       savedDocumentsStatus.textContent = "Local document storage is unavailable in this browser.";
@@ -1546,7 +1594,7 @@ export function mountStudyHubPanel({
     }
   });
 
-  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, summarizeBtn, explainBtn, selectionFlashcardBtn, readAloudBtn, readAloudRate, readAloudPauseBtn, readAloudStopBtn, insightsStatus, insightsHost, ocrLabel, ocrLanguageSelect, ocrImageInput, ocrPdfPageBtn, ocrCancelBtn, ocrProgress, ocrStatus, savedDocumentsStatus, savedDocumentsHost, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus);
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, summarizeBtn, explainBtn, selectionFlashcardBtn, readAloudBtn, readAloudRate, readAloudPauseBtn, readAloudStopBtn, insightsStatus, insightsHost, ocrLabel, ocrLanguageSelect, ocrImageInput, ocrPdfPageBtn, ocrCancelBtn, ocrProgress, ocrStatus, savedDocumentsStatus, savedDocumentsHost, compareDocASelect, compareDocBSelect, compareDocsBtn, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus);
   void refreshSavedDocuments();
 
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });

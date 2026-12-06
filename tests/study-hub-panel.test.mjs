@@ -684,3 +684,41 @@ test("Study Hub creates a flashcard with document and page provenance from selec
   assert.match(cards[0].front, /\[cell-bio\.pdf · p\. 2\]/);
   assert.match(cards[0].back, /Chloroplasts capture light energy/);
 });
+
+test("Study Hub compares two saved documents by section locally", async () => {
+  const documents = memoryDocumentStore();
+  await documents.save({
+    id: "doc-cmp-1",
+    name: "thermo-a.pdf",
+    fileType: "pdf",
+    text: "Entropy measures thermal energy dispersal in isolated systems.",
+    pages: [{ pageNumber: 1, text: "Entropy measures thermal energy dispersal in isolated systems." }],
+    pageCount: 1,
+    pagesExtracted: 1,
+    complete: true
+  });
+  await documents.save({
+    id: "doc-cmp-2",
+    name: "thermo-b.md",
+    fileType: "md",
+    text: "Isolated systems experience rising entropy and thermal dispersal.",
+    pages: [{ pageNumber: 1, text: "Isolated systems experience rising entropy and thermal dispersal." }],
+    pageCount: 1,
+    pagesExtracted: 1,
+    complete: true
+  });
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000, documentStore: documents });
+  const mount = new FakeNode("div");
+  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), confirmAction: () => true });
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  const compareBtn = mount.findAll(node => node.tagName === "BUTTON" && node.textContent === "COMPARE DOCUMENTS")[0];
+  assert.ok(compareBtn, "COMPARE DOCUMENTS button should exist");
+  await Promise.all(compareBtn.handlers.click.map(handler => handler()));
+
+  const insights = mount.findAll(node => node.className === "study-document-insights")[0];
+  const rows = insights.findAll(node => node.tagName === "LI").map(node => node.textContent).join(" | ");
+  assert.match(rows, /Overall lexical overlap:/);
+  assert.match(rows, /entropy/);
+  assert.match(rows, /thermo-a\.pdf \(p\. 1\) ↔ thermo-b\.md \(section 1\)/);
+});
