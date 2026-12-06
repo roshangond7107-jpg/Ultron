@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { createAuditLog } from "./audit-log.js";
 import { createTaskEventHub, isValidTaskEventId, isValidTaskProgressEvent } from "./task-events.js";
 import { createServerProviderRegistry } from "./ai-provider-registry.js";
+import { createSlidingWindowRateLimiter } from "./rate-limit.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_AUDIT_LOG_PATH = path.join(ROOT, ".oracle-local", "audit.jsonl");
@@ -137,7 +138,9 @@ export function createAppServer({
   auditLogPath = DEFAULT_AUDIT_LOG_PATH,
   auditLog: suppliedAuditLog,
   taskEventHub = createTaskEventHub(),
-  getClientAddress = request => request.socket.remoteAddress
+  getClientAddress = request => request.socket.remoteAddress,
+  now = () => Date.now(),
+  rateLimits = {}
 } = {}) {
   const auditLog = suppliedAuditLog || createAuditLog({ path: auditLogPath });
   const providerRegistry = createServerProviderRegistry({ env, fetchImpl });
@@ -145,7 +148,17 @@ export function createAppServer({
   if (!taskEventHub || typeof taskEventHub.publish !== "function" || typeof taskEventHub.subscribe !== "function") {
     throw new TypeError("Task event hub is required.");
   }
-  const limits = new Map();
+  const chatLimiter = createSlidingWindowRateLimiter({ maxRequests: rateLimits.chat ?? 12, windowMs: 60_000, now });
+  const auditWriteLimiter = createSlidingWindowRateLimiter({ maxRequests: rateLimits.auditWrite ?? 60, windowMs: 60_000, now });
+  const auditReadLimiter = createSlidingWindowRateLimiter({ maxRequests: rateLimits.auditRead ?? 30, windowMs: 60_000, now });
+  const taskEventLimiter = createSlidingWindowRateLimiter({ maxRequests: rateLimits.taskEvents ?? 120, windowMs: 60_000, now });
+  function enforceLimit(limiter, req, res) {
+    const result = limiter.consume(getClientAddress(req) || "unknown");
+    if (result.allowed) return true;
+    res.setHeader("retry-after", String(result.retryAfterSeconds));
+    send(res, 429, { error: "Rate limit reached. Try again shortly." });
+    return false;
+  }
   const server = http.createServer(async (req, res) => {
     try {
     res.setHeader("x-content-type-options", "nosniff");
@@ -177,6 +190,7 @@ export function createAppServer({
         return send(res, 403, { error: "Task progress is available only to local clients." });
       }
       if (req.method === "POST") {
+        if (!enforceLimit(taskEventLimiter, req, res)) return;
         if (!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || "")) {
           return send(res, 415, { error: "Task progress event must be JSON." });
         }
@@ -225,6 +239,7 @@ export function createAppServer({
         return send(res, 403, { error: "Audit log is available only to local clients." });
       }
       if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
+      if (!enforceLimit(auditWriteLimiter, req, res)) return;
       if (!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || "")) {
         return send(res, 415, { error: "Audit event must be JSON." });
       }
@@ -246,6 +261,7 @@ export function createAppServer({
         return send(res, 403, { error: "Audit log is available only to local clients." });
       }
       if (req.method !== "GET") return send(res, 405, { error: "Method not allowed." });
+      if (!enforceLimit(auditReadLimiter, req, res)) return;
       const result = await readAuditEntries(path.resolve(auditLogPath));
       if (result.error) return send(res, result.status, { error: result.error });
       return send(res, 200, { entries: result.entries });
@@ -256,12 +272,7 @@ export function createAppServer({
     }
     if (url.pathname === "/api/chat") {
       if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
-      const ip = req.socket.remoteAddress || "unknown";
-      const now = Date.now();
-      const recent = (limits.get(ip) || []).filter(time => now - time < 60000);
-      if (recent.length >= 12) return send(res, 429, { error: "Rate limit reached. Try again shortly." });
-      recent.push(now);
-      limits.set(ip, recent);
+      if (!enforceLimit(chatLimiter, req, res)) return;
       let input;
       try { input = await readJson(req); }
       catch (error) { return send(res, error.status || 400, { error: error.message }); }
