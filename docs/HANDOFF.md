@@ -2,10 +2,10 @@
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `a5177ed4...` ("fix(deps): track lockfile and patch xmldom advisory", PR #219). ULTRON checks `47614214754`, Pages deploy `47614214828` and Pages build `47614214342` passed; PR #219 head passed Browser smoke `47614113649`. The ORACLE 3.0 app checkpoint is `244fe68`; `7cdaf9c` added the master roadmap.
+- **Verified `main`:** `9689465...` ("ci: pin actions to commit SHAs and test Node 22/24", PR #221). ULTRON checks `47614970557`, Pages deploy `47614970596` (with Lighthouse) and Pages build `47614969838` passed. PR #221 head also passed Browser smoke `47614875725`, Windows startup `47614875735` and Windows helper `47614875695`. The ORACLE 3.0 app checkpoint is `244fe68`; `7cdaf9c` added the master roadmap.
 - **Local baseline (2026-12-06):** clean `npm.cmd ci` succeeds; `npm.cmd test` 494/494; `sw:cache:check` `oracle-1b76dd009e85`; `pwa:check` 17/17; PDF.js/JSZip vendor checks pass; `npm audit` 0 vulnerabilities.
-- **Open PRs:** 80 total (52 draft, 28 ready). Most are the old `b/...` stacked chain and are superseded by current `main`; do not merge them wholesale. Mergeability is computed lazily, so re-check each candidate. See [HANDOVER.md](HANDOVER.md#6-open-pull-requests--do-not-merge-the-old-stack-wholesale).
-- **Next actions:** (1) audit/close the superseded PRs and record decisions; (2) enable Dependabot for npm and Actions so pins stay fresh; (3) pick one clean-mainline feature: OCR or document summary/explain/read-aloud.
+- **Open PRs:** 80 total (52 draft, 28 ready); 76 are the superseded `b/...` stack. Read [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md) before touching any of them; do not merge wholesale. Mergeability is computed lazily, so re-check each candidate.
+- **Next actions:** (1) get owner approval for the triage close list, then close with notes; (2) enable Dependabot for npm and Actions so pins stay fresh; (3) pick one clean-mainline feature: OCR or document summary/explain/read-aloud.
 - **Owner decisions:** branch-deletion approval, next-feature choice, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
 - **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `package-lock.json` is tracked, so use `npm ci` for a clean install; `npm install` is only for intentional dependency changes.
 
@@ -29,6 +29,15 @@
 - Added `tests/ci-action-pinning.test.mjs`: every `uses:` must be a 40-hex SHA with a version comment, and floating `@vN` references fail the suite. Updated `tests/pages-workflow.test.mjs` and `tests/ci-runtime-matrix.test.mjs` to the new pins.
 - Docs/README now state Node 22+ locally and list Dependabot pin refresh as the remaining follow-up.
 - Local: 494/494 tests pass.
+
+---
+
+## 2026-12-06 — open-PR triage audit (PR #222)
+
+- Added `docs/PR-TRIAGE-2026-12-06.md`: 80 open PRs; 76 are the 2026-12-03 `b/...` stacked chain (29 target `main` with cumulative diffs up to `+3735/-932`; 47 target another `b/...` branch, so "mergeable" describes the parent, not `main`).
+- Detailed recommendations: #189 duplicate of shipped CSV/XLSX export; #132/#212 patch retired UI paths; #129/#19 obsolete; #142 conflicts with the roadmap constitution; #214 premature until Android exists; #128 (changelog automation) is the only stack feature worth a fresh port after SHA pinning.
+- No PR was merged or closed; closing the superseded list awaits owner approval, and branch deletion still needs the approved inventory.
+- Recorded baseline `9689465` in `LAST-GOOD.md`, `STATUS.md` and `HANDOVER.md`; local 494/494 tests pass.
 
 ---
 
