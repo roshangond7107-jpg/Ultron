@@ -17,7 +17,7 @@
     "postinstall": "npm run vendor:pdfjs && npm run vendor:jszip"
   },
   "dependencies": {
-    "jszip": "3.10.1",
+    "jszip": "3.10.2",
     "pdfjs-dist": "4.10.38"
   },
   "devDependencies": {
