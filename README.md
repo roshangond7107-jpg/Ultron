@@ -93,6 +93,7 @@ External links and browser speech services may send the information needed for t
 ## Project documentation
 
 - [Master Project Brief v2.0](docs/MASTER-BRIEF-v2.0.md)
+- [ORACLE Master Roadmap and Cross-AI Development Constitution](docs/ORACLE-MASTER-ROADMAP.md)
 - [Current project status and feature inventory](docs/STATUS.md)
 - [Beginner manual testing guide](docs/BEGINNER-TESTING.md)
 - [Prioritized task backlog](docs/BACKLOG.md)
