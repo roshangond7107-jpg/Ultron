@@ -120,7 +120,13 @@ const runtime = Object.freeze({
   },
   isEmergencyLocked: () => emergencyLock.isLocked(),
   security: Object.freeze({
-    permissions: Object.freeze({ get: action => permissions.getPermission(action), set: (action, level) => permissions.setPermission(action, level), list: () => permissions.list() }),
+    permissions: Object.freeze({
+      get: action => permissions.getPermission(action),
+      set: (action, level, options) => permissions.setPermission(action, level, options),
+      decisions: () => permissions.getDecisions(),
+      clearAll: options => permissions.clearAll(options),
+      list: () => permissions.list()
+    }),
     audit: Object.freeze({ list: () => auditLog.list(), clear: () => auditLog.clear() })
   }),
   capabilities: () => detectCapabilities(),

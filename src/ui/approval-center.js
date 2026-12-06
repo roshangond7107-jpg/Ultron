@@ -17,8 +17,29 @@ export function mountApprovalCenter(runtime, parent) {
   permissionList.dataset.permissionList = "true";
   const list = document.createElement("div");
   list.dataset.approvalList = "true";
-  panel.append(heading, summary, permissionHeading, permissionList, list);
+  const decisionControls = document.createElement("div");
+  decisionControls.className = "telemetry-note";
+  const decisionSummary = document.createElement("p");
+  decisionSummary.className = "telemetry-note";
+  decisionSummary.setAttribute("aria-live", "polite");
+  const clearPermissionsBtn = document.createElement("button");
+  clearPermissionsBtn.type = "button";
+  clearPermissionsBtn.className = "telemetry-action";
+  clearPermissionsBtn.textContent = "CLEAR SAVED PERMISSIONS";
+  const confirmClearBtn = document.createElement("button");
+  confirmClearBtn.type = "button";
+  confirmClearBtn.className = "telemetry-action";
+  confirmClearBtn.textContent = "CONFIRM CLEAR ALL";
+  confirmClearBtn.hidden = true;
+  const cancelClearBtn = document.createElement("button");
+  cancelClearBtn.type = "button";
+  cancelClearBtn.className = "telemetry-action";
+  cancelClearBtn.textContent = "CANCEL";
+  cancelClearBtn.hidden = true;
+  decisionControls.append(decisionSummary, clearPermissionsBtn, confirmClearBtn, cancelClearBtn);
+  panel.append(heading, summary, permissionHeading, permissionList, decisionControls, list);
 
+  const toolSelects = [];
   for (const tool of runtime.listTools()) {
     const row = document.createElement("label");
     row.className = "telemetry-note";
@@ -32,13 +53,57 @@ export function mountApprovalCenter(runtime, parent) {
     }
     select.value = runtime.security.permissions.get(tool.name);
     select.addEventListener("change", () => {
-      try { runtime.security.permissions.set(tool.name, select.value); }
-      catch { select.value = runtime.security.permissions.get(tool.name); }
+      try {
+        runtime.security.permissions.set(tool.name, select.value, { scope: "command-policy" });
+        renderDecisions();
+      } catch {
+        select.value = runtime.security.permissions.get(tool.name);
+      }
     });
+    toolSelects.push({ tool, select });
     row.append(name, select);
     permissionList.appendChild(row);
   }
   parent.appendChild(panel);
+
+  function renderDecisions() {
+    for (const { tool, select } of toolSelects) {
+      select.value = runtime.security.permissions.get(tool.name);
+    }
+    const entries = typeof runtime.security.permissions.decisions === "function"
+      ? runtime.security.permissions.decisions()
+      : [];
+    if (!entries.length) {
+      decisionSummary.textContent = "No saved permission decisions yet. Unknown commands always ask first.";
+      return;
+    }
+    const latest = entries[entries.length - 1];
+    const when = latest.timestamp ? new Date(latest.timestamp).toLocaleTimeString() : "recently";
+    decisionSummary.textContent = `${entries.length} recorded decision(s) · latest: ${latest.action} (${latest.scope}) → ${latest.decision} at ${when}.`;
+  }
+
+  clearPermissionsBtn.addEventListener("click", () => {
+    clearPermissionsBtn.hidden = true;
+    confirmClearBtn.hidden = false;
+    cancelClearBtn.hidden = false;
+    decisionSummary.textContent = "Confirm resetting all saved command permissions to Ask first.";
+  });
+  cancelClearBtn.addEventListener("click", () => {
+    clearPermissionsBtn.hidden = false;
+    confirmClearBtn.hidden = true;
+    cancelClearBtn.hidden = true;
+    renderDecisions();
+  });
+  confirmClearBtn.addEventListener("click", () => {
+    if (typeof runtime.security.permissions.clearAll === "function") {
+      runtime.security.permissions.clearAll({ confirmed: true });
+    }
+    clearPermissionsBtn.hidden = false;
+    confirmClearBtn.hidden = true;
+    cancelClearBtn.hidden = true;
+    renderDecisions();
+  });
+  renderDecisions();
 
   const actionButton = (label, handler) => {
     const button = document.createElement("button");
@@ -55,6 +120,7 @@ export function mountApprovalCenter(runtime, parent) {
   };
 
   async function refresh() {
+    renderDecisions();
     list.replaceChildren();
     const tasks = runtime.tasks.list().filter(task => task.status === "waiting-approval" && task.pendingApproval);
     let windows = [];
