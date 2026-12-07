@@ -122,10 +122,12 @@ export function mountStudyHubPanel({
   const refreshOverview = () => {
     const summary = study.dailySummary();
     const week = study.weeklyAnalytics();
+    const streak = typeof study.studyStreak === "function" ? study.studyStreak() : { currentStreakDays: 0, longestStreakDays: 0 };
     statGrid.replaceChildren(
       el("div", { className: "study-stat" }, [el("small", { textContent: "TODAY TASKS" }), el("strong", { textContent: String(summary.completedTasks) })]),
       el("div", { className: "study-stat" }, [el("small", { textContent: "TODAY MIN" }), el("strong", { textContent: String(summary.studyMinutes) })]),
-      el("div", { className: "study-stat" }, [el("small", { textContent: "WEEK MIN" }), el("strong", { textContent: String(week.studyMinutes) })])
+      el("div", { className: "study-stat" }, [el("small", { textContent: "WEEK MIN" }), el("strong", { textContent: String(week.studyMinutes) })]),
+      el("div", { className: "study-stat" }, [el("small", { textContent: "STREAK" }), el("strong", { textContent: `${streak.currentStreakDays}d · best ${streak.longestStreakDays}d` })])
     );
     const subjectEntries = Object.entries(week.bySubject || {});
     analyticsBox.replaceChildren(
@@ -139,7 +141,15 @@ export function mountStudyHubPanel({
     analyticsBox.hidden = !analyticsBox.hidden;
     analyticsToggle.textContent = analyticsBox.hidden ? "WEEKLY ANALYTICS" : "HIDE ANALYTICS";
   });
-  overviewWrap.append(statGrid, analyticsToggle, analyticsBox);
+  const exportAnalyticsBtn = button("EXPORT ANALYTICS CSV", "drawer-action", () => {
+    if (typeof study.exportAnalyticsCsv !== "function") return;
+    const blob = new Blob([study.exportAnalyticsCsv()], { type: "text/csv;charset=utf-8" });
+    const url = createObjectUrl(blob);
+    const a = el("a", { href: url, download: "oracle-study-analytics-" + new Date().toISOString().slice(0, 10) + ".csv" });
+    a.click();
+    revokeObjectUrl(url);
+  });
+  overviewWrap.append(statGrid, analyticsToggle, exportAnalyticsBtn, analyticsBox);
 
   const focusBox = el("div", { id: "studyFocusBox", className: "study-inline-form" });
   let focusTimerId = null;
@@ -1662,7 +1672,31 @@ export function mountStudyHubPanel({
   void refreshSavedDocuments();
   void refreshApprovedFolders();
 
+  const timetableCsvInput = el("input", { className: "ui-field", type: "file", accept: ".csv,text/csv", "aria-label": "Import timetable CSV" });
+  timetableCsvInput.addEventListener("change", async () => {
+    const file = timetableCsvInput.files?.[0];
+    if (!file || typeof study.importTimetableCsv !== "function") return;
+    try {
+      const result = study.importTimetableCsv(await file.text());
+      scheduleStatus.textContent = `Imported ${result.importedCount} class(es) from CSV.`;
+      renderSchedule();
+    } catch (error) {
+      scheduleStatus.textContent = error?.message || "Could not import timetable CSV.";
+    } finally {
+      timetableCsvInput.value = "";
+    }
+  });
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
+  const preRestoreDownloadBtn = button("DOWNLOAD PRE-RESTORE SNAPSHOT", "drawer-action", () => {
+    const snapshot = typeof study.lastPreRestoreBackup === "function" ? study.lastPreRestoreBackup() : null;
+    if (!snapshot) return;
+    const blob = new Blob([snapshot], { type: "application/json" });
+    const url = createObjectUrl(blob);
+    const a = el("a", { href: url, download: "oracle-study-pre-restore-" + new Date().toISOString().slice(0, 10) + ".json" });
+    a.click();
+    revokeObjectUrl(url);
+  });
+  preRestoreDownloadBtn.hidden = !(typeof study.lastPreRestoreBackup === "function" && study.lastPreRestoreBackup());
   const backupBtn = button(study.backupReminderDue() ? "BACKUP REMINDER · EXPORT NOW" : "EXPORT STUDY BACKUP", "drawer-action", () => {
     const blob = new Blob([study.backup()], { type: "application/json" });
     const url = createObjectUrl(blob);
@@ -1676,17 +1710,27 @@ export function mountStudyHubPanel({
   restoreInput.addEventListener("change", async () => {
     const file = restoreInput.files?.[0];
     if (!file) return;
-    if (!confirmAction("Replace the Study Hub data with this backup?")) return;
+    if (!confirmAction("Replace the Study Hub data with this backup?")) {
+      restoreInput.value = "";
+      return;
+    }
     try {
       study.restore(await file.text());
-      backupStatus.textContent = "Study backup restored.";
+      const report = typeof study.lastMigrationReport === "function" ? study.lastMigrationReport() : null;
+      backupStatus.textContent = report && report.migratedFrom < report.version
+        ? `Migrated backup v${report.migratedFrom} to v${report.version}; pre-restore safety snapshot saved.`
+        : "Study backup restored; pre-restore safety snapshot saved.";
+      preRestoreDownloadBtn.hidden = !(typeof study.lastPreRestoreBackup === "function" && study.lastPreRestoreBackup());
       renderTasksAndExams();
       renderCardsAndMistakes();
       renderNotesAndLessons();
       renderSchedule();
+      refreshOverview();
       refreshKnowledgeSummary().catch(error => { knowledgeStatus.textContent = error.message || "Knowledge storage is unavailable."; });
     } catch {
       backupStatus.textContent = "This backup file could not be restored.";
+    } finally {
+      restoreInput.value = "";
     }
   });
 
@@ -1704,6 +1748,7 @@ export function mountStudyHubPanel({
         scheduleStatus.textContent = "Class added.";
         renderSchedule();
       }),
+      timetableCsvInput,
       reminderTitleIn, reminderWhenIn, reminderRepeatIn,
       button("ADD REMINDER", "drawer-action", () => {
         const dt = new Date(reminderWhenIn.value);
@@ -1723,6 +1768,7 @@ export function mountStudyHubPanel({
     el("div", { className: "study-inline-form" }, [
       el("p", { textContent: "PRIVACY: " + (study.dataStatus().localOnly ? "LOCAL-ONLY STORAGE · NO CLOUD SYNC" : "Storage status unavailable") }),
       backupBtn,
+      preRestoreDownloadBtn,
       restoreInput,
       backupStatus
     ])

@@ -1,6 +1,10 @@
 /** Local-first structured study workspace. No sync or background network activity. */
 import { createDocumentStore } from "./document-store.js";
+import { parseDelimitedText } from "./document-table-store.js";
+import { createCsvExports } from "./spreadsheet-export.js";
+const BACKUP_VERSION=2;
 const KEYS=["tasks","notes","timetable","reminders","exams","flashcards","mistakes","lessons","quizResults","studySessions","pdfLibrary"];
+const TIMETABLE_CSV_LIMIT=200;
 const copy=x=>JSON.parse(JSON.stringify(x)), makeId=()=>"sw-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
 const clean=x=>typeof x==="string"?x.trim().slice(0,2000):"";
 const time=x=>{if(x===null||x===undefined||x==="")return null;const n=x instanceof Date?x.getTime():new Date(x).getTime();return Number.isFinite(n)?n:null;};
@@ -35,11 +39,120 @@ export function createStudyWorkspace({storage=globalThis.localStorage,now=()=>Da
  const revision=Object.freeze({
   schedule:(topic,start=now())=>{const base=time(start);if(base===null)throw TypeError("Valid revision start date required.");return [1,3,7].map(day=>add("tasks",{title:"Revision "+day+" day: "+title(topic),priority:"medium",dueAt:base+day*86400000,done:false,revisionDay:day}));}
  });
- const backup=()=>JSON.stringify({version:1,createdAt:now(),collections:Object.fromEntries(KEYS.map(k=>[k,list(k)])),settings:settings.get()});
+ const studyStreak=()=>{
+  const dayStart=ms=>Math.floor(ms/86400000)*86400000;
+  const days=new Set();
+  for(const t of list("tasks"))if(t.done&&Number.isFinite(t.completedAt))days.add(dayStart(t.completedAt));
+  for(const s of list("studySessions"))if(Number.isFinite(s.startedAt))days.add(dayStart(s.startedAt));
+  for(const q of list("quizResults"))if(Number.isFinite(q.createdAt))days.add(dayStart(q.createdAt));
+  const sorted=[...days].sort((a,b)=>a-b);
+  let longest=0,run=0;
+  for(let i=0;i<sorted.length;i++){
+   run=i>0&&sorted[i]-sorted[i-1]===86400000?run+1:1;
+   if(run>longest)longest=run;
+  }
+  const today=dayStart(now());
+  let anchor=days.has(today)?today:days.has(today-86400000)?today-86400000:null;
+  let current=0;
+  while(anchor!==null&&days.has(anchor)){current++;anchor-=86400000;}
+  return{currentStreakDays:current,longestStreakDays:longest,totalActiveDays:sorted.length,activeToday:days.has(today),lastActiveDay:sorted.length?new Date(sorted.at(-1)).toISOString().slice(0,10):null};
+ };
+ const importTimetableCsv=csvText=>{
+  if(typeof csvText!=="string"||!csvText.trim())throw TypeError("Timetable CSV text is empty.");
+  const rows=parseDelimitedText(csvText,",").filter(r=>r.some(cell=>clean(cell)!==""));
+  if(!rows.length)throw TypeError("Timetable CSV contains no class rows.");
+  const firstTitle=clean(rows[0][0]).toLowerCase(),firstWhen=clean(rows[0][1]).toLowerCase();
+  const dataRows=/^(title|class|subject|course|name)$/.test(firstTitle)&&/^(start|starts_at|startsat|when|date|time|datetime)$/.test(firstWhen)?rows.slice(1):rows;
+  if(!dataRows.length)throw TypeError("Timetable CSV contains no class rows.");
+  if(dataRows.length>TIMETABLE_CSV_LIMIT)throw RangeError("Timetable CSV import is limited to "+TIMETABLE_CSV_LIMIT+" classes.");
+  const parsed=dataRows.map((row,idx)=>{
+   const classTitle=title(row[0]);
+   const startAt=time(clean(row[1]));
+   if(startAt===null)throw TypeError("Invalid start date/time in timetable CSV row "+(idx+1)+".");
+   const endRaw=clean(row[2]);
+   const endAt=endRaw?time(endRaw):null;
+   if(endRaw&&(endAt===null||endAt<startAt))throw TypeError("Invalid end date/time in timetable CSV row "+(idx+1)+".");
+   return{title:classTitle,startsAt:startAt,endsAt:endAt};
+  });
+  const added=parsed.map(item=>timetable.add(item.title,item.startsAt,item.endsAt));
+  return{importedCount:added.length,classes:added};
+ };
+ const exportAnalyticsCsv=()=>{
+  const summary=dailySummary(),week=weeklyAnalytics(),streak=studyStreak();
+  const rows=[
+   ["RecordType","Date","SubjectOrTopic","TitleOrDetail","DurationMinutes","ScorePercent","Status"],
+   ["DAILY_SUMMARY",summary.day,"All","Daily study summary",String(summary.studyMinutes),summary.averageQuizPercent===null?"":String(summary.averageQuizPercent),summary.completedTasks+" completed task(s)"],
+   ["WEEKLY_ANALYTICS",summary.day,"All",week.sessions+" session(s) · "+week.quizCount+" quiz(zes)",String(week.studyMinutes),"",week.weakTopics.length?"Weak: "+week.weakTopics.join("; "):"No weak topics"],
+   ["STREAK",streak.lastActiveDay||summary.day,"All","Longest "+streak.longestStreakDays+" day(s) · Total "+streak.totalActiveDays+" active day(s)",String(streak.currentStreakDays),"",streak.activeToday?"Active today":"Pending today"]
+  ];
+  for(const s of list("studySessions"))rows.push(["SESSION",Number.isFinite(s.startedAt)?new Date(s.startedAt).toISOString().slice(0,10):"",s.subject||"General",s.endedAt?"Completed":"In progress",String(s.durationMinutes||0),"",s.endedAt?"done":"active"]);
+  for(const q of list("quizResults"))rows.push(["QUIZ",Number.isFinite(q.createdAt)?new Date(q.createdAt).toISOString().slice(0,10):"",q.topic||"General",q.score+"/"+q.total,"",String(q.percent),"recorded"]);
+  for(const t of list("tasks"))if(t.done)rows.push(["TASK",Number.isFinite(t.completedAt)?new Date(t.completedAt).toISOString().slice(0,10):"",t.priority||"medium",t.title||"Task","","","completed"]);
+  return createCsvExports([{sheetName:"study-analytics",rows}])[0].content;
+ };
+ const normalizeBackupItem=(k,item)=>{
+  if(!item||typeof item!=="object"||Array.isArray(item))throw TypeError("Invalid backup collection: "+k);
+  const out=copy(item);
+  if(k==="tasks"){
+   out.priority=["low","medium","high"].includes(out.priority)?out.priority:"medium";
+   out.done=!!out.done;
+  }else if(k==="notes"){
+   out.tags=Array.isArray(out.tags)?out.tags.map(clean).filter(Boolean).slice(0,20):[];
+  }else if(k==="flashcards"){
+   out.topic=clean(out.topic)||"General";
+   out.intervalDays=Number.isFinite(Number(out.intervalDays))?Math.max(0,Number(out.intervalDays)):0;
+   out.reviews=Number.isFinite(Number(out.reviews))?Math.max(0,Number(out.reviews)):0;
+  }else if(k==="quizResults"&&!Number.isFinite(Number(out.percent))&&Number(out.total)>0){
+   out.percent=Math.round((Number(out.score)||0)/Number(out.total)*100);
+  }
+  return out;
+ };
+ const migrateBackup=d=>{
+  const parsed=typeof d==="string"?JSON.parse(d):d;
+  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw TypeError("Unsupported study backup.");
+  const version=parsed.version;
+  if(version!==undefined&&version!==1&&version!==BACKUP_VERSION)throw TypeError("Unsupported study backup version: "+version);
+  const unversionedRoot=version===undefined&&!parsed.collections&&KEYS.some(k=>k in parsed)?parsed:null;
+  const rawCollections=parsed.collections||(unversionedRoot??null);
+  if(!rawCollections||typeof rawCollections!=="object"||Array.isArray(rawCollections))throw TypeError("Unsupported study backup.");
+  const collections={};
+  for(const k of KEYS){
+   const arr=rawCollections[k]??[];
+   if(!Array.isArray(arr)||arr.length>10000)throw TypeError("Invalid backup collection: "+k);
+   collections[k]=arr.map(item=>normalizeBackupItem(k,item));
+  }
+  const rawSettings=parsed.settings&&typeof parsed.settings==="object"&&!Array.isArray(parsed.settings)?copy(parsed.settings):{};
+  return{version:BACKUP_VERSION,migratedFrom:version===undefined?0:version,createdAt:Number.isFinite(parsed.createdAt)?parsed.createdAt:now(),collections,settings:rawSettings};
+ };
+ let preRestoreSnapshotCache=null;
+ let lastMigrationCache=null;
+ const backup=()=>JSON.stringify({version:BACKUP_VERSION,createdAt:now(),collections:Object.fromEntries(KEYS.map(k=>[k,list(k)])),settings:settings.get()});
  const markBackupDone=()=>settings.set({lastBackupAt:now()});
  const backupReminderDue=(days=30)=>{const last=settings.get().lastBackupAt;return !Number.isFinite(last)||now()-last>=Math.max(1,Number(days)||30)*86400000;};
- const restore=d=>{d=typeof d==="string"?JSON.parse(d):d;if(!d||d.version!==1||!d.collections)throw TypeError("Unsupported study backup.");for(const k of KEYS)if(!Array.isArray(d.collections[k]??[])||(d.collections[k]??[]).length>10000)throw TypeError("Invalid backup collection: "+k);for(const k of KEYS)if(!write(k,d.collections[k]??[]))throw Error("Could not restore "+k);settings.set(d.settings||{});return true};
+ const restore=d=>{
+  const safetyBackup=backup();
+  const migrated=migrateBackup(d);
+  const previousCollections=Object.fromEntries(KEYS.map(k=>[k,read(k)]));
+  const previousSettings=settings.get();
+  for(const k of KEYS){
+   let ok=false;
+   try{ok=write(k,migrated.collections[k]);}catch{ok=false;}
+   if(!ok){
+    for(const rollbackKey of KEYS){try{write(rollbackKey,previousCollections[rollbackKey]);}catch{}}
+    try{write("settings",previousSettings);}catch{}
+    throw Error("Could not restore "+k);
+   }
+  }
+  preRestoreSnapshotCache=safetyBackup;
+  lastMigrationCache={version:migrated.version,migratedFrom:migrated.migratedFrom,restoredAt:now()};
+  if(!write("settings",{...migrated.settings,lastPreRestoreBackup:safetyBackup})){
+   write("settings",migrated.settings);
+  }
+  return true;
+ };
+ const lastPreRestoreBackup=()=>preRestoreSnapshotCache??settings.get().lastPreRestoreBackup??null;
+ const lastMigrationReport=()=>lastMigrationCache?copy(lastMigrationCache):null;
  const focusPlan=(focus=25,brk=5)=>({focusMinutes:Math.max(5,Math.min(90,Number(focus)||25)),breakMinutes:Math.max(1,Math.min(30,Number(brk)||5)),cycles:4});
  const dataStatus=()=>({localOnly:true,collections:KEYS.length,storageAvailable:!!storage,collectionsWithData:KEYS.filter(k=>list(k).length>0)});
- return Object.freeze({tasks,notes,timetable,reminders,exams,flashcards,mistakes,lessons,quiz,sessions,pdf,documents:documentStore,settings,search,dailySummary,weeklyAnalytics,planner,revision,backup,restore,markBackupDone,backupReminderDue,focusPlan,dataStatus});
+ return Object.freeze({tasks,notes,timetable,reminders,exams,flashcards,mistakes,lessons,quiz,sessions,pdf,documents:documentStore,settings,search,dailySummary,weeklyAnalytics,studyStreak,importTimetableCsv,exportAnalyticsCsv,planner,revision,backup,restore,migrateBackup,lastPreRestoreBackup,lastMigrationReport,markBackupDone,backupReminderDue,focusPlan,dataStatus});
 }

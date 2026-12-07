@@ -766,3 +766,49 @@ test("Study Hub approves, searches, and revokes a read-only local folder", async
   await Promise.all(revokeBtn.handlers.click.map(h => h()));
   assert.equal((await folderManager.listFolders()).length, 0);
 });
+
+test("Study Hub shows streak stat, exports analytics CSV, imports timetable CSV, and reports backup migration", async () => {
+  let nowMs = Date.UTC(2026, 11, 5, 9);
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => nowMs, documentStore: memoryDocumentStore(() => nowMs) });
+  const t = study.tasks.add("Initial task");
+  study.tasks.complete(t.id);
+  const downloads = [];
+  const mount = new FakeNode("div");
+
+  mountStudyHubPanel({
+    mount,
+    study,
+    documentRef: fakeDocument(),
+    confirmAction: () => true,
+    createObjectUrl: blob => {
+      downloads.push(blob);
+      return "blob:study-test-" + downloads.length;
+    },
+    revokeObjectUrl: () => {}
+  });
+
+  const streakCard = mount.findAll(n => n.className === "study-stat").find(card => card.children[0]?.textContent === "STREAK");
+  assert.ok(streakCard);
+  assert.equal(streakCard.children[1].textContent, "1d · best 1d");
+
+  const exportCsvBtn = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "EXPORT ANALYTICS CSV")[0];
+  exportCsvBtn.click();
+  assert.equal(downloads.length, 1);
+  assert.match(await downloads[0].text(), /DAILY_SUMMARY/);
+
+  const csvInput = mount.findAll(n => n.getAttribute("aria-label") === "Import timetable CSV")[0];
+  csvInput.files = [{ text: async () => "Subject,Start,End\nOrganic Chemistry,2026-12-08T10:00:00Z,2026-12-08T11:30:00Z\n" }];
+  await Promise.all(csvInput.handlers.change.map(h => h()));
+  assert.equal(study.timetable.list().length, 1);
+  assert.equal(study.timetable.list()[0].title, "Organic Chemistry");
+
+  const restoreInput = mount.findAll(n => n.getAttribute("aria-label") === "Restore study backup")[0];
+  restoreInput.files = [{ text: async () => JSON.stringify({ version: 1, collections: { tasks: [{ id: "t-v1", title: "Restored v1 task" }] } }) }];
+  await Promise.all(restoreInput.handlers.change.map(h => h()));
+  assert.equal(study.tasks.list()[0].title, "Restored v1 task");
+  assert.ok(study.lastPreRestoreBackup());
+  const snapshotBtn = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "DOWNLOAD PRE-RESTORE SNAPSHOT")[0];
+  assert.equal(snapshotBtn.hidden, false);
+  snapshotBtn.click();
+  assert.equal(downloads.length, 2);
+});
