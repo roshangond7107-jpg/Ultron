@@ -6,7 +6,7 @@ import { win32 } from "node:path";
 import { looksLikeSecret, MAX_CLIPBOARD_TEXT_LENGTH } from "../actions/clipboard.js";
 
 const LEVELS = new Set(["allow", "ask", "blocked"]);
-const APPROVAL_REQUIRED_ACTIONS = new Set(["takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear"]);
+const APPROVAL_REQUIRED_ACTIONS = new Set(["takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear", "closeWindow"]);
 const DEFAULT_LEVELS_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../approval-levels.json");
 
 export class ApprovalError extends Error {
@@ -49,6 +49,15 @@ export function buildReadBack(action, args = {}) {
     case "clipboardWrite": return "Copy approved text to the clipboard";
     case "clipboardClear": return "Clear the clipboard";
     case "clipboardRead": return "Read clipboard contents";
+    case "listWindows": return "List open application windows";
+    case "focusWindow": {
+      const label = args.processName || args.title || (args.pid ? `PID ${args.pid}` : "selected window");
+      return `Focus window ${String(label).slice(0, 64)}`;
+    }
+    case "closeWindow": {
+      const label = args.processName || args.title || (args.pid ? `PID ${args.pid}` : "selected window");
+      return `Close window ${String(label).slice(0, 64)} gently`;
+    }
     default: return `Run action ${String(action).slice(0, 64)}`;
   }
 }
