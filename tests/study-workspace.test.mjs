@@ -25,3 +25,81 @@ test("reuses PDF progress for the same file metadata without storing PDF bytes",
  assert.equal(w.pdf.list().every(item=>item.storageMode==="local-file-required"),true);
  assert.equal("bytes" in w.pdf.list()[0],false);
 });
+
+test("migrates v1 and unversioned backups to v2 while saving a pre-restore safety snapshot",()=>{
+ let n=Date.UTC(2026,11,5,9);
+ const w=createStudyWorkspace({storage:memory(),now:()=>n});
+ w.tasks.add("Existing task before restore",{priority:"high"});
+ const legacyUnversioned=JSON.stringify({tasks:[{id:"legacy-1",title:"Legacy chapter"}],notes:[{id:"n-1",title:"Old note",body:"Remember formula",tags:["physics","   ","exam"]}]});
+ assert.equal(w.restore(legacyUnversioned),true);
+ assert.equal(w.lastMigrationReport().migratedFrom,0);
+ assert.equal(w.lastMigrationReport().version,2);
+ assert.equal(w.tasks.list()[0].priority,"medium");
+ assert.deepEqual(w.notes.list()[0].tags,["physics","exam"]);
+ const snapshot=JSON.parse(w.lastPreRestoreBackup());
+ assert.equal(snapshot.version,2);
+ assert.equal(snapshot.collections.tasks[0].title,"Existing task before restore");
+
+ const v1Backup=JSON.stringify({version:1,createdAt:n-1000,collections:{flashcards:[{id:"fc-1",front:"ATP?",back:"Energy"}]},settings:{lastBackupAt:n-1000}});
+ assert.equal(w.restore(v1Backup),true);
+ assert.equal(w.lastMigrationReport().migratedFrom,1);
+ assert.equal(w.flashcards.list()[0].topic,"General");
+ assert.equal(w.flashcards.list()[0].intervalDays,0);
+ assert.equal(JSON.parse(w.backup()).version,2);
+ assert.throws(()=>w.restore({version:99,collections:{tasks:[]}}),/Unsupported study backup version/);
+});
+
+test("rolls back existing collections if backup restore fails partway through writes",()=>{
+ const store=memory();
+ const baseSetItem=store.setItem;
+ let failOnCollection=false;
+ store.setItem=(k,v)=>{
+  if(failOnCollection&&k==="oracle_study_notes")throw new Error("QuotaExceededError");
+  return baseSetItem(k,v);
+ };
+ const w=createStudyWorkspace({storage:store});
+ w.tasks.add("Keep this task");
+ w.notes.add("Keep this note","Safe body");
+ failOnCollection=true;
+ assert.throws(()=>w.restore({version:2,collections:{tasks:[{id:"t-new",title:"Incoming"}],notes:[{id:"n-new",title:"Broken"}]}}),/Could not restore notes/);
+ assert.equal(w.tasks.list()[0].title,"Keep this task");
+ assert.equal(w.notes.list()[0].title,"Keep this note");
+});
+
+test("computes consecutive study streak across tasks, sessions, and quizzes",()=>{
+ let n=Date.UTC(2026,11,1,10);
+ const w=createStudyWorkspace({storage:memory(),now:()=>n});
+ const t1=w.tasks.add("Day 1 task");
+ w.tasks.complete(t1.id);
+ n+=86400000;
+ const s2=w.sessions.start("Physics");
+ n+=25*60000;
+ w.sessions.stop(s2.id);
+ n+=86400000;
+ w.quiz.record("Biology",8,10);
+ assert.deepEqual(w.studyStreak().currentStreakDays,3);
+ assert.equal(w.studyStreak().longestStreakDays,3);
+ assert.equal(w.studyStreak().activeToday,true);
+ n+=3*86400000;
+ assert.equal(w.studyStreak().currentStreakDays,0);
+ assert.equal(w.studyStreak().longestStreakDays,3);
+});
+
+test("imports timetable CSV rows with validation and exports neutralized analytics CSV",()=>{
+ let n=Date.UTC(2026,11,5,8);
+ const w=createStudyWorkspace({storage:memory(),now:()=>n});
+ const imported=w.importTimetableCsv("Subject,Start,End\nPhysics,2026-12-06T09:00:00Z,2026-12-06T10:00:00Z\nChemistry,2026-12-07T11:00:00Z,\n");
+ assert.equal(imported.importedCount,2);
+ assert.equal(w.timetable.next().title,"Physics");
+ assert.throws(()=>w.importTimetableCsv("Subject,Start\nBad Row,not-a-date\n"),/Invalid start date\/time/);
+
+ const s=w.sessions.start("=CMD()");
+ n+=15*60000;
+ w.sessions.stop(s.id);
+ w.quiz.record("+SUM(1,2)",4,5);
+ const csv=w.exportAnalyticsCsv();
+ assert.match(csv,/DAILY_SUMMARY/);
+ assert.match(csv,/WEEKLY_ANALYTICS/);
+ assert.match(csv,/'=CMD\(\)/);
+ assert.match(csv,/'\+SUM\(1,2\)/);
+});
