@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { fileURLToPath } from "node:url";
 import { createWindowControlActions, WINDOW_CONTROL_METADATA } from "../agents/windows/src/actions/window-control.js";
 import { createActionDispatcher } from "../agents/windows/src/actions/dispatcher.js";
 import { createWindowsCommandHandlers } from "../agents/windows/src/adapter.js";
@@ -128,7 +129,9 @@ test("dispatcher, adapter, and default approval levels support listWindows, focu
   });
   await assert.rejects(dispatcher.dispatch("closeWindow", { pid: 505 }), { code: "NOT_ALLOWED" });
 
-  const levels = await loadActionLevels();
+  const levels = await loadActionLevels({
+    path: fileURLToPath(new URL("../agents/windows/approval-levels.example.json", import.meta.url))
+  });
   assert.equal(levels.listWindows, "ask");
   assert.equal(levels.focusWindow, "ask");
   assert.equal(levels.closeWindow, "ask");
