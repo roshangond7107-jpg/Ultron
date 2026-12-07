@@ -1,7 +1,8 @@
 const DEFAULT_BASE_URL = "http://127.0.0.1:4317";
 const ACTIONS = new Set([
   "openApp", "openFolder", "openFile", "listFolder", "fileInfo",
-  "takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear"
+  "takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear",
+  "listWindows", "focusWindow", "closeWindow"
 ]);
 
 function validToken(value) {

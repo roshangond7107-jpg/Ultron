@@ -10,7 +10,10 @@ export const WINDOWS_COMMAND_NAMES = Object.freeze([
   "windows.takeScreenshot",
   "windows.clipboardRead",
   "windows.clipboardWrite",
-  "windows.clipboardClear"
+  "windows.clipboardClear",
+  "windows.listWindows",
+  "windows.focusWindow",
+  "windows.closeWindow"
 ]);
 
 export function createWindowsCommandHandlers(dispatcher) {
@@ -27,6 +30,9 @@ export function createWindowsCommandHandlers(dispatcher) {
     "windows.takeScreenshot": args => dispatcher.dispatch("takeScreenshot", args),
     "windows.clipboardRead": args => dispatcher.dispatch("clipboardRead", args),
     "windows.clipboardWrite": args => dispatcher.dispatch("clipboardWrite", args),
-    "windows.clipboardClear": args => dispatcher.dispatch("clipboardClear", args)
+    "windows.clipboardClear": args => dispatcher.dispatch("clipboardClear", args),
+    "windows.listWindows": args => dispatcher.dispatch("listWindows", args),
+    "windows.focusWindow": args => dispatcher.dispatch("focusWindow", args),
+    "windows.closeWindow": args => dispatcher.dispatch("closeWindow", args)
   });
 }

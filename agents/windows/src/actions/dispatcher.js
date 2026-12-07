@@ -2,6 +2,7 @@ import { spawn as nodeSpawn } from "node:child_process";
 import { ActionError } from "./action-error.js";
 import { createScreenshotAction } from "./screenshot.js";
 import { createClipboardActions } from "./clipboard.js";
+import { createWindowControlActions } from "./window-control.js";
 import { readdir, stat, unlink } from "node:fs/promises";
 import { win32 } from "node:path";
 import { isBlockedName } from "../security/allow-lists.js";
@@ -70,6 +71,7 @@ export function createActionDispatcher({
   maxEntries = 100,
   screenshotOptions = {},
   clipboardOptions = {},
+  windowControlOptions = {},
   isEmergencyStopped = async () => false
 } = {}) {
   const appMap = new Map(apps.map(app => [app.id, app]));
@@ -77,6 +79,7 @@ export function createActionDispatcher({
   const options = realpath ? { realpath } : {};
   const screenshot = createScreenshotAction({ spawner, fs, realpath, approvedFolders, ...screenshotOptions });
   const clipboard = createClipboardActions({ spawner, ...clipboardOptions });
+  const windowControl = createWindowControlActions({ spawner, timeoutMs, ...windowControlOptions });
 
   async function ensureNotStopped() {
     if (await isEmergencyStopped()) throw new ActionError("BLOCKED", "Emergency stop is active; all actions are disabled.");
@@ -160,19 +163,35 @@ export function createActionDispatcher({
   async function clipboardRead(args) { await ensureNotStopped(); return clipboard.clipboardRead(args); }
   async function clipboardWrite(text, args) { await ensureNotStopped(); return clipboard.clipboardWrite(text, args); }
   async function clipboardClear(args) { await ensureNotStopped(); return clipboard.clipboardClear(args); }
+  async function listWindows(args) { await ensureNotStopped(); return windowControl.listWindows(args); }
+  async function focusWindow(args) { await ensureNotStopped(); return windowControl.focusWindow(args); }
+  async function closeWindow(args) { await ensureNotStopped(); return windowControl.closeWindow(args); }
 
-  const handlers = { openApp, openFolder, openFile, listFolder, fileInfo, takeScreenshot, clipboardRead, clipboardWrite, clipboardClear };
+  const handlers = {
+    openApp, openFolder, openFile, listFolder, fileInfo,
+    takeScreenshot, clipboardRead, clipboardWrite, clipboardClear,
+    listWindows, focusWindow, closeWindow
+  };
 
   return Object.freeze({
     async dispatch(action, args = {}) {
       const handler = handlers[action];
       if (!handler) throw new ActionError("NOT_ALLOWED", "This action is not available.");
       try {
-        const invocation = action === "takeScreenshot" || action === "clipboardRead" || action === "clipboardClear"
-          ? () => handler({ approved: args.approved === true, dryRun: args.dryRun === true })
-          : action === "clipboardWrite"
-            ? () => handler(args.text, { approved: args.approved === true, dryRun: args.dryRun === true })
-            : () => handler(args.id ?? args.path, { dryRun: args.dryRun === true });
+        let invocation;
+        if (action === "takeScreenshot" || action === "clipboardRead" || action === "clipboardClear") {
+          invocation = () => handler({ approved: args.approved === true, dryRun: args.dryRun === true });
+        } else if (action === "clipboardWrite") {
+          invocation = () => handler(args.text, { approved: args.approved === true, dryRun: args.dryRun === true });
+        } else if (action === "listWindows") {
+          invocation = () => handler({ query: args.query, dryRun: args.dryRun === true });
+        } else if (action === "focusWindow") {
+          invocation = () => handler({ pid: args.pid, processName: args.processName, title: args.title, dryRun: args.dryRun === true });
+        } else if (action === "closeWindow") {
+          invocation = () => handler({ pid: args.pid, processName: args.processName, title: args.title, approved: args.approved === true, dryRun: args.dryRun === true });
+        } else {
+          invocation = () => handler(args.id ?? args.path, { dryRun: args.dryRun === true });
+        }
         return await withTimeout(invocation, timeoutMs * 2);
       } catch (error) {
         throw safeError(error);
@@ -187,6 +206,10 @@ export function createActionDispatcher({
     clipboardRead,
     clipboardWrite,
     clipboardClear,
-    clipboardMetadata: clipboard.metadata
+    listWindows,
+    focusWindow,
+    closeWindow,
+    clipboardMetadata: clipboard.metadata,
+    windowControlMetadata: windowControl.metadata
   });
 }

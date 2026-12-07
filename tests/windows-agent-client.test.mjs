@@ -36,6 +36,8 @@ test("Windows helper client connects with a validated token and keeps it in memo
   const submitted = await client.submit("openApp", { id: "notepad" });
   assert.equal(submitted.code, "APPROVAL_REQUIRED");
   assert.equal(submitted.data.readBack, "Open Notepad");
+  const windowQuery = await client.submit("listWindows", { query: "notes" });
+  assert.equal(windowQuery.ok, true);
   assert.equal((await client.submit("runShell", { command: "anything" })).code, "ACTION_NOT_ALLOWED");
 
   client.disconnect();
