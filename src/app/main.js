@@ -123,7 +123,7 @@ function add(text, mine, url){
   speaker.textContent = (mine ? 'YOU' : modeManager.get()) + ' · ' + clockText(new Date());
   const copyBtn = document.createElement('button');
   copyBtn.type = 'button';
-  copyBtn.className = 'msg-copy';
+  copyBtn.className = 'msg-copy msg-action-btn';
   copyBtn.textContent = 'Copy';
   copyBtn.setAttribute('aria-label', 'Copy message');
   copyBtn.addEventListener('click', () => {
@@ -132,7 +132,30 @@ function add(text, mine, url){
       setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
     }).catch(() => {});
   });
-  meta.append(speaker, copyBtn);
+  if (mine) {
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'msg-edit msg-action-btn';
+    editBtn.textContent = 'Edit';
+    editBtn.setAttribute('aria-label', 'Edit message in command box');
+    editBtn.addEventListener('click', () => {
+      const input = $('t');
+      if (!input) return;
+      input.value = String(text || '');
+      input.focus();
+    });
+    meta.append(speaker, copyBtn, editBtn);
+  } else {
+    const repeatBtn = document.createElement('button');
+    repeatBtn.type = 'button';
+    repeatBtn.className = 'msg-repeat msg-action-btn';
+    repeatBtn.textContent = 'Repeat';
+    repeatBtn.setAttribute('aria-label', 'Speak this reply again');
+    repeatBtn.addEventListener('click', () => {
+      if (typeof text === 'string' && text.trim()) say(text, null, false);
+    });
+    meta.append(speaker, copyBtn, repeatBtn);
+  }
 
   const d = document.createElement('div');
   d.className = 'm' + (mine ? ' me' : '');

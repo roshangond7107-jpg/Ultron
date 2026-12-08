@@ -1,0 +1,322 @@
+const VALID_STATES = new Set(["idle", "listening", "thinking", "speaking", "executing", "locked"]);
+const VALID_IDLE_PRESETS = new Set(["ambient", "universe", "standby", "reactor"]);
+
+/** Derives deterministic, state-driven animation parameters for the core visualizer. */
+export function computeCoreVisualParams({
+  state = "idle",
+  mode = "oracle",
+  idlePreset = "ambient"
+} = {}) {
+  const safeState = VALID_STATES.has(state) ? state : "idle";
+  const safeMode = String(mode).toLowerCase() === "ultron" ? "ultron" : "oracle";
+  const safeIdle = VALID_IDLE_PRESETS.has(idlePreset) ? idlePreset : "ambient";
+
+  const palette = safeMode === "ultron"
+    ? { primary: "255, 36, 54", secondary: "255, 107, 26", core: "255, 210, 214" }
+    : { primary: "56, 226, 255", secondary: "79, 156, 255", core: "238, 250, 255" };
+
+  if (safeState === "locked") {
+    return {
+      state: safeState,
+      mode: safeMode,
+      idlePreset: safeIdle,
+      rotationSpeed: 0,
+      pulseAmplitude: 0,
+      waveformAmplitude: 0,
+      ringCount: 2,
+      pathwayDensity: 0.25,
+      palette
+    };
+  }
+
+  const stateConfigs = {
+    idle: {
+      rotationSpeed: safeIdle === "reactor" ? 0.42 : safeIdle === "universe" ? 0.24 : 0.18,
+      pulseAmplitude: safeIdle === "ambient" ? 0.04 : 0.07,
+      waveformAmplitude: 0,
+      ringCount: safeIdle === "reactor" || safeIdle === "standby" ? 3 : 2,
+      pathwayDensity: safeIdle === "universe" ? 0.85 : 0.45
+    },
+    listening: {
+      rotationSpeed: 0.48,
+      pulseAmplitude: 0.14,
+      waveformAmplitude: 0.24,
+      ringCount: 3,
+      pathwayDensity: 0.72
+    },
+    thinking: {
+      rotationSpeed: 0.86,
+      pulseAmplitude: 0.16,
+      waveformAmplitude: 0.08,
+      ringCount: 3,
+      pathwayDensity: 1.0
+    },
+    speaking: {
+      rotationSpeed: 0.56,
+      pulseAmplitude: 0.22,
+      waveformAmplitude: 0.28,
+      ringCount: 3,
+      pathwayDensity: 0.78
+    },
+    executing: {
+      rotationSpeed: 0.72,
+      pulseAmplitude: 0.15,
+      waveformAmplitude: 0.1,
+      ringCount: 4,
+      pathwayDensity: 0.9
+    }
+  };
+
+  return {
+    state: safeState,
+    mode: safeMode,
+    idlePreset: safeIdle,
+    ...stateConfigs[safeState],
+    palette
+  };
+}
+
+function createSpherePoints(count = 36) {
+  const points = [];
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < count; i++) {
+    const y = 1 - (i / (count - 1)) * 2;
+    const radius = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = goldenAngle * i;
+    points.push({
+      x: Math.cos(theta) * radius,
+      y,
+      z: Math.sin(theta) * radius
+    });
+  }
+  return points;
+}
+
+/**
+ * Mounts the performance-bounded 3D neural sphere + mechanical reactor behind the HUD.
+ * Automatically pauses rendering when hidden, under reduced-motion, or in low-power mode.
+ */
+export function mountLivingIntelligenceCore({
+  documentRef = globalThis.document,
+  windowRef = globalThis.window,
+  host = null,
+  requestFrame = windowRef?.requestAnimationFrame?.bind(windowRef) || null,
+  cancelFrame = windowRef?.cancelAnimationFrame?.bind(windowRef) || null
+} = {}) {
+  if (!documentRef) return null;
+
+  const existing = documentRef.getElementById("oracleCoreBackdrop");
+  if (existing) existing.remove();
+
+  const backdrop = documentRef.createElement("div");
+  backdrop.id = "oracleCoreBackdrop";
+  backdrop.className = "oracle-core-backdrop";
+  backdrop.setAttribute("aria-hidden", "true");
+
+  const aura = documentRef.createElement("div");
+  aura.className = "oracle-core-aura";
+
+  const canvas = documentRef.createElement("canvas");
+  canvas.id = "oracleCoreCanvas";
+  canvas.className = "oracle-core-canvas";
+  backdrop.append(aura, canvas);
+
+  const targetHost = host || documentRef.body;
+  if (targetHost?.prepend) targetHost.prepend(backdrop);
+  else targetHost?.appendChild?.(backdrop);
+
+  const ctx = typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
+  const spherePoints = createSpherePoints(34);
+  const particles = Array.from({ length: 18 }, (_, i) => ({
+    angle: (i / 18) * Math.PI * 2,
+    orbit: 1.24 + (i % 3) * 0.16,
+    speed: 0.14 + (i % 4) * 0.05
+  }));
+
+  let state = "idle";
+  let mode = documentRef.documentElement?.dataset?.assistantMode || "oracle";
+  let idlePreset = "ambient";
+  let lowPower = Boolean(documentRef.documentElement?.classList?.contains?.("low-power-ui"));
+  let reducedMotion = Boolean(windowRef?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+  let rafId = null;
+  let angle = 0;
+  let lastDrawAt = 0;
+  let destroyed = false;
+
+  function resize() {
+    if (!ctx || !windowRef) return;
+    const width = Math.max(320, Math.min(1920, Number(windowRef.innerWidth) || 1024));
+    const height = Math.max(320, Math.min(1200, Number(windowRef.innerHeight) || 768));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+  }
+
+  function drawFrame(nowMs = Date.now()) {
+    const params = computeCoreVisualParams({ state, mode, idlePreset });
+    backdrop.dataset.coreState = params.state;
+    backdrop.dataset.coreMode = params.mode;
+    backdrop.dataset.idlePreset = params.idlePreset;
+    if (!ctx) return;
+
+    resize();
+    const width = canvas.width || 800;
+    const height = canvas.height || 600;
+    const cx = width * 0.5;
+    const cy = width < 700 ? height * 0.25 : height * 0.34;
+    const baseRadius = Math.min(width, height) * (width < 700 ? 0.17 : 0.19);
+    const pulse = 1 + Math.sin(nowMs * 0.003) * params.pulseAmplitude;
+    const radius = baseRadius * pulse;
+
+    ctx.clearRect(0, 0, width, height);
+
+    // Mechanical reactor rings
+    for (let r = 0; r < params.ringCount; r++) {
+      const ringRadius = radius * (1.12 + r * 0.16);
+      const dir = r % 2 === 0 ? 1 : -1;
+      const offset = angle * dir * (0.7 + r * 0.3);
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(${r % 2 === 0 ? params.palette.primary : params.palette.secondary}, ${0.22 - r * 0.04})`;
+      ctx.lineWidth = r === 0 ? 1.5 : 1;
+      ctx.arc(cx, cy, ringRadius, offset, offset + Math.PI * 1.42);
+      ctx.stroke();
+    }
+
+    // Audio / Voice state waveform halo when listening or speaking
+    if (params.waveformAmplitude > 0) {
+      ctx.beginPath();
+      const waveRadius = radius * 1.38;
+      for (let step = 0; step <= 48; step++) {
+        const theta = (step / 48) * Math.PI * 2;
+        const ripple = Math.sin(theta * 6 + nowMs * 0.012) * (radius * params.waveformAmplitude * 0.28);
+        const px = cx + Math.cos(theta) * (waveRadius + ripple);
+        const py = cy + Math.sin(theta) * (waveRadius + ripple);
+        if (step === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = `rgba(${params.palette.primary}, 0.34)`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    // Project 3D Fibonacci neural sphere nodes
+    const sinA = Math.sin(angle);
+    const cosA = Math.cos(angle);
+    const projected = [];
+    for (let i = 0; i < spherePoints.length; i++) {
+      const p = spherePoints[i];
+      const rx = p.x * cosA - p.z * sinA;
+      const rz = p.x * sinA + p.z * cosA;
+      const depth = (rz + 1.5) / 2.5;
+      projected.push({
+        x: cx + rx * radius,
+        y: cy + p.y * radius * 0.92,
+        alpha: 0.16 + depth * 0.45,
+        size: 1.2 + depth * 1.6
+      });
+    }
+
+    // Neural pathways between adjacent nodes
+    const stepLimit = Math.max(1, Math.round((1 - params.pathwayDensity * 0.5) * 2));
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i < projected.length; i += stepLimit) {
+      const a = projected[i];
+      const b = projected[(i + 5) % projected.length];
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(${params.palette.secondary}, ${(a.alpha + b.alpha) * 0.18})`;
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+
+    for (const node of projected) {
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(${params.palette.core}, ${node.alpha})`;
+      ctx.arc(node.x, node.y, node.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Outer ambient particle field
+    for (const particle of particles) {
+      const theta = particle.angle + angle * particle.speed;
+      const pr = radius * particle.orbit;
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(${params.palette.primary}, 0.28)`;
+      ctx.arc(cx + Math.cos(theta) * pr, cy + Math.sin(theta * 0.92) * pr * 0.72, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function stopLoop() {
+    if (rafId !== null && typeof cancelFrame === "function") {
+      cancelFrame(rafId);
+    }
+    rafId = null;
+  }
+
+  function shouldAnimate() {
+    return !destroyed && !documentRef.hidden && !reducedMotion && !lowPower && state !== "locked" && typeof requestFrame === "function" && Boolean(ctx);
+  }
+
+  function step(nowMs) {
+    rafId = null;
+    if (!shouldAnimate()) return;
+    if (nowMs - lastDrawAt >= 32) {
+      const params = computeCoreVisualParams({ state, mode, idlePreset });
+      angle += params.rotationSpeed * 0.045;
+      lastDrawAt = nowMs;
+      drawFrame(nowMs);
+    }
+    rafId = requestFrame(step);
+  }
+
+  function syncLoop() {
+    drawFrame();
+    if (shouldAnimate()) {
+      if (rafId === null) rafId = requestFrame(step);
+    } else {
+      stopLoop();
+    }
+  }
+
+  const onVisibility = () => syncLoop();
+  documentRef.addEventListener?.("visibilitychange", onVisibility);
+
+  syncLoop();
+
+  return Object.freeze({
+    backdrop,
+    canvas,
+    setState(nextState) {
+      state = VALID_STATES.has(nextState) ? nextState : "idle";
+      syncLoop();
+    },
+    setMode(nextMode) {
+      mode = String(nextMode).toLowerCase() === "ultron" ? "ultron" : "oracle";
+      syncLoop();
+    },
+    setIdlePreset(nextPreset) {
+      idlePreset = VALID_IDLE_PRESETS.has(nextPreset) ? nextPreset : "ambient";
+      syncLoop();
+    },
+    setLowPower(enabled) {
+      lowPower = Boolean(enabled);
+      documentRef.documentElement?.classList?.toggle?.("low-power-ui", lowPower);
+      syncLoop();
+    },
+    isAnimating() {
+      return rafId !== null;
+    },
+    getVisualState() {
+      return computeCoreVisualParams({ state, mode, idlePreset });
+    },
+    destroy() {
+      destroyed = true;
+      stopLoop();
+      documentRef.removeEventListener?.("visibilitychange", onVisibility);
+      backdrop.remove();
+    }
+  });
+}
