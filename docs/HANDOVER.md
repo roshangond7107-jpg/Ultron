@@ -1,9 +1,9 @@
 # Developer handover — ORACLE / ULTRON
 
-**Snapshot date:** 2026-12-07
+**Snapshot date:** 2026-12-08
 **Repository:** `roshangond7107-jpg/Ultron`
 **Branch:** `main`
-**Verified commit:** `fa8cee45...` ("feat(windows): add bounded window discovery, focus, and graceful close actions (W-010)", PR #248)
+**Verified commit:** `1fa24518...` ("feat(ui): adaptive context engine, Neural Universe graph & W-010 window controls", PR #251)
 **Baseline app checkpoint:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216)
 **App version:** `0.8.0`
 
@@ -11,13 +11,13 @@ This is the short, current handover. The dated sections in [`HANDOFF.md`](HANDOF
 
 ## 1. Verified state
 
-Local verification on 2026-12-07:
+Local verification on 2026-12-08:
 
 | Check | Result |
 |---|---|
 | `npm.cmd ci --no-audit --no-fund` | **pass** — clean install, 17 packages, postinstall regenerates vendor assets |
-| `npm.cmd test` | **549 passed, 0 failed** |
-| `npm.cmd run sw:cache:check` | **pass** — `oracle-0b00e2e765bb` |
+| `npm.cmd test` | **557 passed, 0 failed** |
+| `npm.cmd run sw:cache:check` | **pass** — `oracle-08309989c4a9` |
 | `npm.cmd run pwa:check` | **17/17 pass** |
 | `npm.cmd run vendor:pdfjs:check` | **pass** — PDF.js 4.10.38 |
 | `npm.cmd run vendor:jszip:check` | **pass** — JSZip 3.10.1 |
@@ -26,9 +26,9 @@ Local verification on 2026-12-07:
 
 GitHub evidence on the current main:
 
-- `fa8cee4` (PR #248, `W-010` window control): PR head `79e49fb` passed `agent-windows`, `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`.
+- `1fa2451` (PR #251, Adaptive context + Neural Universe + `W-010` window UI) & `b205de5` (PR #250, Spatial Command Center shell, Living Intelligence Core, nav rail, status layer): passed `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`.
+- `fa8cee4` (PR #248, `W-010` window control): passed `agent-windows`, `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`.
 - `e043b2e` (PR #247, Study Hub `B-041`/`B-042`/`B-043`/`B-045`): passed `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`.
-- `93604a9` (PR #241, `A-007` rate limits + `A-014` threat model) & `5b9063a` (PR #240, approved folders `B-062`/`B-063`): passed CI workflows cleanly.
 
 What is **not** verified: the owner's physical Windows laptop, Android hardware, microphone/voice quality, real provider credentials, and provider bills. CI is not a substitute for those checks.
 
@@ -96,7 +96,7 @@ Currently in `main`:
 
 ## 6. Open pull requests
 
-Snapshot on 2026-12-07: **2 open Dependabot PRs** (`#245` `tesseract.js-core` 6.1.2, `#246` `tesseract.js` 7.0.0 with failing tests). Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` from [`BRANCH-CLEANUP-INVENTORY.md`](BRANCH-CLEANUP-INVENTORY.md) were deleted; remaining closed-unmerged branches await a fresh inventory audit.
+Snapshot on 2026-12-08: **2 open Dependabot PRs** (`#245` `tesseract.js-core` 6.1.2, `#246` `tesseract.js` 7.0.0 with failing tests). Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` from [`BRANCH-CLEANUP-INVENTORY.md`](BRANCH-CLEANUP-INVENTORY.md) were deleted; remaining closed-unmerged branches await a fresh inventory audit.
 
 The audit that drove the closures is [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md). In short: 76 of the former 80 were the 2026-12-03 `b/...` stacked chain rooted at PR #54, with cumulative diffs up to `+3735/-932`; merging any would have imported the whole chain.
 
