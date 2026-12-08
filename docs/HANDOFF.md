@@ -1,12 +1,12 @@
-# RESUME HERE — developer handover (2026-12-06)
+# RESUME HERE — developer handover (2026-12-07)
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `93604a9...` ("feat(security): add bounded API rate limiting and threat model (A-007, A-014)", PR #241), sitting on `5b9063a` (PR #240, approved folder search & revocation), `8f29e1c` (PR #239, PWA update prompt banner), `4bcbc20` (PR #238, changelog workflow fix), `1764099` (PR #237), `65f04ec` (PR #236), `94874e9` (PR #235), `ca7ea51` (PR #234), `d8f8081` (PR #233), `f17e1b0` (PR #232), `7af198c` (PR #231), `c883faf` (PR #229), and `80b32bd` (PR #225).
-- **Local baseline (2026-12-06):** `npm.cmd test` 540/540; `sw:cache:check` `oracle-6064f105d11e`; `pwa:check` 17/17; PDF.js/JSZip/OCR vendor checks pass; `npm audit` 0 vulnerabilities.
-- **Open PRs:** 0. Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` were deleted on `origin`; remaining closed-unmerged refs await a fresh inventory audit.
-- **Next actions:** (1) owner decision before altering auth/encryption defaults (`A-006` per-install API token, `A-009` encryption at rest); (2) Study Hub overview, exam planner, and versioned backups (`B-033`, `B-034`, `B-045`); (3) orchestrator/AI provider tasks (`A-032`–`A-035`, `A-056`–`A-068`) or fresh branch inventory cleanup.
-- **Owner decisions:** branch-deletion approval, next-feature choice, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
+- **Verified `main`:** `fa8cee4562b019476900c03466c8353b0f75000d` ("feat(windows): add bounded window discovery, focus, and graceful close actions (W-010)", PR #248), sitting on `e043b2e` (PR #247, Study Hub `v2` backup migration/snapshot/rollback, study streak, CSV timetable import, analytics CSV export for `B-041`/`B-042`/`B-043`/`B-045`), `e730427` (PR #244, human-like digital assistant requirements), `98cb59e` (PR #243, Windows-native personal assistant roadmap & `W-001`–`W-040` backlog), `02e59dd` (PR #242), and `93604a9` (PR #241).
+- **Local baseline (2026-12-07):** `npm.cmd test` **549/549**; `sw:cache:check` `oracle-0b00e2e765bb`; `pwa:check` 17/17; PDF.js/JSZip/OCR vendor checks pass; `npm audit` 0 vulnerabilities.
+- **Open PRs:** 2 Dependabot PRs (#245 `tesseract.js-core`, #246 `tesseract.js` 7.0.0 failing tests). Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` were deleted on `origin`; remaining closed-unmerged refs await a fresh inventory audit.
+- **Next actions:** (1) Windows-native background host/tray/startup & capability broker (`W-002`, `W-009`, `W-011`–`W-014`); (2) owner decision before altering auth/encryption defaults (`A-006` per-install API token, `A-009` encryption at rest); (3) Study Hub note/report export without modifying originals (`B-065`) and async orchestrator (`A-032`–`A-035`, `B-006`/`B-007`).
+- **Owner decisions:** `A-006`/`A-009` auth/encryption defaults, Dependabot major PR #246 closure/OCR bump, branch-deletion approval for closed-unmerged refs, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
 - **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `package-lock.json` is tracked, so use `npm ci` for a clean install; `npm install` is only for intentional dependency changes.
 
 ---
