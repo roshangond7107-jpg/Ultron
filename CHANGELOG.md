@@ -4,6 +4,7 @@ All notable pull requests merged into `main` are recorded here automatically.
 
 ## Merged Pull Requests
 
+- 2026-12-08 — docs: refresh handover, status, last-good, and changelog to PR 251 (1fa2451) (#252, commit `6cf12fe`)
 - 2026-12-08 — feat(ui): adaptive context engine, Neural Universe graph & W-010 window controls (#251, commit `1fa2451`, tasks: W-010)
 - 2026-12-08 — feat(ui): spatial command center shell, living intelligence core, nav rail & real status layer (#250, commit `b205de5`)
 - 2026-12-08 — docs: refresh handover, status, last-good, backlog, and changelog to PR 248 (#249, commit `4deaa05`)
