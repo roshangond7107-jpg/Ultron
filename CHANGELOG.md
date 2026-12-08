@@ -4,6 +4,7 @@ All notable pull requests merged into `main` are recorded here automatically.
 
 ## Merged Pull Requests
 
+- 2026-12-08 — docs: refresh handover, status, last-good, backlog, and changelog to PR 248 (fa8cee4) (#249, commit `4deaa05`)
 - 2026-12-07 — feat(windows): add bounded window discovery, focus, and graceful close actions (W-010) (#248, commit `fa8cee4`, tasks: W-010)
 - 2026-12-07 — feat(study): backup migration & Study Hub polish (B-041, B-042, B-043, B-045) (#247, commit `e043b2e`, tasks: B-041, B-042, B-043, B-045)
 - 2026-12-07 — docs: define ORACLE as a human-like digital assistant (#244, commit `e730427`, tasks: W-001)
