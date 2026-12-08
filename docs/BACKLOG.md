@@ -26,7 +26,7 @@ This priority block is the current product direction and takes precedence over o
 
 ### P0 — Windows runtime and always-available voice
 
-- [ ] **W-001** Record the Windows-native architecture decision; preserve the current PWA/Node application and avoid a wholesale rewrite.
+- [x] **W-001** Record the Windows-native architecture decision; preserve the current PWA/Node application and avoid a wholesale rewrite. *(PR #243 & #244)*
 - [ ] **W-002** Build a native Windows background host with login startup, system-tray controls, health state, graceful shutdown and restart.
 - [ ] **W-003** Add configurable local wake-word detection that works while the browser is closed.
 - [ ] **W-004** Add microphone privacy controls, visible listening states, local VAD and wake-triggered recording.
@@ -38,7 +38,7 @@ This priority block is the current product direction and takes precedence over o
 ### P0 — Native laptop control and local content
 
 - [ ] **W-009** Create a typed Windows capability broker with least-privilege scopes, risk classes, audit and revocation.
-- [ ] **W-010** Add app/process/window discovery, launch, focus, switch and close operations.
+- [x] **W-010** Add app/process/window discovery, launch, focus, switch and close operations. *(PR #248, bounded `listWindows`, `focusWindow`, confirmation-gated `closeWindow` in `agents/windows/` + client)*
 - [ ] **W-011** Add validated Windows UI Automation and controlled keyboard/mouse actions.
 - [ ] **W-012** Add natural-language file search across user-selected folders, with index controls and cancellation.
 - [ ] **W-013** Add local gallery/photo search by filename, date, metadata and optional local visual similarity.
@@ -130,19 +130,19 @@ This priority block is the current product direction and takes precedence over o
 ### Study Hub — preserve existing features
 - [x] **B-031** Add regression tests pinning every existing Study Hub feature before modifying study code.
 - [x] **B-032** Move study logic into `src/study/` modules without data loss.
-- [ ] **B-033** Study overview.
-- [ ] **B-034** Exam planner that auto-schedules from countdowns.
+- [x] **B-033** Study overview.
+- [x] **B-034** Exam planner that auto-schedules from countdowns.
 - [x] **B-035** SM-2 spaced repetition and safe data migration.
 - [x] **B-036** Generate flashcards from selected notes.
 - [x] **B-037** Generate flashcards from PDF selection (**needs B-049**). *(PR #132, stacked on PR #64; selected extracted PDF text creates a local flashcard with document/page provenance when available. Browser verification pending; CI does not run on stacked PR bases.)*
 - [x] **B-038** Link mistake notebook entries to topics and flashcards.
 - [x] **B-039** Weak-topic chart.
 - [x] **B-040** Quiz generator from notes (rules-first; AI optional).
-- [ ] **B-041** Focus timer with logs and streaks.
-- [ ] **B-042** Next-class widget and CSV timetable import.
-- [ ] **B-043** Study analytics CSV export.
+- [x] **B-041** Focus timer with logs and streaks. *(PR #247 adds `studyStreak()` and Overview streak stat)*
+- [x] **B-042** Next-class widget and CSV timetable import. *(PR #247)*
+- [x] **B-043** Study analytics CSV export. *(PR #247)*
 - [ ] **B-044** Reminders with snooze, repeat and quiet hours.
-- [ ] **B-045** Versioned backups with migration tests.
+- [x] **B-045** Versioned backups with migration tests. *(PR #247)*
 
 ## P2 — Documents and knowledge (B-046 to B-077)
 
@@ -163,8 +163,8 @@ This priority block is the current product direction and takes precedence over o
 - [ ] **B-059** Summarize a document or section.
 - [ ] **B-060** Extract tables to CSV / XLSX.
 - [ ] **B-061** Compare documents by section.
-- [ ] **B-062** Search approved folders through the File System Access API.
-- [ ] **B-063** Folder approval UI with revoke.
+- [x] **B-062** Search approved folders through the File System Access API. *(PR #240)*
+- [x] **B-063** Folder approval UI with revoke. *(PR #240)*
 - [ ] **B-064** Evaluate local semantic-search size and speed; report before adoption.
 - [ ] **B-065** Export notes/reports to PDF / DOCX / XLSX without modifying originals.
 
