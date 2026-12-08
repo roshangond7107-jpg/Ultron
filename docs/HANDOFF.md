@@ -1,9 +1,9 @@
-# RESUME HERE — developer handover (2026-12-07)
+# RESUME HERE — developer handover (2026-12-08)
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `fa8cee4562b019476900c03466c8353b0f75000d` ("feat(windows): add bounded window discovery, focus, and graceful close actions (W-010)", PR #248), sitting on `e043b2e` (PR #247, Study Hub `v2` backup migration/snapshot/rollback, study streak, CSV timetable import, analytics CSV export for `B-041`/`B-042`/`B-043`/`B-045`), `e730427` (PR #244, human-like digital assistant requirements), `98cb59e` (PR #243, Windows-native personal assistant roadmap & `W-001`–`W-040` backlog), `02e59dd` (PR #242), and `93604a9` (PR #241).
-- **Local baseline (2026-12-07):** `npm.cmd test` **549/549**; `sw:cache:check` `oracle-0b00e2e765bb`; `pwa:check` 17/17; PDF.js/JSZip/OCR vendor checks pass; `npm audit` 0 vulnerabilities.
+- **Verified `main`:** `1fa24518bc2dd34d71312a0908a51642cc5f344a` ("feat(ui): adaptive context engine, Neural Universe graph & W-010 window controls", PR #251), sitting on `b205de5` (PR #250, spatial command center shell, Living Intelligence Core, nav rail, truthful status layer, Edit/Repeat actions), `4deaa05` (PR #249), `fa8cee4` (PR #248, `W-010` window control), and `e043b2e` (PR #247, Study Hub polish).
+- **Local baseline (2026-12-08):** `npm.cmd test` **557/557**; `sw:cache:check` `oracle-08309989c4a9`; `pwa:check` 17/17; PDF.js/JSZip/OCR vendor checks pass; `npm audit` 0 vulnerabilities.
 - **Open PRs:** 2 Dependabot PRs (#245 `tesseract.js-core`, #246 `tesseract.js` 7.0.0 failing tests). Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` were deleted on `origin`; remaining closed-unmerged refs await a fresh inventory audit.
 - **Next actions:** (1) Windows-native background host/tray/startup & capability broker (`W-002`, `W-009`, `W-011`–`W-014`); (2) owner decision before altering auth/encryption defaults (`A-006` per-install API token, `A-009` encryption at rest); (3) Study Hub note/report export without modifying originals (`B-065`) and async orchestrator (`A-032`–`A-035`, `B-006`/`B-007`).
 - **Owner decisions:** `A-006`/`A-009` auth/encryption defaults, Dependabot major PR #246 closure/OCR bump, branch-deletion approval for closed-unmerged refs, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
