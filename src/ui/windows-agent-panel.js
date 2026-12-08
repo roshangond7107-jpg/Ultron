@@ -24,6 +24,16 @@ export function mountWindowsAgentPanel(runtime, host) {
   pathInput.placeholder = "Approved folder or file path";
   pathInput.setAttribute("aria-label", "Approved Windows path");
 
+  const windowQueryInput = document.createElement("input");
+  windowQueryInput.type = "text";
+  windowQueryInput.className = "windows-path-input";
+  windowQueryInput.placeholder = "Filter open windows (optional)";
+  windowQueryInput.setAttribute("aria-label", "Filter open windows");
+
+  const windowsHost = document.createElement("div");
+  windowsHost.className = "study-list";
+  windowsHost.setAttribute("aria-label", "Open Windows applications");
+
   const approvals = document.createElement("div");
   approvals.setAttribute("aria-label", "Pending Windows approvals");
 
@@ -34,6 +44,27 @@ export function mountWindowsAgentPanel(runtime, host) {
     control.textContent = label;
     control.addEventListener("click", action);
     return control;
+  }
+
+  function renderWindowList(windowsList) {
+    windowsHost.replaceChildren();
+    if (!Array.isArray(windowsList) || !windowsList.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No matching non-blocked windows found.";
+      windowsHost.append(empty);
+      return;
+    }
+    for (const win of windowsList) {
+      const row = document.createElement("div");
+      row.className = "study-row";
+      const label = document.createElement("span");
+      label.className = "study-row-text";
+      label.textContent = `${win.processName || "app"} · ${win.title || "Window"} (PID ${win.pid})`;
+      const focusBtn = button("FOCUS", () => submit("focusWindow", { pid: win.pid, processName: win.processName }));
+      const closeBtn = button("CLOSE GENTLY", () => submit("closeWindow", { pid: win.pid, processName: win.processName }));
+      row.append(label, focusBtn, closeBtn);
+      windowsHost.append(row);
+    }
   }
 
   let lastConnected = Boolean(runtime.windows.status().connected);
@@ -76,6 +107,9 @@ export function mountWindowsAgentPanel(runtime, host) {
         const response = await runtime.windows.approve(item.id);
         status.textContent = response.message;
         if (response.ok && response.data?.result !== undefined) {
+          if (Array.isArray(response.data.result?.windows)) {
+            renderWindowList(response.data.result.windows);
+          }
           status.textContent += " · " + JSON.stringify(response.data.result).slice(0, 1200);
         }
         await refreshApprovals();
@@ -101,6 +135,7 @@ export function mountWindowsAgentPanel(runtime, host) {
   const disconnect = button("DISCONNECT", () => {
     runtime.windows.disconnect();
     approvals.replaceChildren();
+    windowsHost.replaceChildren();
     status.textContent = "DISCONNECTED · TOKEN CLEARED";
   });
 
@@ -111,6 +146,9 @@ export function mountWindowsAgentPanel(runtime, host) {
       ? (result.code === "APPROVAL_REQUIRED" ? result.data?.readBack || "Approval required." : result.message)
       : result.message;
     if (result.ok && result.code !== "APPROVAL_REQUIRED" && result.data?.result !== undefined) {
+      if (Array.isArray(result.data.result?.windows)) {
+        renderWindowList(result.data.result.windows);
+      }
       status.textContent += " · " + JSON.stringify(result.data.result).slice(0, 1200);
     }
     await refreshApprovals();
@@ -134,7 +172,10 @@ export function mountWindowsAgentPanel(runtime, host) {
     pathInput,
     button("LIST APPROVED FOLDER", () => submitPathAction("listFolder")),
     button("OPEN APPROVED FILE", () => submitPathAction("openFile")),
-    button("OPEN APPROVED FOLDER", () => submitPathAction("openFolder"))
+    button("OPEN APPROVED FOLDER", () => submitPathAction("openFolder")),
+    windowQueryInput,
+    button("LIST OPEN WINDOWS", () => submit("listWindows", { query: windowQueryInput.value.trim() })),
+    windowsHost
   );
 
   const refresh = button("REFRESH APPROVALS", refreshApprovals);

@@ -105,3 +105,58 @@ test("Windows panel updates status when disconnected by emergency lock", async (
     globalThis.window = prevWin;
   }
 });
+
+test("Windows panel discovers open windows and dispatches focusWindow and closeWindow safely", async () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  globalThis.document = { createElement: tag => new FakeDomNode(tag) };
+  globalThis.window = { addEventListener() {} };
+  const calls = [];
+  try {
+    const host = new FakeDomNode("div");
+    const runtime = {
+      windows: {
+        status: () => ({ connected: true }),
+        connect: async () => ({ ok: true }),
+        disconnect: () => {},
+        listApprovals: async () => ({ ok: true, data: [] }),
+        submit: async (action, args) => {
+          calls.push({ action, args });
+          if (action === "listWindows") {
+            return {
+              ok: true,
+              code: "OK",
+              message: "Windows listed.",
+              data: { result: { windows: [{ pid: 432, processName: "notepad", title: "Revision Plan.txt" }] } }
+            };
+          }
+          return { ok: true, code: "APPROVAL_REQUIRED", message: "Approval required.", data: { readBack: "Pending" } };
+        },
+        approve: async () => ({ ok: true, message: "ok" }),
+        deny: async () => ({ ok: true, message: "ok" })
+      }
+    };
+    mountWindowsAgentPanel(runtime, host);
+    const filterInput = host.findAll(n => n.getAttribute("aria-label") === "Filter open windows")[0];
+    const listWindowsBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "LIST OPEN WINDOWS")[0];
+    filterInput.value = "note";
+    listWindowsBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    const focusBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "FOCUS")[0];
+    const closeBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "CLOSE GENTLY")[0];
+    assert.ok(focusBtn && closeBtn);
+    focusBtn.click();
+    closeBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    assert.deepEqual(calls, [
+      { action: "listWindows", args: { query: "note" } },
+      { action: "focusWindow", args: { pid: 432, processName: "notepad" } },
+      { action: "closeWindow", args: { pid: 432, processName: "notepad" } }
+    ]);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+});

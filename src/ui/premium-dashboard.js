@@ -3,6 +3,8 @@ import { mountStudyHubPanel } from "./study-hub-panel.js";
 import { mountLivingIntelligenceCore } from "./shell/intelligence-core.js";
 import { createNavigationRail } from "./shell/nav-rail.js";
 import { mountRealStatusLayer } from "./shell/status-layer.js";
+import { mountAdaptiveContextController } from "./shell/context-detector.js";
+import { mountNeuralUniverse } from "./shell/neural-universe.js";
 
 const $ = id => document.getElementById(id);
 document.documentElement.classList.add("dashboard-ready");
@@ -59,6 +61,8 @@ $("modeToggle").insertAdjacentElement("beforebegin", toggle);
 const livingCore = mountLivingIntelligenceCore({ documentRef: document, windowRef: window });
 const statusLayer = mountRealStatusLayer({ documentRef: document, runtimeProvider: () => window.ULTRON });
 let workspaceRail = null;
+let neuralUniverse = null;
+let contextController = null;
 const chatPane = document.querySelector("main.chat-pane");
 if (chatPane && !document.getElementById("oracleWorkspaceFrame")) {
   const frame = document.createElement("div");
@@ -71,6 +75,7 @@ if (chatPane && !document.getElementById("oracleWorkspaceFrame")) {
     onSelect: id => {
       if (id === "home") {
         setOpen(false);
+        contextController?.update({ tab: "home", markInteraction: true });
         return;
       }
       const targetTab = tabs.find(item => item.dataset.tab === id);
@@ -82,6 +87,20 @@ if (chatPane && !document.getElementById("oracleWorkspaceFrame")) {
   });
   if (workspaceRail) frame.append(workspaceRail.element);
   frame.append(chatPane);
+  contextController = mountAdaptiveContextController({
+    documentRef: document,
+    host: chatPane,
+    statusLayer,
+    livingCore,
+    onOpenWorkspace: id => {
+      const targetTab = tabs.find(item => item.dataset.tab === id);
+      if (targetTab) {
+        selectTab(targetTab);
+        if (!drawer.classList.contains("open") && !isDocked()) setOpen(true);
+      }
+    },
+    onRunCommand: value => command(value)
+  });
 }
 
 function isDocked() {
@@ -145,6 +164,13 @@ function selectTab(tab) {
     t.setAttribute("tabindex", selected ? "0" : "-1");
   }
   workspaceRail?.setActive?.(tab.dataset.tab || "home");
+  if (tab.dataset.tab === "universe") void neuralUniverse?.refresh?.();
+  contextController?.update({
+    tab: tab.dataset.tab || "home",
+    helperConnected: Boolean(window.ULTRON?.windows?.status?.()?.connected),
+    mode: document.documentElement.dataset.assistantMode || "oracle",
+    markInteraction: true
+  });
   drawer.querySelectorAll("[data-section]").forEach(sec => {
     const active = sec.dataset.section === tab.dataset.tab;
     sec.classList.toggle("active", active);
@@ -273,7 +299,28 @@ function syncCoreFromMic() {
 }
 if (micEl) new MutationObserver(syncCoreFromMic).observe(micEl, { attributes: true, attributeFilter: ["data-state"] });
 if (statusEl) new MutationObserver(() => statusLayer?.refresh()).observe(statusEl, { childList: true, characterData: true, subtree: true });
-window.addEventListener("oracle:windows-agent-update", () => statusLayer?.refresh());
+window.addEventListener("oracle:windows-agent-update", () => {
+  statusLayer?.refresh();
+  contextController?.update({ helperConnected: Boolean(window.ULTRON?.windows?.status?.()?.connected) });
+});
+$("t")?.addEventListener("input", e => contextController?.update({
+  commandText: e.target?.value || "",
+  helperConnected: Boolean(window.ULTRON?.windows?.status?.()?.connected),
+  mode: document.documentElement.dataset.assistantMode || "oracle",
+  markInteraction: true
+}));
+$("f")?.addEventListener("submit", () => contextController?.update({
+  commandText: $("t")?.value || "",
+  helperConnected: Boolean(window.ULTRON?.windows?.status?.()?.connected),
+  mode: document.documentElement.dataset.assistantMode || "oracle",
+  markInteraction: true
+}));
+if (!window.__oracleIdlePoll) window.__oracleIdlePoll = setInterval(() => {
+  contextController?.update({
+    helperConnected: Boolean(window.ULTRON?.windows?.status?.()?.connected),
+    mode: document.documentElement.dataset.assistantMode || "oracle"
+  });
+}, 15000);
 
 function syncNetworkBar() {
   const online = !!window.ULTRON?.isOnline?.();
@@ -378,8 +425,11 @@ function mountPrivacy() {
 function mountStudyHub() {
   const mount = $("studyMount");
   const api = window.ULTRON?.study;
-  if (!mount || !api) return;
-  mountStudyHubPanel({ mount, study: api });
+  if (mount && api) mountStudyHubPanel({ mount, study: api });
+  const universeMount = $("universeMount");
+  if (universeMount && api && !neuralUniverse) {
+    neuralUniverse = mountNeuralUniverse({ mount: universeMount, study: api, documentRef: document });
+  }
 }
 
 function pollStudyReminders() {

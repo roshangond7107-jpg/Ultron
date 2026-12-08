@@ -430,3 +430,76 @@ html[data-assistant-mode="ultron"] #f .btn {
 html.low-power-ui .oracle-core-canvas {
   display: none;
 }
+
+/* Layer D: Adaptive Context Bar */
+.oracle-context-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  border: 1px solid var(--o-border);
+  border-radius: 12px;
+  background: rgba(11, 18, 29, 0.62);
+}
+
+.oracle-context-label {
+  font: 700 9.5px "Inter", system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  color: var(--o-accent);
+}
+
+.oracle-context-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.oracle-context-btn {
+  min-height: 26px;
+  padding: 3px 9px;
+  border: 1px solid var(--o-border);
+  border-radius: 999px;
+  background: rgba(18, 29, 43, 0.78);
+  color: var(--o-silver);
+  font: 550 10.5px "Inter", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.oracle-context-btn.is-active,
+.oracle-context-btn:hover {
+  border-color: var(--o-border-strong);
+  color: var(--o-cyan);
+}
+
+html[data-assistant-mode="ultron"] .oracle-context-btn {
+  border-radius: 3px;
+}
+
+html[data-assistant-mode="ultron"] .oracle-context-btn.is-active {
+  color: #ff6977;
+}
+
+/* Neural Universe Memory Graph */
+.universe-canvas {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--o-border);
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 50%, rgba(16, 29, 44, 0.9), rgba(5, 8, 13, 0.96));
+  cursor: pointer;
+}
+
+.study-row.is-selected {
+  border-color: var(--o-border-strong);
+  background: rgba(56, 226, 255, 0.12);
+}
+
+@media (max-width: 650px) {
+  .oracle-context-bar {
+    display: none;
+  }
+}
