@@ -30,9 +30,19 @@ export function mountWindowsAgentPanel(runtime, host) {
   windowQueryInput.placeholder = "Filter open windows (optional)";
   windowQueryInput.setAttribute("aria-label", "Filter open windows");
 
+  const clipboardInput = document.createElement("input");
+  clipboardInput.type = "text";
+  clipboardInput.className = "windows-path-input";
+  clipboardInput.placeholder = "Approved text to copy to clipboard";
+  clipboardInput.setAttribute("aria-label", "Text for Windows clipboard");
+
   const windowsHost = document.createElement("div");
   windowsHost.className = "study-list";
   windowsHost.setAttribute("aria-label", "Open Windows applications");
+
+  const capabilitiesHost = document.createElement("div");
+  capabilitiesHost.className = "study-list";
+  capabilitiesHost.setAttribute("aria-label", "Windows capability scopes");
 
   const approvals = document.createElement("div");
   approvals.setAttribute("aria-label", "Pending Windows approvals");
@@ -64,6 +74,32 @@ export function mountWindowsAgentPanel(runtime, host) {
       const closeBtn = button("CLOSE GENTLY", () => submit("closeWindow", { pid: win.pid, processName: win.processName }));
       row.append(label, focusBtn, closeBtn);
       windowsHost.append(row);
+    }
+  }
+
+  async function refreshCapabilities() {
+    capabilitiesHost.replaceChildren();
+    if (!runtime.windows.status().connected || typeof runtime.windows.listCapabilities !== "function") return;
+    const response = await runtime.windows.listCapabilities();
+    const scopes = response?.data?.scopes;
+    const revoked = new Set(response?.data?.revokedScopes || []);
+    if (!response?.ok || !Array.isArray(scopes)) return;
+    for (const scope of scopes) {
+      const isRevoked = revoked.has(scope);
+      const row = document.createElement("div");
+      row.className = "study-row";
+      const label = document.createElement("span");
+      label.className = "study-row-text";
+      label.textContent = `Scope: ${scope} · ${isRevoked ? "REVOKED" : "ENABLED"}`;
+      const toggle = button(isRevoked ? "RESTORE SCOPE" : "REVOKE SCOPE", async () => {
+        const res = isRevoked
+          ? await runtime.windows.restoreScope(scope)
+          : await runtime.windows.revokeScope(scope);
+        status.textContent = res.message || `Updated ${scope}.`;
+        await refreshCapabilities();
+      });
+      row.append(label, toggle);
+      capabilitiesHost.append(row);
     }
   }
 
@@ -131,11 +167,13 @@ export function mountWindowsAgentPanel(runtime, host) {
     const result = await runtime.windows.connect(value);
     status.textContent = result.ok ? "CONNECTED · TOKEN HELD IN MEMORY ONLY" : result.message;
     await refreshApprovals();
+    await refreshCapabilities();
   });
   const disconnect = button("DISCONNECT", () => {
     runtime.windows.disconnect();
     approvals.replaceChildren();
     windowsHost.replaceChildren();
+    capabilitiesHost.replaceChildren();
     status.textContent = "DISCONNECTED · TOKEN CLEARED";
   });
 
@@ -173,9 +211,24 @@ export function mountWindowsAgentPanel(runtime, host) {
     button("LIST APPROVED FOLDER", () => submitPathAction("listFolder")),
     button("OPEN APPROVED FILE", () => submitPathAction("openFile")),
     button("OPEN APPROVED FOLDER", () => submitPathAction("openFolder")),
+    button("CAPTURE SCREENSHOT", () => submit("takeScreenshot", {})),
+    button("READ CLIPBOARD", () => submit("clipboardRead", {})),
+    clipboardInput,
+    button("COPY TO CLIPBOARD", () => {
+      const text = clipboardInput.value;
+      if (!text) {
+        status.textContent = "Enter non-sensitive text to copy above first.";
+        clipboardInput.focus();
+        return;
+      }
+      clipboardInput.value = "";
+      submit("clipboardWrite", { text });
+    }),
+    button("CLEAR CLIPBOARD", () => submit("clipboardClear", {})),
     windowQueryInput,
     button("LIST OPEN WINDOWS", () => submit("listWindows", { query: windowQueryInput.value.trim() })),
-    windowsHost
+    windowsHost,
+    capabilitiesHost
   );
 
   const refresh = button("REFRESH APPROVALS", refreshApprovals);

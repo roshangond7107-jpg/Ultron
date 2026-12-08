@@ -6,6 +6,7 @@ import { createWindowControlActions } from "./window-control.js";
 import { readdir, stat, unlink } from "node:fs/promises";
 import { win32 } from "node:path";
 import { isBlockedName } from "../security/allow-lists.js";
+import { createCapabilityBroker } from "../security/capability-broker.js";
 import { PathSafetyError, normalizeWindowsPath, resolveApprovedPath } from "../security/path-safety.js";
 
 function withTimeout(operation, timeoutMs) {
@@ -72,6 +73,7 @@ export function createActionDispatcher({
   screenshotOptions = {},
   clipboardOptions = {},
   windowControlOptions = {},
+  capabilityBroker = null,
   isEmergencyStopped = async () => false
 } = {}) {
   const appMap = new Map(apps.map(app => [app.id, app]));
@@ -80,6 +82,7 @@ export function createActionDispatcher({
   const screenshot = createScreenshotAction({ spawner, fs, realpath, approvedFolders, ...screenshotOptions });
   const clipboard = createClipboardActions({ spawner, ...clipboardOptions });
   const windowControl = createWindowControlActions({ spawner, timeoutMs, ...windowControlOptions });
+  const broker = capabilityBroker ?? createCapabilityBroker();
 
   async function ensureNotStopped() {
     if (await isEmergencyStopped()) throw new ActionError("BLOCKED", "Emergency stop is active; all actions are disabled.");
@@ -178,6 +181,7 @@ export function createActionDispatcher({
       const handler = handlers[action];
       if (!handler) throw new ActionError("NOT_ALLOWED", "This action is not available.");
       try {
+        broker.assertAllowed(action);
         let invocation;
         if (action === "takeScreenshot" || action === "clipboardRead" || action === "clipboardClear") {
           invocation = () => handler({ approved: args.approved === true, dryRun: args.dryRun === true });
@@ -210,6 +214,7 @@ export function createActionDispatcher({
     focusWindow,
     closeWindow,
     clipboardMetadata: clipboard.metadata,
-    windowControlMetadata: windowControl.metadata
+    windowControlMetadata: windowControl.metadata,
+    broker
   });
 }
