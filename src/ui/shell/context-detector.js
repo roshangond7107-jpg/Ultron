@@ -27,7 +27,7 @@ export function detectActivityContext({
 
   if (activeTab === "study") return "study";
   if (activeTab === "universe" || activeTab === "memory") return "research";
-  if (activeTab === "systems" || activeTab === "diagnostics" || activeTab === "privacy") return "operations";
+  if (activeTab === "systems" || activeTab === "tasks" || activeTab === "diagnostics" || activeTab === "privacy") return "operations";
 
   if (idleElapsedMs >= idleThresholdMs && !text) return "idle";
   if (helperConnected && mode === "ultron" && !text && activeTab === "home") return "operations";

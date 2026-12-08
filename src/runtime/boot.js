@@ -91,7 +91,10 @@ const runtime = Object.freeze({
       if (!sessions.isActive(runtimeSession) || emergencyLock.isLocked()) return { ok: false, code: "EMERGENCY_LOCKED", message: "Windows approvals are disabled by the ORACLE emergency lock." };
       return notifyWindows(await windowsAgent.approve(id));
     },
-    deny: async id => notifyWindows(await windowsAgent.deny(id))
+    deny: async id => notifyWindows(await windowsAgent.deny(id)),
+    listCapabilities: async () => windowsAgent.listCapabilities(),
+    revokeScope: async scope => notifyWindows(await windowsAgent.revokeScope(scope)),
+    restoreScope: async scope => notifyWindows(await windowsAgent.restoreScope(scope))
   }),
   getIdentityProfile() { return getIdentityProfile(this.getMode()); },
   getMode() {

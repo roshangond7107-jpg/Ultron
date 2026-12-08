@@ -9,6 +9,7 @@ import { createAuthManager, hasBearerAuthorization, isLoopbackHostHeader } from 
 import { parseAppsAllowList, parseApprovedFolders } from "./security/allow-lists.js";
 import { loadActionLevels, createApprovalManager } from "./security/approval-manager.js";
 import { createActionDispatcher } from "./actions/dispatcher.js";
+import { createCapabilityBroker } from "./security/capability-broker.js";
 import { createAuditLogger, DEFAULT_AUDIT_PATH } from "./security/audit-log.js";
 import { runStartupSelfCheck } from "./security/startup-check.js";
 import { emergencyStopExists, DEFAULT_EMERGENCY_STOP_FILE } from "./security/emergency-stop.js";
@@ -68,6 +69,7 @@ export function createAgentServer({
   rotateToken = null,
   approvalManager = null,
   statusProvider = null,
+  capabilityBroker = null,
   maxRequestBytes = MAX_REQUEST_BYTES,
   appOrigin = "http://127.0.0.1:3000"
 } = {}) {
@@ -156,7 +158,8 @@ export function createAgentServer({
       });
     }
 
-    const shouldCaptureBody = Boolean(actionMatch);
+    const isCapabilityMutation = request.method === "POST" && (pathname === "/capabilities/revoke" || pathname === "/capabilities/restore");
+    const shouldCaptureBody = Boolean(actionMatch) || isCapabilityMutation;
     const bodyResult = await readRequestBody(request, maxRequestBytes, shouldCaptureBody);
     if (!bodyResult.ok) {
       return jsonResponse(response, { status: 413, ok: false, code: "REQUEST_TOO_LARGE", message: "Request body exceeds the allowed size." });
@@ -211,6 +214,24 @@ export function createAgentServer({
       } catch {
         return jsonResponse(response, { status: 503, ok: false, code: "STATUS_UNAVAILABLE", message: "Status counts are unavailable." });
       }
+    }
+
+    if (request.method === "GET" && pathname === "/capabilities") {
+      if (!capabilityBroker) return jsonResponse(response, { status: 503, ok: false, code: "UNAVAILABLE", message: "Capability broker is not configured." });
+      return jsonResponse(response, { status: 200, ok: true, code: "OK", message: "Windows capability catalog.", data: capabilityBroker.listCapabilities() });
+    }
+
+    if (isCapabilityMutation) {
+      if (!capabilityBroker) return jsonResponse(response, { status: 503, ok: false, code: "UNAVAILABLE", message: "Capability broker is not configured." });
+      let args = {};
+      try { args = JSON.parse(bodyResult.body || "{}"); }
+      catch { return jsonResponse(response, { status: 400, ok: false, code: "BAD_JSON", message: "Capability scope payload must be valid JSON." }); }
+      try {
+        const updated = pathname === "/capabilities/revoke"
+          ? capabilityBroker.revokeScope(args.scope)
+          : capabilityBroker.restoreScope(args.scope);
+        return jsonResponse(response, { status: 200, ok: true, code: "OK", message: "Capability scope updated.", data: updated });
+      } catch (error) { return sendActionError(response, error); }
     }
 
     if (request.method === "GET" && pathname === "/approvals") {
@@ -290,9 +311,13 @@ export async function startAgent({
   }
 
   const auditLogger = createAuditLogger({ path: auditPath });
+  const capabilityBroker = createCapabilityBroker({
+    onAudit: event => auditLogger.append({ action: `${event.action}:${event.scope}`, result: event.outcome, approval: false, code: event.outcome === "scope-revoked" ? "BLOCKED" : "OK" })
+  });
   const dispatcher = createActionDispatcher({
     apps,
     approvedFolders,
+    capabilityBroker,
     screenshotOptions: { screenshotsFolder: settings.screenshotsFolder },
     isEmergencyStopped: () => emergencyStopExists({ path: emergencyStopPath })
   });
@@ -316,6 +341,7 @@ export async function startAgent({
     host: settings.host,
     token,
     approvalManager,
+    capabilityBroker,
     statusProvider: () => approvalManager.counts(),
     rotateToken: () => rotateStoredToken(tokenOptions),
     appOrigin: settings.appOrigin

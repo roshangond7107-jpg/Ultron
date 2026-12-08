@@ -160,3 +160,58 @@ test("Windows panel discovers open windows and dispatches focusWindow and closeW
     globalThis.window = prevWin;
   }
 });
+
+test("Windows panel submits W-015 screenshot/clipboard controls and W-009 capability scope toggles", async () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  globalThis.document = { createElement: tag => new FakeDomNode(tag) };
+  globalThis.window = { addEventListener() {} };
+  const calls = [];
+  let revoked = [];
+  try {
+    const host = new FakeDomNode("div");
+    const runtime = {
+      windows: {
+        status: () => ({ connected: true }),
+        connect: async () => ({ ok: true }),
+        disconnect: () => {},
+        listApprovals: async () => ({ ok: true, data: [] }),
+        listCapabilities: async () => ({ ok: true, data: { scopes: ["clipboard"], revokedScopes: revoked } }),
+        revokeScope: async scope => { revoked = [scope]; calls.push({ revoke: scope }); return { ok: true, message: "Revoked." }; },
+        restoreScope: async scope => { revoked = []; calls.push({ restore: scope }); return { ok: true, message: "Restored." }; },
+        submit: async (action, args) => { calls.push({ action, args }); return { ok: true, code: "APPROVAL_REQUIRED", data: { readBack: "Pending" } }; },
+        approve: async () => ({ ok: true, message: "ok" }),
+        deny: async () => ({ ok: true, message: "ok" })
+      }
+    };
+    mountWindowsAgentPanel(runtime, host);
+    const shotBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "CAPTURE SCREENSHOT")[0];
+    const clipField = host.findAll(n => n.getAttribute("aria-label") === "Text for Windows clipboard")[0];
+    const clipWriteBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "COPY TO CLIPBOARD")[0];
+    const clipReadBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "READ CLIPBOARD")[0];
+    const connectBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "CONNECT WINDOWS HELPER")[0];
+
+    shotBtn.click();
+    clipField.value = "Exam timetable note";
+    clipWriteBtn.click();
+    clipReadBtn.click();
+    connectBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 15));
+
+    assert.equal(clipField.value, "");
+    const revokeBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "REVOKE SCOPE")[0];
+    assert.ok(revokeBtn);
+    revokeBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 15));
+
+    assert.deepEqual(calls, [
+      { action: "takeScreenshot", args: {} },
+      { action: "clipboardWrite", args: { text: "Exam timetable note" } },
+      { action: "clipboardRead", args: {} },
+      { revoke: "clipboard" }
+    ]);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+});

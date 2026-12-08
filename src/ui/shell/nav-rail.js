@@ -3,6 +3,7 @@ export const NAV_RAIL_ITEMS = Object.freeze([
   { id: "memory", glyph: "◈", label: "Memory", title: "Local personal memory" },
   { id: "universe", glyph: "✧", label: "Universe", title: "Neural knowledge graph" },
   { id: "study", glyph: "▤", label: "Study", title: "Study Hub & documents" },
+  { id: "tasks", glyph: "⚡", label: "Tasks", title: "Running & background tasks" },
   { id: "systems", glyph: "⌘", label: "Systems", title: "Windows operations & approvals" },
   { id: "settings", glyph: "⚙", label: "Settings", title: "Preferences & network mode" },
   { id: "diagnostics", glyph: "△", label: "Diagnostics", title: "Capability & health checks" },

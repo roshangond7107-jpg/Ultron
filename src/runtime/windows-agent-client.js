@@ -110,5 +110,24 @@ export function createWindowsAgentClient({
     return request("/deny/" + encodeURIComponent(id), { method: "POST", body: {} });
   }
 
-  return Object.freeze({ connect, disconnect, status, submit, listApprovals, approve, deny });
+  async function listCapabilities() {
+    if (!connected) return { ok: false, code: "NOT_CONNECTED", message: "Connect the Windows helper first." };
+    return request("/capabilities");
+  }
+
+  async function revokeScope(scope) {
+    if (!connected || typeof scope !== "string" || !scope.trim()) {
+      return { ok: false, code: "INVALID_INPUT", message: "A valid capability scope is required." };
+    }
+    return request("/capabilities/revoke", { method: "POST", body: { scope: scope.trim() } });
+  }
+
+  async function restoreScope(scope) {
+    if (!connected || typeof scope !== "string" || !scope.trim()) {
+      return { ok: false, code: "INVALID_INPUT", message: "A valid capability scope is required." };
+    }
+    return request("/capabilities/restore", { method: "POST", body: { scope: scope.trim() } });
+  }
+
+  return Object.freeze({ connect, disconnect, status, submit, listApprovals, approve, deny, listCapabilities, revokeScope, restoreScope });
 }
