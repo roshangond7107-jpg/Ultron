@@ -29,8 +29,8 @@ Make development as automated, fast, accurate and repeatable as practical while 
 
 ## Automation responsibilities
 
-- **Primary developer (ChatGPT in the current project conversation):** owns project planning, implementation coordination, GitHub changes, tests, integration and progress reporting.
-- **Optional coding assistants:** OpenCode, Gemini/Antigravity CLI or other assistants may be used for isolated tasks only, on separate branches/worktrees with explicit handoffs. They are not required for development and do not share credentials or context automatically.
+- **Active coding assistant:** whichever authorized assistant is currently working owns only its assigned task, branch, tests and handoff. No assistant is permanently primary.
+- **Fallback assistants:** Codex, ChatGPT, Gemini/Antigravity or other available assistants may continue from the repository instructions on separate branches/worktrees with explicit handoffs. They do not share credentials, usage allowances or context automatically. A free chat interface is not equivalent to unattended repository automation.
 - **GitHub:** source control, branches, commits, pull requests and review history.
 - **GitHub Actions:** automatically run tests and future quality gates on pushes and pull requests.
 - **Test suite:** protect existing behavior and verify new features; prefer deterministic tests for core logic and API boundaries.
