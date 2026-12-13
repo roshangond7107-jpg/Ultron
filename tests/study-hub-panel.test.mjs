@@ -811,4 +811,14 @@ test("Study Hub shows streak stat, exports analytics CSV, imports timetable CSV,
   assert.equal(snapshotBtn.hidden, false);
   snapshotBtn.click();
   assert.equal(downloads.length, 2);
+
+  const quietStart = mount.findAll(n => n.getAttribute("aria-label") === "Quiet hours start")[0];
+  const quietEnd = mount.findAll(n => n.getAttribute("aria-label") === "Quiet hours end")[0];
+  const quietToggle = mount.findAll(n => n.getAttribute("aria-label") === "Enable reminder quiet hours")[0];
+  const saveQuietBtn = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "SAVE QUIET HOURS")[0];
+  quietToggle.checked = true;
+  quietStart.value = "21";
+  quietEnd.value = "6";
+  saveQuietBtn.click();
+  assert.deepEqual(study.reminders.getQuietHours(), { enabled: true, startHour: 21, endHour: 6 });
 });

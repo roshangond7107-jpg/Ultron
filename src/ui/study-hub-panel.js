@@ -1687,6 +1687,26 @@ export function mountStudyHubPanel({
       timetableCsvInput.value = "";
     }
   });
+  const quietInitial = typeof study.reminders?.getQuietHours === "function"
+    ? study.reminders.getQuietHours()
+    : { enabled: false, startHour: 22, endHour: 7 };
+  const quietEnabledCheck = el("input", { type: "checkbox", checked: quietInitial.enabled, "aria-label": "Enable reminder quiet hours" });
+  const quietStartIn = el("input", { className: "ui-field", type: "number", min: "0", max: "23", value: String(quietInitial.startHour), "aria-label": "Quiet hours start" });
+  const quietEndIn = el("input", { className: "ui-field", type: "number", min: "0", max: "23", value: String(quietInitial.endHour), "aria-label": "Quiet hours end" });
+  const saveQuietBtn = button("SAVE QUIET HOURS", "drawer-action", () => {
+    if (typeof study.reminders?.setQuietHours !== "function") return;
+    const saved = study.reminders.setQuietHours({
+      enabled: Boolean(quietEnabledCheck.checked),
+      startHour: Number(quietStartIn.value),
+      endHour: Number(quietEndIn.value)
+    });
+    quietEnabledCheck.checked = saved.enabled;
+    quietStartIn.value = String(saved.startHour);
+    quietEndIn.value = String(saved.endHour);
+    scheduleStatus.textContent = saved.enabled
+      ? `Quiet hours active (${String(saved.startHour).padStart(2, "0")}:00–${String(saved.endHour).padStart(2, "0")}:00).`
+      : "Quiet hours disabled.";
+  });
   const backupStatus = el("p", { className: "study-status-msg", "aria-live": "polite" });
   const preRestoreDownloadBtn = button("DOWNLOAD PRE-RESTORE SNAPSHOT", "drawer-action", () => {
     const snapshot = typeof study.lastPreRestoreBackup === "function" ? study.lastPreRestoreBackup() : null;
@@ -1788,6 +1808,10 @@ export function mountStudyHubPanel({
         scheduleStatus.textContent = "Reminder saved (keep ORACLE open for alerts).";
         renderSchedule();
       }),
+      el("label", {}, [quietEnabledCheck, el("span", { textContent: " Quiet hours" })]),
+      quietStartIn,
+      quietEndIn,
+      saveQuietBtn,
       scheduleStatus,
       scheduleListHost
     ]),
