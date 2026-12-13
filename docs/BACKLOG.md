@@ -141,7 +141,7 @@ This priority block is the current product direction and takes precedence over o
 - [x] **B-041** Focus timer with logs and streaks. *(PR #247 adds `studyStreak()` and Overview streak stat)*
 - [x] **B-042** Next-class widget and CSV timetable import. *(PR #247)*
 - [x] **B-043** Study analytics CSV export. *(PR #247)*
-- [ ] **B-044** Reminders with snooze, repeat and quiet hours.
+- [x] **B-044** Reminders with snooze, repeat and quiet hours.
 - [x] **B-045** Versioned backups with migration tests. *(PR #247)*
 
 ## P2 — Documents and knowledge (B-046 to B-077)

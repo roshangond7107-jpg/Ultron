@@ -103,3 +103,16 @@ test("imports timetable CSV rows with validation and exports neutralized analyti
  assert.match(csv,/'=CMD\(\)/);
  assert.match(csv,/'\+SUM\(1,2\)/);
 });
+
+test("reminder quiet hours suppress overnight alerts and release them when morning arrives",()=>{
+ let current=new Date(2026,11,6,23,15,0).getTime();
+ const w=createStudyWorkspace({storage:memory(),now:()=>current});
+ w.reminders.setQuietHours({enabled:true,startHour:22,endHour:7});
+ assert.equal(w.reminders.isQuietTime(current),true);
+ w.reminders.add("Late night alert",current-60000);
+ assert.equal(w.reminders.due().length,0);
+ assert.equal(w.reminders.due({ignoreQuietHours:true}).length,1);
+ current=new Date(2026,11,7,8,0,0).getTime();
+ assert.equal(w.reminders.isQuietTime(current),false);
+ assert.equal(w.reminders.due().length,1);
+});
