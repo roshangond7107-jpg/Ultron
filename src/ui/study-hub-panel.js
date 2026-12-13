@@ -3,6 +3,7 @@ import { ingestLink, ingestStudyRecords } from "../study/knowledge-ingest.js";
 import { retrieveFromKnowledgeStore } from "../study/knowledge-retrieval.js";
 import { createDocumentTableStore, parseDelimitedText } from "../study/document-table-store.js";
 import { buildXlsxBlob, createCsvExports } from "../study/spreadsheet-export.js";
+import { buildStudyReportData, buildStudyReportDocx, buildStudyReportXlsx, buildStudyReportPrintHtml } from "../study/report-export.js";
 import { extractPdfTextInChunks } from "../study/pdf-extraction.js";
 import { formatDocumentCitations } from "../study/document-citations.js";
 import { explainSelection, summarizeDocument } from "../study/document-insights.js";
@@ -1706,6 +1707,32 @@ export function mountStudyHubPanel({
     study.markBackupDone();
     backupBtn.textContent = "BACKUP EXPORTED";
   });
+  const downloadStudyReport = async (ext, buildBlobFn, successMsg) => {
+    try {
+      const report = buildStudyReportData(study);
+      const blob = await buildBlobFn(report);
+      const url = createObjectUrl(blob);
+      const a = el("a", { href: url, download: `oracle-study-report-${new Date().toISOString().slice(0, 10)}.${ext}` });
+      a.click();
+      revokeObjectUrl(url);
+      backupStatus.textContent = successMsg;
+    } catch (error) {
+      backupStatus.textContent = error?.message || "Could not export study report.";
+    }
+  };
+  const exportReportDocxBtn = button("EXPORT REPORT DOCX", "drawer-action", () =>
+    downloadStudyReport("docx", buildStudyReportDocx, "Exported Study report DOCX (originals unchanged).")
+  );
+  const exportReportXlsxBtn = button("EXPORT REPORT XLSX", "drawer-action", () =>
+    downloadStudyReport("xlsx", buildStudyReportXlsx, "Exported Study report XLSX (originals unchanged).")
+  );
+  const exportReportHtmlBtn = button("EXPORT PRINT / PDF REPORT", "drawer-action", () =>
+    downloadStudyReport(
+      "html",
+      report => new Blob([buildStudyReportPrintHtml(report)], { type: "text/html;charset=utf-8" }),
+      "Exported printable HTML/PDF report (originals unchanged)."
+    )
+  );
   const restoreInput = el("input", { className: "ui-field", type: "file", accept: ".json,application/json", "aria-label": "Restore study backup" });
   restoreInput.addEventListener("change", async () => {
     const file = restoreInput.files?.[0];
@@ -1769,6 +1796,9 @@ export function mountStudyHubPanel({
       el("p", { textContent: "PRIVACY: " + (study.dataStatus().localOnly ? "LOCAL-ONLY STORAGE · NO CLOUD SYNC" : "Storage status unavailable") }),
       backupBtn,
       preRestoreDownloadBtn,
+      exportReportDocxBtn,
+      exportReportXlsxBtn,
+      exportReportHtmlBtn,
       restoreInput,
       backupStatus
     ])
