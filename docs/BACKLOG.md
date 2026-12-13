@@ -37,13 +37,13 @@ This priority block is the current product direction and takes precedence over o
 
 ### P0 — Native laptop control and local content
 
-- [ ] **W-009** Create a typed Windows capability broker with least-privilege scopes, risk classes, audit and revocation.
+- [x] **W-009** Create a typed Windows capability broker with least-privilege scopes, risk classes, audit and revocation. *(PR #253)*
 - [x] **W-010** Add app/process/window discovery, launch, focus, switch and close operations. *(PR #248, bounded `listWindows`, `focusWindow`, confirmation-gated `closeWindow` in `agents/windows/` + client)*
 - [ ] **W-011** Add validated Windows UI Automation and controlled keyboard/mouse actions.
 - [ ] **W-012** Add natural-language file search across user-selected folders, with index controls and cancellation.
 - [ ] **W-013** Add local gallery/photo search by filename, date, metadata and optional local visual similarity.
 - [ ] **W-014** Add previewable file open/copy/move/rename/organize operations with recovery.
-- [ ] **W-015** Add permissioned clipboard and screenshot workflows with visible activation.
+- [x] **W-015** Add permissioned clipboard and screenshot workflows with visible activation. *(PR #253)*
 - [ ] **W-016** Add local OCR and screen-context understanding; optional online vision must disclose what leaves the laptop.
 - [ ] **W-017** Add safe Windows notifications, audio controls and supported user-level settings.
 
@@ -99,8 +99,8 @@ This priority block is the current product direction and takes precedence over o
 - [ ] **B-003** Permission prompt with approve, deny and remembered scope. *(PR #23 open, stacked on #20; CI previously passed 83/83; browser checks and A-owned runtime enforcement pending.)*
 - [ ] **B-004** Device connection status panel (**needs A-091**).
 - [x] **B-005** Persistent ORACLE/ULTRON switch, accent and voice profile.
-- [ ] **B-006** Task dashboard for running / queued / done tasks (**needs A-044**).
-- [ ] **B-007** Background task manager with pause / resume / cancel (**needs A-042**).
+- [x] **B-006** Task dashboard for running / queued / done tasks (**needs A-044**). *(PR #253)*
+- [x] **B-007** Background task manager with pause / resume / cancel (**needs A-042**). *(PR #253)*
 - [x] **B-008** Activity history with filters and export (**needs A-005**). *(A-005 audit endpoint merged in PR #22; UI task still open.)*
 - [ ] **B-009** Error components with suggested fixes (**needs A-027**).
 - [x] **B-010** Offline / online status banner.
@@ -166,7 +166,7 @@ This priority block is the current product direction and takes precedence over o
 - [x] **B-062** Search approved folders through the File System Access API. *(PR #240)*
 - [x] **B-063** Folder approval UI with revoke. *(PR #240)*
 - [ ] **B-064** Evaluate local semantic-search size and speed; report before adoption.
-- [ ] **B-065** Export notes/reports to PDF / DOCX / XLSX without modifying originals.
+- [x] **B-065** Export notes/reports to PDF / DOCX / XLSX without modifying originals.
 
 ### Personal knowledge brain
 - [ ] **B-066** Schema for source, type, verified, inferred and unknown.

@@ -103,7 +103,7 @@ function xmlSafeText(value) {
   return valid;
 }
 
-function xml(value) {
+export function escapeXml(value) {
   return xmlSafeText(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -111,6 +111,8 @@ function xml(value) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
 }
+
+const xml = escapeXml;
 
 function columnName(index) {
   let number = index + 1;
@@ -175,7 +177,7 @@ export async function buildXlsxBlob(tables, JSZipImpl = StoredZip) {
   return zip.generateAsync({ type: "blob", mimeType: XLSX_MIME });
 }
 
-class StoredZip {
+export class StoredZip {
   constructor() { this.entries = []; }
   file(name, content) { this.entries.push({ name, content: String(content) }); }
   async generateAsync(options = {}) {
