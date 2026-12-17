@@ -44,7 +44,7 @@ This priority block is the current product direction and takes precedence over o
 - [x] **W-013** Add local gallery/photo search by filename, date, metadata and optional local visual similarity.
 - [x] **W-014** Add previewable file open/copy/move/rename/organize operations with recovery.
 - [x] **W-015** Add permissioned clipboard and screenshot workflows with visible activation. *(PR #253)*
-- [ ] **W-016** Add local OCR and screen-context understanding; optional online vision must disclose what leaves the laptop.
+- [x] **W-016** Add local OCR and screen-context understanding; optional online vision must disclose what leaves the laptop. *(`agents/windows/src/actions/screen-context.js`, `src/study/screen-context.js`)*
 - [x] **W-017** Add safe Windows notifications, audio controls and supported user-level settings. *(`agents/windows/src/actions/system-controls.js`, capability scope `system`)*
 
 ### P0 — Browser, internet research and natural-language task execution

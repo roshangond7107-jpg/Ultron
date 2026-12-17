@@ -7,7 +7,7 @@ import { looksLikeSecret, MAX_CLIPBOARD_TEXT_LENGTH } from "../actions/clipboard
 
 const LEVELS = new Set(["allow", "ask", "blocked"]);
 const APPROVAL_REQUIRED_ACTIONS = new Set([
-  "takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear",
+  "takeScreenshot", "screenContext", "clipboardRead", "clipboardWrite", "clipboardClear",
   "closeWindow", "uiClickControl", "sendKeys", "mouseAction",
   "sendNotification", "audioControl",
   "copyFile", "moveFile", "renameFile", "undoLastFileOp"
@@ -51,6 +51,7 @@ export function buildReadBack(action, args = {}) {
     case "listFolder": return `List folder ${name || "selected folder"}`;
     case "fileInfo": return `View file information for ${name || "selected file"}`;
     case "takeScreenshot": return "Capture a screenshot of the primary display";
+    case "screenContext": return `Inspect local screen text/OCR for ${String(args.processName || args.title || (args.imagePath ? win32.basename(args.imagePath) : "active window")).slice(0, 48)}`;
     case "clipboardWrite": return "Copy approved text to the clipboard";
     case "clipboardClear": return "Clear the clipboard";
     case "clipboardRead": return "Read clipboard contents";

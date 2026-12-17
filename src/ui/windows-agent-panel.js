@@ -391,6 +391,10 @@ export function mountWindowsAgentPanel(runtime, host) {
     }),
     fileMatchesHost,
     button("CAPTURE SCREENSHOT", () => submit("takeScreenshot", {})),
+    button("CAPTURE SCREEN CONTEXT", () => {
+      const proc = uiaTargetProcessInput.value.trim();
+      submit("screenContext", proc ? { processName: proc } : {});
+    }),
     button("READ CLIPBOARD", () => submit("clipboardRead", {})),
     clipboardInput,
     button("COPY TO CLIPBOARD", () => {

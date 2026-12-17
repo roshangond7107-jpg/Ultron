@@ -1,6 +1,7 @@
 import { spawn as nodeSpawn } from "node:child_process";
 import { ActionError } from "./action-error.js";
 import { createScreenshotAction } from "./screenshot.js";
+import { createScreenContextActions } from "./screen-context.js";
 import { createClipboardActions } from "./clipboard.js";
 import { createWindowControlActions } from "./window-control.js";
 import { createUiAutomationActions } from "./ui-automation.js";
@@ -74,6 +75,7 @@ export function createActionDispatcher({
   timeoutMs = 5000,
   maxEntries = 100,
   screenshotOptions = {},
+  screenContextOptions = {},
   clipboardOptions = {},
   windowControlOptions = {},
   uiAutomationOptions = {},
@@ -86,6 +88,7 @@ export function createActionDispatcher({
   const folderList = [...approvedFolders];
   const options = realpath ? { realpath } : {};
   const screenshot = createScreenshotAction({ spawner, fs, realpath, approvedFolders, ...screenshotOptions });
+  const screenContextAction = createScreenContextActions({ spawner, approvedFolders: folderList, realpath, timeoutMs, ...screenContextOptions });
   const clipboard = createClipboardActions({ spawner, ...clipboardOptions });
   const windowControl = createWindowControlActions({ spawner, timeoutMs, ...windowControlOptions });
   const uiAutomation = createUiAutomationActions({ spawner, timeoutMs, ...uiAutomationOptions });
@@ -177,6 +180,7 @@ export function createActionDispatcher({
   }
 
   async function takeScreenshot(args) { await ensureNotStopped(); return screenshot.takeScreenshot(args); }
+  async function screenContext(args) { await ensureNotStopped(); return screenContextAction.screenContext(args); }
   async function clipboardRead(args) { await ensureNotStopped(); return clipboard.clipboardRead(args); }
   async function clipboardWrite(text, args) { await ensureNotStopped(); return clipboard.clipboardWrite(text, args); }
   async function clipboardClear(args) { await ensureNotStopped(); return clipboard.clipboardClear(args); }
@@ -199,7 +203,7 @@ export function createActionDispatcher({
 
   const handlers = {
     openApp, openFolder, openFile, listFolder, fileInfo,
-    takeScreenshot, clipboardRead, clipboardWrite, clipboardClear,
+    takeScreenshot, screenContext, clipboardRead, clipboardWrite, clipboardClear,
     listWindows, focusWindow, closeWindow,
     inspectUi, uiClickControl, sendKeys, mouseAction,
     sendNotification, audioControl, getUserSettings,
@@ -215,6 +219,18 @@ export function createActionDispatcher({
         let invocation;
         if (action === "takeScreenshot" || action === "clipboardRead" || action === "clipboardClear" || action === "undoLastFileOp") {
           invocation = () => handler({ approved: args.approved === true, dryRun: args.dryRun === true });
+        } else if (action === "screenContext") {
+          invocation = () => handler({
+            pid: args.pid,
+            processName: args.processName,
+            title: args.title,
+            imagePath: args.imagePath,
+            includeUiText: args.includeUiText !== false,
+            runOcr: args.runOcr !== false,
+            maxItems: args.maxItems,
+            approved: args.approved === true,
+            dryRun: args.dryRun === true
+          });
         } else if (action === "clipboardWrite") {
           invocation = () => handler(args.text, { approved: args.approved === true, dryRun: args.dryRun === true });
         } else if (action === "listWindows") {
@@ -313,6 +329,7 @@ export function createActionDispatcher({
     listFolder,
     fileInfo,
     takeScreenshot,
+    screenContext,
     clipboardRead,
     clipboardWrite,
     clipboardClear,
