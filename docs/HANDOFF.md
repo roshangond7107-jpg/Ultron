@@ -1,12 +1,12 @@
-# RESUME HERE — developer handover (2026-12-17)
+# RESUME HERE — developer handover (2026-12-18)
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `d7f676eda12ca754b6c4730ba76554898f6cbacc` ("feat(windows): W-016 local OCR screen context and online vision disclosure", PR #266), sitting on `63010ce` (PR #265, `W-027`/`W-028` bounded retries, verification, idempotency, and recovery reports), `22afb29` (PR #264, `W-017` Windows notifications/CoreAudio/user settings), `ac661c6` (PR #263, `W-011` Windows UI Automation & input), `08f57bd` (PR #262, `W-008` global hotkey + tray wake fallback), and `59842d8` (PR #261, docs refresh to `8548b97`).
-- **Local baseline (2026-12-17):** `npm.cmd test` **600/600**; `sw:cache:check` `oracle-2f4a5b7cffc1`; `pwa:check` 17/17; PowerShell/C# compilation checks pass on `START-TRAY.ps1`, `OracleWin32Ui`, `OracleCoreAudio`, and `OracleWin32Context`.
-- **Open PRs:** 3 open PRs (#254 docs PR `automation/portable-agent-ownership`, #245 `tesseract.js-core`, #246 `tesseract.js` 7.0.0 failing tests). Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` were deleted on `origin`; remaining closed-unmerged refs await a fresh inventory audit.
-- **Next actions:** (1) Personal/preference memory & autonomy profiles (`W-025`, `W-026`, `W-029`, `W-030`, `W-036`); (2) owner decision before altering auth/encryption defaults (`A-006` per-install API token, `A-009` encryption at rest); (3) local wake-word / speech runtime (`W-003`–`W-006`).
-- **Owner decisions:** `A-006`/`A-009` auth/encryption defaults, PR #254 merge/close, Dependabot PR #245/#246 disposition, branch-deletion approval for closed-unmerged refs, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
+- **Verified `main`:** `882647031a56a78efc410644a4659e145c0aa75e` ("feat(ui): complete Project ORACLE Spatial Living Intelligence redesign", PR #275), sitting on `45d931f` (PR #273, `W-034`/`W-035`/`W-038` local intent router, scheduler & offline capability matrix), `dca02c8` (PR #271, `W-029`/`W-030`/`W-036` autonomy profiles & 6-sensor indicators), `e18931c` (PR #270, `W-025`/`W-026` personal & adaptive preference memory), `0d2960d` (PR #268, docs refresh to `d7f676e`), and `d7f676e` (PR #266, `W-016` local OCR screen context).
+- **Local baseline (2026-12-18):** `npm.cmd test` **610/610**; `sw:cache:check` `oracle-f71cce3dcdcc`; `pwa:check` 17/17.
+- **Open PRs:** 6 open PRs (#274, #272, #269, #254, #246, #245). Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` were deleted on `origin`; remaining closed-unmerged refs await a fresh inventory audit.
+- **Next actions:** (1) Windows local speech/wake pipeline (`W-003`–`W-006`); (2) Windows browser session automation & web research (`W-018`–`W-022`); (3) owner decision before altering auth/encryption defaults (`A-006` per-install API token, `A-009` encryption at rest).
+- **Owner decisions:** `A-006`/`A-009` auth/encryption defaults, open PRs (#274, #272, #269, #254, #245, #246) merge/close, branch-deletion approval for closed-unmerged refs, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
 - **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `package-lock.json` is tracked, so use `npm ci` for a clean install; `npm install` is only for intentional dependency changes.
 
 ---
