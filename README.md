@@ -97,6 +97,7 @@ External links and browser speech services may send the information needed for t
 - [ORACLE Master Roadmap and Cross-AI Development Constitution](docs/ORACLE-MASTER-ROADMAP.md)
 - [Current project status and feature inventory](docs/STATUS.md)
 - [Beginner manual testing guide](docs/BEGINNER-TESTING.md)
+- [Private phone access over Tailscale (dashboard preview; not full pairing)](docs/PHONE-ACCESS.md)
 - [Prioritized task backlog](docs/BACKLOG.md)
 - [Branch cleanup inventory (approval required)](docs/BRANCH-CLEANUP-INVENTORY.md)
 - [Developer handover brief (current)](docs/HANDOVER.md)
