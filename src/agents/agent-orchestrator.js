@@ -4,6 +4,9 @@
  */
 const TOOL_NAME = /^[a-z][a-z0-9._-]{1,48}$/i;
 const STEP_ID = /^[a-z][a-z0-9._-]{0,47}$/i;
+const IDEMPOTENCY_KEY = /^[a-z0-9][a-z0-9._:-]{0,63}$/i;
+const MAX_STEP_RETRIES = 3;
+const MAX_RETRY_DELAY_MS = 2_000;
 let planSequence = 0;
 
 function safeToolName(name) {
@@ -34,7 +37,32 @@ export function createAgentOrchestrator({ registry, maxSteps = 8, auditLog = nul
       if (!step || typeof step.tool !== "string" || !allowed.has(step.tool)) {
         throw new Error("Step " + (index + 1) + " uses an unregistered tool.");
       }
-      return Object.freeze({ type: "tool", tool: step.tool, input: step.input ?? null });
+      const normalizedStep = { type: "tool", tool: step.tool, input: step.input ?? null };
+      if (step.maxRetries !== undefined) {
+        if (!Number.isInteger(step.maxRetries) || step.maxRetries < 0 || step.maxRetries > MAX_STEP_RETRIES) {
+          throw new TypeError("Step " + (index + 1) + " maxRetries must be an integer from 0 to " + MAX_STEP_RETRIES + ".");
+        }
+        normalizedStep.maxRetries = step.maxRetries;
+      }
+      if (step.retryDelayMs !== undefined) {
+        if (!Number.isInteger(step.retryDelayMs) || step.retryDelayMs < 0 || step.retryDelayMs > MAX_RETRY_DELAY_MS) {
+          throw new TypeError("Step " + (index + 1) + " retryDelayMs must be an integer from 0 to " + MAX_RETRY_DELAY_MS + ".");
+        }
+        normalizedStep.retryDelayMs = step.retryDelayMs;
+      }
+      if (step.idempotencyKey !== undefined) {
+        if (typeof step.idempotencyKey !== "string" || !IDEMPOTENCY_KEY.test(step.idempotencyKey)) {
+          throw new TypeError("Step " + (index + 1) + " idempotencyKey is invalid.");
+        }
+        normalizedStep.idempotencyKey = step.idempotencyKey;
+      }
+      if (step.verify !== undefined) {
+        if (typeof step.verify !== "function") {
+          throw new TypeError("Step " + (index + 1) + " verify must be a function.");
+        }
+        normalizedStep.verify = step.verify;
+      }
+      return Object.freeze(normalizedStep);
     });
     return Object.freeze({ id: "plan-" + Date.now().toString(36) + "-" + (++planSequence).toString(36), steps: Object.freeze(normalized) });
   }
@@ -59,7 +87,10 @@ export function createAgentOrchestrator({ registry, maxSteps = 8, auditLog = nul
     signal,
     onProgress,
     checkpoint,
-    requestApproval
+    requestApproval,
+    verifyStep = null,
+    completedKeys = null,
+    delay = ms => new Promise(resolve => setTimeout(resolve, ms))
   } = {}) {
     if (!plan || !Array.isArray(plan.steps) || !plan.steps.length || plan.steps.length > maxSteps ||
         plan.steps.some(step => step?.type === "approval"
@@ -123,6 +154,7 @@ export function createAgentOrchestrator({ registry, maxSteps = 8, auditLog = nul
     await recordDecision(plan, "user", "approval-granted");
 
     const results = [];
+    const executedKeys = new Set(Array.isArray(completedKeys) || completedKeys instanceof Set ? completedKeys : []);
     for (let index = 0; index < plan.steps.length; index += 1) {
       const step = plan.steps[index];
       if (signal?.aborted) return stopped(results.filter(item => item.ok).length, results);
@@ -153,15 +185,57 @@ export function createAgentOrchestrator({ registry, maxSteps = 8, auditLog = nul
         await progress({ type: "approval-granted", step: index + 1, totalSteps: plan.steps.length });
         continue;
       }
+
+      if (step.idempotencyKey && executedKeys.has(step.idempotencyKey)) {
+        results.push(Object.freeze({ tool: step.tool, ok: true, skippedDuplicate: true, idempotencyKey: step.idempotencyKey }));
+        await progress({ type: "step-completed", step: index + 1, totalSteps: plan.steps.length, tool: safeToolName(step.tool) });
+        continue;
+      }
+
+      const maxAttempts = 1 + (Number.isInteger(step.maxRetries) ? Math.min(MAX_STEP_RETRIES, Math.max(0, step.maxRetries)) : 0);
+      const retryDelayMs = Number.isInteger(step.retryDelayMs) ? Math.min(MAX_RETRY_DELAY_MS, Math.max(0, step.retryDelayMs)) : 0;
+      const stepVerifier = typeof step.verify === "function" ? step.verify : verifyStep;
+      let stepSucceeded = false;
+      let lastFailureMessage = "Tool execution failed.";
+      let stepValue;
+
       await progress({ type: "step-started", step: index + 1, totalSteps: plan.steps.length, tool: safeToolName(step.tool) });
-      try {
-        results.push(Object.freeze({ tool: step.tool, ok: true, result: await registry.invoke(step.tool, step.input, { approved: true, signal }) }));
-      } catch {
+
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
         if (signal?.aborted) return stopped(results.filter(item => item.ok).length, results);
-        results.push(Object.freeze({ tool: step.tool, ok: false, error: "Tool execution failed." }));
+        if (attempt > 1) {
+          await progress({ type: "step-retrying", attempt, step: index + 1, totalSteps: plan.steps.length, tool: safeToolName(step.tool) });
+          if (retryDelayMs > 0) await delay(retryDelayMs);
+          if (signal?.aborted) return stopped(results.filter(item => item.ok).length, results);
+          if (checkpoint && await checkpoint(Object.freeze({ step: index + 1, totalSteps: plan.steps.length })) === false) {
+            return stopped(results.filter(item => item.ok).length, results);
+          }
+        }
+        try {
+          stepValue = await registry.invoke(step.tool, step.input, { approved: true, signal });
+          if (typeof stepVerifier === "function") {
+            const verified = await stepVerifier({ tool: step.tool, input: step.input, result: stepValue, step: index + 1 });
+            if (verified === false) {
+              lastFailureMessage = "Step verification failed.";
+              continue;
+            }
+          }
+          stepSucceeded = true;
+          break;
+        } catch (error) {
+          if (signal?.aborted) return stopped(results.filter(item => item.ok).length, results);
+          lastFailureMessage = error?.message === "Step verification failed." ? "Step verification failed." : "Tool execution failed.";
+        }
+      }
+
+      if (!stepSucceeded) {
+        results.push(Object.freeze({ tool: step.tool, ok: false, error: lastFailureMessage, attempts: maxAttempts }));
         await progress({ type: "step-failed", step: index + 1, totalSteps: plan.steps.length, tool: safeToolName(step.tool) });
         break;
       }
+
+      if (step.idempotencyKey) executedKeys.add(step.idempotencyKey);
+      results.push(Object.freeze({ tool: step.tool, ok: true, result: stepValue }));
       await progress({ type: "step-completed", step: index + 1, totalSteps: plan.steps.length, tool: safeToolName(step.tool) });
       if (checkpoint && await checkpoint(Object.freeze({ step: index + 1, totalSteps: plan.steps.length })) === false) {
         return stopped(results.filter(item => item.ok).length, results);

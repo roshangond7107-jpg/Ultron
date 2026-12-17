@@ -80,6 +80,22 @@ export function mountTaskDashboard({
     }
 
     historyHost.replaceChildren();
+    const report = typeof runtime.tasks.recoveryReport === "function"
+      ? runtime.tasks.recoveryReport()
+      : null;
+    const interrupted = Array.isArray(report?.interruptedTasks)
+      ? report.interruptedTasks
+      : historyEntries.filter(item => item.status === "interrupted");
+    if (interrupted.length > 0 && typeof runtime.tasks.acknowledgeInterrupted === "function") {
+      const notice = el("div", { className: "study-inline-form" }, [
+        el("strong", { textContent: `RESTART RECOVERY · ${interrupted.length} interrupted task(s) need review` }),
+        button("ACKNOWLEDGE INTERRUPTED", () => {
+          runtime.tasks.acknowledgeInterrupted();
+          render();
+        })
+      ]);
+      historyHost.append(notice);
+    }
     if (!historyEntries.length) {
       historyHost.append(el("p", { textContent: "No persisted task journal records." }));
     } else {

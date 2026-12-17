@@ -91,3 +91,28 @@ test("task dashboard renders active tasks, triggers approve/pause/resume/cancel,
   mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "CLEAR TASK HISTORY")[0].click();
   assert.equal(journal.length, 0);
 });
+
+test("task dashboard renders restart recovery notice and acknowledges interrupted tasks", () => {
+  const dom = fakeDom();
+  const mount = dom.makeNode("div");
+  let journal = [{ id: "task-int-9", status: "interrupted", step: 2, totalSteps: 4, requiresApproval: true }];
+  const runtime = {
+    tasks: {
+      list: () => [],
+      history: () => journal,
+      historyHealth: () => ({ count: journal.length, writable: true, corrupt: false }),
+      recoveryReport: () => ({
+        interruptedTasks: journal.filter(item => item.status === "interrupted")
+      }),
+      acknowledgeInterrupted: () => {
+        journal = journal.map(item => ({ ...item, status: "cancelled", requiresApproval: false }));
+      }
+    }
+  };
+  mountTaskDashboard({ mount, runtime, documentRef: dom });
+  const ackBtn = mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "ACKNOWLEDGE INTERRUPTED")[0];
+  assert.ok(ackBtn);
+  ackBtn.click();
+  assert.equal(journal[0].status, "cancelled");
+  assert.equal(mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "ACKNOWLEDGE INTERRUPTED").length, 0);
+});

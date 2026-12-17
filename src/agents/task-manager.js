@@ -111,12 +111,15 @@ export function createTaskManager({ orchestrator, onEvent = null, maxTasks = 100
       const result = await orchestrator.execute(task.plan, {
         approved: true,
         signal: task.controller.signal,
+        verifyStep: task.verifyStep,
+        completedKeys: task.completedKeys,
+        delay: task.delay,
         checkpoint: () => checkpoint(task),
         requestApproval: request => requestApproval(task, request),
         onProgress: event => {
           if (Number.isInteger(event.step)) task.activeStep = event.step;
           if (event.type === "step-completed") task.completedSteps = Math.max(task.completedSteps, event.step);
-          if (["step-started", "step-completed", "step-failed"].includes(event.type)) {
+          if (["step-started", "step-completed", "step-failed", "step-retrying"].includes(event.type)) {
             task.status = "running";
             emit(task, event.type, { step: event.step, tool: event.tool });
           } else if (["approval-required", "approval-granted", "approval-denied"].includes(event.type) && event.type !== "approval-required") {
@@ -140,14 +143,25 @@ export function createTaskManager({ orchestrator, onEvent = null, maxTasks = 100
   }
 
   return Object.freeze({
-    start(plan, { approved = false } = {}) {
+    start(plan, { approved = false, idempotencyKey = null, verifyStep = null, completedKeys = null, delay } = {}) {
       if (!plan || !Array.isArray(plan.steps) || !plan.steps.length || plan.steps.length > 8) {
         throw new TypeError("A task requires a valid plan of 1 to 8 steps.");
       }
       if (typeof approved !== "boolean") throw new TypeError("Initial approval must be a boolean.");
+      const cleanKey = typeof idempotencyKey === "string" && idempotencyKey.trim() ? idempotencyKey.trim() : null;
+      if (cleanKey) {
+        const existing = [...tasks.values()].find(item =>
+          item.idempotencyKey === cleanKey &&
+          !["cancelled", "denied", "failed"].includes(item.status)
+        );
+        if (existing) {
+          return Object.freeze({ ...snapshot(existing), deduplicated: true });
+        }
+      }
       if (!pruneFinished()) throw new Error("Too many active tasks.");
       const task = {
         id: taskId(++sequence), plan, status: approved ? "queued" : "waiting-approval",
+        idempotencyKey: cleanKey, verifyStep, completedKeys, delay,
         completedSteps: 0, activeStep: null, pauseRequested: false, pauseGate: null,
         pendingApproval: null, stepApprovals: new Map(), planApproval: deferred(), planApproved: approved,
         controller: new AbortController(), eventId: 0, finalResult: null
