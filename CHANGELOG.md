@@ -4,6 +4,12 @@ All notable pull requests merged into `main` are recorded here automatically.
 
 ## Merged Pull Requests
 
+- 2026-12-17 — feat(windows): W-016 local OCR screen context and online vision disclosure (#266, commit `d7f676e`)
+- 2026-12-17 — feat(tasks): W-027 & W-028 bounded retries, result verification, idempotency, and recovery reports (#265, commit `63010ce`)
+- 2026-12-17 — feat(windows): W-017 safe Windows notifications, CoreAudio volume/mute, and user settings (#264, commit `22afb29`)
+- 2026-12-17 — feat(windows): W-011 validated UI Automation and controlled keyboard/mouse actions (#263, commit `ac661c6`)
+- 2026-12-17 — feat(windows): W-008 global hotkey and system tray wake-word fallbacks (#262, commit `08f57bd`)
+- 2026-12-17 — docs: refresh handover, status, last-good, and changelog to PR 260 (8548b97) (#261, commit `59842d8`)
 - 2026-12-17 — feat(windows): W-002 native tray host, HKCU login startup, health probe and supervisor (#260, commit `8548b97`)
 - 2026-12-17 — feat(windows): W-013 local photo gallery search with dimension and date filters (#259, commit `b9a8ad5`)
 - 2026-12-17 — docs: refresh handover, status, last-good, and changelog to PR 257 (1e492b1) (#258, commit `2b055e5`)
