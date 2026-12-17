@@ -4,6 +4,7 @@ All notable pull requests merged into `main` are recorded here automatically.
 
 ## Merged Pull Requests
 
+- 2026-12-17 — feat(windows): W-011 validated UI Automation and controlled keyboard/mouse actions (#263, commit `ac661c6`)
 - 2026-12-17 — feat(windows): W-002 native tray host, HKCU login startup, health probe and supervisor (#260, commit `8548b97`)
 - 2026-12-17 — feat(windows): W-013 local photo gallery search with dimension and date filters (#259, commit `b9a8ad5`)
 - 2026-12-17 — docs: refresh handover, status, last-good, and changelog to PR 257 (1e492b1) (#258, commit `2b055e5`)
