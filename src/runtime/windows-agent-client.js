@@ -4,6 +4,7 @@ const ACTIONS = new Set([
   "takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear",
   "listWindows", "focusWindow", "closeWindow",
   "inspectUi", "uiClickControl", "sendKeys", "mouseAction",
+  "sendNotification", "audioControl", "getUserSettings",
   "searchFiles", "searchPhotos", "copyFile", "moveFile", "renameFile", "undoLastFileOp"
 ]);
 

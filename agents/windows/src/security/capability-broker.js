@@ -1,6 +1,6 @@
 import { ActionError } from "../actions/action-error.js";
 
-export const CAPABILITY_SCOPES = Object.freeze(["apps", "filesystem", "windows", "ui", "screen", "clipboard"]);
+export const CAPABILITY_SCOPES = Object.freeze(["apps", "filesystem", "windows", "ui", "screen", "clipboard", "system"]);
 export const RISK_CLASSES = Object.freeze(["low", "medium", "sensitive"]);
 
 export const WINDOWS_CAPABILITY_CATALOG = Object.freeze({
@@ -25,7 +25,10 @@ export const WINDOWS_CAPABILITY_CATALOG = Object.freeze({
   takeScreenshot: Object.freeze({ scope: "screen", riskClass: "sensitive", reversible: true, readOnly: true }),
   clipboardRead: Object.freeze({ scope: "clipboard", riskClass: "sensitive", reversible: true, readOnly: true }),
   clipboardWrite: Object.freeze({ scope: "clipboard", riskClass: "sensitive", reversible: true, readOnly: false }),
-  clipboardClear: Object.freeze({ scope: "clipboard", riskClass: "sensitive", reversible: false, readOnly: false })
+  clipboardClear: Object.freeze({ scope: "clipboard", riskClass: "sensitive", reversible: false, readOnly: false }),
+  sendNotification: Object.freeze({ scope: "system", riskClass: "medium", reversible: false, readOnly: false }),
+  audioControl: Object.freeze({ scope: "system", riskClass: "medium", reversible: true, readOnly: false }),
+  getUserSettings: Object.freeze({ scope: "system", riskClass: "low", reversible: true, readOnly: true })
 });
 
 const SCOPE_SET = new Set(CAPABILITY_SCOPES);

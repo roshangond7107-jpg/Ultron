@@ -83,6 +83,18 @@ export function mountWindowsAgentPanel(runtime, host) {
   uiaCoordsInput.placeholder = "Mouse x,y inside target window";
   uiaCoordsInput.setAttribute("aria-label", "UI mouse coordinates");
 
+  const systemNoticeInput = document.createElement("input");
+  systemNoticeInput.type = "text";
+  systemNoticeInput.className = "windows-path-input";
+  systemNoticeInput.placeholder = "Windows notification message";
+  systemNoticeInput.setAttribute("aria-label", "Windows notification message");
+
+  const volumeInput = document.createElement("input");
+  volumeInput.type = "text";
+  volumeInput.className = "windows-path-input";
+  volumeInput.placeholder = "Volume % (0-100)";
+  volumeInput.setAttribute("aria-label", "Windows audio volume percent");
+
   const fileMatchesHost = document.createElement("div");
   fileMatchesHost.className = "study-list";
   fileMatchesHost.setAttribute("aria-label", "Matching approved Windows files");
@@ -440,6 +452,32 @@ export function mountWindowsAgentPanel(runtime, host) {
       submit("mouseAction", { processName: target, action: "click", x: Number(match[1]), y: Number(match[2]), button: "left" });
     }),
     uiElementsHost,
+    systemNoticeInput,
+    button("SEND NOTIFICATION", () => {
+      const body = systemNoticeInput.value.trim();
+      if (!body) {
+        status.textContent = "Enter a Windows notification message above first.";
+        systemNoticeInput.focus();
+        return;
+      }
+      systemNoticeInput.value = "";
+      submit("sendNotification", { title: "ORACLE", body, level: "info" });
+    }),
+    volumeInput,
+    button("GET AUDIO & SETTINGS", () => {
+      submit("getUserSettings", { setting: "all" });
+    }),
+    button("SET VOLUME", () => {
+      const level = Number(volumeInput.value.trim());
+      if (!Number.isInteger(level) || level < 0 || level > 100) {
+        status.textContent = "Enter a whole number volume between 0 and 100 above first.";
+        volumeInput.focus();
+        return;
+      }
+      submit("audioControl", { action: "set", level });
+    }),
+    button("MUTE AUDIO", () => submit("audioControl", { action: "mute" })),
+    button("UNMUTE AUDIO", () => submit("audioControl", { action: "unmute" })),
     capabilitiesHost
   );
 

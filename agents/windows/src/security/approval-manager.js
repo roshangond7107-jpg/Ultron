@@ -9,6 +9,7 @@ const LEVELS = new Set(["allow", "ask", "blocked"]);
 const APPROVAL_REQUIRED_ACTIONS = new Set([
   "takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear",
   "closeWindow", "uiClickControl", "sendKeys", "mouseAction",
+  "sendNotification", "audioControl",
   "copyFile", "moveFile", "renameFile", "undoLastFileOp"
 ]);
 const DEFAULT_LEVELS_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../approval-levels.json");
@@ -82,6 +83,14 @@ export function buildReadBack(action, args = {}) {
       const win = args.processName || args.title || (args.pid ? `PID ${args.pid}` : "target window");
       return `Perform mouse ${act} at (${Number(args.x)}, ${Number(args.y)}) inside ${String(win).slice(0, 48)}`;
     }
+    case "sendNotification": return `Show Windows notification "${String(args.title || "ORACLE").slice(0, 48)}"`;
+    case "audioControl": {
+      const act = String(args.action || "get").slice(0, 16);
+      return act === "set"
+        ? `Set Windows volume to ${Number(args.level)}%`
+        : `Run Windows audio action "${act}"`;
+    }
+    case "getUserSettings": return `Read Windows user settings (${String(args.setting || "all").slice(0, 24)})`;
     case "searchFiles": return `Search approved folders for ${String(args.query || "files").slice(0, 64)}`;
     case "searchPhotos": return `Search approved folders for photos${args.query ? ` matching ${String(args.query).slice(0, 48)}` : ""}`;
     case "copyFile": return `Copy file ${win32.basename(String(args.sourcePath || "source"))} to ${win32.basename(String(args.destinationPath || "destination"))}`;

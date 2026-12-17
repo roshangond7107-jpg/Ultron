@@ -347,3 +347,49 @@ test("Windows panel inspects UI controls and dispatches uiClickControl, sendKeys
     globalThis.window = prevWin;
   }
 });
+
+test("Windows panel dispatches W-017 notification, audio, and user-settings controls safely", async () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  globalThis.document = { createElement: tag => new FakeDomNode(tag) };
+  globalThis.window = { addEventListener() {} };
+  const calls = [];
+  try {
+    const host = new FakeDomNode("div");
+    const runtime = {
+      windows: {
+        status: () => ({ connected: true }),
+        connect: async () => ({ ok: true }),
+        disconnect: () => {},
+        listApprovals: async () => ({ ok: true, data: [] }),
+        submit: async (action, args) => {
+          calls.push({ action, args });
+          return { ok: true, code: "APPROVAL_REQUIRED", data: { readBack: "Pending system action" } };
+        },
+        approve: async () => ({ ok: true, message: "ok" }),
+        deny: async () => ({ ok: true, message: "ok" })
+      }
+    };
+    mountWindowsAgentPanel(runtime, host);
+    const noticeInput = host.findAll(n => n.getAttribute("aria-label") === "Windows notification message")[0];
+    const volumeInput = host.findAll(n => n.getAttribute("aria-label") === "Windows audio volume percent")[0];
+    noticeInput.value = "Session saved";
+    volumeInput.value = "65";
+
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "SEND NOTIFICATION")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "GET AUDIO & SETTINGS")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "SET VOLUME")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "MUTE AUDIO")[0].click();
+    await new Promise(resolve => setTimeout(resolve, 15));
+
+    assert.deepEqual(calls, [
+      { action: "sendNotification", args: { title: "ORACLE", body: "Session saved", level: "info" } },
+      { action: "getUserSettings", args: { setting: "all" } },
+      { action: "audioControl", args: { action: "set", level: 65 } },
+      { action: "audioControl", args: { action: "mute" } }
+    ]);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+});
