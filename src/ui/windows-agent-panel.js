@@ -36,6 +36,17 @@ export function mountWindowsAgentPanel(runtime, host) {
   fileSearchInput.placeholder = "Find file across approved folders";
   fileSearchInput.setAttribute("aria-label", "Search approved Windows files");
 
+  const photoOrientationSelect = document.createElement("select");
+  photoOrientationSelect.className = "ui-field";
+  photoOrientationSelect.setAttribute("aria-label", "Photo orientation filter");
+  for (const [val, txt] of [["all", "All shapes"], ["landscape", "Landscape"], ["portrait", "Portrait"], ["square", "Square"]]) {
+    const opt = document.createElement("option");
+    opt.value = val;
+    opt.textContent = txt;
+    photoOrientationSelect.append(opt);
+  }
+  photoOrientationSelect.value = "all";
+
   const windowQueryInput = document.createElement("input");
   windowQueryInput.type = "text";
   windowQueryInput.className = "windows-path-input";
@@ -106,7 +117,9 @@ export function mountWindowsAgentPanel(runtime, host) {
       row.className = "study-row";
       const label = document.createElement("span");
       label.className = "study-row-text";
-      label.textContent = `${item.name || "file"} · ${item.relativePath || item.path}`;
+      const dims = item.width && item.height ? ` · ${item.width}x${item.height}` : "";
+      const dateStr = item.modifiedAt ? ` · ${String(item.modifiedAt).slice(0, 10)}` : "";
+      label.textContent = `${item.name || "file"} · ${item.relativePath || item.path}${dims}${dateStr}`;
       const selectBtn = button("USE PATH", () => {
         pathInput.value = item.path || "";
         status.textContent = `Selected ${item.name || "file"}`;
@@ -287,6 +300,13 @@ export function mountWindowsAgentPanel(runtime, host) {
         return;
       }
       submit("searchFiles", { query: q });
+    }),
+    photoOrientationSelect,
+    button("SEARCH PHOTOS", () => {
+      submit("searchPhotos", {
+        query: fileSearchInput.value.trim(),
+        orientation: photoOrientationSelect.value || "all"
+      });
     }),
     fileMatchesHost,
     button("CAPTURE SCREENSHOT", () => submit("takeScreenshot", {})),

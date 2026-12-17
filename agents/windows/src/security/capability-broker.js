@@ -7,6 +7,7 @@ export const WINDOWS_CAPABILITY_CATALOG = Object.freeze({
   listFolder: Object.freeze({ scope: "filesystem", riskClass: "low", reversible: true, readOnly: true }),
   fileInfo: Object.freeze({ scope: "filesystem", riskClass: "low", reversible: true, readOnly: true }),
   searchFiles: Object.freeze({ scope: "filesystem", riskClass: "low", reversible: true, readOnly: true }),
+  searchPhotos: Object.freeze({ scope: "filesystem", riskClass: "low", reversible: true, readOnly: true }),
   openFolder: Object.freeze({ scope: "filesystem", riskClass: "low", reversible: true, readOnly: true }),
   openFile: Object.freeze({ scope: "filesystem", riskClass: "medium", reversible: true, readOnly: false }),
   copyFile: Object.freeze({ scope: "filesystem", riskClass: "medium", reversible: true, readOnly: false }),
