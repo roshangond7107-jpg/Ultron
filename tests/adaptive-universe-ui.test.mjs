@@ -60,6 +60,7 @@ function fakeDom() {
 
 test("detectActivityContext and selectAdaptiveIdlePreset adapt cleanly to real context", () => {
   assert.equal(detectActivityContext({ commandText: "revise biology quiz" }), "study");
+  assert.equal(detectActivityContext({ commandText: "debug this javascript function" }), "coding");
   assert.equal(detectActivityContext({ commandText: "compare saved pdf sources" }), "research");
   assert.equal(detectActivityContext({ commandText: "list open windows" }), "operations");
   assert.equal(detectActivityContext({ commandText: "", activeTab: "home", idleElapsedMs: 60000 }), "idle");
@@ -124,8 +125,14 @@ test("Neural Universe builds graph strictly from real Study Hub records and filt
   const exam = w.exams.add("NEET Biology", n + 5 * 86400000);
   w.planner.create(exam.id, ["Mitosis"]);
 
-  const graph = buildMemoryUniverseGraph(w);
-  assert.equal(graph.nodes.length, 4);
+  const graph = buildMemoryUniverseGraph(w, {
+    memory: {
+      projects: () => [{ id: "p1", name: "Biology", summary: "Membrane transport module", status: "active", updatedAt: n }],
+      facts: () => [{ id: "f1", topic: "Biology", content: "Cell Membrane uses selective transport channels", updatedAt: n }]
+    }
+  });
+  assert.equal(graph.nodes.length, 6);
+  assert.ok(graph.topics.includes("Project: Biology"));
   assert.ok(graph.edges.some(e => e.reason === "tag: biology"), "shared tag should create a real link");
   assert.ok(graph.edges.some(e => e.reason === "exam plan link"), "exam plan task should link to its exam");
 

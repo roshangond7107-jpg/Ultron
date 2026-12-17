@@ -20,11 +20,11 @@ function normalizeTagList(tags) {
 }
 
 /**
- * Builds an authentic knowledge graph strictly from stored Study Hub / memory records.
- * Never fabricates nodes or speculative connections.
+ * Builds an authentic knowledge graph strictly from stored Study Hub / personal memory records.
+ * Represents saved projects as real clusters and never fabricates nodes or speculative connections.
  */
-export function buildMemoryUniverseGraph(study, { documents = [] } = {}) {
-  if (!study) return { nodes: [], edges: [], topics: [] };
+export function buildMemoryUniverseGraph(study, { documents = [], memory = null } = {}) {
+  if (!study && !memory) return { nodes: [], edges: [], topics: [] };
 
   const nodes = [];
   const pushNode = node => {
@@ -36,7 +36,7 @@ export function buildMemoryUniverseGraph(study, { documents = [] } = {}) {
     });
   };
 
-  for (const n of study.notes?.list?.() || []) {
+  for (const n of study?.notes?.list?.() || []) {
     const tags = normalizeTagList(n.tags);
     pushNode({
       id: `note:${n.id}`,
@@ -51,7 +51,7 @@ export function buildMemoryUniverseGraph(study, { documents = [] } = {}) {
     });
   }
 
-  for (const t of study.tasks?.list?.() || []) {
+  for (const t of study?.tasks?.list?.() || []) {
     pushNode({
       id: `task:${t.id}`,
       rawId: t.id,
@@ -66,7 +66,7 @@ export function buildMemoryUniverseGraph(study, { documents = [] } = {}) {
     });
   }
 
-  for (const e of study.exams?.list?.() || []) {
+  for (const e of study?.exams?.list?.() || []) {
     pushNode({
       id: `exam:${e.id}`,
       rawId: e.id,
@@ -80,7 +80,7 @@ export function buildMemoryUniverseGraph(study, { documents = [] } = {}) {
     });
   }
 
-  for (const c of study.flashcards?.list?.() || []) {
+  for (const c of study?.flashcards?.list?.() || []) {
     const topic = String(c.topic || "General").trim() || "General";
     pushNode({
       id: `card:${c.id}`,
@@ -95,7 +95,7 @@ export function buildMemoryUniverseGraph(study, { documents = [] } = {}) {
     });
   }
 
-  for (const m of study.mistakes?.list?.() || []) {
+  for (const m of study?.mistakes?.list?.() || []) {
     const topic = String(m.topic || "General").trim() || "General";
     pushNode({
       id: `mistake:${m.id}`,
@@ -110,7 +110,7 @@ export function buildMemoryUniverseGraph(study, { documents = [] } = {}) {
     });
   }
 
-  for (const l of study.lessons?.list?.() || []) {
+  for (const l of study?.lessons?.list?.() || []) {
     pushNode({
       id: `lesson:${l.id}`,
       rawId: l.id,
@@ -140,7 +140,7 @@ export function buildMemoryUniverseGraph(study, { documents = [] } = {}) {
       createdAt: Number(d.updatedAt || d.createdAt) || 0
     });
   }
-  for (const p of study.pdf?.list?.() || []) {
+  for (const p of study?.pdf?.list?.() || []) {
     if (seenDocIds.has(p.id)) continue;
     pushNode({
       id: `pdf:${p.id}`,
@@ -152,6 +152,36 @@ export function buildMemoryUniverseGraph(study, { documents = [] } = {}) {
       topic: "Documents",
       cluster: "Documents",
       createdAt: Number(p.lastOpenedAt || p.createdAt) || 0
+    });
+  }
+
+  for (const proj of memory?.projects?.() || []) {
+    const clusterName = `Project: ${String(proj.name || "Project").trim()}`;
+    pushNode({
+      id: `project:${proj.id}`,
+      rawId: proj.id,
+      kind: "project",
+      title: String(proj.name || "Project"),
+      body: `Status: ${proj.status || "active"}${proj.summary ? " · " + proj.summary : ""}`,
+      tags: [String(proj.name || "").toLowerCase()],
+      topic: clusterName,
+      cluster: clusterName,
+      createdAt: Number(proj.updatedAt || proj.createdAt) || 0
+    });
+  }
+
+  for (const fact of memory?.facts?.() || []) {
+    const topicLabel = String(fact.topic || "Personal").trim() || "Personal";
+    pushNode({
+      id: `fact:${fact.id}`,
+      rawId: fact.id,
+      kind: "memory",
+      title: String(fact.content || "").slice(0, 80),
+      body: String(fact.content || ""),
+      tags: [topicLabel.toLowerCase()],
+      topic: topicLabel,
+      cluster: topicLabel,
+      createdAt: Number(fact.updatedAt || fact.createdAt) || 0
     });
   }
 
@@ -225,10 +255,11 @@ export function filterMemoryUniverse(graph, { query = "", topic = "all", dateRan
 export function mountNeuralUniverse({
   mount,
   study,
+  memory = null,
   documentRef = globalThis.document,
   now = Date.now
 } = {}) {
-  if (!mount || !study || !documentRef) return null;
+  if (!mount || (!study && !memory) || !documentRef) return null;
   if (mount.dataset?.universeMounted === "true") return null;
   mount.dataset.universeMounted = "true";
 
@@ -350,7 +381,7 @@ export function mountNeuralUniverse({
   }
 
   function render() {
-    const graph = buildMemoryUniverseGraph(study, { documents: cachedDocs });
+    const graph = buildMemoryUniverseGraph(study, { documents: cachedDocs, memory });
     const prevTopic = topicSel.value || "all";
     topicSel.replaceChildren(
       el("option", { value: "all", textContent: `All topics (${graph.nodes.length})` }),

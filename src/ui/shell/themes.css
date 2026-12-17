@@ -42,17 +42,20 @@ body {
   position: relative;
   width: min(100%, 1520px);
   max-width: 1520px;
+  min-height: 100dvh;
+  padding: 12px max(18px, env(safe-area-inset-right, 0px)) 14px max(18px, env(safe-area-inset-left, 0px));
+  gap: 10px;
   font-family: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   background:
-    radial-gradient(circle at 50% 24%, var(--o-glow-soft), transparent 58%),
-    radial-gradient(ellipse at 15% 85%, rgba(79, 156, 255, 0.08), transparent 50%),
-    linear-gradient(180deg, #070c14 0%, var(--o-obsidian) 75%);
+    radial-gradient(circle at 50% 28%, var(--o-glow-soft), transparent 56%),
+    radial-gradient(ellipse at 14% 84%, rgba(79, 156, 255, 0.09), transparent 52%),
+    linear-gradient(180deg, #060b13 0%, var(--o-obsidian) 76%);
 }
 
 html[data-assistant-mode="ultron"] body {
   background:
-    radial-gradient(circle at 50% 24%, rgba(255, 36, 54, 0.18), transparent 56%),
-    radial-gradient(ellipse at 82% 85%, rgba(255, 107, 26, 0.09), transparent 52%),
+    radial-gradient(circle at 50% 28%, rgba(255, 36, 54, 0.2), transparent 56%),
+    radial-gradient(ellipse at 82% 84%, rgba(255, 107, 26, 0.1), transparent 52%),
     linear-gradient(180deg, #100205 0%, #050102 78%);
 }
 
@@ -98,10 +101,16 @@ body > .oracle-workspace-frame {
 
 header {
   border: 1px solid var(--o-border);
+  border-radius: 18px;
+  padding: 10px 16px;
   background: var(--o-glass-strong);
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(22px);
   box-shadow: var(--o-shadow-spatial);
-  transition: border-color 280ms ease, background 280ms ease, box-shadow 280ms ease;
+  transition: border-color 280ms ease, background 280ms ease, box-shadow 280ms ease, border-radius 220ms ease;
+}
+
+html[data-assistant-mode="ultron"] header {
+  border-radius: 6px;
 }
 
 #identity {
@@ -123,9 +132,15 @@ html[data-assistant-mode="ultron"] #identity {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  padding: 8px 12px;
   border: 1px solid var(--o-border);
+  border-radius: 16px;
   background: var(--o-glass);
   backdrop-filter: blur(18px);
+}
+
+html[data-assistant-mode="ultron"] #hudStatusBar {
+  border-radius: 6px;
 }
 
 .hud-pill {
@@ -253,9 +268,13 @@ html[data-assistant-mode="ultron"] .oracle-rail-item.is-active {
 .chat-pane {
   min-width: 0;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
   border: 1px solid var(--o-border);
   border-radius: 24px;
-  background: linear-gradient(155deg, rgba(13, 21, 32, 0.8), rgba(7, 11, 18, 0.88));
+  background: linear-gradient(155deg, rgba(11, 18, 29, 0.72), rgba(6, 10, 17, 0.78));
   backdrop-filter: blur(22px);
   box-shadow: var(--o-shadow-spatial);
   transition: border-color 280ms ease, border-radius 240ms ease;
@@ -263,12 +282,14 @@ html[data-assistant-mode="ultron"] .oracle-rail-item.is-active {
 
 html[data-assistant-mode="ultron"] .chat-pane {
   border-radius: 6px;
-  background: linear-gradient(155deg, rgba(22, 5, 9, 0.86), rgba(9, 2, 4, 0.92));
+  background: linear-gradient(155deg, rgba(22, 5, 9, 0.8), rgba(9, 2, 4, 0.86));
 }
 
 .stage {
   border: 1px solid var(--o-border);
-  background: linear-gradient(120deg, rgba(16, 27, 41, 0.74), rgba(10, 17, 27, 0.66));
+  border-radius: 18px;
+  padding: 12px 14px;
+  background: linear-gradient(120deg, rgba(15, 25, 39, 0.62), rgba(9, 15, 25, 0.56));
   backdrop-filter: blur(16px);
 }
 
@@ -325,8 +346,32 @@ html.hud-compact #status {
 /* Layer B: Floating Glass Conversation Bubbles + Actions */
 #log {
   border: 1px solid var(--o-border);
-  background: rgba(6, 10, 16, 0.54);
+  border-radius: 18px;
+  padding: 10px 12px;
+  background: rgba(6, 10, 16, 0.48);
   backdrop-filter: blur(14px);
+}
+
+html[data-assistant-mode="ultron"] #log {
+  border-radius: 6px;
+}
+
+#f {
+  padding: 8px 10px;
+  border: 1px solid var(--o-border);
+  border-radius: 16px;
+  background: rgba(10, 17, 27, 0.72);
+  backdrop-filter: blur(16px);
+}
+
+html[data-assistant-mode="ultron"] #f {
+  border-radius: 6px;
+  background: rgba(24, 5, 9, 0.8);
+}
+
+#f input[type="text"] {
+  background: transparent;
+  border-color: transparent;
 }
 
 .msg-row {
@@ -390,6 +435,7 @@ html[data-assistant-mode="ultron"] #f .btn {
   border-color: var(--o-border-strong);
   background: rgba(9, 14, 22, 0.92);
   backdrop-filter: blur(26px);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
 }
 
 /* Mobile & Tablet Responsive Architecture (Zero Overflow on 360/390/414px) */

@@ -682,6 +682,7 @@ Pending reminders: ${e.length}.`);
     if (!assistantRuntime?.windows?.status?.().connected) {
       return say("Windows helper is not connected. Open LIVE SYSTEMS, connect the local helper, then repeat this command.");
     }
+    $('mic').dataset.state = 'thinking';
     assistantRuntime.windows.submit(windowsAction[0], windowsAction[1]).then(result => {
       if (!result.ok) return say(result.message || "Windows action could not be submitted.");
       if (result.code === "APPROVAL_REQUIRED") {
@@ -689,7 +690,8 @@ Pending reminders: ${e.length}.`);
       } else {
         say(result.message || "Windows action completed.");
       }
-    }).catch(() => say("Windows action could not be completed."));
+    }).catch(() => say("Windows action could not be completed."))
+      .finally(() => { if (!listening && !speaking) $('mic').dataset.state = 'idle'; });
     return;
   }
   if (assistantRuntime?.ai?.status().configured) {
@@ -1094,8 +1096,36 @@ window.addEventListener("ultron:ready", () => {
   if (!api) return;
   const history = api.list();
   if (history.length) {
-    $("log").replaceChildren();
-    for (const item of history) add(item.content, item.role === "user");
+    const log = $("log");
+    log.replaceChildren();
+    const RECENT_LIMIT = 10;
+    if (history.length > RECENT_LIMIT) {
+      const olderCount = history.length - RECENT_LIMIT;
+      const olderWrap = document.createElement("div");
+      olderWrap.id = "conversationEarlierWrap";
+      olderWrap.hidden = true;
+      const expandBtn = document.createElement("button");
+      expandBtn.type = "button";
+      expandBtn.id = "expandHistoryBtn";
+      expandBtn.className = "msg-action-btn";
+      expandBtn.textContent = `Show earlier ${olderCount} message(s)`;
+      expandBtn.setAttribute("aria-expanded", "false");
+      expandBtn.addEventListener("click", () => {
+        olderWrap.hidden = !olderWrap.hidden;
+        expandBtn.setAttribute("aria-expanded", String(!olderWrap.hidden));
+        expandBtn.textContent = olderWrap.hidden ? `Show earlier ${olderCount} message(s)` : "Hide earlier history";
+      });
+      log.append(expandBtn, olderWrap);
+      for (const item of history.slice(0, olderCount)) {
+        const node = add(item.content, item.role === "user");
+        olderWrap.appendChild(node);
+      }
+      for (const item of history.slice(olderCount)) {
+        add(item.content, item.role === "user");
+      }
+    } else {
+      for (const item of history) add(item.content, item.role === "user");
+    }
   }
   const originalAdd = add;
   add = function(text, mine, url) {
