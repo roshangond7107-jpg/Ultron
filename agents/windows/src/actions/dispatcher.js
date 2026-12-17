@@ -4,6 +4,7 @@ import { createScreenshotAction } from "./screenshot.js";
 import { createClipboardActions } from "./clipboard.js";
 import { createWindowControlActions } from "./window-control.js";
 import { createUiAutomationActions } from "./ui-automation.js";
+import { createSystemControlActions } from "./system-controls.js";
 import { createFileOpsActions } from "./file-ops.js";
 import { copyFile as nodeCopyFile, open as nodeOpen, readdir, rename as nodeRename, stat, unlink } from "node:fs/promises";
 import { win32 } from "node:path";
@@ -76,6 +77,7 @@ export function createActionDispatcher({
   clipboardOptions = {},
   windowControlOptions = {},
   uiAutomationOptions = {},
+  systemControlOptions = {},
   fileOpsOptions = {},
   capabilityBroker = null,
   isEmergencyStopped = async () => false
@@ -87,6 +89,7 @@ export function createActionDispatcher({
   const clipboard = createClipboardActions({ spawner, ...clipboardOptions });
   const windowControl = createWindowControlActions({ spawner, timeoutMs, ...windowControlOptions });
   const uiAutomation = createUiAutomationActions({ spawner, timeoutMs, ...uiAutomationOptions });
+  const systemControls = createSystemControlActions({ spawner, timeoutMs, ...systemControlOptions });
   const fileOps = createFileOpsActions({
     approvedFolders: folderList,
     fs: { readdir, stat, copyFile: nodeCopyFile, rename: nodeRename, unlink, open: nodeOpen, ...fs },
@@ -184,6 +187,9 @@ export function createActionDispatcher({
   async function uiClickControl(args) { await ensureNotStopped(); return uiAutomation.uiClickControl(args); }
   async function sendKeys(args) { await ensureNotStopped(); return uiAutomation.sendKeys(args); }
   async function mouseAction(args) { await ensureNotStopped(); return uiAutomation.mouseAction(args); }
+  async function sendNotification(args) { await ensureNotStopped(); return systemControls.sendNotification(args); }
+  async function audioControl(args) { await ensureNotStopped(); return systemControls.audioControl(args); }
+  async function getUserSettings(args) { await ensureNotStopped(); return systemControls.getUserSettings(args); }
   async function searchFiles(args) { await ensureNotStopped(); return fileOps.searchFiles(args); }
   async function searchPhotos(args) { await ensureNotStopped(); return fileOps.searchPhotos(args); }
   async function copyFile(args) { await ensureNotStopped(); return fileOps.copyFile(args); }
@@ -196,6 +202,7 @@ export function createActionDispatcher({
     takeScreenshot, clipboardRead, clipboardWrite, clipboardClear,
     listWindows, focusWindow, closeWindow,
     inspectUi, uiClickControl, sendKeys, mouseAction,
+    sendNotification, audioControl, getUserSettings,
     searchFiles, searchPhotos, copyFile, moveFile, renameFile, undoLastFileOp
   };
 
@@ -252,6 +259,26 @@ export function createActionDispatcher({
             approved: args.approved === true,
             dryRun: args.dryRun === true
           });
+        } else if (action === "sendNotification") {
+          invocation = () => handler({
+            title: args.title,
+            body: args.body,
+            level: args.level,
+            approved: args.approved === true,
+            dryRun: args.dryRun === true
+          });
+        } else if (action === "audioControl") {
+          invocation = () => handler({
+            action: args.action,
+            level: args.level,
+            approved: args.approved === true,
+            dryRun: args.dryRun === true
+          });
+        } else if (action === "getUserSettings") {
+          invocation = () => handler({
+            setting: args.setting,
+            dryRun: args.dryRun === true
+          });
         } else if (action === "searchFiles") {
           invocation = () => handler({ query: args.query, folder: args.folder, maxResults: args.maxResults, maxDepth: args.maxDepth, dryRun: args.dryRun === true, signal: args.signal });
         } else if (action === "searchPhotos") {
@@ -296,6 +323,9 @@ export function createActionDispatcher({
     uiClickControl,
     sendKeys,
     mouseAction,
+    sendNotification,
+    audioControl,
+    getUserSettings,
     searchFiles,
     searchPhotos,
     copyFile,
@@ -305,6 +335,7 @@ export function createActionDispatcher({
     clipboardMetadata: clipboard.metadata,
     windowControlMetadata: windowControl.metadata,
     uiAutomationMetadata: uiAutomation.metadata,
+    systemControlsMetadata: systemControls.metadata,
     broker
   });
 }
