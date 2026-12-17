@@ -1,12 +1,12 @@
-# RESUME HERE — developer handover (2026-12-08)
+# RESUME HERE — developer handover (2026-12-17)
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `1fa24518bc2dd34d71312a0908a51642cc5f344a` ("feat(ui): adaptive context engine, Neural Universe graph & W-010 window controls", PR #251), sitting on `b205de5` (PR #250, spatial command center shell, Living Intelligence Core, nav rail, truthful status layer, Edit/Repeat actions), `4deaa05` (PR #249), `fa8cee4` (PR #248, `W-010` window control), and `e043b2e` (PR #247, Study Hub polish).
-- **Local baseline (2026-12-08):** `npm.cmd test` **557/557**; `sw:cache:check` `oracle-08309989c4a9`; `pwa:check` 17/17; PDF.js/JSZip/OCR vendor checks pass; `npm audit` 0 vulnerabilities.
-- **Open PRs:** 2 Dependabot PRs (#245 `tesseract.js-core`, #246 `tesseract.js` 7.0.0 failing tests). Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` were deleted on `origin`; remaining closed-unmerged refs await a fresh inventory audit.
-- **Next actions:** (1) Windows-native background host/tray/startup & capability broker (`W-002`, `W-009`, `W-011`–`W-014`); (2) owner decision before altering auth/encryption defaults (`A-006` per-install API token, `A-009` encryption at rest); (3) Study Hub note/report export without modifying originals (`B-065`) and async orchestrator (`A-032`–`A-035`, `B-006`/`B-007`).
-- **Owner decisions:** `A-006`/`A-009` auth/encryption defaults, Dependabot major PR #246 closure/OCR bump, branch-deletion approval for closed-unmerged refs, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
+- **Verified `main`:** `1e492b127a256b7be8a148b34baa609a5dda64a0` ("feat(windows): approved file search (W-012) & reversible file ops (W-014)", PR #257), sitting on `bd799e0` (PR #256, `B-044` reminder quiet hours), `61d428e` (PR #255, `B-065` non-destructive DOCX/XLSX/printable PDF report exports), `681e1be` (PR #253, `W-009` capability broker, `W-015` screenshot/clipboard UI, `B-006`/`B-007` live Tasks dashboard), `6cf12fe` (PR #252), and `1fa2451` (PR #251, Spatial UI & Neural Universe).
+- **Local baseline (2026-12-17):** `npm.cmd test` **568/568**; `sw:cache:check` `oracle-6bd96e2c0704`; `pwa:check` 17/17; PDF.js/JSZip/OCR vendor checks pass; `npm audit` 0 vulnerabilities.
+- **Open PRs:** 3 open PRs (#254 docs PR `automation/portable-agent-ownership`, #245 `tesseract.js-core`, #246 `tesseract.js` 7.0.0 failing tests). Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` were deleted on `origin`; remaining closed-unmerged refs await a fresh inventory audit.
+- **Next actions:** (1) Windows background tray/startup & UI Automation (`W-002`, `W-011`, `W-013`, `W-017`); (2) owner decision before altering auth/encryption defaults (`A-006` per-install API token, `A-009` encryption at rest); (3) async durable task queue/orchestrator (`W-027`, `A-032`–`A-035`, `A-042`).
+- **Owner decisions:** `A-006`/`A-009` auth/encryption defaults, PR #254 merge/close, Dependabot PR #245/#246 disposition, branch-deletion approval for closed-unmerged refs, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
 - **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `package-lock.json` is tracked, so use `npm ci` for a clean install; `npm install` is only for intentional dependency changes.
 
 ---
