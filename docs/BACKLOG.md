@@ -27,7 +27,7 @@ This priority block is the current product direction and takes precedence over o
 ### P0 — Windows runtime and always-available voice
 
 - [x] **W-001** Record the Windows-native architecture decision; preserve the current PWA/Node application and avoid a wholesale rewrite. *(PR #243 & #244)*
-- [ ] **W-002** Build a native Windows background host with login startup, system-tray controls, health state, graceful shutdown and restart.
+- [x] **W-002** Build a native Windows background host with login startup, system-tray controls, health state, graceful shutdown and restart. *(`agents/windows/src/host-lifecycle.js`, `agents/windows/START-TRAY.ps1`, `agents/windows/START-TRAY.bat`)*
 - [ ] **W-003** Add configurable local wake-word detection that works while the browser is closed.
 - [ ] **W-004** Add microphone privacy controls, visible listening states, local VAD and wake-triggered recording.
 - [ ] **W-005** Evaluate and add local Hindi/English/Hinglish speech-to-text with typed fallback.
