@@ -19,6 +19,52 @@ export function mountApprovalCenter(runtime, parent) {
   list.dataset.approvalList = "true";
   const decisionControls = document.createElement("div");
   decisionControls.className = "telemetry-note";
+  const autonomySection = document.createElement("div");
+  autonomySection.className = "telemetry-note";
+  const sensorSelects = [];
+  if (runtime.security?.autonomy && typeof runtime.security.autonomy.getProfile === "function") {
+    const autonomyHeading = document.createElement("h4");
+    autonomyHeading.textContent = "AUTONOMY PROFILE & SENSORS";
+    const profileSelect = document.createElement("select");
+    profileSelect.className = "telemetry-action";
+    profileSelect.setAttribute("aria-label", "Autonomy profile");
+    for (const [val, label] of [
+      ["assist", "Assist (always ask)"],
+      ["prepare", "Prepare (preview only)"],
+      ["supervised", "Supervised (reversible local standing rules)"],
+      ["scoped-autonomous", "Scoped Autonomous (low-risk local)"]
+    ]) {
+      profileSelect.add(new Option(label, val));
+    }
+    profileSelect.value = runtime.security.autonomy.getProfile();
+    profileSelect.addEventListener("change", () => {
+      try { runtime.security.autonomy.setProfile(profileSelect.value); } catch {}
+    });
+    autonomySection.append(autonomyHeading, profileSelect);
+
+    if (runtime.security?.sensors && typeof runtime.security.sensors.permissions === "function") {
+      const perms = runtime.security.sensors.permissions();
+      for (const sensor of Object.keys(perms)) {
+        const row = document.createElement("label");
+        row.className = "telemetry-note";
+        const name = document.createElement("span");
+        name.textContent = `Sensor: ${sensor}`;
+        const sel = document.createElement("select");
+        sel.className = "telemetry-action";
+        sel.setAttribute("aria-label", `Sensor permission for ${sensor}`);
+        for (const [val, label] of [["allow", "Allow"], ["ask", "Ask"], ["block", "Block"]]) {
+          sel.add(new Option(label, val));
+        }
+        sel.value = perms[sensor];
+        sel.addEventListener("change", () => {
+          runtime.security.sensors.setPermission(sensor, sel.value);
+        });
+        sensorSelects.push({ sensor, sel });
+        row.append(name, sel);
+        autonomySection.append(row);
+      }
+    }
+  }
   const decisionSummary = document.createElement("p");
   decisionSummary.className = "telemetry-note";
   decisionSummary.setAttribute("aria-live", "polite");
@@ -37,7 +83,7 @@ export function mountApprovalCenter(runtime, parent) {
   cancelClearBtn.textContent = "CANCEL";
   cancelClearBtn.hidden = true;
   decisionControls.append(decisionSummary, clearPermissionsBtn, confirmClearBtn, cancelClearBtn);
-  panel.append(heading, summary, permissionHeading, permissionList, decisionControls, list);
+  panel.append(heading, summary, autonomySection, permissionHeading, permissionList, decisionControls, list);
 
   const toolSelects = [];
   for (const tool of runtime.listTools()) {
@@ -69,6 +115,10 @@ export function mountApprovalCenter(runtime, parent) {
   function renderDecisions() {
     for (const { tool, select } of toolSelects) {
       select.value = runtime.security.permissions.get(tool.name);
+    }
+    for (const { sensor, sel } of sensorSelects) {
+      const currentPerms = runtime.security?.sensors?.permissions?.();
+      if (currentPerms && sensor in currentPerms) sel.value = currentPerms[sensor];
     }
     const entries = typeof runtime.security.permissions.decisions === "function"
       ? runtime.security.permissions.decisions()

@@ -314,6 +314,9 @@ window.addEventListener("oracle:windows-agent-update", () => {
   statusLayer?.refresh();
   contextController?.update({ helperConnected: Boolean(window.ULTRON?.windows?.status?.()?.connected) });
 });
+window.addEventListener("oracle:policy-update", () => {
+  statusLayer?.refresh();
+});
 $("t")?.addEventListener("input", e => contextController?.update({
   commandText: e.target?.value || "",
   helperConnected: Boolean(window.ULTRON?.windows?.status?.()?.connected),

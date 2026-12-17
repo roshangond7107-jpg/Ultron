@@ -63,8 +63,8 @@ This priority block is the current product direction and takes precedence over o
 - [x] **W-026** Add adaptive preference memory for language, answer depth, explanation style and ongoing projects. *(`src/memory/personal-memory.js`, `src/ai/conversation-engine.js`, `src/ui/memory-dashboard.js`)*
 - [x] **W-027** Add durable background task queue, checkpoints, progress, pause/resume/cancel and restart recovery. *(`src/agents/task-manager.js`, `src/agents/task-journal.js`, `src/agents/task-recovery.js`, `src/ui/shell/task-dashboard.js`)*
 - [x] **W-028** Add result verification, bounded retries, duplicate-action protection and recovery reports. *(`src/agents/agent-orchestrator.js`, `src/agents/task-manager.js`, `src/agents/task-recovery.js`)*
-- [ ] **W-029** Add user-defined autonomy profiles and standing permission for reversible, low-risk local actions.
-- [ ] **W-030** Require fresh confirmation for sending/sharing, deletion/overwrite, purchases, publishing and privileged system changes.
+- [x] **W-029** Add user-defined autonomy profiles and standing permission for reversible, low-risk local actions. *(`src/security/autonomy-policy.js`, `src/ui/approval-center.js`)*
+- [x] **W-030** Require fresh confirmation for sending/sharing, deletion/overwrite, purchases, publishing and privileged system changes. *(`src/security/autonomy-policy.js`)*
 - [ ] **W-031** Add opt-in scheduled research/reminders and proactive notifications with pause/revoke controls.
 - [ ] **W-032** Add local knowledge search across approved documents and research archives with provenance.
 
@@ -73,7 +73,7 @@ This priority block is the current product direction and takes precedence over o
 - [ ] **W-033** Benchmark local language models against actual tasks and the owner's laptop; no GPU or large-model requirement.
 - [ ] **W-034** Route deterministic actions locally, use local reasoning where practical, and use browser research for fresh internet facts.
 - [ ] **W-035** Keep provider APIs/subscriptions optional; no external provider is required for wake word, local files or basic Windows control.
-- [ ] **W-036** Add separate permissions and visible indicators for microphone, screen, clipboard, folders, browser and network.
+- [x] **W-036** Add separate permissions and visible indicators for microphone, screen, clipboard, folders, browser and network. *(`src/security/autonomy-policy.js`, `src/ui/shell/status-layer.js`, `src/ui/approval-center.js`)*
 - [ ] **W-037** Add encrypted local task/memory storage, backup/export and restore verification.
 - [ ] **W-038** Add lightweight resource scheduling and an honest offline capability matrix.
 - [ ] **W-039** Add installer/update/rollback and reliable login startup.

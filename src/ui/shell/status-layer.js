@@ -35,10 +35,11 @@ export function mountRealStatusLayer({
   const micPill = makePill("mic", "MIC · IDLE");
   const helperPill = makePill("helper", "HELPER · NOT PAIRED");
   const memoryPill = makePill("memory", "LOCAL · 0 ITEMS");
+  const sensorsPill = makePill("sensors", "SENSORS · ASK");
   const contextPill = makePill("context", "CONTEXT · CONVERSATION");
 
   const anchor = statusBar.querySelector("#quickNetworkToggle");
-  for (const node of [micPill, helperPill, memoryPill, contextPill]) {
+  for (const node of [micPill, helperPill, memoryPill, sensorsPill, contextPill]) {
     if (anchor) statusBar.insertBefore(node, anchor);
     else statusBar.append(node);
   }
@@ -63,11 +64,25 @@ export function mountRealStatusLayer({
     const localCount = countLocalStudyRecords(runtime?.study);
     memoryPill.textContent = `LOCAL · ${localCount} ITEM${localCount === 1 ? "" : "S"}`;
 
+    const indicators = runtime?.security?.sensors?.indicators?.();
+    if (indicators && typeof indicators === "object") {
+      const entries = Object.entries(indicators);
+      const activeList = entries.filter(([, s]) => s?.active).map(([k]) => k.slice(0, 3).toUpperCase());
+      const blockedCount = entries.filter(([, s]) => s?.blocked).length;
+      const profileName = runtime?.security?.autonomy?.getProfile?.() || "supervised";
+      sensorsPill.textContent = activeList.length
+        ? `SENSORS · ACTIVE:${activeList.join(",")} (${profileName})`
+        : `SENSORS · ${blockedCount} BLOCKED (${profileName})`;
+    } else {
+      sensorsPill.textContent = emergency ? "SENSORS · LOCKED" : "SENSORS · GUARDED";
+    }
+
     contextPill.textContent = `CONTEXT · ${activeContext.toUpperCase()}`;
     return {
       mic: micPill.textContent,
       helper: helperPill.textContent,
       memory: memoryPill.textContent,
+      sensors: sensorsPill.textContent,
       context: contextPill.textContent
     };
   }
@@ -80,6 +95,6 @@ export function mountRealStatusLayer({
       activeContext = String(contextName || "conversation").trim() || "conversation";
       return refresh();
     },
-    pills: { micPill, helperPill, memoryPill, contextPill }
+    pills: { micPill, helperPill, memoryPill, sensorsPill, contextPill }
   });
 }
