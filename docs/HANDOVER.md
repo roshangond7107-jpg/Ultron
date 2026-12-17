@@ -3,7 +3,7 @@
 **Snapshot date:** 2026-12-17
 **Repository:** `roshangond7107-jpg/Ultron`
 **Branch:** `main`
-**Verified commit:** `8548b976...` ("feat(windows): W-002 native tray host, HKCU login startup, health probe and supervisor", PR #260)
+**Verified commit:** `d7f676ed...` ("feat(windows): W-016 local OCR screen context and online vision disclosure", PR #266)
 **Baseline app checkpoint:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216)
 **App version:** `0.8.0`
 
@@ -15,20 +15,20 @@ Local verification on 2026-12-17:
 
 | Check | Result |
 |---|---|
-| `npm.cmd test` | **574 passed, 0 failed** |
-| `npm.cmd run sw:cache:check` | **pass** — `oracle-aff3a6763d99` |
+| `npm.cmd test` | **600 passed, 0 failed** |
+| `npm.cmd run sw:cache:check` | **pass** — `oracle-2f4a5b7cffc1` |
 | `npm.cmd run pwa:check` | **17/17 pass** |
-| PowerShell parser (`start-oracle.ps1`, `START-TRAY.ps1`) | **pass** |
+| PowerShell/C# checks (`START-TRAY.ps1`, UIA, CoreAudio, Win32Context) | **pass** |
 | `npm.cmd run vendor:pdfjs:check` | **pass** — PDF.js 4.10.38 |
 | `npm.cmd run vendor:jszip:check` | **pass** — JSZip 3.10.1 |
 | `npm.cmd run vendor:ocr:check` | **pass** — Tesseract.js 6.0.1 + eng/hin traineddata |
 
 GitHub evidence on the current main:
 
-- `8548b97` (PR #260, `W-002` native tray/login startup & supervisor) & `b9a8ad5` (PR #259, `W-013` local photo/gallery `searchPhotos`): each passed `agent-windows`, `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`.
-- `1e492b1` (PR #257, `W-012` file search & `W-014` reversible file ops), `bd799e0` (PR #256, `B-044` reminder quiet hours), `61d428e` (PR #255, `B-065` DOCX/XLSX/printable PDF report exports), `681e1be` (PR #253), & `1fa2451` (PR #251): passed all required CI workflows cleanly.
+- `d7f676e` (PR #266, `W-016` local OCR/screen context & vision disclosure), `63010ce` (PR #265, `W-027`/`W-028` task retries, verification, idempotency & recovery reports), `22afb29` (PR #264, `W-017` notifications, CoreAudio & user settings), `ac661c6` (PR #263, `W-011` validated UI Automation & input), `08f57bd` (PR #262, `W-008` global hotkey & tray wake), `8548b97` (PR #260, `W-002` tray host & startup), and `b9a8ad5` (PR #259, `W-013` photo search): all passed required CI workflows (`agent-windows` where triggered, `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`).
+- `1e492b1` (PR #257), `bd799e0` (PR #256), `61d428e` (PR #255), `681e1be` (PR #253), & `1fa2451` (PR #251): passed all required CI workflows cleanly.
 
-What is **not** verified: the owner's physical Windows laptop (interactive WinForms tray GUI & HKCU Run login test), Android hardware, microphone/voice quality, real provider credentials, and provider bills. CI is not a substitute for those checks.
+What is **not** verified: the owner's physical Windows laptop (interactive WinForms tray GUI, live WinRT OCR, physical CoreAudio device, & HKCU Run login test), Android hardware, microphone/voice quality, real provider credentials, and provider bills. CI is not a substitute for those checks.
 
 ## 2. Read these first
 
@@ -87,8 +87,8 @@ Currently in `main`:
 - Local readers for PDF (text extraction, progress, cancellation, citations, bookmarks), DOCX/PPTX text, multi-sheet XLSX, CSV/TSV, TXT/Markdown, local bilingual Tesseract OCR (English & Hindi for images <=10 MB and scanned PDF pages <=1.5x / 8 MP with heuristic quality indicator), and read-only approved folder search/revocation (`B-062`/`B-063`).
 - Local document study aids: extractive five-sentence summary, explain-selection (key terms, definition sentences, related sentences) with page labels, selection-to-flashcard creation with provenance, section-by-section document comparison, and local document/selection read-aloud with speed control (`0.85x`-`1.5x`) and pause/resume/stop, computed entirely on-device with no AI model.
 - Local knowledge search (BM25 lexical plus optional embeddings), source/truth-state schema, Neural Universe knowledge graph (`src/ui/shell/neural-universe.js`), and live Tasks dashboard (`src/ui/shell/task-dashboard.js`, `B-006`/`B-007`).
-- Task journal and bounded progress events; active task execution drives the Living Intelligence Core state cleanly.
-- Optional Windows helper bridge (`agents/windows/`) with native tray/login startup & lifecycle supervisor (`W-002`, `agents/windows/src/host-lifecycle.js`, `agents/windows/START-TRAY.ps1`), typed capability broker & scope revocation (`W-009`), allow-listed app launch, approved file search (`W-012`), local photo/gallery dimension & date search (`W-013`), previewable/reversible copy/move/rename/undo ops (`W-014`), screenshot/clipboard controls (`W-015`), and bounded window/process discovery, focus, and graceful `CloseMainWindow` (`W-010`); pairing is manual and session-only.
+- Task journal (`src/agents/task-journal.js`), bounded retries & result verification (`src/agents/agent-orchestrator.js`), idempotent queueing (`src/agents/task-manager.js`), and restart-recovery reporting (`src/agents/task-recovery.js`, `W-027`/`W-028`); active task execution drives the Living Intelligence Core state cleanly.
+- Optional Windows helper bridge (`agents/windows/`) with native tray/login startup & lifecycle supervisor (`W-002`, `agents/windows/src/host-lifecycle.js`, `agents/windows/START-TRAY.ps1`), global `Ctrl+Alt+O` hotkey & tray wake fallback (`W-008`), typed capability broker & scope revocation (`W-009`), window discovery/focus/graceful close (`W-010`), validated UI Automation & controlled keyboard/mouse input (`W-011`), allow-listed app launch, approved file search (`W-012`), local photo/gallery search (`W-013`), previewable/reversible copy/move/rename/undo ops (`W-014`), screenshot/clipboard controls (`W-015`), local WinRT OCR/screen context with online vision disclosure (`W-016`), and notifications/CoreAudio/user settings (`W-017`); pairing is manual and session-only.
 - ORACLE 3.0 conversation workspace CSS (PR #216) on top of UI 2.0 (PR #215) and the premium command-surface pass (PR #213).
 - Reproducible install: tracked `package-lock.json`, `npm ci` in all workflows, patched `@xmldom/xmldom@0.8.15`, and a regression test that fails if CI bypasses the lockfile (PR #219).
 
@@ -116,9 +116,9 @@ PR policy:
 
 ## 8. Next three tasks
 
-1. **Windows UI Automation & voice wake fallback (`W-011`, `W-008`, `W-003`).** Validated UI Automation/input controls, global hotkey & tray wake trigger, and local wake-word detection.
+1. **Personal/preference memory & autonomy profiles (`W-025`, `W-026`, `W-029`, `W-030`, `W-036`).** Inspectable/editable/exportable personal & preference memory, autonomy profile controls, and per-sensor permission indicators.
 2. **Auth/encryption decisions (`A-006`, `A-009`).** Owner approval before enabling a per-install API token on the local gateway or local storage encryption at rest.
-3. **Async durable queue & providers (`W-027`, `A-032`–`A-035`, `A-042`).** Restart-safe background task recovery, provider spend caps, and multi-step orchestrator scheduling.
+3. **Offline local wake-word / speech runtime (`W-003`–`W-006`) & browser/web research (`W-018`–`W-020`).** Always-on wake detection when the browser is closed and local multi-source research workflows.
 
 ## 9. Decisions needed from the owner
 
