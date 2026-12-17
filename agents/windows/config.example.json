@@ -2,5 +2,6 @@
   "host": "127.0.0.1",
   "port": 4317,
   "screenshotsFolder": "",
-  "appOrigin": "http://127.0.0.1:3000"
+  "appOrigin": "http://127.0.0.1:3000",
+  "wakeHotkey": "Ctrl+Alt+O"
 }

@@ -35,7 +35,7 @@ test("main.js uses the shared voice session, speech output and command controls"
   for (const module of [
     "voice-session.js", "speech-output.js", "voice-commands.js",
     "voice-replies.js", "voice-settings.js", "voice-profile.js", "reply-language.js",
-    "wake-phrase.js", "voice-preview.js", "voice-fallback.js", "command-language.js",
+    "wake-phrase.js", "wake-trigger.js", "voice-preview.js", "voice-fallback.js", "command-language.js",
     "voice-localization.js"
   ]) {
     assert.match(source, new RegExp(`from "\\./${module.replace(".", "\\.")}"`), `missing import: ${module}`);
@@ -47,6 +47,7 @@ test("main.js uses the shared voice session, speech output and command controls"
   assert.match(source, /isLikelyEcho\(/);
   assert.match(source, /applyVoiceControl\(/);
   assert.match(source, /extractWakePhraseCommand\(/);
+  assert.match(source, /triggerWakeFallback\(/);
   assert.match(source, /showVoicePreview\(/);
   assert.doesNotMatch(source, /kya\|kaise\|hai\|hain\|mujhe/, "duplicate Hinglish detector must stay removed");
 });
@@ -54,7 +55,7 @@ test("main.js uses the shared voice session, speech output and command controls"
 test("service worker precaches the whole voice layer", async () => {
   const worker = await workerSource();
   const files = (await readdir(new URL("../src/app/", import.meta.url)))
-    .filter(name => /^(voice-|speech-|command-language|reply-language|wake-phrase)/.test(name) && name.endsWith(".js"));
+    .filter(name => /^(voice-|speech-|command-language|reply-language|wake-)/.test(name) && name.endsWith(".js"));
   assert.ok(files.length >= 12);
   for (const file of files) assert.ok(worker.includes(`src/app/${file}`), `missing offline voice asset: ${file}`);
 });

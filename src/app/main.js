@@ -6,6 +6,7 @@ import { createVoiceProfileManager } from "./voice-profile.js";
 import { voiceFallbackMessage } from "./voice-fallback.js";
 import { resolveReplyLanguage, detectReplyLanguage, languageCommandState, resolveRecognitionLanguage } from "./reply-language.js";
 import { extractWakePhraseCommand, readWakePhraseSettings, writeWakePhraseSettings } from "./wake-phrase.js";
+import { consumeWakeUrlParam, matchesWakeShortcut, triggerWakeFallback } from "./wake-trigger.js";
 import { normalizeCommandLanguage } from "./command-language.js";
 import { normalizeVoiceTranscript } from "./voice-preview.js";
 import { readVoiceSettings, writeVoiceSettings } from "./voice-settings.js";
@@ -1064,6 +1065,26 @@ add(greeting());
 window.addEventListener("oracle:reminder-due", event => {
   const title = String(event?.detail?.title || "").trim();
   if (title) say("Reminder: " + title);
+});
+
+const activateWakeFallback = source => triggerWakeFallback({
+  source,
+  speechOutput,
+  startVoice,
+  voice,
+  commandInput: $("t"),
+  status
+});
+
+const initialWakeSource = consumeWakeUrlParam(window.location, window.history);
+if (initialWakeSource) {
+  activateWakeFallback(initialWakeSource);
+}
+
+document.addEventListener("keydown", event => {
+  if (!matchesWakeShortcut(event)) return;
+  event.preventDefault?.();
+  activateWakeFallback("shortcut");
 });
 
 // Attach the modular local conversation store after its module bridge is ready.

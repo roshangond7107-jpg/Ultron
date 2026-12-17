@@ -8,6 +8,7 @@ $HelperRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $HelperRoot)
 $ServerScript = Join-Path $HelperRoot "src\server.js"
 $LifecycleScript = Join-Path $HelperRoot "src\host-lifecycle.js"
+$HotkeyScript = Join-Path $HelperRoot "src\hotkey.js"
 $SetupScript = Join-Path $HelperRoot "SETUP-AGENT.bat"
 
 $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
@@ -34,6 +35,7 @@ if (-not $createdNew) {
 $HelperHost = "127.0.0.1"
 $HelperPort = 4317
 $AppOrigin = "http://127.0.0.1:3000"
+$WakeHotkeySpec = "Ctrl+Alt+O"
 $configPath = Join-Path $HelperRoot "config.json"
 if (Test-Path $configPath) {
   try {
@@ -45,13 +47,30 @@ if (Test-Path $configPath) {
     if ($cfg.appOrigin -and ($cfg.appOrigin -match '^http://(127\.0\.0\.1|localhost)(:\d+)?$')) {
       $AppOrigin = [string]$cfg.appOrigin
     }
+    if ($cfg.wakeHotkey) {
+      $WakeHotkeySpec = [string]$cfg.wakeHotkey
+    }
   } catch { }
 }
+
+$WakeHotkeyInfo = @{ label = "Ctrl+Alt+O"; modifiersMask = 0x4003; virtualKey = 0x4F }
+try {
+  $parsedHotkeyJson = & $NodeExe $HotkeyScript --parse $WakeHotkeySpec 2>$null
+  if ($LASTEXITCODE -eq 0 -and $parsedHotkeyJson) {
+    $parsedHotkey = $parsedHotkeyJson | ConvertFrom-Json
+    $WakeHotkeyInfo = @{
+      label = [string]$parsedHotkey.label
+      modifiersMask = [uint32]$parsedHotkey.modifiersMask
+      virtualKey = [uint32]$parsedHotkey.virtualKey
+    }
+  }
+} catch { }
 
 $HealthUrl = "http://${HelperHost}:${HelperPort}/health"
 $script:HelperProcess = $null
 $script:ManagedByTray = $false
 $script:notifyIcon = $null
+$script:hotKeyWindow = $null
 
 function Show-TrayMessage([string]$Title, [string]$Text, [System.Windows.Forms.ToolTipIcon]$Icon = [System.Windows.Forms.ToolTipIcon]::Info) {
   if ($NoBalloon -or $null -eq $script:notifyIcon) { return }
@@ -181,6 +200,7 @@ try {
   $statusItem.Enabled = $false
 
   $openAppItem = New-Object System.Windows.Forms.ToolStripMenuItem("Open ORACLE App")
+  $wakeItem = New-Object System.Windows.Forms.ToolStripMenuItem("Wake ORACLE Now ($($WakeHotkeyInfo.label))")
   $healthItem = New-Object System.Windows.Forms.ToolStripMenuItem("Check Health")
   $restartItem = New-Object System.Windows.Forms.ToolStripMenuItem("Restart Helper")
   $startupItem = New-Object System.Windows.Forms.ToolStripMenuItem("Start at Windows Login")
@@ -188,12 +208,86 @@ try {
 
   [void]$menu.Items.Add($statusItem)
   [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
+  [void]$menu.Items.Add($wakeItem)
   [void]$menu.Items.Add($openAppItem)
   [void]$menu.Items.Add($healthItem)
   [void]$menu.Items.Add($restartItem)
   [void]$menu.Items.Add($startupItem)
   [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
   [void]$menu.Items.Add($exitItem)
+
+  $invokeWake = {
+    param([string]$Source = "tray")
+    $cleanOrigin = $AppOrigin.TrimEnd("/")
+    Start-Process "${cleanOrigin}/?wake=${Source}"
+  }
+
+  if (-not ("OracleHotKeyWindow" -as [type])) {
+    Add-Type -ReferencedAssemblies @([System.Windows.Forms.NativeWindow].Assembly.Location) -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+public sealed class OracleHotKeyWindow : NativeWindow, IDisposable {
+  private const int WM_HOTKEY = 0x0312;
+  private bool _registered;
+  private int _hotKeyId;
+
+  [DllImport("user32.dll", SetLastError = true)]
+  private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+  [DllImport("user32.dll", SetLastError = true)]
+  private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+  public event EventHandler HotKeyPressed;
+
+  public OracleHotKeyWindow() {
+    CreateHandle(new CreateParams());
+  }
+
+  public bool Register(int id, uint modifiers, uint virtualKey) {
+    if (_registered) {
+      UnregisterHotKey(Handle, _hotKeyId);
+      _registered = false;
+    }
+    _hotKeyId = id;
+    _registered = RegisterHotKey(Handle, id, modifiers, virtualKey);
+    return _registered;
+  }
+
+  public void Unregister() {
+    if (_registered && Handle != IntPtr.Zero) {
+      UnregisterHotKey(Handle, _hotKeyId);
+      _registered = false;
+    }
+  }
+
+  protected override void WndProc(ref Message m) {
+    if (m.Msg == WM_HOTKEY && m.WParam.ToInt32() == _hotKeyId) {
+      EventHandler handler = HotKeyPressed;
+      if (handler != null) {
+        handler(this, EventArgs.Empty);
+      }
+      return;
+    }
+    base.WndProc(ref m);
+  }
+
+  public void Dispose() {
+    Unregister();
+    if (Handle != IntPtr.Zero) {
+      DestroyHandle();
+    }
+  }
+}
+"@
+  }
+
+  $script:hotKeyWindow = New-Object OracleHotKeyWindow
+  $script:hotKeyWindow.Add_HotKeyPressed({
+    & $invokeWake "hotkey"
+  })
+  $hotKeyRegistered = $script:hotKeyWindow.Register(1, $WakeHotkeyInfo.modifiersMask, $WakeHotkeyInfo.virtualKey)
 
   $refreshMenu = {
     $health = Get-HelperHealth
@@ -209,6 +303,10 @@ try {
   }
 
   $menu.Add_Opening($refreshMenu)
+
+  $wakeItem.Add_Click({
+    & $invokeWake "tray"
+  })
 
   $openAppItem.Add_Click({
     Start-Process $AppOrigin
@@ -267,14 +365,19 @@ try {
   })
 
   $initialHealth = Start-ManagedHelper
+  $hotKeyNote = if ($hotKeyRegistered) { "Hotkey $($WakeHotkeyInfo.label) active." } else { "Hotkey $($WakeHotkeyInfo.label) unavailable (in use); tray wake active." }
   if ($initialHealth.ok) {
-    Show-TrayMessage "ORACLE Windows Helper" "Running silently on ${HelperHost}:${HelperPort}."
+    Show-TrayMessage "ORACLE Windows Helper" "Running silently on ${HelperHost}:${HelperPort}. ${hotKeyNote}"
   } else {
-    Show-TrayMessage "ORACLE Windows Helper" "Tray ready, helper offline. Use Check Health or Restart Helper." ([System.Windows.Forms.ToolTipIcon]::Warning)
+    Show-TrayMessage "ORACLE Windows Helper" "Tray ready, helper offline. ${hotKeyNote}" ([System.Windows.Forms.ToolTipIcon]::Warning)
   }
 
   [System.Windows.Forms.Application]::Run()
 } finally {
+  if ($null -ne $script:hotKeyWindow) {
+    try { $script:hotKeyWindow.Dispose() } catch { }
+    $script:hotKeyWindow = $null
+  }
   Stop-ManagedHelper
   if ($null -ne $script:notifyIcon) {
     $script:notifyIcon.Visible = $false
