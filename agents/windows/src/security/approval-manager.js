@@ -8,7 +8,8 @@ import { looksLikeSecret, MAX_CLIPBOARD_TEXT_LENGTH } from "../actions/clipboard
 const LEVELS = new Set(["allow", "ask", "blocked"]);
 const APPROVAL_REQUIRED_ACTIONS = new Set([
   "takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear",
-  "closeWindow", "copyFile", "moveFile", "renameFile", "undoLastFileOp"
+  "closeWindow", "uiClickControl", "sendKeys", "mouseAction",
+  "copyFile", "moveFile", "renameFile", "undoLastFileOp"
 ]);
 const DEFAULT_LEVELS_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../approval-levels.json");
 
@@ -60,6 +61,26 @@ export function buildReadBack(action, args = {}) {
     case "closeWindow": {
       const label = args.processName || args.title || (args.pid ? `PID ${args.pid}` : "selected window");
       return `Close window ${String(label).slice(0, 64)} gently`;
+    }
+    case "inspectUi": {
+      const label = args.processName || args.title || (args.pid ? `PID ${args.pid}` : "selected window");
+      return `Inspect UI controls in ${String(label).slice(0, 64)}`;
+    }
+    case "uiClickControl": {
+      const ctrl = args.name || args.automationId || "selected control";
+      const win = args.processName || args.title || (args.pid ? `PID ${args.pid}` : "target window");
+      return `Click UI control "${String(ctrl).slice(0, 48)}" in ${String(win).slice(0, 48)}`;
+    }
+    case "sendKeys": {
+      const win = args.processName || args.title || (args.pid ? `PID ${args.pid}` : "target window");
+      if (args.shortcut) return `Send shortcut ${String(args.shortcut).slice(0, 32)} to ${String(win).slice(0, 48)}`;
+      const len = typeof args.text === "string" ? args.text.length : 0;
+      return `Type ${len} approved characters into ${String(win).slice(0, 48)}`;
+    }
+    case "mouseAction": {
+      const act = String(args.action || "click").slice(0, 20);
+      const win = args.processName || args.title || (args.pid ? `PID ${args.pid}` : "target window");
+      return `Perform mouse ${act} at (${Number(args.x)}, ${Number(args.y)}) inside ${String(win).slice(0, 48)}`;
     }
     case "searchFiles": return `Search approved folders for ${String(args.query || "files").slice(0, 64)}`;
     case "searchPhotos": return `Search approved folders for photos${args.query ? ` matching ${String(args.query).slice(0, 48)}` : ""}`;

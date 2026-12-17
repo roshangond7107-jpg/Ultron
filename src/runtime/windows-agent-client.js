@@ -3,6 +3,7 @@ const ACTIONS = new Set([
   "openApp", "openFolder", "openFile", "listFolder", "fileInfo",
   "takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear",
   "listWindows", "focusWindow", "closeWindow",
+  "inspectUi", "uiClickControl", "sendKeys", "mouseAction",
   "searchFiles", "searchPhotos", "copyFile", "moveFile", "renameFile", "undoLastFileOp"
 ]);
 

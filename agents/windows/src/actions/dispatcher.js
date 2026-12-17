@@ -3,6 +3,7 @@ import { ActionError } from "./action-error.js";
 import { createScreenshotAction } from "./screenshot.js";
 import { createClipboardActions } from "./clipboard.js";
 import { createWindowControlActions } from "./window-control.js";
+import { createUiAutomationActions } from "./ui-automation.js";
 import { createFileOpsActions } from "./file-ops.js";
 import { copyFile as nodeCopyFile, open as nodeOpen, readdir, rename as nodeRename, stat, unlink } from "node:fs/promises";
 import { win32 } from "node:path";
@@ -74,6 +75,7 @@ export function createActionDispatcher({
   screenshotOptions = {},
   clipboardOptions = {},
   windowControlOptions = {},
+  uiAutomationOptions = {},
   fileOpsOptions = {},
   capabilityBroker = null,
   isEmergencyStopped = async () => false
@@ -84,6 +86,7 @@ export function createActionDispatcher({
   const screenshot = createScreenshotAction({ spawner, fs, realpath, approvedFolders, ...screenshotOptions });
   const clipboard = createClipboardActions({ spawner, ...clipboardOptions });
   const windowControl = createWindowControlActions({ spawner, timeoutMs, ...windowControlOptions });
+  const uiAutomation = createUiAutomationActions({ spawner, timeoutMs, ...uiAutomationOptions });
   const fileOps = createFileOpsActions({
     approvedFolders: folderList,
     fs: { readdir, stat, copyFile: nodeCopyFile, rename: nodeRename, unlink, open: nodeOpen, ...fs },
@@ -177,6 +180,10 @@ export function createActionDispatcher({
   async function listWindows(args) { await ensureNotStopped(); return windowControl.listWindows(args); }
   async function focusWindow(args) { await ensureNotStopped(); return windowControl.focusWindow(args); }
   async function closeWindow(args) { await ensureNotStopped(); return windowControl.closeWindow(args); }
+  async function inspectUi(args) { await ensureNotStopped(); return uiAutomation.inspectUi(args); }
+  async function uiClickControl(args) { await ensureNotStopped(); return uiAutomation.uiClickControl(args); }
+  async function sendKeys(args) { await ensureNotStopped(); return uiAutomation.sendKeys(args); }
+  async function mouseAction(args) { await ensureNotStopped(); return uiAutomation.mouseAction(args); }
   async function searchFiles(args) { await ensureNotStopped(); return fileOps.searchFiles(args); }
   async function searchPhotos(args) { await ensureNotStopped(); return fileOps.searchPhotos(args); }
   async function copyFile(args) { await ensureNotStopped(); return fileOps.copyFile(args); }
@@ -188,6 +195,7 @@ export function createActionDispatcher({
     openApp, openFolder, openFile, listFolder, fileInfo,
     takeScreenshot, clipboardRead, clipboardWrite, clipboardClear,
     listWindows, focusWindow, closeWindow,
+    inspectUi, uiClickControl, sendKeys, mouseAction,
     searchFiles, searchPhotos, copyFile, moveFile, renameFile, undoLastFileOp
   };
 
@@ -208,6 +216,42 @@ export function createActionDispatcher({
           invocation = () => handler({ pid: args.pid, processName: args.processName, title: args.title, dryRun: args.dryRun === true });
         } else if (action === "closeWindow") {
           invocation = () => handler({ pid: args.pid, processName: args.processName, title: args.title, approved: args.approved === true, dryRun: args.dryRun === true });
+        } else if (action === "inspectUi") {
+          invocation = () => handler({ pid: args.pid, processName: args.processName, title: args.title, maxElements: args.maxElements, dryRun: args.dryRun === true });
+        } else if (action === "uiClickControl") {
+          invocation = () => handler({
+            pid: args.pid,
+            processName: args.processName,
+            title: args.title,
+            automationId: args.automationId,
+            name: args.name,
+            controlType: args.controlType,
+            approved: args.approved === true,
+            dryRun: args.dryRun === true
+          });
+        } else if (action === "sendKeys") {
+          invocation = () => handler({
+            pid: args.pid,
+            processName: args.processName,
+            title: args.title,
+            text: args.text,
+            shortcut: args.shortcut,
+            approved: args.approved === true,
+            dryRun: args.dryRun === true
+          });
+        } else if (action === "mouseAction") {
+          invocation = () => handler({
+            pid: args.pid,
+            processName: args.processName,
+            title: args.title,
+            action: args.action,
+            x: args.x,
+            y: args.y,
+            button: args.button,
+            delta: args.delta,
+            approved: args.approved === true,
+            dryRun: args.dryRun === true
+          });
         } else if (action === "searchFiles") {
           invocation = () => handler({ query: args.query, folder: args.folder, maxResults: args.maxResults, maxDepth: args.maxDepth, dryRun: args.dryRun === true, signal: args.signal });
         } else if (action === "searchPhotos") {
@@ -248,6 +292,10 @@ export function createActionDispatcher({
     listWindows,
     focusWindow,
     closeWindow,
+    inspectUi,
+    uiClickControl,
+    sendKeys,
+    mouseAction,
     searchFiles,
     searchPhotos,
     copyFile,
@@ -256,6 +304,7 @@ export function createActionDispatcher({
     undoLastFileOp,
     clipboardMetadata: clipboard.metadata,
     windowControlMetadata: windowControl.metadata,
+    uiAutomationMetadata: uiAutomation.metadata,
     broker
   });
 }
