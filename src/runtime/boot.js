@@ -11,6 +11,7 @@ import { mountApprovalCenter } from "../ui/approval-center.js";
 import { mountPwaUpdateBanner } from "../ui/pwa-update-banner.js";
 import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
 import { createConversationEngine } from "../ai/conversation-engine.js";
+import { classifyRequestRoute, createResourceScheduler } from "../ai/local-router.js";
 import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
 import { createTaskManager } from "../agents/task-manager.js";
 import { createTaskJournal } from "../agents/task-journal.js";
@@ -19,6 +20,7 @@ import { createTaskEventClient } from "../agents/task-event-client.js";
 import { acknowledgeInterruptedTasks, buildRecoveryReport } from "../agents/task-recovery.js";
 import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
+import { buildOfflineCapabilityMatrix, formatCapabilityMatrixText } from "./capability-matrix.js";
 import { createStudyWorkspace } from "../study/study-workspace.js";
 import { PERMISSION_LEVELS, createPermissionManager } from "../security/permissions.js";
 import { createAuditLog } from "../security/audit-log.js";
@@ -42,6 +44,9 @@ const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const autonomyPolicy = createAutonomyPolicy();
 const memoryContext = createMemoryContextRetriever({ personalMemory, enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
+const resourceScheduler = createResourceScheduler({
+  isHidden: () => typeof document !== "undefined" && document.hidden === true
+});
 const providerRouter = createProviderRouter();
 const providerConsent = createProviderConsentStore();
 const agents = createAgentOrchestrator({ registry: tools, maxSteps: 8 });
@@ -183,6 +188,18 @@ const runtime = Object.freeze({
   }),
   capabilities: () => detectCapabilities(),
   diagnostics: () => runDiagnostics(),
+  offlineMatrix: () => buildOfflineCapabilityMatrix({
+    diagnostics: runDiagnostics(),
+    isOnline: offlineGate.isOnline(),
+    providerConfigured: ai.status().configured,
+    windowsConnected: windowsAgent.status().connected
+  }),
+  routeQuery: input => classifyRequestRoute(input, {
+    isOnline: offlineGate.isOnline(),
+    providerConfigured: ai.status().configured,
+    windowsConnected: windowsAgent.status().connected
+  }),
+  scheduler: resourceScheduler,
   ai: Object.freeze({
     ask: (input, options = {}) => {
       if (!sessions.isActive(runtimeSession)) {
@@ -404,7 +421,9 @@ function mountRuntimeControls(panel) {
   diagnosticsButton.addEventListener("click", () => {
     const output = document.createElement("pre");
     output.className = "telemetry-diagnostics";
-    output.textContent = Object.entries(runDiagnostics()).map(([key, value]) => key + ": " + value).join("\n");
+    const diagText = Object.entries(runDiagnostics()).map(([key, value]) => key + ": " + value).join("\n");
+    const matrix = runtime.offlineMatrix();
+    output.textContent = diagText + "\n\nOFFLINE CAPABILITY MATRIX\n" + formatCapabilityMatrixText(matrix);
     const host = diagnosticsButton.parentElement || controls;
     const old = host.querySelector("pre");
     if (old) old.replaceWith(output); else host.appendChild(output);

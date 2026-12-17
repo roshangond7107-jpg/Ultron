@@ -71,11 +71,11 @@ This priority block is the current product direction and takes precedence over o
 ### P1 — Local intelligence, privacy and release readiness
 
 - [ ] **W-033** Benchmark local language models against actual tasks and the owner's laptop; no GPU or large-model requirement.
-- [ ] **W-034** Route deterministic actions locally, use local reasoning where practical, and use browser research for fresh internet facts.
-- [ ] **W-035** Keep provider APIs/subscriptions optional; no external provider is required for wake word, local files or basic Windows control.
+- [x] **W-034** Route deterministic actions locally, use local reasoning where practical, and use browser research for fresh internet facts. *(`src/ai/local-router.js`, `src/runtime/boot.js`)*
+- [x] **W-035** Keep provider APIs/subscriptions optional; no external provider is required for wake word, local files or basic Windows control. *(`src/ai/local-router.js`, `src/runtime/capability-matrix.js`)*
 - [x] **W-036** Add separate permissions and visible indicators for microphone, screen, clipboard, folders, browser and network. *(`src/security/autonomy-policy.js`, `src/ui/shell/status-layer.js`, `src/ui/approval-center.js`)*
 - [ ] **W-037** Add encrypted local task/memory storage, backup/export and restore verification.
-- [ ] **W-038** Add lightweight resource scheduling and an honest offline capability matrix.
+- [x] **W-038** Add lightweight resource scheduling and an honest offline capability matrix. *(`src/ai/local-router.js`, `src/runtime/capability-matrix.js`, `src/runtime/boot.js`)*
 - [ ] **W-039** Add installer/update/rollback and reliable login startup.
 - [ ] **W-040** Complete automated Windows behavior tests and the owner's physical-laptop acceptance checklist before declaring V1.0.
 
