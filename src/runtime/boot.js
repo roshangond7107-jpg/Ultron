@@ -1,4 +1,5 @@
 import { createMemoryStore } from "../memory/memory-store.js";
+import { createPersonalMemory } from "../memory/personal-memory.js";
 import { createConversationStore } from "../memory/conversation-store.js";
 import { createToolRegistry } from "../tools/tool-registry.js";
 import { detectCapabilities, captureCameraFrame, requestNotificationPermission } from "./device-capabilities.js";
@@ -29,6 +30,7 @@ import { createWindowsAgentClient } from "./windows-agent-client.js";
 import { mountWindowsAgentPanel } from "../ui/windows-agent-panel.js";
 
 const memory = createMemoryStore({ namespace: "ultron" });
+const personalMemory = createPersonalMemory();
 const conversation = createConversationStore({ key: "ultron:conversation", limit: 100 });
 const permissions = createPermissionManager();
 const auditLog = createAuditLog();
@@ -36,7 +38,7 @@ const tools = createToolRegistry({ permissions, auditLog });
 const sessions = createSessionRegistry();
 const runtimeSession = sessions.open();
 const emergencyLock = createEmergencyLock({ registry: tools, sessions });
-const memoryContext = createMemoryContextRetriever({ enabled: false, maxItems: 5, maxChars: 1800 });
+const memoryContext = createMemoryContextRetriever({ personalMemory, enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const providerRouter = createProviderRouter();
 const providerConsent = createProviderConsentStore();
@@ -105,7 +107,21 @@ const runtime = Object.freeze({
   memory: Object.freeze({
     get: (key, fallback = null) => memory.get(key, fallback),
     set: (key, value) => memory.set(key, value),
-    remove: key => memory.remove(key)
+    remove: key => memory.remove(key),
+    facts: options => personalMemory.listFacts(options),
+    addFact: input => personalMemory.addFact(input),
+    updateFact: (id, patch) => personalMemory.updateFact(id, patch),
+    deleteFact: id => personalMemory.deleteFact(id),
+    preferences: () => personalMemory.getPreferences(),
+    setPreferences: patch => personalMemory.updatePreferences(patch),
+    projects: options => personalMemory.listProjects(options),
+    upsertProject: input => personalMemory.upsertProject(input),
+    deleteProject: id => personalMemory.deleteProject(id),
+    recordSignal: signal => personalMemory.recordInteractionSignal(signal),
+    suggestPreferences: () => personalMemory.suggestAdaptivePreferences(),
+    exportPersonal: () => personalMemory.exportBundle(),
+    importPersonal: (bundle, options) => personalMemory.importBundle(bundle, options),
+    clearPersonal: options => personalMemory.clearAll(options)
   }),
   conversation: Object.freeze({
     list: () => conversation.list(),
@@ -137,9 +153,18 @@ const runtime = Object.freeze({
   capabilities: () => detectCapabilities(),
   diagnostics: () => runDiagnostics(),
   ai: Object.freeze({
-    ask: (input, options) => sessions.isActive(runtimeSession)
-      ? ai.ask(input, options)
-      : Promise.resolve({ ok: false, code: "session-revoked", text: "This runtime session has been revoked by the emergency lock." }),
+    ask: (input, options = {}) => {
+      if (!sessions.isActive(runtimeSession)) {
+        return Promise.resolve({ ok: false, code: "session-revoked", text: "This runtime session has been revoked by the emergency lock." });
+      }
+      const activePrefs = personalMemory.getPreferences();
+      const mergedOptions = {
+        ...options,
+        language: options.language || (activePrefs.language !== "auto" ? activePrefs.language : "en"),
+        preferences: { ...activePrefs, ...(options.preferences || {}) }
+      };
+      return ai.ask(input, mergedOptions);
+    },
     status: () => ai.status(),
     providers: Object.freeze({ list: () => providerRouter.list(), selected: () => providerRouter.selected(), select: id => { const result = providerRouter.select(id); updateProviderStatus(); return result; } })
   }),
@@ -393,7 +418,7 @@ function mountTelemetry() {
   if (typeof MutationObserver !== "undefined") {
     new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ["data-assistant-mode"] });
   }
-  mountMemoryDashboard();
+  mountMemoryDashboard({ personalMemory });
   mountRuntimeControls(panel);
   mountWindowsAgentPanel(runtime, panel);
   mountApprovalCenter(runtime, panel);
