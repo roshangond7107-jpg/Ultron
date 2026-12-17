@@ -2,11 +2,12 @@ export const NAV_RAIL_ITEMS = Object.freeze([
   { id: "home", glyph: "◎", label: "Core", title: "Return to conversation centerpiece" },
   { id: "memory", glyph: "◈", label: "Memory", title: "Local personal memory" },
   { id: "universe", glyph: "✧", label: "Universe", title: "Neural knowledge graph" },
-  { id: "study", glyph: "▤", label: "Study", title: "Study Hub & documents" },
-  { id: "tasks", glyph: "⚡", label: "Tasks", title: "Running & background tasks" },
+  { id: "projects", glyph: "◫", label: "Projects", title: "Project clusters & goals" },
+  { id: "study", glyph: "▤", label: "Research", title: "Study Hub, documents & OCR" },
+  { id: "tasks", glyph: "⚡", label: "Automation", title: "Tasks & automation queue" },
   { id: "systems", glyph: "⌘", label: "Systems", title: "Windows operations & approvals" },
   { id: "settings", glyph: "⚙", label: "Settings", title: "Preferences & network mode" },
-  { id: "diagnostics", glyph: "△", label: "Diagnostics", title: "Capability & health checks" },
+  { id: "diagnostics", glyph: "△", label: "Diagnostics", title: "Capability & offline matrix" },
   { id: "privacy", glyph: "⊘", label: "Privacy", title: "Permissions & local audit" }
 ]);
 

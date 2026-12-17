@@ -82,7 +82,8 @@ if (chatPane && !document.getElementById("oracleWorkspaceFrame")) {
         contextController?.update({ tab: "home", markInteraction: true });
         return;
       }
-      const targetTab = tabs.find(item => item.dataset.tab === id);
+      const resolvedId = id === "projects" ? "universe" : id;
+      const targetTab = tabs.find(item => item.dataset.tab === resolvedId);
       if (targetTab) {
         selectTab(targetTab);
         if (!drawer.classList.contains("open") && !isDocked()) setOpen(true);
@@ -97,7 +98,8 @@ if (chatPane && !document.getElementById("oracleWorkspaceFrame")) {
     statusLayer,
     livingCore,
     onOpenWorkspace: id => {
-      const targetTab = tabs.find(item => item.dataset.tab === id);
+      const resolvedId = id === "projects" ? "universe" : id;
+      const targetTab = tabs.find(item => item.dataset.tab === resolvedId);
       if (targetTab) {
         selectTab(targetTab);
         if (!drawer.classList.contains("open") && !isDocked()) setOpen(true);
@@ -442,7 +444,7 @@ function mountStudyHub() {
   if (mount && api) mountStudyHubPanel({ mount, study: api });
   const universeMount = $("universeMount");
   if (universeMount && api && !neuralUniverse) {
-    neuralUniverse = mountNeuralUniverse({ mount: universeMount, study: api, documentRef: document });
+    neuralUniverse = mountNeuralUniverse({ mount: universeMount, study: api, memory: window.ULTRON?.memory, documentRef: document });
   }
   const tasksMount = $("tasksMount");
   if (tasksMount && window.ULTRON?.tasks && !taskDashboard) {

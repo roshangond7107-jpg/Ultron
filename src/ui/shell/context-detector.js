@@ -1,4 +1,4 @@
-export const VALID_CONTEXTS = Object.freeze(["conversation", "study", "research", "operations", "idle"]);
+export const VALID_CONTEXTS = Object.freeze(["conversation", "study", "coding", "research", "operations", "idle"]);
 export const VALID_IDLE_CONFIGS = Object.freeze(["ambient", "universe", "standby", "reactor"]);
 
 /**
@@ -15,8 +15,11 @@ export function detectActivityContext({
 } = {}) {
   const text = String(commandText || "").trim().toLowerCase();
 
-  if (/\b(windows?|notepad|calculator|folders?|files?|screenshots?|clipboard|approve|deny|systems?|lock|diagnostics?)\b/.test(text)) {
+  if (/\b(windows?|notepad|calculator|folders?|files?|screenshots?|clipboard|approve|deny|systems?|lock|diagnostics?|audio|volume|notification)\b/.test(text)) {
     return "operations";
+  }
+  if (/\b(code|coding|debug|javascript|python|typescript|git|repo|compile|refactor|function|test suite|html|css)\b/.test(text)) {
+    return "coding";
   }
   if (/\b(pdfs?|ocr|documents?|cite|citations?|compare|research|summary|explain|universe|knowledge|search)\b/.test(text)) {
     return "research";
@@ -118,6 +121,13 @@ export function mountAdaptiveContextController({
         makeAction("Open Study Hub", () => onOpenWorkspace("study")),
         makeAction("Neural Universe", () => onOpenWorkspace("universe")),
         makeAction("Focus 25/5", () => onRunCommand("focus timer"))
+      );
+    } else if (currentContext === "coding") {
+      label.textContent = "CODING WORKSPACE";
+      actions.push(
+        makeAction("Projects & Memory", () => onOpenWorkspace("memory")),
+        makeAction("Task Queue", () => onOpenWorkspace("tasks")),
+        makeAction("System & Files", () => onOpenWorkspace("systems"))
       );
     } else if (currentContext === "research") {
       label.textContent = "RESEARCH & MEMORY";

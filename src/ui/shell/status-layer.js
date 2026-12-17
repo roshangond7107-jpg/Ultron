@@ -33,13 +33,15 @@ export function mountRealStatusLayer({
   };
 
   const micPill = makePill("mic", "MIC · IDLE");
+  const aiPill = makePill("ai", "AI · LOCAL ONLY");
   const helperPill = makePill("helper", "HELPER · NOT PAIRED");
   const memoryPill = makePill("memory", "LOCAL · 0 ITEMS");
+  const tasksPill = makePill("tasks", "TASKS · IDLE");
   const sensorsPill = makePill("sensors", "SENSORS · ASK");
   const contextPill = makePill("context", "CONTEXT · CONVERSATION");
 
   const anchor = statusBar.querySelector("#quickNetworkToggle");
-  for (const node of [micPill, helperPill, memoryPill, sensorsPill, contextPill]) {
+  for (const node of [micPill, aiPill, helperPill, memoryPill, tasksPill, sensorsPill, contextPill]) {
     if (anchor) statusBar.insertBefore(node, anchor);
     else statusBar.append(node);
   }
@@ -58,11 +60,22 @@ export function mountRealStatusLayer({
         ? "MIC · BLOCKED"
         : `MIC · ${rawMicState}`;
 
+    const aiState = runtime?.ai?.status?.();
+    aiPill.textContent = emergency
+      ? "AI · LOCKED"
+      : aiState?.configured
+        ? `AI · ${String(aiState.provider || "READY").toUpperCase()}`
+        : "AI · LOCAL ONLY";
+
     const helperConnected = Boolean(runtime?.windows?.status?.()?.connected);
     helperPill.textContent = helperConnected ? "HELPER · PAIRED" : "HELPER · NOT PAIRED";
 
-    const localCount = countLocalStudyRecords(runtime?.study);
+    const localCount = countLocalStudyRecords(runtime?.study) +
+      (Array.isArray(runtime?.memory?.facts?.()) ? runtime.memory.facts().length : 0);
     memoryPill.textContent = `LOCAL · ${localCount} ITEM${localCount === 1 ? "" : "S"}`;
+
+    const activeTasks = (runtime?.tasks?.list?.() || []).filter(t => ["running", "waiting-approval", "queued"].includes(t.status)).length;
+    tasksPill.textContent = activeTasks > 0 ? `TASKS · ${activeTasks} ACTIVE` : "TASKS · IDLE";
 
     const indicators = runtime?.security?.sensors?.indicators?.();
     if (indicators && typeof indicators === "object") {
@@ -80,8 +93,10 @@ export function mountRealStatusLayer({
     contextPill.textContent = `CONTEXT · ${activeContext.toUpperCase()}`;
     return {
       mic: micPill.textContent,
+      ai: aiPill.textContent,
       helper: helperPill.textContent,
       memory: memoryPill.textContent,
+      tasks: tasksPill.textContent,
       sensors: sensorsPill.textContent,
       context: contextPill.textContent
     };
@@ -95,6 +110,6 @@ export function mountRealStatusLayer({
       activeContext = String(contextName || "conversation").trim() || "conversation";
       return refresh();
     },
-    pills: { micPill, helperPill, memoryPill, sensorsPill, contextPill }
+    pills: { micPill, aiPill, helperPill, memoryPill, tasksPill, sensorsPill, contextPill }
   });
 }
