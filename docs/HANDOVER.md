@@ -1,9 +1,9 @@
 # Developer handover — ORACLE / ULTRON
 
-**Snapshot date:** 2026-12-17
+**Snapshot date:** 2026-12-18
 **Repository:** `roshangond7107-jpg/Ultron`
 **Branch:** `main`
-**Verified commit:** `d7f676ed...` ("feat(windows): W-016 local OCR screen context and online vision disclosure", PR #266)
+**Verified commit:** `88264703...` ("feat(ui): complete Project ORACLE Spatial Living Intelligence redesign", PR #275)
 **Baseline app checkpoint:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216)
 **App version:** `0.8.0`
 
@@ -11,12 +11,12 @@ This is the short, current handover. The dated sections in [`HANDOFF.md`](HANDOF
 
 ## 1. Verified state
 
-Local verification on 2026-12-17:
+Local verification on 2026-12-18:
 
 | Check | Result |
 |---|---|
-| `npm.cmd test` | **600 passed, 0 failed** |
-| `npm.cmd run sw:cache:check` | **pass** — `oracle-2f4a5b7cffc1` |
+| `npm.cmd test` | **610 passed, 0 failed** |
+| `npm.cmd run sw:cache:check` | **pass** — `oracle-f71cce3dcdcc` |
 | `npm.cmd run pwa:check` | **17/17 pass** |
 | PowerShell/C# checks (`START-TRAY.ps1`, UIA, CoreAudio, Win32Context) | **pass** |
 | `npm.cmd run vendor:pdfjs:check` | **pass** — PDF.js 4.10.38 |
@@ -25,7 +25,7 @@ Local verification on 2026-12-17:
 
 GitHub evidence on the current main:
 
-- `d7f676e` (PR #266, `W-016` local OCR/screen context & vision disclosure), `63010ce` (PR #265, `W-027`/`W-028` task retries, verification, idempotency & recovery reports), `22afb29` (PR #264, `W-017` notifications, CoreAudio & user settings), `ac661c6` (PR #263, `W-011` validated UI Automation & input), `08f57bd` (PR #262, `W-008` global hotkey & tray wake), `8548b97` (PR #260, `W-002` tray host & startup), and `b9a8ad5` (PR #259, `W-013` photo search): all passed required CI workflows (`agent-windows` where triggered, `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`).
+- `8826470` (PR #275, Project ORACLE Spatial Living Intelligence UI redesign), `45d931f` (PR #273, `W-034`/`W-035`/`W-038` local intent router, scheduler & offline capability matrix), `dca02c8` (PR #271, `W-029`/`W-030`/`W-036` autonomy profiles & 6-sensor indicators), `e18931c` (PR #270, `W-025`/`W-026` personal & adaptive preference memory), `d7f676e` (PR #266, `W-016` local OCR/screen context & vision disclosure), `63010ce` (PR #265), `22afb29` (PR #264), `ac661c6` (PR #263), `08f57bd` (PR #262), `8548b97` (PR #260), and `b9a8ad5` (PR #259): all passed required CI workflows (`agent-windows` where triggered, `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`).
 - `1e492b1` (PR #257), `bd799e0` (PR #256), `61d428e` (PR #255), `681e1be` (PR #253), & `1fa2451` (PR #251): passed all required CI workflows cleanly.
 
 What is **not** verified: the owner's physical Windows laptop (interactive WinForms tray GUI, live WinRT OCR, physical CoreAudio device, & HKCU Run login test), Android hardware, microphone/voice quality, real provider credentials, and provider bills. CI is not a substitute for those checks.

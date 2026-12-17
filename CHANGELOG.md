@@ -4,6 +4,11 @@ All notable pull requests merged into `main` are recorded here automatically.
 
 ## Merged Pull Requests
 
+- 2026-12-18 — feat(ui): complete Project ORACLE Spatial Living Intelligence redesign (#275, commit `8826470`)
+- 2026-12-17 — feat(ai): W-034/W-035 local intent router, scheduler & W-038 offline capability matrix (#273, commit `45d931f`)
+- 2026-12-17 — feat(security): W-029/W-030/W-036 autonomy profiles, standing permissions & 6-sensor indicators (#271, commit `dca02c8`)
+- 2026-12-17 — feat(memory): W-025/W-026 inspectable personal & adaptive preference memory (#270, commit `e18931c`)
+- 2026-12-17 — docs: refresh handover, status, last-good, and changelog to PR 266 (d7f676e) (#268, commit `0d2960d`)
 - 2026-12-17 — feat(windows): W-016 local OCR screen context and online vision disclosure (#266, commit `d7f676e`)
 - 2026-12-17 — feat(tasks): W-027 & W-028 bounded retries, result verification, idempotency, and recovery reports (#265, commit `63010ce`)
 - 2026-12-17 — feat(windows): W-017 safe Windows notifications, CoreAudio volume/mute, and user settings (#264, commit `22afb29`)
