@@ -16,7 +16,7 @@ Local verification on 2026-12-06:
 | Check | Result |
 |---|---|
 | `npm.cmd ci --no-audit --no-fund` | **pass** — clean install, 17 packages, postinstall regenerates vendor assets |
-| `npm.cmd test` | **506 passed, 0 failed** |
+| `npm.cmd test` | **509 passed, 0 failed** |
 | `npm.cmd run sw:cache:check` | **pass** — `oracle-16a7421d4061` |
 | `npm.cmd run pwa:check` | **17/17 pass** |
 | `npm.cmd run vendor:pdfjs:check` | **pass** — PDF.js 4.10.38 |
@@ -25,6 +25,7 @@ Local verification on 2026-12-06:
 
 GitHub evidence on the current main:
 
+- `d19f501`: ULTRON checks `47619356482`, Pages build `47619355511` and Pages deploy `47619356519` passed (PR #224, docs-only handover refresh).
 - `f596bd5`: ULTRON checks run `47618936796`, Pages deploy `47618936772` (including the Lighthouse audit) and Pages build `47618936017` passed (PR #223, local document summary/explain).
 - `b311764`: ULTRON checks `47615474328`, Pages deploy `47615474366` (including Lighthouse) and Pages build `47615473914` passed (PR #222, docs triage).
 - `9689465`: ULTRON checks run `47614970557`, Pages deploy `47614970596` (including the Lighthouse audit) and Pages build `47614969838` passed using the new SHA-pinned actions.
@@ -96,6 +97,7 @@ Currently in `main`:
 - Optional Windows helper bridge and Windows 11 launcher; pairing is manual and session-only.
 - ORACLE 3.0 conversation workspace CSS (PR #216) on top of UI 2.0 (PR #215) and the premium command-surface pass (PR #213).
 - Reproducible install: tracked `package-lock.json`, `npm ci` in all workflows, patched `@xmldom/xmldom@0.8.15`, and a regression test that fails if CI bypasses the lockfile (PR #219).
+- Dependency pin refresh: `.github/dependabot.yml` opens at most five weekly PRs each for npm and GitHub Actions against `main`, keeping the lockfile and pinned action SHAs current.
 
 ## 6. Open pull requests
 
@@ -113,7 +115,7 @@ PR policy:
 ## 7. Known gaps and risks
 
 - **Not implemented:** local OCR for images/scanned PDFs, read-aloud, durable background task queue with restart recovery, account pairing/sync, Android companion, wearables, live external provider validation. Document summary/explain is local and extractive; it does not paraphrase or answer questions.
-- **CI hardening:** every workflow action is pinned to a full commit SHA with a `# vX.Y.Z` comment, enforced by `tests/ci-action-pinning.test.mjs`. The unit matrix runs Node 22 and 24. Remaining follow-up: enable Dependabot (or a scheduled job) to refresh pinned action SHAs, because pins do not update themselves.
+- **CI hardening:** every workflow action is pinned to a full commit SHA with a `# vX.Y.Z` comment, enforced by `tests/ci-action-pinning.test.mjs`. The unit matrix runs Node 22 and 24. Weekly Dependabot updates for npm and Actions are configured in `.github/dependabot.yml`; review each PR for a green `test` job before merging.
 - **Security follow-up:** the owner must delete any old local `agents/windows/pairing-token` and restart the helper to generate a fresh token. Repository CI cannot do this.
 - **Branch cleanup:** 1 open PR (#23, decision pending) and many stale branches; branch deletion still requires explicit owner approval under `AGENTS.md`.
 - **Docs drift:** `BACKLOG.md` and much of `HANDOFF.md` predate the reader/knowledge/UI merges. Treat them as history unless refreshed.
@@ -122,13 +124,13 @@ PR policy:
 ## 8. Next three tasks
 
 1. **Decide PR #23.** It is the only open PR; `AGENTS.md` requires the owner to decide before it is merged or closed.
-2. **Automate pin refresh.** Enable Dependabot for npm and GitHub Actions (or a scheduled bump job) so SHA pins and the lockfile do not silently age; keep the workflow-install check green.
-3. **Next feature.** Local OCR (English/Hindi, with size/page limits) or read-aloud are the remaining reader features. Build on current `main` with behavior tests.
+2. **Choose the next reader feature.** Local OCR (English/Hindi, with size/page limits) or read-aloud; build on current `main` with behavior tests.
+3. **Review Dependabot PRs weekly.** Merge only when `test`, Browser smoke and Pages checks are green; keep the action-pin and lockfile tests passing.
 
 ## 9. Decisions needed from the owner
 
 - Approve the branch-deletion inventory. The PR close list was already approved and executed on 2026-12-06 (79 closed, #23 held).
-- Choose the next reader feature: local OCR vs. read-aloud. Summary/explain is now delivered.
+- Choose the next reader feature: local OCR vs. read-aloud. Summary/explain is now delivered; Dependabot pin refresh is configured and no longer needs a decision.
 - Provide provider credentials only if live AI validation is required; paid API use needs explicit approval.
 - Rotate the local Windows helper pairing token.
 - Choose a license if the repository is to grant reuse rights.

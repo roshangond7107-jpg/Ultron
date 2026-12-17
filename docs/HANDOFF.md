@@ -2,10 +2,10 @@
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `f596bd5...` ("feat: local document summary and explain selection in Study Hub", PR #223). ULTRON checks `47618936796`, Pages deploy `47618936772` (with Lighthouse) and Pages build `47618936017` passed. PR #223 head `ba00dae` also passed ULTRON `47618827210`, Browser smoke `47618827327` and Windows startup `47618827298`. It sits on the docs commit `b311764` (PR #222), the SHA-pinned CI commit `9689465` (PR #221), the dependency commit `a5177ed` (PR #219) and the ORACLE 3.0 checkpoint `244fe68`; `7cdaf9c` added the master roadmap.
-- **Local baseline (2026-12-06):** clean `npm.cmd ci` succeeds; `npm.cmd test` 506/506; `sw:cache:check` `oracle-16a7421d4061`; `pwa:check` 17/17; PDF.js/JSZip vendor checks pass; `npm audit` 0 vulnerabilities.
+- **Verified `main`:** `d19f501...` ("docs: refresh handover to merged PR 223 (f596bd5)", PR #224). Code feature baseline is `f596bd5` (PR #223): ULTRON `47618936796`, Pages deploy `47618936772` (with Lighthouse) and Pages build `47618936017` passed; docs follow-up `d19f501` also passed ULTRON/Pages. PR #223 head `ba00dae` passed ULTRON `47618827210`, Browser smoke `47618827327` and Windows startup `47618827298`.
+- **Local baseline (2026-12-06):** clean `npm.cmd ci` succeeds; `npm.cmd test` 509/509 on `agent/dependabot-pin-refresh`; `sw:cache:check` `oracle-16a7421d4061`; `pwa:check` 17/17; PDF.js/JSZip vendor checks pass; `npm audit` 0 vulnerabilities.
 - **Open PRs:** 1 (#23, pending owner decision under `AGENTS.md`). The 79 superseded PRs were closed with notes on 2026-12-06; branches retained. Audit: [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md).
-- **Next actions:** (1) decide PR #23; (2) enable Dependabot for npm and Actions so pins stay fresh; (3) next reader feature: local OCR or read-aloud.
+- **Next actions:** (1) decide PR #23; (2) review/merge Dependabot PRs weekly (config added on `agent/dependabot-pin-refresh`); (3) next reader feature: local OCR or read-aloud.
 - **Owner decisions:** branch-deletion approval, next-feature choice, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
 - **Environment note:** PowerShell may block `npm.ps1`; use `npm.cmd`. `package-lock.json` is tracked, so use `npm ci` for a clean install; `npm install` is only for intentional dependency changes.
 
@@ -38,6 +38,16 @@
 - Detailed recommendations: #189 duplicate of shipped CSV/XLSX export; #132/#212 patch retired UI paths; #129/#19 obsolete; #142 conflicts with the roadmap constitution; #214 premature until Android exists; #128 (changelog automation) is the only stack feature worth a fresh port after SHA pinning.
 - No PR was merged or closed; closing the superseded list awaits owner approval, and branch deletion still needs the approved inventory.
 - Recorded baseline `9689465` in `LAST-GOOD.md`, `STATUS.md` and `HANDOVER.md`; local 494/494 tests pass.
+
+---
+
+## 2026-12-06 — Dependabot pin refresh (branch `agent/dependabot-pin-refresh`)
+
+- Added `.github/dependabot.yml`: weekly npm and GitHub Actions updates against `main` (Monday 06:00 UTC), max 5 open PRs per ecosystem, separate commit prefixes (`chore(deps)` / `chore(actions)`).
+- Added `tests/dependabot-config.test.mjs` (3 tests): asserts version 2 config, npm + github-actions ecosystems targeting `/` on `main`, weekly schedule, bounded PR limit, and commit prefixes.
+- Purpose: keep the tracked lockfile and SHA-pinned workflow actions from aging silently; existing `tests/ci-action-pinning.test.mjs` and `tests/dependency-lockfile.test.mjs` remain the merge gates.
+- Local: 509/509 tests pass; `sw:cache:check` and PWA 17/17 pass.
+- Pending: PR/CI/merge evidence will be added after green checks.
 
 ---
 

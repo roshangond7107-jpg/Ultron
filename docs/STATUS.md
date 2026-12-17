@@ -4,12 +4,12 @@ This checkpoint supersedes the 2026-12-05 checkpoints below. For the short devel
 
 - Verified `main`: `f596bd52fc8798c87cfeb790cca47ec286a7527c` ("feat: local document summary and explain selection in Study Hub", PR #223). ULTRON checks run `47618936796`, Pages build `47618936017` and Pages deploy `47618936772` (including Lighthouse) passed on this commit. PR #223 head `ba00dae` also passed ULTRON `47618827210`, Browser smoke `47618827327` and Windows startup `47618827298`.
 - Preceding commits on this baseline: `b311764` records the open-PR audit and verified baseline (PR #222); `9689465` pins workflow actions to full commit SHAs and moves the unit matrix to Node 22/24 (PR #221); `a5177ed` tracks the lockfile and patches xmldom (PR #219); `7cdaf9c` adds [`ORACLE-MASTER-ROADMAP.md`](ORACLE-MASTER-ROADMAP.md) (PR #218); `244fe68` delivers ORACLE 3.0 (PR #216).
-- Local verification on 2026-12-06: `npm.cmd ci` from clean succeeds, `npm.cmd test` 506/506, `sw:cache:check` `oracle-16a7421d4061`, `pwa:check` 17/17, PDF.js/JSZip vendor checks pass, `npm audit` 0 vulnerabilities.
+- Local verification on 2026-12-06: `npm.cmd ci` from clean succeeds, `npm.cmd test` 509/509, `sw:cache:check` `oracle-16a7421d4061`, `pwa:check` 17/17, PDF.js/JSZip vendor checks pass, `npm audit` 0 vulnerabilities.
 - Main now includes: ORACLE 3.0 conversation workspace and UI 2.0; voice assistant; multi-provider AI gateway with per-model consent; approvals and emergency lock; PWA/offline release gates; Study Hub; local PDF (extraction, progress, citations, bookmarks), DOCX/PPTX, multi-sheet XLSX, CSV/TSV and TXT/Markdown readers; local extractive document summary and explain-selection with page labels; local knowledge search; task journal and progress events; tracked lockfile and `npm ci` installs.
 - Still missing or unverified: OCR, read-aloud, document summarisation beyond extractive scoring (no paraphrase/Q&A), durable background queue/recovery, account pairing/sync, Android companion, wearables, live external provider calls, and physical owner-device checks.
 - Open PRs: 1 (#23, pending an owner decision under `AGENTS.md`). The other 79 were closed on 2026-12-06 as superseded with notes; branches were retained. Audit: [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md).
-- Risks: pinned action SHAs need periodic refresh (enable Dependabot); branch deletion still needs owner approval; the owner should rotate the local Windows helper token; no `LICENSE` file; `BACKLOG.md` predates recent merges.
-- Next: decide PR #23; automate dependency/action pin refresh; then local OCR or read-aloud.
+- Risks: branch deletion still needs owner approval; the owner should rotate the local Windows helper token; no `LICENSE` file; `BACKLOG.md` predates recent merges. Weekly Dependabot is configured for npm and GitHub Actions (review/merge only when checks are green).
+- Next: decide PR #23; choose the next reader feature (local OCR or read-aloud) and build it on `main` with behavior tests.
 
 ---
 
