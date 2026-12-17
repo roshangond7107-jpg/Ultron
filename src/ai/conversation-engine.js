@@ -40,6 +40,15 @@ export function createConversationEngine({
       .map(item => ({ role: item.role, content: item.content.slice(0, 2000) }));
     const boundedContext = typeof context === "string" ? context.slice(0, 4000) : "";
     const safePreferences = { humour: ["off","low","high"].includes(preferences?.humour) ? preferences.humour : "off", responseLength: ["short","balanced","detailed"].includes(preferences?.responseLength) ? preferences.responseLength : "balanced" };
+    if (["concise", "balanced", "deep"].includes(preferences?.answerDepth)) {
+      safePreferences.answerDepth = preferences.answerDepth;
+    }
+    if (["direct", "step-by-step", "conceptual", "examples-first"].includes(preferences?.explanationStyle)) {
+      safePreferences.explanationStyle = preferences.explanationStyle;
+    }
+    if (["auto", "en", "hi", "hinglish"].includes(preferences?.language)) {
+      safePreferences.language = preferences.language;
+    }
     if (boundedContext) {
       messages.push({
         role: "user",
