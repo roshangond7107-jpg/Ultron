@@ -222,6 +222,14 @@ test("real status layer shows only actual runtime/study state and never fake sys
 
   let helperConnected = true;
   let emergencyLocked = false;
+  let indicators = {
+    microphone: { permission: "allow", active: true, blocked: false },
+    screen: { permission: "ask", active: false, blocked: false },
+    clipboard: { permission: "ask", active: false, blocked: false },
+    folders: { permission: "ask", active: false, blocked: false },
+    browser: { permission: "ask", active: false, blocked: false },
+    network: { permission: "block", active: false, blocked: true }
+  };
   const studyMock = {
     tasks: { list: () => [{ id: "1" }, { id: "2" }] },
     notes: { list: () => [{ id: "n1" }] }
@@ -234,6 +242,10 @@ test("real status layer shows only actual runtime/study state and never fake sys
     runtimeProvider: () => ({
       isEmergencyLocked: () => emergencyLocked,
       windows: { status: () => ({ connected: helperConnected }) },
+      security: {
+        autonomy: { getProfile: () => "supervised" },
+        sensors: { indicators: () => indicators }
+      },
       study: studyMock
     })
   });
@@ -242,12 +254,18 @@ test("real status layer shows only actual runtime/study state and never fake sys
   assert.equal(first.mic, "MIC · LISTENING");
   assert.equal(first.helper, "HELPER · PAIRED");
   assert.equal(first.memory, "LOCAL · 3 ITEMS");
+  assert.equal(first.sensors, "SENSORS · ACTIVE:MIC (supervised)");
   assert.equal(first.context, "CONTEXT · STUDY");
   assert.equal(statusBar.children.some(c => /CPU|RAM|GPU/i.test(c.textContent)), false);
 
   emergencyLocked = true;
   helperConnected = false;
+  indicators = {
+    ...indicators,
+    microphone: { permission: "block", active: false, blocked: true }
+  };
   const locked = layer.refresh();
   assert.equal(locked.mic, "CORE · LOCKED");
   assert.equal(locked.helper, "HELPER · NOT PAIRED");
+  assert.equal(locked.sensors, "SENSORS · 2 BLOCKED (supervised)");
 });

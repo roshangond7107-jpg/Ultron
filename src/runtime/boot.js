@@ -26,6 +26,7 @@ import { createOfflineGate } from "../security/offline-gate.js";
 import { installOfflineFetchGate } from "../security/fetch-gate.js";
 import { createSessionRegistry } from "../security/session-registry.js";
 import { createEmergencyLock } from "../security/emergency-lock.js";
+import { createAutonomyPolicy } from "../security/autonomy-policy.js";
 import { createWindowsAgentClient } from "./windows-agent-client.js";
 import { mountWindowsAgentPanel } from "../ui/windows-agent-panel.js";
 
@@ -38,6 +39,7 @@ const tools = createToolRegistry({ permissions, auditLog });
 const sessions = createSessionRegistry();
 const runtimeSession = sessions.open();
 const emergencyLock = createEmergencyLock({ registry: tools, sessions });
+const autonomyPolicy = createAutonomyPolicy();
 const memoryContext = createMemoryContextRetriever({ personalMemory, enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
 const providerRouter = createProviderRouter();
@@ -65,6 +67,7 @@ tools.register({ name: "device.notification-permission", handler: () => requestN
 
 const offlineGate = createOfflineGate({ onChange: online => {
   applyServiceWorkerNetworkMode(!online);
+  autonomyPolicy.setSensorActive("network", online);
   if (online) connectSameOriginAI(); else ai.clearProvider();
   updateProviderStatus();
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:network-mode", { detail: { mode: online ? "online" : "offline" } }));
@@ -136,6 +139,7 @@ const runtime = Object.freeze({
   },
   emergencyLock: () => {
     const result = emergencyLock.engage();
+    autonomyPolicy.blockAllSensors();
     windowsAgent.disconnect();
     return notifyWindows(result);
   },
@@ -147,6 +151,33 @@ const runtime = Object.freeze({
       decisions: () => permissions.getDecisions(),
       clearAll: options => permissions.clearAll(options),
       list: () => permissions.list()
+    }),
+    autonomy: Object.freeze({
+      getProfile: () => autonomyPolicy.getProfile(),
+      setProfile: profile => {
+        const res = autonomyPolicy.setProfile(profile);
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:policy-update"));
+        return res;
+      },
+      listStanding: () => autonomyPolicy.listStandingPermissions(),
+      grantStanding: (action, meta) => autonomyPolicy.grantStandingPermission(action, meta),
+      revokeStanding: action => autonomyPolicy.revokeStandingPermission(action),
+      issueFreshConfirmation: opts => autonomyPolicy.issueFreshConfirmation(opts),
+      evaluate: opts => autonomyPolicy.evaluateAction(opts)
+    }),
+    sensors: Object.freeze({
+      permissions: () => autonomyPolicy.getSensorPermissions(),
+      indicators: () => autonomyPolicy.getSensorIndicators(),
+      setPermission: (sensor, mode) => {
+        const res = autonomyPolicy.setSensorPermission(sensor, mode);
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:policy-update"));
+        return res;
+      },
+      setActive: (sensor, active) => {
+        const res = autonomyPolicy.setSensorActive(sensor, active);
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:policy-update"));
+        return res;
+      }
     }),
     audit: Object.freeze({ list: () => auditLog.list(), clear: () => auditLog.clear() })
   }),

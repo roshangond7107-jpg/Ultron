@@ -129,3 +129,53 @@ test("approval center records scoped permission decisions and requires two-step 
     dom.restore();
   }
 });
+
+test("approval center mounts autonomy profile and separate sensor permission selectors", async () => {
+  const dom = installFakeDom();
+  try {
+    const permissions = createPermissionManager({ storage: null });
+    let profile = "supervised";
+    const sensorPerms = { microphone: "ask", screen: "ask", clipboard: "ask", folders: "ask", browser: "ask", network: "block" };
+    const runtime = {
+      listTools: () => [],
+      security: {
+        permissions: {
+          get: a => permissions.getPermission(a),
+          set: (a, l, o) => permissions.setPermission(a, l, o),
+          decisions: () => [],
+          clearAll: () => true
+        },
+        autonomy: {
+          getProfile: () => profile,
+          setProfile: p => { profile = p; return profile; }
+        },
+        sensors: {
+          permissions: () => ({ ...sensorPerms }),
+          setPermission: (s, m) => { sensorPerms[s] = m; return sensorPerms; }
+        }
+      },
+      tasks: { list: () => [] },
+      windows: { listApprovals: async () => [] }
+    };
+
+    const handle = mountApprovalCenter(runtime, dom.parent);
+    await handle.refresh();
+
+    const profileSel = dom.parent.findAll(n => n.getAttribute("aria-label") === "Autonomy profile")[0];
+    assert.ok(profileSel);
+    profileSel.change("scoped-autonomous");
+    assert.equal(profile, "scoped-autonomous");
+
+    const screenSel = dom.parent.findAll(n => n.getAttribute("aria-label") === "Sensor permission for screen")[0];
+    const networkSel = dom.parent.findAll(n => n.getAttribute("aria-label") === "Sensor permission for network")[0];
+    assert.ok(screenSel && networkSel);
+    screenSel.change("allow");
+    networkSel.change("ask");
+    assert.equal(sensorPerms.screen, "allow");
+    assert.equal(sensorPerms.network, "ask");
+
+    handle.destroy();
+  } finally {
+    dom.restore();
+  }
+});
