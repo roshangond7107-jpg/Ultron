@@ -282,3 +282,68 @@ test("Windows panel searches approved files and submits copy/move/rename/undo co
     globalThis.window = prevWin;
   }
 });
+
+test("Windows panel inspects UI controls and dispatches uiClickControl, sendKeys, and mouseAction safely", async () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  globalThis.document = { createElement: tag => new FakeDomNode(tag) };
+  globalThis.window = { addEventListener() {} };
+  const calls = [];
+  try {
+    const host = new FakeDomNode("div");
+    const runtime = {
+      windows: {
+        status: () => ({ connected: true }),
+        connect: async () => ({ ok: true }),
+        disconnect: () => {},
+        listApprovals: async () => ({ ok: true, data: [] }),
+        submit: async (action, args) => {
+          calls.push({ action, args });
+          if (action === "inspectUi") {
+            return {
+              ok: true,
+              code: "OK",
+              message: "Inspected.",
+              data: {
+                result: {
+                  window: { pid: 101, processName: "notepad", title: "Untitled - Notepad" },
+                  elements: [{ automationId: "btnSave", name: "Save", controlType: "Button", bounds: { x: 100, y: 200, width: 40, height: 20 } }]
+                }
+              }
+            };
+          }
+          return { ok: true, code: "APPROVAL_REQUIRED", data: { readBack: "Pending UI action" } };
+        },
+        approve: async () => ({ ok: true, message: "ok" }),
+        deny: async () => ({ ok: true, message: "ok" })
+      }
+    };
+    mountWindowsAgentPanel(runtime, host);
+    const procField = host.findAll(n => n.getAttribute("aria-label") === "UI target process name")[0];
+    const inspectBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "INSPECT WINDOW UI")[0];
+    procField.value = "notepad";
+    inspectBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 15));
+
+    const useCtrlBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "USE CONTROL")[0];
+    assert.ok(useCtrlBtn);
+    useCtrlBtn.click();
+
+    const keysField = host.findAll(n => n.getAttribute("aria-label") === "UI keyboard input")[0];
+    keysField.value = "Ctrl+S";
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "CLICK UI CONTROL")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "SEND KEYS")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "MOUSE CLICK")[0].click();
+    await new Promise(resolve => setTimeout(resolve, 15));
+
+    assert.deepEqual(calls, [
+      { action: "inspectUi", args: { processName: "notepad" } },
+      { action: "uiClickControl", args: { processName: "notepad", name: "btnSave" } },
+      { action: "sendKeys", args: { processName: "notepad", shortcut: "Ctrl+S" } },
+      { action: "mouseAction", args: { processName: "notepad", action: "click", x: 120, y: 210, button: "left" } }
+    ]);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+});

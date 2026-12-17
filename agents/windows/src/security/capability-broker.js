@@ -1,6 +1,6 @@
 import { ActionError } from "../actions/action-error.js";
 
-export const CAPABILITY_SCOPES = Object.freeze(["apps", "filesystem", "windows", "screen", "clipboard"]);
+export const CAPABILITY_SCOPES = Object.freeze(["apps", "filesystem", "windows", "ui", "screen", "clipboard"]);
 export const RISK_CLASSES = Object.freeze(["low", "medium", "sensitive"]);
 
 export const WINDOWS_CAPABILITY_CATALOG = Object.freeze({
@@ -18,6 +18,10 @@ export const WINDOWS_CAPABILITY_CATALOG = Object.freeze({
   listWindows: Object.freeze({ scope: "windows", riskClass: "low", reversible: true, readOnly: true }),
   focusWindow: Object.freeze({ scope: "windows", riskClass: "low", reversible: true, readOnly: false }),
   closeWindow: Object.freeze({ scope: "windows", riskClass: "sensitive", reversible: false, readOnly: false }),
+  inspectUi: Object.freeze({ scope: "ui", riskClass: "low", reversible: true, readOnly: true }),
+  uiClickControl: Object.freeze({ scope: "ui", riskClass: "medium", reversible: false, readOnly: false }),
+  sendKeys: Object.freeze({ scope: "ui", riskClass: "sensitive", reversible: false, readOnly: false }),
+  mouseAction: Object.freeze({ scope: "ui", riskClass: "sensitive", reversible: false, readOnly: false }),
   takeScreenshot: Object.freeze({ scope: "screen", riskClass: "sensitive", reversible: true, readOnly: true }),
   clipboardRead: Object.freeze({ scope: "clipboard", riskClass: "sensitive", reversible: true, readOnly: true }),
   clipboardWrite: Object.freeze({ scope: "clipboard", riskClass: "sensitive", reversible: true, readOnly: false }),

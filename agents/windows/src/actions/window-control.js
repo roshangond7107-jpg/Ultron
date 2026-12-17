@@ -9,7 +9,7 @@ export const MAX_WINDOW_OUTPUT_BYTES = 64 * 1024;
 export const MAX_WINDOW_SELECTOR_LENGTH = 120;
 const CRITICAL_SYSTEM_PROCESSES = new Set(["csrss", "dwm", "lsass", "services", "smss", "svchost", "wininit", "winlogon"]);
 
-function isBlockedWindowTarget(value) {
+export function isBlockedWindowTarget(value) {
   const clean = String(value ?? "").trim().toLowerCase().replace(/\.exe$/i, "");
   return CRITICAL_SYSTEM_PROCESSES.has(clean) || isBlockedName(value);
 }
@@ -77,7 +77,7 @@ $payload = @{ pid = [int]$match.Id; processName = [string]$match.ProcessName; ti
 [Console]::Out.Write($payload)
 `;
 
-function normalizeTargetSelector(input = {}) {
+export function normalizeTargetSelector(input = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new ActionError("NOT_ALLOWED", "Window target details must be provided.");
   }
@@ -99,7 +99,7 @@ function normalizeTargetSelector(input = {}) {
   return { pid, processName, title };
 }
 
-function selectorEnvironment(selector) {
+export function selectorEnvironment(selector) {
   return minimalWindowsEnvironment(process.env, {
     ORACLE_TARGET_PID: selector.pid !== null ? String(selector.pid) : "",
     ORACLE_TARGET_PROCESS: selector.processName,
@@ -107,7 +107,7 @@ function selectorEnvironment(selector) {
   });
 }
 
-function parseJsonPayload(raw, fallback) {
+export function parseJsonPayload(raw, fallback) {
   const trimmed = String(raw ?? "").trim();
   if (!trimmed) return fallback;
   try {
@@ -117,7 +117,7 @@ function parseJsonPayload(raw, fallback) {
   }
 }
 
-function mapWindowExitError(code) {
+export function mapWindowExitError(code) {
   if (code === 2) return new ActionError("NOT_FOUND", "No matching open window was found.");
   return null;
 }

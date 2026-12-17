@@ -59,6 +59,30 @@ export function mountWindowsAgentPanel(runtime, host) {
   clipboardInput.placeholder = "Approved text to copy to clipboard";
   clipboardInput.setAttribute("aria-label", "Text for Windows clipboard");
 
+  const uiaTargetProcessInput = document.createElement("input");
+  uiaTargetProcessInput.type = "text";
+  uiaTargetProcessInput.className = "windows-path-input";
+  uiaTargetProcessInput.placeholder = "Target window process (e.g. notepad)";
+  uiaTargetProcessInput.setAttribute("aria-label", "UI target process name");
+
+  const uiaControlInput = document.createElement("input");
+  uiaControlInput.type = "text";
+  uiaControlInput.className = "windows-path-input";
+  uiaControlInput.placeholder = "UI control name or automationId";
+  uiaControlInput.setAttribute("aria-label", "UI control selector");
+
+  const uiaKeysInput = document.createElement("input");
+  uiaKeysInput.type = "text";
+  uiaKeysInput.className = "windows-path-input";
+  uiaKeysInput.placeholder = "Text or shortcut (e.g. Ctrl+F, Enter)";
+  uiaKeysInput.setAttribute("aria-label", "UI keyboard input");
+
+  const uiaCoordsInput = document.createElement("input");
+  uiaCoordsInput.type = "text";
+  uiaCoordsInput.className = "windows-path-input";
+  uiaCoordsInput.placeholder = "Mouse x,y inside target window";
+  uiaCoordsInput.setAttribute("aria-label", "UI mouse coordinates");
+
   const fileMatchesHost = document.createElement("div");
   fileMatchesHost.className = "study-list";
   fileMatchesHost.setAttribute("aria-label", "Matching approved Windows files");
@@ -66,6 +90,10 @@ export function mountWindowsAgentPanel(runtime, host) {
   const windowsHost = document.createElement("div");
   windowsHost.className = "study-list";
   windowsHost.setAttribute("aria-label", "Open Windows applications");
+
+  const uiElementsHost = document.createElement("div");
+  uiElementsHost.className = "study-list";
+  uiElementsHost.setAttribute("aria-label", "Inspected UI controls");
 
   const capabilitiesHost = document.createElement("div");
   capabilitiesHost.className = "study-list";
@@ -98,9 +126,43 @@ export function mountWindowsAgentPanel(runtime, host) {
       label.className = "study-row-text";
       label.textContent = `${win.processName || "app"} · ${win.title || "Window"} (PID ${win.pid})`;
       const focusBtn = button("FOCUS", () => submit("focusWindow", { pid: win.pid, processName: win.processName }));
+      const inspectBtn = button("INSPECT UI", () => {
+        uiaTargetProcessInput.value = win.processName || "";
+        submit("inspectUi", { pid: win.pid, processName: win.processName });
+      });
       const closeBtn = button("CLOSE GENTLY", () => submit("closeWindow", { pid: win.pid, processName: win.processName }));
-      row.append(label, focusBtn, closeBtn);
+      row.append(label, focusBtn, inspectBtn, closeBtn);
       windowsHost.append(row);
+    }
+  }
+
+  function renderUiElements(payload) {
+    uiElementsHost.replaceChildren();
+    const elements = Array.isArray(payload?.elements) ? payload.elements : null;
+    if (!elements || !elements.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No interactive UI controls found.";
+      uiElementsHost.append(empty);
+      return;
+    }
+    if (payload.window?.processName) uiaTargetProcessInput.value = payload.window.processName;
+    for (const el of elements) {
+      const row = document.createElement("div");
+      row.className = "study-row";
+      const label = document.createElement("span");
+      label.className = "study-row-text";
+      label.textContent = `${el.controlType || "Control"} · ${el.name || el.automationId || "Unnamed"}`;
+      const useBtn = button("USE CONTROL", () => {
+        uiaControlInput.value = el.automationId || el.name || "";
+        if (el.bounds && Number.isFinite(el.bounds.x) && Number.isFinite(el.bounds.y)) {
+          const cx = Math.round(el.bounds.x + Math.max(0, el.bounds.width || 0) / 2);
+          const cy = Math.round(el.bounds.y + Math.max(0, el.bounds.height || 0) / 2);
+          uiaCoordsInput.value = `${cx},${cy}`;
+        }
+        status.textContent = `Selected ${el.name || el.automationId || "control"}`;
+      });
+      row.append(label, useBtn);
+      uiElementsHost.append(row);
     }
   }
 
@@ -198,6 +260,9 @@ export function mountWindowsAgentPanel(runtime, host) {
           if (Array.isArray(response.data.result?.windows)) {
             renderWindowList(response.data.result.windows);
           }
+          if (Array.isArray(response.data.result?.elements)) {
+            renderUiElements(response.data.result);
+          }
           if (Array.isArray(response.data.result?.matches)) {
             renderFileMatches(response.data.result.matches);
           }
@@ -229,6 +294,7 @@ export function mountWindowsAgentPanel(runtime, host) {
     approvals.replaceChildren();
     fileMatchesHost.replaceChildren();
     windowsHost.replaceChildren();
+    uiElementsHost.replaceChildren();
     capabilitiesHost.replaceChildren();
     status.textContent = "DISCONNECTED · TOKEN CLEARED";
   });
@@ -242,6 +308,9 @@ export function mountWindowsAgentPanel(runtime, host) {
     if (result.ok && result.code !== "APPROVAL_REQUIRED" && result.data?.result !== undefined) {
       if (Array.isArray(result.data.result?.windows)) {
         renderWindowList(result.data.result.windows);
+      }
+      if (Array.isArray(result.data.result?.elements)) {
+        renderUiElements(result.data.result);
       }
       if (Array.isArray(result.data.result?.matches)) {
         renderFileMatches(result.data.result.matches);
@@ -326,6 +395,51 @@ export function mountWindowsAgentPanel(runtime, host) {
     windowQueryInput,
     button("LIST OPEN WINDOWS", () => submit("listWindows", { query: windowQueryInput.value.trim() })),
     windowsHost,
+    uiaTargetProcessInput,
+    button("INSPECT WINDOW UI", () => {
+      const target = uiaTargetProcessInput.value.trim();
+      if (!target) {
+        status.textContent = "Enter a target window process name above first.";
+        uiaTargetProcessInput.focus();
+        return;
+      }
+      submit("inspectUi", { processName: target });
+    }),
+    uiaControlInput,
+    button("CLICK UI CONTROL", () => {
+      const target = uiaTargetProcessInput.value.trim();
+      const ctrl = uiaControlInput.value.trim();
+      if (!target || !ctrl) {
+        status.textContent = "Enter both target window process and UI control above first.";
+        (!target ? uiaTargetProcessInput : uiaControlInput).focus();
+        return;
+      }
+      submit("uiClickControl", { processName: target, name: ctrl });
+    }),
+    uiaKeysInput,
+    button("SEND KEYS", () => {
+      const target = uiaTargetProcessInput.value.trim();
+      const value = uiaKeysInput.value;
+      if (!target || !value.trim()) {
+        status.textContent = "Enter target window process and text or shortcut above first.";
+        (!target ? uiaTargetProcessInput : uiaKeysInput).focus();
+        return;
+      }
+      const isShortcut = /^(?:enter|tab|shift\+tab|esc|escape|f5|(?:ctrl|alt)\+[a-z0-9]+)$/i.test(value.trim());
+      submit("sendKeys", isShortcut ? { processName: target, shortcut: value.trim() } : { processName: target, text: value });
+    }),
+    uiaCoordsInput,
+    button("MOUSE CLICK", () => {
+      const target = uiaTargetProcessInput.value.trim();
+      const match = /^\s*(\d{1,5})\s*,\s*(\d{1,5})\s*$/.exec(uiaCoordsInput.value);
+      if (!target || !match) {
+        status.textContent = "Enter target window process and x,y coordinates above first.";
+        (!target ? uiaTargetProcessInput : uiaCoordsInput).focus();
+        return;
+      }
+      submit("mouseAction", { processName: target, action: "click", x: Number(match[1]), y: Number(match[2]), button: "left" });
+    }),
+    uiElementsHost,
     capabilitiesHost
   );
 

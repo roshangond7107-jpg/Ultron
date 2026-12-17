@@ -39,7 +39,7 @@ This priority block is the current product direction and takes precedence over o
 
 - [x] **W-009** Create a typed Windows capability broker with least-privilege scopes, risk classes, audit and revocation. *(PR #253)*
 - [x] **W-010** Add app/process/window discovery, launch, focus, switch and close operations. *(PR #248, bounded `listWindows`, `focusWindow`, confirmation-gated `closeWindow` in `agents/windows/` + client)*
-- [ ] **W-011** Add validated Windows UI Automation and controlled keyboard/mouse actions.
+- [x] **W-011** Add validated Windows UI Automation and controlled keyboard/mouse actions. *(`agents/windows/src/actions/ui-automation.js`, capability scope `ui`)*
 - [x] **W-012** Add natural-language file search across user-selected folders, with index controls and cancellation.
 - [x] **W-013** Add local gallery/photo search by filename, date, metadata and optional local visual similarity.
 - [x] **W-014** Add previewable file open/copy/move/rename/organize operations with recovery.
