@@ -2,12 +2,14 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { normalizeWindowsPath } from "./security/path-safety.js";
+import { DEFAULT_WAKE_HOTKEY, parseHotkeySpec } from "./hotkey.js";
 
 export const DEFAULT_CONFIG = Object.freeze({
   host: "127.0.0.1",
   port: 4317,
   screenshotsFolder: null,
-  appOrigin: "http://127.0.0.1:3000"
+  appOrigin: "http://127.0.0.1:3000",
+  wakeHotkey: DEFAULT_WAKE_HOTKEY
 });
 
 const CONFIG_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../config.json");
@@ -17,7 +19,7 @@ export function validateConfig(value) {
     throw new Error("Configuration must be a JSON object.");
   }
 
-  const allowedKeys = new Set(["host", "port", "screenshotsFolder", "appOrigin"]);
+  const allowedKeys = new Set(["host", "port", "screenshotsFolder", "appOrigin", "wakeHotkey"]);
   for (const key of Object.keys(value)) {
     if (!allowedKeys.has(key)) {
       throw new Error(`Unknown configuration option: "${key}".`);
@@ -38,6 +40,12 @@ export function validateConfig(value) {
   if (config.screenshotsFolder !== null) {
     try { config.screenshotsFolder = normalizeWindowsPath(config.screenshotsFolder); }
     catch { throw new Error('The "screenshotsFolder" setting must be an absolute local Windows path.'); }
+  }
+
+  if (config.wakeHotkey === "" || config.wakeHotkey === null || config.wakeHotkey === undefined) {
+    config.wakeHotkey = DEFAULT_WAKE_HOTKEY;
+  } else {
+    config.wakeHotkey = parseHotkeySpec(config.wakeHotkey).label;
   }
 
   let appOrigin;
