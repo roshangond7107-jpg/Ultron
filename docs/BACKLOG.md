@@ -61,8 +61,8 @@ This priority block is the current product direction and takes precedence over o
 
 - [ ] **W-025** Add inspectable, editable, exportable and deletable local personal memory.
 - [ ] **W-026** Add adaptive preference memory for language, answer depth, explanation style and ongoing projects.
-- [ ] **W-027** Add durable background task queue, checkpoints, progress, pause/resume/cancel and restart recovery.
-- [ ] **W-028** Add result verification, bounded retries, duplicate-action protection and recovery reports.
+- [x] **W-027** Add durable background task queue, checkpoints, progress, pause/resume/cancel and restart recovery. *(`src/agents/task-manager.js`, `src/agents/task-journal.js`, `src/agents/task-recovery.js`, `src/ui/shell/task-dashboard.js`)*
+- [x] **W-028** Add result verification, bounded retries, duplicate-action protection and recovery reports. *(`src/agents/agent-orchestrator.js`, `src/agents/task-manager.js`, `src/agents/task-recovery.js`)*
 - [ ] **W-029** Add user-defined autonomy profiles and standing permission for reversible, low-risk local actions.
 - [ ] **W-030** Require fresh confirmation for sending/sharing, deletion/overwrite, purchases, publishing and privileged system changes.
 - [ ] **W-031** Add opt-in scheduled research/reminders and proactive notifications with pause/revoke controls.

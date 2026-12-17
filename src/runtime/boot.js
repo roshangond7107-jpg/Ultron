@@ -15,6 +15,7 @@ import { createTaskManager } from "../agents/task-manager.js";
 import { createTaskJournal } from "../agents/task-journal.js";
 import { createTaskJournalEventSink } from "../agents/task-journal-event-sink.js";
 import { createTaskEventClient } from "../agents/task-event-client.js";
+import { acknowledgeInterruptedTasks, buildRecoveryReport } from "../agents/task-recovery.js";
 import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { createStudyWorkspace } from "../study/study-workspace.js";
@@ -166,6 +167,8 @@ const runtime = Object.freeze({
     wait: id => taskManager.wait(id),
     history: () => taskJournal.list(),
     historyHealth: () => taskJournal.health(),
+    recoveryReport: () => buildRecoveryReport({ journal: taskJournal, activeTasks: taskManager.list() }),
+    acknowledgeInterrupted: ids => acknowledgeInterruptedTasks({ journal: taskJournal, ids }),
     clearHistory: () => taskJournal.clear()
   })
 });
