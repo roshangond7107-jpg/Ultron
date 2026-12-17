@@ -154,6 +154,24 @@ form{
 .study-pdf-frame{width:100%;height:340px;margin-top:8px;border:1px solid var(--line-hot);border-radius:var(--radius-sm);background:#000}
 .study-list{margin:6px 0;padding-left:18px;color:var(--fg);font-size:12px}
 .study-list li{margin:5px 0;overflow-wrap:anywhere}
+.study-saved-documents,.study-document-citations,.study-document-insights,.study-folder-results,.study-approved-folders{display:grid;gap:8px;margin-top:8px}
+.study-saved-document,.study-approved-folder{align-items:flex-start}
+.study-saved-document > p,.study-approved-folder > span{flex:1 1 220px;margin:0;font-size:12px;color:var(--fg);overflow-wrap:anywhere}
+.study-document-insights,.study-document-citations{padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface)}
+.study-document-insights:empty,.study-document-citations:empty,.study-folder-results:empty,.study-approved-folders:empty{display:none}
+.study-insight-heading{margin:0 0 8px;font:700 10px ui-monospace,monospace;letter-spacing:.1em;color:var(--glow);text-transform:uppercase}
+.study-insight-list{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--fg);font-size:12px}
+.study-insight-list li,.study-document-citations p,.study-folder-results p{margin:0;overflow-wrap:anywhere}
+.study-document-citations p,.study-folder-results p{padding:8px 10px;border-left:2px solid var(--line-hot);background:var(--surface-2);font-size:12px;color:var(--fg)}
+.study-compare-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface)}
+.study-compare-row .ui-field{margin:0}
+.study-compare-label{grid-column:1/-1;margin:0;font:700 10px ui-monospace,monospace;letter-spacing:.1em;color:var(--glow);text-transform:uppercase}
+.study-compare-row .drawer-action{grid-column:1/-1;justify-self:start}
+.study-ocr-progress{width:100%;height:10px;margin:6px 0;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);overflow:hidden}
+.study-ocr-progress::-webkit-progress-bar{background:var(--surface-2)}
+.study-ocr-progress::-webkit-progress-value{background:linear-gradient(90deg,var(--glow),#7fffd4)}
+.study-ocr-progress::-moz-progress-bar{background:linear-gradient(90deg,var(--glow),#7fffd4)}
+@media(max-width:640px){.study-compare-row{grid-template-columns:1fr}.study-compare-row .drawer-action{grid-column:auto;width:100%}}
 
 /* ============================================================================
    ULTRON MODE — DANGEROUS CRIMSON / OBSIDIAN TACTICAL OVERRIDE

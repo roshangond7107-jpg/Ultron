@@ -822,3 +822,27 @@ test("Study Hub shows streak stat, exports analytics CSV, imports timetable CSV,
   saveQuietBtn.click();
   assert.deepEqual(study.reminders.getQuietHours(), { enabled: true, startHour: 21, endHour: 6 });
 });
+test("Study Hub hides document comparison until at least two saved documents exist", async () => {
+  const documents = memoryDocumentStore();
+  await documents.save({
+    id: "doc-only-1",
+    name: "single.pdf",
+    fileType: "pdf",
+    text: "Only one saved document is available.",
+    pages: [{ pageNumber: 1, text: "Only one saved document is available." }],
+    pageCount: 1,
+    pagesExtracted: 1,
+    complete: true
+  });
+  const study = createStudyWorkspace({ storage: memoryStorage(), now: () => 1700000000000, documentStore: documents });
+  const mount = new FakeNode("div");
+  mountStudyHubPanel({ mount, study, documentRef: fakeDocument(), confirmAction: () => true });
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  const compareBtn = mount.findAll(node => node.tagName === "BUTTON" && node.textContent === "COMPARE DOCUMENTS")[0];
+  assert.ok(compareBtn, "COMPARE DOCUMENTS button should exist");
+  assert.equal(compareBtn.disabled, true);
+  const compareRow = mount.findAll(node => node.className === "study-compare-row")[0];
+  assert.ok(compareRow, "compare row should exist");
+  assert.equal(compareRow.hidden, true);
+});
