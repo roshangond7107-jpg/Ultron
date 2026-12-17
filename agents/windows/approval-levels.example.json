@@ -5,6 +5,7 @@
   "listFolder": "ask",
   "fileInfo": "ask",
   "takeScreenshot": "ask",
+  "screenContext": "ask",
   "clipboardRead": "ask",
   "clipboardWrite": "ask",
   "clipboardClear": "ask",

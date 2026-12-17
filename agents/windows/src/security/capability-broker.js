@@ -23,6 +23,7 @@ export const WINDOWS_CAPABILITY_CATALOG = Object.freeze({
   sendKeys: Object.freeze({ scope: "ui", riskClass: "sensitive", reversible: false, readOnly: false }),
   mouseAction: Object.freeze({ scope: "ui", riskClass: "sensitive", reversible: false, readOnly: false }),
   takeScreenshot: Object.freeze({ scope: "screen", riskClass: "sensitive", reversible: true, readOnly: true }),
+  screenContext: Object.freeze({ scope: "screen", riskClass: "sensitive", reversible: true, readOnly: true }),
   clipboardRead: Object.freeze({ scope: "clipboard", riskClass: "sensitive", reversible: true, readOnly: true }),
   clipboardWrite: Object.freeze({ scope: "clipboard", riskClass: "sensitive", reversible: true, readOnly: false }),
   clipboardClear: Object.freeze({ scope: "clipboard", riskClass: "sensitive", reversible: false, readOnly: false }),
