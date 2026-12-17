@@ -215,3 +215,63 @@ test("Windows panel submits W-015 screenshot/clipboard controls and W-009 capabi
     globalThis.window = prevWin;
   }
 });
+
+test("Windows panel searches approved files and submits copy/move/rename/undo controls", async () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  globalThis.document = { createElement: tag => new FakeDomNode(tag) };
+  globalThis.window = { addEventListener() {} };
+  const calls = [];
+  try {
+    const host = new FakeDomNode("div");
+    const runtime = {
+      windows: {
+        status: () => ({ connected: true }),
+        connect: async () => ({ ok: true }),
+        disconnect: () => {},
+        listApprovals: async () => ({ ok: true, data: [] }),
+        submit: async (action, args) => {
+          calls.push({ action, args });
+          if (action === "searchFiles") {
+            return {
+              ok: true,
+              code: "OK",
+              message: "Found files.",
+              data: { result: { matches: [{ name: "biology.pdf", path: "C:\\Safe\\biology.pdf", relativePath: "biology.pdf" }] } }
+            };
+          }
+          return { ok: true, code: "APPROVAL_REQUIRED", data: { readBack: "Pending" } };
+        },
+        approve: async () => ({ ok: true, message: "ok" }),
+        deny: async () => ({ ok: true, message: "ok" })
+      }
+    };
+    mountWindowsAgentPanel(runtime, host);
+    const searchInput = host.findAll(n => n.getAttribute("aria-label") === "Search approved Windows files")[0];
+    const searchBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "SEARCH APPROVED FILES")[0];
+    searchInput.value = "biology";
+    searchBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 15));
+
+    const usePathBtn = host.findAll(n => n.tagName === "BUTTON" && n.textContent === "USE PATH")[0];
+    assert.ok(usePathBtn);
+    usePathBtn.click();
+
+    const destInput = host.findAll(n => n.getAttribute("aria-label") === "Destination Windows path or new name")[0];
+    destInput.value = "C:\\Safe\\Archive\\biology-copy.pdf";
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "PREVIEW COPY")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "COPY FILE")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "UNDO LAST FILE OP")[0].click();
+    await new Promise(resolve => setTimeout(resolve, 15));
+
+    assert.deepEqual(calls, [
+      { action: "searchFiles", args: { query: "biology" } },
+      { action: "copyFile", args: { sourcePath: "C:\\Safe\\biology.pdf", destinationPath: "C:\\Safe\\Archive\\biology-copy.pdf", dryRun: true } },
+      { action: "copyFile", args: { sourcePath: "C:\\Safe\\biology.pdf", destinationPath: "C:\\Safe\\Archive\\biology-copy.pdf", dryRun: false } },
+      { action: "undoLastFileOp", args: {} }
+    ]);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+});

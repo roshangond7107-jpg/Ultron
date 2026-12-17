@@ -13,7 +13,12 @@ export const WINDOWS_COMMAND_NAMES = Object.freeze([
   "windows.clipboardClear",
   "windows.listWindows",
   "windows.focusWindow",
-  "windows.closeWindow"
+  "windows.closeWindow",
+  "windows.searchFiles",
+  "windows.copyFile",
+  "windows.moveFile",
+  "windows.renameFile",
+  "windows.undoLastFileOp"
 ]);
 
 export function createWindowsCommandHandlers(dispatcher) {
@@ -33,6 +38,11 @@ export function createWindowsCommandHandlers(dispatcher) {
     "windows.clipboardClear": args => dispatcher.dispatch("clipboardClear", args),
     "windows.listWindows": args => dispatcher.dispatch("listWindows", args),
     "windows.focusWindow": args => dispatcher.dispatch("focusWindow", args),
-    "windows.closeWindow": args => dispatcher.dispatch("closeWindow", args)
+    "windows.closeWindow": args => dispatcher.dispatch("closeWindow", args),
+    "windows.searchFiles": args => dispatcher.dispatch("searchFiles", args),
+    "windows.copyFile": args => dispatcher.dispatch("copyFile", args),
+    "windows.moveFile": args => dispatcher.dispatch("moveFile", args),
+    "windows.renameFile": args => dispatcher.dispatch("renameFile", args),
+    "windows.undoLastFileOp": args => dispatcher.dispatch("undoLastFileOp", args)
   });
 }

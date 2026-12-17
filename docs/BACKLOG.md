@@ -40,9 +40,9 @@ This priority block is the current product direction and takes precedence over o
 - [x] **W-009** Create a typed Windows capability broker with least-privilege scopes, risk classes, audit and revocation. *(PR #253)*
 - [x] **W-010** Add app/process/window discovery, launch, focus, switch and close operations. *(PR #248, bounded `listWindows`, `focusWindow`, confirmation-gated `closeWindow` in `agents/windows/` + client)*
 - [ ] **W-011** Add validated Windows UI Automation and controlled keyboard/mouse actions.
-- [ ] **W-012** Add natural-language file search across user-selected folders, with index controls and cancellation.
+- [x] **W-012** Add natural-language file search across user-selected folders, with index controls and cancellation.
 - [ ] **W-013** Add local gallery/photo search by filename, date, metadata and optional local visual similarity.
-- [ ] **W-014** Add previewable file open/copy/move/rename/organize operations with recovery.
+- [x] **W-014** Add previewable file open/copy/move/rename/organize operations with recovery.
 - [x] **W-015** Add permissioned clipboard and screenshot workflows with visible activation. *(PR #253)*
 - [ ] **W-016** Add local OCR and screen-context understanding; optional online vision must disclose what leaves the laptop.
 - [ ] **W-017** Add safe Windows notifications, audio controls and supported user-level settings.

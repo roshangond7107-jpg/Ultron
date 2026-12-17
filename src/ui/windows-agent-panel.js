@@ -24,6 +24,18 @@ export function mountWindowsAgentPanel(runtime, host) {
   pathInput.placeholder = "Approved folder or file path";
   pathInput.setAttribute("aria-label", "Approved Windows path");
 
+  const destPathInput = document.createElement("input");
+  destPathInput.type = "text";
+  destPathInput.className = "windows-path-input";
+  destPathInput.placeholder = "Destination file path or new name";
+  destPathInput.setAttribute("aria-label", "Destination Windows path or new name");
+
+  const fileSearchInput = document.createElement("input");
+  fileSearchInput.type = "text";
+  fileSearchInput.className = "windows-path-input";
+  fileSearchInput.placeholder = "Find file across approved folders";
+  fileSearchInput.setAttribute("aria-label", "Search approved Windows files");
+
   const windowQueryInput = document.createElement("input");
   windowQueryInput.type = "text";
   windowQueryInput.className = "windows-path-input";
@@ -35,6 +47,10 @@ export function mountWindowsAgentPanel(runtime, host) {
   clipboardInput.className = "windows-path-input";
   clipboardInput.placeholder = "Approved text to copy to clipboard";
   clipboardInput.setAttribute("aria-label", "Text for Windows clipboard");
+
+  const fileMatchesHost = document.createElement("div");
+  fileMatchesHost.className = "study-list";
+  fileMatchesHost.setAttribute("aria-label", "Matching approved Windows files");
 
   const windowsHost = document.createElement("div");
   windowsHost.className = "study-list";
@@ -74,6 +90,29 @@ export function mountWindowsAgentPanel(runtime, host) {
       const closeBtn = button("CLOSE GENTLY", () => submit("closeWindow", { pid: win.pid, processName: win.processName }));
       row.append(label, focusBtn, closeBtn);
       windowsHost.append(row);
+    }
+  }
+
+  function renderFileMatches(matches) {
+    fileMatchesHost.replaceChildren();
+    if (!Array.isArray(matches) || !matches.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No matching files found in approved folders.";
+      fileMatchesHost.append(empty);
+      return;
+    }
+    for (const item of matches) {
+      const row = document.createElement("div");
+      row.className = "study-row";
+      const label = document.createElement("span");
+      label.className = "study-row-text";
+      label.textContent = `${item.name || "file"} · ${item.relativePath || item.path}`;
+      const selectBtn = button("USE PATH", () => {
+        pathInput.value = item.path || "";
+        status.textContent = `Selected ${item.name || "file"}`;
+      });
+      row.append(label, selectBtn);
+      fileMatchesHost.append(row);
     }
   }
 
@@ -146,6 +185,9 @@ export function mountWindowsAgentPanel(runtime, host) {
           if (Array.isArray(response.data.result?.windows)) {
             renderWindowList(response.data.result.windows);
           }
+          if (Array.isArray(response.data.result?.matches)) {
+            renderFileMatches(response.data.result.matches);
+          }
           status.textContent += " · " + JSON.stringify(response.data.result).slice(0, 1200);
         }
         await refreshApprovals();
@@ -172,6 +214,7 @@ export function mountWindowsAgentPanel(runtime, host) {
   const disconnect = button("DISCONNECT", () => {
     runtime.windows.disconnect();
     approvals.replaceChildren();
+    fileMatchesHost.replaceChildren();
     windowsHost.replaceChildren();
     capabilitiesHost.replaceChildren();
     status.textContent = "DISCONNECTED · TOKEN CLEARED";
@@ -186,6 +229,9 @@ export function mountWindowsAgentPanel(runtime, host) {
     if (result.ok && result.code !== "APPROVAL_REQUIRED" && result.data?.result !== undefined) {
       if (Array.isArray(result.data.result?.windows)) {
         renderWindowList(result.data.result.windows);
+      }
+      if (Array.isArray(result.data.result?.matches)) {
+        renderFileMatches(result.data.result.matches);
       }
       status.textContent += " · " + JSON.stringify(result.data.result).slice(0, 1200);
     }
@@ -202,15 +248,47 @@ export function mountWindowsAgentPanel(runtime, host) {
     submit(action, { path: value });
   }
 
+  function submitTransferAction(action, { dryRun = false } = {}) {
+    const sourcePath = pathInput.value.trim();
+    const target = destPathInput.value.trim();
+    if (!sourcePath || !target) {
+      status.textContent = "Enter both source path and destination path or new name above first.";
+      (sourcePath ? destPathInput : pathInput).focus();
+      return;
+    }
+    if (action === "renameFile") {
+      submit(action, { sourcePath, newName: target, dryRun });
+    } else {
+      submit(action, { sourcePath, destinationPath: target, dryRun });
+    }
+  }
+
   const actions = document.createElement("div");
   actions.className = "telemetry-controls";
   actions.append(
     button("OPEN NOTEPAD", () => submit("openApp", { id: "notepad" })),
     button("OPEN CALCULATOR", () => submit("openApp", { id: "calculator" })),
     pathInput,
+    destPathInput,
     button("LIST APPROVED FOLDER", () => submitPathAction("listFolder")),
     button("OPEN APPROVED FILE", () => submitPathAction("openFile")),
     button("OPEN APPROVED FOLDER", () => submitPathAction("openFolder")),
+    button("PREVIEW COPY", () => submitTransferAction("copyFile", { dryRun: true })),
+    button("COPY FILE", () => submitTransferAction("copyFile")),
+    button("MOVE FILE", () => submitTransferAction("moveFile")),
+    button("RENAME FILE", () => submitTransferAction("renameFile")),
+    button("UNDO LAST FILE OP", () => submit("undoLastFileOp", {})),
+    fileSearchInput,
+    button("SEARCH APPROVED FILES", () => {
+      const q = fileSearchInput.value.trim();
+      if (!q) {
+        status.textContent = "Enter a file query above first.";
+        fileSearchInput.focus();
+        return;
+      }
+      submit("searchFiles", { query: q });
+    }),
+    fileMatchesHost,
     button("CAPTURE SCREENSHOT", () => submit("takeScreenshot", {})),
     button("READ CLIPBOARD", () => submit("clipboardRead", {})),
     clipboardInput,
