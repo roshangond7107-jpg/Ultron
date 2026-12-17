@@ -4,6 +4,7 @@ All notable pull requests merged into `main` are recorded here automatically.
 
 ## Merged Pull Requests
 
+- 2026-12-17 — docs: refresh handover, status, last-good, and changelog to PR 275 (8826470) (#276, commit `3d37081`)
 - 2026-12-18 — feat(ui): complete Project ORACLE Spatial Living Intelligence redesign (#275, commit `8826470`)
 - 2026-12-17 — feat(ai): W-034/W-035 local intent router, scheduler & W-038 offline capability matrix (#273, commit `45d931f`)
 - 2026-12-17 — feat(security): W-029/W-030/W-036 autonomy profiles, standing permissions & 6-sensor indicators (#271, commit `dca02c8`)
