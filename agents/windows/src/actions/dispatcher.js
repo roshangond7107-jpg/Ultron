@@ -4,7 +4,7 @@ import { createScreenshotAction } from "./screenshot.js";
 import { createClipboardActions } from "./clipboard.js";
 import { createWindowControlActions } from "./window-control.js";
 import { createFileOpsActions } from "./file-ops.js";
-import { copyFile as nodeCopyFile, readdir, rename as nodeRename, stat, unlink } from "node:fs/promises";
+import { copyFile as nodeCopyFile, open as nodeOpen, readdir, rename as nodeRename, stat, unlink } from "node:fs/promises";
 import { win32 } from "node:path";
 import { isBlockedName } from "../security/allow-lists.js";
 import { createCapabilityBroker } from "../security/capability-broker.js";
@@ -66,7 +66,7 @@ export function createActionDispatcher({
   apps = [],
   approvedFolders = [],
   spawner = nodeSpawn,
-  fs = { readdir, stat, copyFile: nodeCopyFile, rename: nodeRename, unlink },
+  fs = { readdir, stat, copyFile: nodeCopyFile, rename: nodeRename, unlink, open: nodeOpen },
   realpath,
   explorerPath = "C:\\Windows\\explorer.exe",
   timeoutMs = 5000,
@@ -86,7 +86,7 @@ export function createActionDispatcher({
   const windowControl = createWindowControlActions({ spawner, timeoutMs, ...windowControlOptions });
   const fileOps = createFileOpsActions({
     approvedFolders: folderList,
-    fs: { readdir, stat, copyFile: nodeCopyFile, rename: nodeRename, unlink, ...fs },
+    fs: { readdir, stat, copyFile: nodeCopyFile, rename: nodeRename, unlink, open: nodeOpen, ...fs },
     realpath,
     ...fileOpsOptions
   });
@@ -178,6 +178,7 @@ export function createActionDispatcher({
   async function focusWindow(args) { await ensureNotStopped(); return windowControl.focusWindow(args); }
   async function closeWindow(args) { await ensureNotStopped(); return windowControl.closeWindow(args); }
   async function searchFiles(args) { await ensureNotStopped(); return fileOps.searchFiles(args); }
+  async function searchPhotos(args) { await ensureNotStopped(); return fileOps.searchPhotos(args); }
   async function copyFile(args) { await ensureNotStopped(); return fileOps.copyFile(args); }
   async function moveFile(args) { await ensureNotStopped(); return fileOps.moveFile(args); }
   async function renameFile(args) { await ensureNotStopped(); return fileOps.renameFile(args); }
@@ -187,7 +188,7 @@ export function createActionDispatcher({
     openApp, openFolder, openFile, listFolder, fileInfo,
     takeScreenshot, clipboardRead, clipboardWrite, clipboardClear,
     listWindows, focusWindow, closeWindow,
-    searchFiles, copyFile, moveFile, renameFile, undoLastFileOp
+    searchFiles, searchPhotos, copyFile, moveFile, renameFile, undoLastFileOp
   };
 
   return Object.freeze({
@@ -209,6 +210,20 @@ export function createActionDispatcher({
           invocation = () => handler({ pid: args.pid, processName: args.processName, title: args.title, approved: args.approved === true, dryRun: args.dryRun === true });
         } else if (action === "searchFiles") {
           invocation = () => handler({ query: args.query, folder: args.folder, maxResults: args.maxResults, maxDepth: args.maxDepth, dryRun: args.dryRun === true, signal: args.signal });
+        } else if (action === "searchPhotos") {
+          invocation = () => handler({
+            query: args.query,
+            after: args.after,
+            before: args.before,
+            minWidth: args.minWidth,
+            minHeight: args.minHeight,
+            orientation: args.orientation,
+            folder: args.folder,
+            maxResults: args.maxResults,
+            maxDepth: args.maxDepth,
+            dryRun: args.dryRun === true,
+            signal: args.signal
+          });
         } else if (action === "copyFile" || action === "moveFile") {
           invocation = () => handler({ sourcePath: args.sourcePath, destinationPath: args.destinationPath, approved: args.approved === true, dryRun: args.dryRun === true });
         } else if (action === "renameFile") {
@@ -234,6 +249,7 @@ export function createActionDispatcher({
     focusWindow,
     closeWindow,
     searchFiles,
+    searchPhotos,
     copyFile,
     moveFile,
     renameFile,

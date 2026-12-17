@@ -62,6 +62,7 @@ export function buildReadBack(action, args = {}) {
       return `Close window ${String(label).slice(0, 64)} gently`;
     }
     case "searchFiles": return `Search approved folders for ${String(args.query || "files").slice(0, 64)}`;
+    case "searchPhotos": return `Search approved folders for photos${args.query ? ` matching ${String(args.query).slice(0, 48)}` : ""}`;
     case "copyFile": return `Copy file ${win32.basename(String(args.sourcePath || "source"))} to ${win32.basename(String(args.destinationPath || "destination"))}`;
     case "moveFile": return `Move file ${win32.basename(String(args.sourcePath || "source"))} to ${win32.basename(String(args.destinationPath || "destination"))}`;
     case "renameFile": return `Rename file ${win32.basename(String(args.sourcePath || "file"))} to ${String(args.newName || "new name").slice(0, 64)}`;

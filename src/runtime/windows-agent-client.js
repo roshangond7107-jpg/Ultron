@@ -3,7 +3,7 @@ const ACTIONS = new Set([
   "openApp", "openFolder", "openFile", "listFolder", "fileInfo",
   "takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear",
   "listWindows", "focusWindow", "closeWindow",
-  "searchFiles", "copyFile", "moveFile", "renameFile", "undoLastFileOp"
+  "searchFiles", "searchPhotos", "copyFile", "moveFile", "renameFile", "undoLastFileOp"
 ]);
 
 function validToken(value) {

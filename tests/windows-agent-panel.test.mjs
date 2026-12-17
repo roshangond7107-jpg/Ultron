@@ -270,6 +270,13 @@ test("Windows panel searches approved files and submits copy/move/rename/undo co
       { action: "copyFile", args: { sourcePath: "C:\\Safe\\biology.pdf", destinationPath: "C:\\Safe\\Archive\\biology-copy.pdf", dryRun: false } },
       { action: "undoLastFileOp", args: {} }
     ]);
+
+    const orientationSel = host.findAll(n => n.getAttribute("aria-label") === "Photo orientation filter")[0];
+    orientationSel.value = "landscape";
+    searchInput.value = "campus";
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "SEARCH PHOTOS")[0].click();
+    await new Promise(resolve => setTimeout(resolve, 15));
+    assert.deepEqual(calls.at(-1), { action: "searchPhotos", args: { query: "campus", orientation: "landscape" } });
   } finally {
     globalThis.document = prevDoc;
     globalThis.window = prevWin;

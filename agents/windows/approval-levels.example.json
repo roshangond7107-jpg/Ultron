@@ -12,6 +12,7 @@
   "focusWindow": "ask",
   "closeWindow": "ask",
   "searchFiles": "ask",
+  "searchPhotos": "ask",
   "copyFile": "ask",
   "moveFile": "ask",
   "renameFile": "ask",
