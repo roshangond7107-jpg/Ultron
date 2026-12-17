@@ -10,5 +10,10 @@
   "clipboardClear": "ask",
   "listWindows": "ask",
   "focusWindow": "ask",
-  "closeWindow": "ask"
+  "closeWindow": "ask",
+  "searchFiles": "ask",
+  "copyFile": "ask",
+  "moveFile": "ask",
+  "renameFile": "ask",
+  "undoLastFileOp": "ask"
 }

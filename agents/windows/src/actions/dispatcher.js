@@ -3,7 +3,8 @@ import { ActionError } from "./action-error.js";
 import { createScreenshotAction } from "./screenshot.js";
 import { createClipboardActions } from "./clipboard.js";
 import { createWindowControlActions } from "./window-control.js";
-import { readdir, stat, unlink } from "node:fs/promises";
+import { createFileOpsActions } from "./file-ops.js";
+import { copyFile as nodeCopyFile, readdir, rename as nodeRename, stat, unlink } from "node:fs/promises";
 import { win32 } from "node:path";
 import { isBlockedName } from "../security/allow-lists.js";
 import { createCapabilityBroker } from "../security/capability-broker.js";
@@ -65,7 +66,7 @@ export function createActionDispatcher({
   apps = [],
   approvedFolders = [],
   spawner = nodeSpawn,
-  fs = { readdir, stat, unlink },
+  fs = { readdir, stat, copyFile: nodeCopyFile, rename: nodeRename, unlink },
   realpath,
   explorerPath = "C:\\Windows\\explorer.exe",
   timeoutMs = 5000,
@@ -73,6 +74,7 @@ export function createActionDispatcher({
   screenshotOptions = {},
   clipboardOptions = {},
   windowControlOptions = {},
+  fileOpsOptions = {},
   capabilityBroker = null,
   isEmergencyStopped = async () => false
 } = {}) {
@@ -82,6 +84,12 @@ export function createActionDispatcher({
   const screenshot = createScreenshotAction({ spawner, fs, realpath, approvedFolders, ...screenshotOptions });
   const clipboard = createClipboardActions({ spawner, ...clipboardOptions });
   const windowControl = createWindowControlActions({ spawner, timeoutMs, ...windowControlOptions });
+  const fileOps = createFileOpsActions({
+    approvedFolders: folderList,
+    fs: { readdir, stat, copyFile: nodeCopyFile, rename: nodeRename, unlink, ...fs },
+    realpath,
+    ...fileOpsOptions
+  });
   const broker = capabilityBroker ?? createCapabilityBroker();
 
   async function ensureNotStopped() {
@@ -169,11 +177,17 @@ export function createActionDispatcher({
   async function listWindows(args) { await ensureNotStopped(); return windowControl.listWindows(args); }
   async function focusWindow(args) { await ensureNotStopped(); return windowControl.focusWindow(args); }
   async function closeWindow(args) { await ensureNotStopped(); return windowControl.closeWindow(args); }
+  async function searchFiles(args) { await ensureNotStopped(); return fileOps.searchFiles(args); }
+  async function copyFile(args) { await ensureNotStopped(); return fileOps.copyFile(args); }
+  async function moveFile(args) { await ensureNotStopped(); return fileOps.moveFile(args); }
+  async function renameFile(args) { await ensureNotStopped(); return fileOps.renameFile(args); }
+  async function undoLastFileOp(args) { await ensureNotStopped(); return fileOps.undoLastFileOp(args); }
 
   const handlers = {
     openApp, openFolder, openFile, listFolder, fileInfo,
     takeScreenshot, clipboardRead, clipboardWrite, clipboardClear,
-    listWindows, focusWindow, closeWindow
+    listWindows, focusWindow, closeWindow,
+    searchFiles, copyFile, moveFile, renameFile, undoLastFileOp
   };
 
   return Object.freeze({
@@ -183,7 +197,7 @@ export function createActionDispatcher({
       try {
         broker.assertAllowed(action);
         let invocation;
-        if (action === "takeScreenshot" || action === "clipboardRead" || action === "clipboardClear") {
+        if (action === "takeScreenshot" || action === "clipboardRead" || action === "clipboardClear" || action === "undoLastFileOp") {
           invocation = () => handler({ approved: args.approved === true, dryRun: args.dryRun === true });
         } else if (action === "clipboardWrite") {
           invocation = () => handler(args.text, { approved: args.approved === true, dryRun: args.dryRun === true });
@@ -193,6 +207,12 @@ export function createActionDispatcher({
           invocation = () => handler({ pid: args.pid, processName: args.processName, title: args.title, dryRun: args.dryRun === true });
         } else if (action === "closeWindow") {
           invocation = () => handler({ pid: args.pid, processName: args.processName, title: args.title, approved: args.approved === true, dryRun: args.dryRun === true });
+        } else if (action === "searchFiles") {
+          invocation = () => handler({ query: args.query, folder: args.folder, maxResults: args.maxResults, maxDepth: args.maxDepth, dryRun: args.dryRun === true, signal: args.signal });
+        } else if (action === "copyFile" || action === "moveFile") {
+          invocation = () => handler({ sourcePath: args.sourcePath, destinationPath: args.destinationPath, approved: args.approved === true, dryRun: args.dryRun === true });
+        } else if (action === "renameFile") {
+          invocation = () => handler({ sourcePath: args.sourcePath, newName: args.newName, approved: args.approved === true, dryRun: args.dryRun === true });
         } else {
           invocation = () => handler(args.id ?? args.path, { dryRun: args.dryRun === true });
         }
@@ -213,6 +233,11 @@ export function createActionDispatcher({
     listWindows,
     focusWindow,
     closeWindow,
+    searchFiles,
+    copyFile,
+    moveFile,
+    renameFile,
+    undoLastFileOp,
     clipboardMetadata: clipboard.metadata,
     windowControlMetadata: windowControl.metadata,
     broker

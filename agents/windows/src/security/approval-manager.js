@@ -6,7 +6,10 @@ import { win32 } from "node:path";
 import { looksLikeSecret, MAX_CLIPBOARD_TEXT_LENGTH } from "../actions/clipboard.js";
 
 const LEVELS = new Set(["allow", "ask", "blocked"]);
-const APPROVAL_REQUIRED_ACTIONS = new Set(["takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear", "closeWindow"]);
+const APPROVAL_REQUIRED_ACTIONS = new Set([
+  "takeScreenshot", "clipboardRead", "clipboardWrite", "clipboardClear",
+  "closeWindow", "copyFile", "moveFile", "renameFile", "undoLastFileOp"
+]);
 const DEFAULT_LEVELS_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../approval-levels.json");
 
 export class ApprovalError extends Error {
@@ -58,6 +61,11 @@ export function buildReadBack(action, args = {}) {
       const label = args.processName || args.title || (args.pid ? `PID ${args.pid}` : "selected window");
       return `Close window ${String(label).slice(0, 64)} gently`;
     }
+    case "searchFiles": return `Search approved folders for ${String(args.query || "files").slice(0, 64)}`;
+    case "copyFile": return `Copy file ${win32.basename(String(args.sourcePath || "source"))} to ${win32.basename(String(args.destinationPath || "destination"))}`;
+    case "moveFile": return `Move file ${win32.basename(String(args.sourcePath || "source"))} to ${win32.basename(String(args.destinationPath || "destination"))}`;
+    case "renameFile": return `Rename file ${win32.basename(String(args.sourcePath || "file"))} to ${String(args.newName || "new name").slice(0, 64)}`;
+    case "undoLastFileOp": return "Undo the last reversible file operation";
     default: return `Run action ${String(action).slice(0, 64)}`;
   }
 }

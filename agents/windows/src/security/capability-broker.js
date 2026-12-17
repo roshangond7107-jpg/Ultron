@@ -6,8 +6,13 @@ export const RISK_CLASSES = Object.freeze(["low", "medium", "sensitive"]);
 export const WINDOWS_CAPABILITY_CATALOG = Object.freeze({
   listFolder: Object.freeze({ scope: "filesystem", riskClass: "low", reversible: true, readOnly: true }),
   fileInfo: Object.freeze({ scope: "filesystem", riskClass: "low", reversible: true, readOnly: true }),
+  searchFiles: Object.freeze({ scope: "filesystem", riskClass: "low", reversible: true, readOnly: true }),
   openFolder: Object.freeze({ scope: "filesystem", riskClass: "low", reversible: true, readOnly: true }),
   openFile: Object.freeze({ scope: "filesystem", riskClass: "medium", reversible: true, readOnly: false }),
+  copyFile: Object.freeze({ scope: "filesystem", riskClass: "medium", reversible: true, readOnly: false }),
+  moveFile: Object.freeze({ scope: "filesystem", riskClass: "sensitive", reversible: true, readOnly: false }),
+  renameFile: Object.freeze({ scope: "filesystem", riskClass: "medium", reversible: true, readOnly: false }),
+  undoLastFileOp: Object.freeze({ scope: "filesystem", riskClass: "medium", reversible: false, readOnly: false }),
   openApp: Object.freeze({ scope: "apps", riskClass: "medium", reversible: true, readOnly: false }),
   listWindows: Object.freeze({ scope: "windows", riskClass: "low", reversible: true, readOnly: true }),
   focusWindow: Object.freeze({ scope: "windows", riskClass: "low", reversible: true, readOnly: false }),
