@@ -1,9 +1,9 @@
 # Developer handover — ORACLE / ULTRON
 
-**Snapshot date:** 2026-12-08
+**Snapshot date:** 2026-12-17
 **Repository:** `roshangond7107-jpg/Ultron`
 **Branch:** `main`
-**Verified commit:** `1fa24518...` ("feat(ui): adaptive context engine, Neural Universe graph & W-010 window controls", PR #251)
+**Verified commit:** `1e492b12...` ("feat(windows): approved file search (W-012) & reversible file ops (W-014)", PR #257)
 **Baseline app checkpoint:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216)
 **App version:** `0.8.0`
 
@@ -11,13 +11,13 @@ This is the short, current handover. The dated sections in [`HANDOFF.md`](HANDOF
 
 ## 1. Verified state
 
-Local verification on 2026-12-08:
+Local verification on 2026-12-17:
 
 | Check | Result |
 |---|---|
 | `npm.cmd ci --no-audit --no-fund` | **pass** — clean install, 17 packages, postinstall regenerates vendor assets |
-| `npm.cmd test` | **557 passed, 0 failed** |
-| `npm.cmd run sw:cache:check` | **pass** — `oracle-08309989c4a9` |
+| `npm.cmd test` | **568 passed, 0 failed** |
+| `npm.cmd run sw:cache:check` | **pass** — `oracle-6bd96e2c0704` |
 | `npm.cmd run pwa:check` | **17/17 pass** |
 | `npm.cmd run vendor:pdfjs:check` | **pass** — PDF.js 4.10.38 |
 | `npm.cmd run vendor:jszip:check` | **pass** — JSZip 3.10.1 |
@@ -26,9 +26,9 @@ Local verification on 2026-12-08:
 
 GitHub evidence on the current main:
 
-- `1fa2451` (PR #251, Adaptive context + Neural Universe + `W-010` window UI) & `b205de5` (PR #250, Spatial Command Center shell, Living Intelligence Core, nav rail, status layer): passed `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`.
-- `fa8cee4` (PR #248, `W-010` window control): passed `agent-windows`, `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`.
-- `e043b2e` (PR #247, Study Hub `B-041`/`B-042`/`B-043`/`B-045`): passed `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`.
+- `1e492b1` (PR #257, `W-012` file search & `W-014` reversible file ops): passed `agent-windows`, `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`.
+- `bd799e0` (PR #256, `B-044` reminder quiet hours) & `61d428e` (PR #255, `B-065` DOCX/XLSX/printable PDF report exports): passed `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, and `windows-startup`.
+- `681e1be` (PR #253, `W-009` capability broker, `W-015` screenshot/clipboard UI, `B-006`/`B-007` Tasks dashboard) & `1fa2451` (PR #251, Spatial UI & Neural Universe): passed all required CI workflows cleanly.
 
 What is **not** verified: the owner's physical Windows laptop, Android hardware, microphone/voice quality, real provider credentials, and provider bills. CI is not a substitute for those checks.
 
@@ -85,18 +85,18 @@ Currently in `main`:
 - Bilingual English/Hindi/Hinglish voice commands and replies, wake phrase, barge-in, command review, per-mode voices.
 - Optional AI gateway with OpenAI-compatible, Anthropic, Gemini and Grok adapters, task routing, per-provider model-bound consent. No live provider call has been validated.
 - PWA shell, offline mode, content-fingerprinted service-worker cache, explicit update-available banner (`ORACLE_SKIP_WAITING`), Pages deployment and Lighthouse workflow.
-- Study Hub with tasks, notes, timetable (manual + CSV import), reminders, exams & countdown planner, flashcards/SM-2, mistakes, quizzes, sessions, focus timer, study streaks, analytics CSV export, and `v2` backups with v1/unversioned migration, pre-restore safety snapshot, and transactional rollback.
+- Study Hub with tasks, notes, timetable (manual + CSV import), reminders with snooze/repeat & quiet hours (`B-044`), exams & countdown planner, flashcards/SM-2, mistakes, quizzes, sessions, focus timer, study streaks, analytics CSV export, non-destructive DOCX/XLSX/printable PDF report export (`B-065`), and `v2` backups with v1/unversioned migration, pre-restore safety snapshot, and transactional rollback.
 - Local readers for PDF (text extraction, progress, cancellation, citations, bookmarks), DOCX/PPTX text, multi-sheet XLSX, CSV/TSV, TXT/Markdown, local bilingual Tesseract OCR (English & Hindi for images <=10 MB and scanned PDF pages <=1.5x / 8 MP with heuristic quality indicator), and read-only approved folder search/revocation (`B-062`/`B-063`).
 - Local document study aids: extractive five-sentence summary, explain-selection (key terms, definition sentences, related sentences) with page labels, selection-to-flashcard creation with provenance, section-by-section document comparison, and local document/selection read-aloud with speed control (`0.85x`-`1.5x`) and pause/resume/stop, computed entirely on-device with no AI model.
-- Local knowledge search (BM25 lexical plus optional embeddings), source/truth-state schema, and a knowledge dashboard integration.
-- Task journal and bounded progress events; the task orchestrator is still synchronous and approval-gated.
-- Optional Windows helper bridge (`agents/windows/`) supporting allow-listed app launch, approved folder/file exploration, screenshot/clipboard (with approval + secret guard), and bounded window/process discovery, focus, and graceful `CloseMainWindow` (`W-010`); pairing is manual and session-only.
+- Local knowledge search (BM25 lexical plus optional embeddings), source/truth-state schema, Neural Universe knowledge graph (`src/ui/shell/neural-universe.js`), and live Tasks dashboard (`src/ui/shell/task-dashboard.js`, `B-006`/`B-007`).
+- Task journal and bounded progress events; active task execution drives the Living Intelligence Core state cleanly.
+- Optional Windows helper bridge (`agents/windows/`) with typed capability broker & scope revocation (`W-009`), allow-listed app launch, approved file search (`W-012`), previewable/reversible copy/move/rename/undo ops (`W-014`), screenshot/clipboard controls (`W-015`), and bounded window/process discovery, focus, and graceful `CloseMainWindow` (`W-010`); pairing is manual and session-only.
 - ORACLE 3.0 conversation workspace CSS (PR #216) on top of UI 2.0 (PR #215) and the premium command-surface pass (PR #213).
 - Reproducible install: tracked `package-lock.json`, `npm ci` in all workflows, patched `@xmldom/xmldom@0.8.15`, and a regression test that fails if CI bypasses the lockfile (PR #219).
 
 ## 6. Open pull requests
 
-Snapshot on 2026-12-08: **2 open Dependabot PRs** (`#245` `tesseract.js-core` 6.1.2, `#246` `tesseract.js` 7.0.0 with failing tests). Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` from [`BRANCH-CLEANUP-INVENTORY.md`](BRANCH-CLEANUP-INVENTORY.md) were deleted; remaining closed-unmerged branches await a fresh inventory audit.
+Snapshot on 2026-12-17: **3 open PRs** (`#254` `automation/portable-agent-ownership`, `#245` `tesseract.js-core` 6.1.2, `#246` `tesseract.js` 7.0.0 with failing tests). Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` from [`BRANCH-CLEANUP-INVENTORY.md`](BRANCH-CLEANUP-INVENTORY.md) were deleted; remaining closed-unmerged branches await a fresh inventory audit.
 
 The audit that drove the closures is [`PR-TRIAGE-2026-12-06.md`](PR-TRIAGE-2026-12-06.md). In short: 76 of the former 80 were the 2026-12-03 `b/...` stacked chain rooted at PR #54, with cumulative diffs up to `+3735/-932`; merging any would have imported the whole chain.
 
@@ -118,9 +118,9 @@ PR policy:
 
 ## 8. Next three tasks
 
-1. **Windows-native runtime & capability broker (`W-002`, `W-009`, `W-011`).** Build background tray/startup service controls, typed capability broker with risk classes/revocation, and validated UI Automation/input actions.
+1. **Windows background tray/startup & UI Automation (`W-002`, `W-011`, `W-013`).** Native tray/startup lifecycle, validated Windows UI Automation/input controls, and local photo/gallery search.
 2. **Auth/encryption decisions (`A-006`, `A-009`).** Owner approval before enabling a per-install API token on the local gateway or local storage encryption at rest.
-3. **Document export & async orchestrator (`B-065`, `A-032`–`A-035`, `B-006`/`B-007`).** Safe note/report export without modifying originals plus background task queue and dashboard.
+3. **Async durable queue & providers (`W-027`, `A-032`–`A-035`, `A-042`).** Restart-safe background task recovery, provider spend caps, and multi-step orchestrator scheduling.
 
 ## 9. Decisions needed from the owner
 
