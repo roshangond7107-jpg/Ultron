@@ -11,6 +11,7 @@ import { mountApprovalCenter } from "../ui/approval-center.js";
 import { mountPwaUpdateBanner } from "../ui/pwa-update-banner.js";
 import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
 import { createConversationEngine } from "../ai/conversation-engine.js";
+import { createAdaptiveConversationContext } from "../ai/conversation-context.js";
 import { classifyRequestRoute, createResourceScheduler } from "../ai/local-router.js";
 import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
 import { createTaskManager } from "../agents/task-manager.js";
@@ -44,6 +45,7 @@ const emergencyLock = createEmergencyLock({ registry: tools, sessions });
 const autonomyPolicy = createAutonomyPolicy();
 const memoryContext = createMemoryContextRetriever({ personalMemory, enabled: false, maxItems: 5, maxChars: 1800 });
 const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runtime.getMode()) });
+const conversationContext = createAdaptiveConversationContext();
 const resourceScheduler = createResourceScheduler({
   isHidden: () => typeof document !== "undefined" && document.hidden === true
 });
@@ -134,8 +136,12 @@ const runtime = Object.freeze({
   conversation: Object.freeze({
     list: () => conversation.list(),
     append: (role, content) => conversation.append(role, content),
-    clear: () => conversation.clear()
+    clear: () => {
+      conversationContext.clear();
+      return conversation.clear();
+    }
   }),
+  conversationContext,
   listTools: () => tools.list(),
   // Public page callers cannot self-assert approval; ask-first tools must go through the task approval flow.
   runTool: async (name, input) => {

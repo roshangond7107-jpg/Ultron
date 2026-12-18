@@ -32,7 +32,7 @@ This priority block is the current product direction and takes precedence over o
 - [ ] **W-004** Add microphone privacy controls, visible listening states, local VAD and wake-triggered recording.
 - [ ] **W-005** Evaluate and add local Hindi/English/Hinglish speech-to-text with typed fallback.
 - [ ] **W-006** Add local text-to-speech, natural turn-taking, interruption and barge-in.
-- [ ] **W-007** Add adaptive conversation context: follow-up references, clarification, response depth/style changes and natural session continuity.
+- [x] **W-007** Add adaptive conversation context: follow-up references, clarification, response depth/style changes and natural session continuity. *(`src/ai/conversation-context.js`, `src/app/main.js`, `tests/conversation-context.test.mjs`)*
 - [x] **W-008** Add a global hotkey and tray entry as wake-word fallbacks. *(`agents/windows/src/hotkey.js`, `agents/windows/START-TRAY.ps1`, `src/app/wake-trigger.js`)*
 
 ### P0 — Native laptop control and local content
