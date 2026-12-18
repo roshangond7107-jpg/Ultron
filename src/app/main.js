@@ -518,6 +518,7 @@ function run(raw){
   if (quiz) return answer(c);
   c = natural(c); l = c.toLowerCase();
   if (followUp(c)) return;
+  const assistantRuntime = window.ULTRON;
   const applyAdaptiveStylePatch = patch => {
     if (!patch || typeof patch !== 'object') return;
     try { assistantRuntime?.memory?.setPreferences?.(patch); } catch {}
@@ -692,7 +693,6 @@ Pending reminders: ${e.length}.`);
   if ((m = c.match(/^(?:search for|search|google) (.+)$/i))) return openUrl('Searching for ' + m[1], 'https://www.google.com/search?q=' + encodeURIComponent(m[1]));
   if ((m = c.match(/^(?:what is the )?weather(?: in| at)? ?(.*)$/i))) return openUrl('Here is the weather search.', 'https://www.google.com/search?q=' + encodeURIComponent('weather ' + m[1]));
   if ((m = c.match(/^(?:directions|navigate) to (.+)$/i))) return openUrl('Directions to ' + m[1], 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(m[1]));
-  const assistantRuntime = window.ULTRON;
   const appCommand = c.match(/^(?:open|launch|start)\s+(notepad|calculator)$/i);
   const folderListCommand = c.match(/^list (?:files|contents) in (.+)$/i);
   const fileOpenCommand = c.match(/^open file (.+)$/i);
