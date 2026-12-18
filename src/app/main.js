@@ -518,6 +518,31 @@ function run(raw){
   if (quiz) return answer(c);
   c = natural(c); l = c.toLowerCase();
   if (followUp(c)) return;
+  const applyAdaptiveStylePatch = patch => {
+    if (!patch || typeof patch !== 'object') return;
+    try { assistantRuntime?.memory?.setPreferences?.(patch); } catch {}
+    try {
+      const current = JSON.parse(localStorage.getItem('oracle_reply_preferences') || '{}');
+      localStorage.setItem('oracle_reply_preferences', JSON.stringify({ ...(current && typeof current === 'object' ? current : {}), ...patch }));
+    } catch {}
+  };
+  const adaptiveTurn = assistantRuntime?.conversationContext?.resolveTurn?.(c, {
+    history: assistantRuntime?.conversation?.list?.() || []
+  });
+  if (adaptiveTurn?.styleAdjustment?.patch) applyAdaptiveStylePatch(adaptiveTurn.styleAdjustment.patch);
+  if (adaptiveTurn?.kind === 'style-update') {
+    return say('Got it — updated replies to ' + adaptiveTurn.styleAdjustment.summary + '.');
+  }
+  if (adaptiveTurn?.kind === 'clarification') {
+    return say(adaptiveTurn.clarificationPrompt);
+  }
+  if (adaptiveTurn?.kind === 'repeat-reply') {
+    return say(adaptiveTurn.resolvedInput);
+  }
+  if (adaptiveTurn?.kind === 'clarification-completed' || adaptiveTurn?.kind === 'repeat-action') {
+    c = adaptiveTurn.resolvedInput;
+    l = c.toLowerCase();
+  }
   if (l === 'help') return add(HELP);
   if (/^(hi|hello|hey)$/.test(l)) return say('Hello! How can I help?');
   if (l === 'good morning'){
@@ -702,17 +727,36 @@ Pending reminders: ${e.length}.`);
     // handle() persisted the raw user input immediately before run(); remove that
     // current turn regardless of harmless command normalization (prefix/punctuation).
     if (history.length && history[history.length - 1].role === "user") history.pop();
-    assistantRuntime.ai.ask(c, {
+    const aiInput = adaptiveTurn?.resolvedInput || c;
+    const savedPrefs = (() => {
+      const fromMemory = assistantRuntime?.memory?.preferences?.() || {};
+      try {
+        const legacy = JSON.parse(localStorage.getItem("oracle_reply_preferences") || "{}");
+        return { ...fromMemory, ...(legacy && typeof legacy === "object" ? legacy : {}) };
+      } catch {
+        return fromMemory;
+      }
+    })();
+    assistantRuntime.ai.ask(aiInput, {
       history,
-      context: assistantRuntime.memoryContext.retrieve(c),
+      context: assistantRuntime.memoryContext.retrieve(aiInput),
       language: responseLanguage.current(),
-      preferences: (()=>{try{return JSON.parse(localStorage.getItem("oracle_reply_preferences")||"{}")}catch{return{}}})()
+      preferences: savedPrefs
     }).then(result => {
-      if (result.ok) say(result.text, undefined, false);
-      else if (result.text) say(result.text, undefined, false);
+      if (result.ok) {
+        assistantRuntime?.conversationContext?.recordTurn?.({ role: "assistant", text: result.text });
+        say(result.text, undefined, false);
+      } else if (result.text) say(result.text, undefined, false);
       else say("The AI request could not be completed.");
     }).catch(() => say("The AI request could not be completed. Please try again."));
     return;
+  }
+  if (adaptiveTurn?.kind === 'follow-up') {
+    const localContext = assistantRuntime?.memoryContext?.retrieve?.(adaptiveTurn.anchorTopic || c);
+    if (localContext) {
+      return say("From your local memory for " + (adaptiveTurn.anchorTopic || "that topic") + ":\n" + localContext);
+    }
+    return say("I'm continuing from " + (adaptiveTurn.anchorTopic || "your last topic") + ". Connect a local or optional AI provider to expand on it, or ask a specific Study Hub / file command.");
   }
   say('That is not one of my commands. You can ask ChatGPT, or say help.', chatgpt(c));
 }
