@@ -1,0 +1,667 @@
+/* Jarvis HUD — default ORACLE interface skin.
+   Scoped to html[data-ui-theme="jarvis"] so the classic skin stays intact and
+   every ORACLE/ULTRON mode and feature keeps working. Nothing here loads a
+   network resource or changes runtime behavior. */
+
+html[data-ui-theme="jarvis"] {
+  color-scheme: dark;
+  --j-bg: #00030a;
+  --j-panel: rgba(4, 14, 28, 0.8);
+  --j-panel-solid: #050e1b;
+  --j-line: rgba(103, 232, 255, 0.28);
+  --j-line-soft: rgba(103, 232, 255, 0.13);
+  --j-cyan: #67e8ff;
+  --j-blue: #2f6dff;
+  --j-violet: #8a6cff;
+  --j-teal: #2ee6c8;
+  --j-red: #ff3b5c;
+  --j-text: #e8f8ff;
+  --j-dim: #7fa3b8;
+  --j-accent: var(--j-cyan);
+  --j-glow: rgba(103, 232, 255, 0.22);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] {
+  --j-accent: var(--j-red);
+  --j-line: rgba(255, 59, 92, 0.3);
+  --j-line-soft: rgba(255, 59, 92, 0.15);
+  --j-glow: rgba(255, 59, 92, 0.24);
+}
+
+html[data-ui-theme="jarvis"],
+html[data-ui-theme="jarvis"] body {
+  background-color: var(--j-bg);
+  color: var(--j-text);
+}
+
+html[data-ui-theme="jarvis"] body {
+  font-family: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(circle at 50% 16%, rgba(47, 109, 255, 0.24), transparent 48%),
+    radial-gradient(circle at 12% 82%, rgba(46, 230, 200, 0.09), transparent 42%),
+    radial-gradient(circle at 88% 76%, rgba(138, 108, 255, 0.13), transparent 44%),
+    linear-gradient(180deg, #01050d 0%, #000208 74%);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] body {
+  background:
+    radial-gradient(circle at 50% 16%, rgba(255, 59, 92, 0.22), transparent 48%),
+    radial-gradient(circle at 84% 80%, rgba(255, 159, 67, 0.1), transparent 44%),
+    linear-gradient(180deg, #100207 0%, #040105 76%);
+}
+
+/* Holographic scanline veil: fixed, decorative and never interactive. */
+html[data-ui-theme="jarvis"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(103, 232, 255, 0.035) 0 1px, transparent 1px 4px);
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+
+html[data-ui-theme="jarvis"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 0 0 180px rgba(0, 0, 0, 0.72);
+}
+
+/* Header / identity ------------------------------------------------------- */
+html[data-ui-theme="jarvis"] header {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--j-line);
+  border-radius: 14px;
+  background: linear-gradient(100deg, rgba(5, 18, 34, 0.94), rgba(2, 7, 16, 0.82));
+  box-shadow: 0 0 0 1px rgba(103, 232, 255, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 14px 42px rgba(0, 0, 0, 0.5);
+}
+
+html[data-ui-theme="jarvis"] header::before,
+html[data-ui-theme="jarvis"] header::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  border-color: var(--j-accent);
+  opacity: 0.85;
+}
+
+html[data-ui-theme="jarvis"] header::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+}
+
+html[data-ui-theme="jarvis"] header::after {
+  right: -1px;
+  bottom: -1px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+}
+
+html[data-ui-theme="jarvis"] .brand-cluster {
+  min-width: 0;
+}
+
+html[data-ui-theme="jarvis"] .mode-beacon {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--j-accent);
+  box-shadow: 0 0 14px var(--j-accent), 0 0 30px var(--j-accent);
+  animation: jarvisBeacon 3.2s ease-in-out infinite;
+}
+
+html[data-ui-theme="jarvis"] #identity {
+  color: var(--j-cyan);
+  font: 700 17px ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: 0.32em;
+  text-shadow: 0 0 16px rgba(103, 232, 255, 0.72);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #identity {
+  color: #ff526b;
+  text-shadow: 0 0 18px rgba(255, 59, 92, 0.75);
+}
+
+html[data-ui-theme="jarvis"] #clock {
+  color: var(--j-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-ui-theme="jarvis"] #modeToggle,
+html[data-ui-theme="jarvis"] .hud-mini-btn,
+html[data-ui-theme="jarvis"] .theme-toggle {
+  padding: 6px 10px;
+  border: 1px solid var(--j-line);
+  border-radius: 6px;
+  background: rgba(6, 20, 38, 0.84);
+  color: var(--j-cyan);
+  font: 700 10px ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 14px rgba(103, 232, 255, 0.08);
+  transition: border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+
+html[data-ui-theme="jarvis"] .theme-toggle {
+  border-color: rgba(138, 108, 255, 0.42);
+  color: #b7a6ff;
+}
+
+html[data-ui-theme="jarvis"] #modeToggle:hover,
+html[data-ui-theme="jarvis"] .hud-mini-btn:hover {
+  border-color: var(--j-accent);
+  color: var(--j-text);
+  box-shadow: 0 0 16px var(--j-glow), inset 0 0 14px var(--j-glow);
+}
+
+/* Status strips ----------------------------------------------------------- */
+html[data-ui-theme="jarvis"] #hudStatusBar {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--j-line-soft);
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(4, 14, 28, 0.86), rgba(2, 8, 18, 0.74));
+  box-shadow: inset 0 0 22px rgba(47, 109, 255, 0.07);
+}
+
+html[data-ui-theme="jarvis"] .hud-pill {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 5px;
+  background: rgba(3, 12, 24, 0.82);
+  color: var(--j-dim);
+  font: 600 10px ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-ui-theme="jarvis"] .hud-live-pill {
+  border-color: var(--j-line);
+  color: var(--j-cyan);
+  box-shadow: inset 0 0 16px rgba(103, 232, 255, 0.12);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .hud-live-pill {
+  color: #ff7d90;
+  box-shadow: inset 0 0 16px rgba(255, 59, 92, 0.16);
+}
+
+html[data-ui-theme="jarvis"] .emergency-banner,
+html[data-ui-theme="jarvis"] .mount-error-banner {
+  margin-top: 8px;
+  border: 1px solid rgba(255, 59, 92, 0.55);
+  border-radius: 8px;
+  background: rgba(42, 3, 12, 0.94);
+  color: #ff9bad;
+  font: 700 11px ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  box-shadow: 0 0 26px rgba(255, 59, 92, 0.22);
+}
+
+/* Spatial shell ----------------------------------------------------------- */
+html[data-ui-theme="jarvis"] .oracle-core-aura {
+  width: min(76vw, 620px);
+  height: min(76vw, 620px);
+  background: radial-gradient(circle, var(--j-glow) 0%, transparent 68%);
+  filter: blur(28px);
+}
+
+html[data-ui-theme="jarvis"] .oracle-core-canvas {
+  opacity: 0.66;
+}
+
+html[data-ui-theme="jarvis"] .oracle-workspace-frame {
+  gap: 10px;
+}
+
+html[data-ui-theme="jarvis"] .oracle-nav-rail,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .oracle-nav-rail {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(5, 18, 34, 0.9), rgba(1, 6, 14, 0.84));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 0 34px rgba(47, 109, 255, 0.07);
+}
+
+html[data-ui-theme="jarvis"] .oracle-rail-toggle,
+html[data-ui-theme="jarvis"] .oracle-rail-item {
+  border-radius: 8px;
+  color: var(--j-dim);
+  font: 700 11px ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-ui-theme="jarvis"] .oracle-rail-item.is-active,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .oracle-rail-item.is-active {
+  border-color: var(--j-line);
+  background: linear-gradient(90deg, var(--j-glow), transparent 85%);
+  color: var(--j-accent);
+  box-shadow: inset 2px 0 0 var(--j-accent), 0 0 18px var(--j-glow);
+}
+
+html[data-ui-theme="jarvis"] .oracle-rail-footer {
+  border-top-color: var(--j-line-soft);
+}
+
+html[data-ui-theme="jarvis"] .chat-pane,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane {
+  border: 1px solid var(--j-line);
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(5, 17, 32, 0.9), rgba(1, 5, 13, 0.94));
+  box-shadow: 0 0 0 1px rgba(103, 232, 255, 0.05), 0 24px 72px rgba(0, 0, 0, 0.6), inset 0 0 70px rgba(47, 109, 255, 0.06);
+}
+
+html[data-ui-theme="jarvis"] .stage,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .stage {
+  border: 0;
+  border-top: 1px solid var(--j-line-soft);
+  background:
+    radial-gradient(ellipse at 50% 72%, rgba(47, 109, 255, 0.16), transparent 62%),
+    linear-gradient(120deg, rgba(5, 16, 30, 0.6), rgba(1, 5, 12, 0.6));
+}
+
+/* Reactor core ------------------------------------------------------------ */
+html[data-ui-theme="jarvis"] #mic {
+  filter: drop-shadow(0 0 20px var(--j-glow));
+}
+
+html[data-ui-theme="jarvis"] #mic::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 1px dashed var(--j-line);
+  pointer-events: none;
+}
+
+html[data-ui-theme="jarvis"] #mic::after {
+  content: "";
+  position: absolute;
+  inset: -24px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(from 0deg,
+    transparent 0 76deg, var(--j-accent) 78deg 82deg, transparent 84deg 166deg,
+    var(--j-violet) 168deg 172deg, transparent 174deg 256deg, var(--j-cyan) 258deg 262deg, transparent 264deg);
+  -webkit-mask: radial-gradient(transparent 62%, #000 64%);
+  mask: radial-gradient(transparent 62%, #000 64%);
+  animation: jarvisOrbit 30s linear infinite;
+}
+
+html[data-ui-theme="jarvis"] #mic i:first-child {
+  border: 2px solid var(--j-line-soft);
+  border-top-color: var(--j-accent);
+  border-right-color: transparent;
+  box-shadow: 0 0 18px var(--j-glow), inset 0 0 16px var(--j-glow);
+}
+
+html[data-ui-theme="jarvis"] #mic i:nth-child(2) {
+  border: 3px solid transparent;
+  border-top-color: var(--j-blue);
+  border-bottom-color: var(--j-violet);
+  box-shadow: 0 0 22px rgba(47, 109, 255, 0.34);
+}
+
+html[data-ui-theme="jarvis"] #mic i:nth-child(3) {
+  background: radial-gradient(circle, #f2fdff 0%, var(--j-cyan) 24%, rgba(47, 109, 255, 0.85) 52%, transparent 74%);
+  box-shadow: 0 0 34px var(--j-cyan), 0 0 72px rgba(47, 109, 255, 0.55), inset 0 0 20px #ffffff;
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #mic i:nth-child(3) {
+  background: radial-gradient(circle, #fff3f4 0%, #ff526b 26%, rgba(155, 15, 44, 0.9) 54%, transparent 74%);
+  box-shadow: 0 0 34px #ff526b, 0 0 72px rgba(255, 59, 92, 0.55), inset 0 0 20px #ffffff;
+}
+
+html[data-ui-theme="jarvis"] #mic[data-state="listening"] {
+  filter: drop-shadow(0 0 32px var(--j-glow));
+}
+
+html[data-ui-theme="jarvis"] #mic[data-state="thinking"] i:nth-child(2) {
+  border-top-color: var(--j-violet);
+  border-bottom-color: var(--j-cyan);
+}
+
+html[data-ui-theme="jarvis"] #mic[data-state="speaking"] {
+  filter: drop-shadow(0 0 36px rgba(46, 230, 200, 0.42));
+}
+
+html[data-ui-theme="jarvis"] #mic[data-state="executing"] i:first-child {
+  border-color: var(--j-teal);
+}
+
+html.hud-compact[data-ui-theme="jarvis"] #mic::before { inset: -5px; }
+html.hud-compact[data-ui-theme="jarvis"] #mic::after { inset: -10px; }
+
+@keyframes jarvisOrbit { to { transform: rotate(360deg); } }
+@keyframes jarvisBeacon { 50% { opacity: 0.45; box-shadow: 0 0 6px var(--j-accent); } }
+
+/* Status text, voice controls and chips ---------------------------------- */
+html[data-ui-theme="jarvis"] #status {
+  color: var(--j-cyan);
+  font: 700 11px ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 0 12px rgba(103, 232, 255, 0.4);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #status {
+  color: #ff8294;
+}
+
+html[data-ui-theme="jarvis"] label {
+  color: var(--j-dim);
+}
+
+html[data-ui-theme="jarvis"] .voice-settings,
+html[data-ui-theme="jarvis"] .wake-phrase-settings {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 10px;
+  background: rgba(3, 11, 22, 0.76);
+}
+
+html[data-ui-theme="jarvis"] .voice-settings legend,
+html[data-ui-theme="jarvis"] .wake-phrase-settings legend {
+  color: #b7a6ff;
+  font: 700 10px ui-monospace, monospace;
+  letter-spacing: 0.18em;
+}
+
+html[data-ui-theme="jarvis"] .voice-settings select,
+html[data-ui-theme="jarvis"] .voice-settings input[type="text"],
+html[data-ui-theme="jarvis"] .wake-phrase-settings input[type="text"],
+html[data-ui-theme="jarvis"] .voice-settings input[type="range"] {
+  accent-color: var(--j-cyan);
+}
+
+html[data-ui-theme="jarvis"] .voice-preview {
+  border: 1px solid var(--j-line);
+  border-radius: 12px;
+  background: rgba(4, 16, 32, 0.94);
+  box-shadow: 0 0 30px var(--j-glow);
+}
+
+html[data-ui-theme="jarvis"] .voice-preview h2 {
+  color: var(--j-cyan);
+  font: 700 12px ui-monospace, monospace;
+  letter-spacing: 0.18em;
+}
+
+html[data-ui-theme="jarvis"] #chips {
+  padding-bottom: 6px;
+}
+
+html[data-ui-theme="jarvis"] #chips button {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 999px;
+  background: rgba(5, 16, 30, 0.82);
+  color: var(--j-dim);
+  font: 700 10px ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html[data-ui-theme="jarvis"] #chips button:hover,
+html[data-ui-theme="jarvis"] #chips button:focus-visible {
+  border-color: var(--j-accent);
+  color: var(--j-text);
+  box-shadow: 0 0 14px var(--j-glow);
+}
+
+/* Conversation surface ---------------------------------------------------- */
+html[data-ui-theme="jarvis"] #log {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 12px;
+  background: rgba(1, 6, 14, 0.55);
+  box-shadow: inset 0 0 44px rgba(47, 109, 255, 0.06);
+}
+
+html[data-ui-theme="jarvis"] .m,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .m {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 10px;
+  background: linear-gradient(140deg, rgba(8, 24, 44, 0.88), rgba(3, 10, 20, 0.86));
+  box-shadow: inset 2px 0 0 var(--j-line);
+}
+
+html[data-ui-theme="jarvis"] .m.me {
+  border-color: var(--j-line);
+  box-shadow: inset -2px 0 0 var(--j-accent), 0 0 18px var(--j-glow);
+}
+
+html[data-ui-theme="jarvis"] .msg-action-btn {
+  color: var(--j-dim);
+  font: 700 10px ui-monospace, monospace;
+  letter-spacing: 0.08em;
+}
+
+html[data-ui-theme="jarvis"] #f {
+  padding: 8px 10px;
+  border: 1px solid var(--j-line);
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(6, 22, 40, 0.94), rgba(2, 8, 18, 0.9));
+  box-shadow: inset 0 0 24px rgba(47, 109, 255, 0.1), 0 0 26px var(--j-glow);
+}
+
+html[data-ui-theme="jarvis"] #f .prompt-glyph {
+  color: var(--j-cyan);
+  font: 700 13px ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 12px var(--j-cyan);
+}
+
+html[data-ui-theme="jarvis"] #f input[type="text"] {
+  border: 0;
+  background: transparent;
+  color: var(--j-text);
+  font: 500 14px ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+
+html[data-ui-theme="jarvis"] #f input[type="text"]:focus {
+  outline: none;
+}
+
+html[data-ui-theme="jarvis"] #f .btn {
+  border: 1px solid rgba(103, 232, 255, 0.7);
+  border-radius: 8px;
+  background: linear-gradient(120deg, var(--j-cyan), var(--j-blue));
+  color: #001018;
+  font: 700 12px ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  box-shadow: 0 0 18px rgba(103, 232, 255, 0.38);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #f .btn {
+  border-color: rgba(255, 110, 130, 0.7);
+  border-radius: 3px;
+  background: linear-gradient(120deg, #ff526b, #9b0f2c);
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(255, 59, 92, 0.42);
+}
+
+html[data-ui-theme="jarvis"] .btn-stop {
+  border: 1px solid rgba(255, 59, 92, 0.5);
+  border-radius: 6px;
+  background: rgba(42, 3, 12, 0.86);
+  color: #ff9bad;
+}
+
+/* Drawer and workspace panels --------------------------------------------- */
+html[data-ui-theme="jarvis"] #dashboardDrawer {
+  border: 1px solid var(--j-line);
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(4, 15, 30, 0.97), rgba(1, 5, 12, 0.97));
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72), inset 0 0 70px rgba(47, 109, 255, 0.07);
+}
+
+html[data-ui-theme="jarvis"] .telemetry-controls,
+html[data-ui-theme="jarvis"] .study-inline-form,
+html[data-ui-theme="jarvis"] .oracle-live-card,
+html[data-ui-theme="jarvis"] .memory-dashboard {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 10px;
+  background: linear-gradient(150deg, rgba(6, 20, 38, 0.82), rgba(2, 8, 18, 0.8));
+}
+
+html[data-ui-theme="jarvis"] .drawer-action,
+html[data-ui-theme="jarvis"] .telemetry-action {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 6px;
+  background: rgba(6, 20, 38, 0.86);
+  color: var(--j-cyan);
+  font: 700 10px ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-ui-theme="jarvis"] .drawer-action:hover,
+html[data-ui-theme="jarvis"] .telemetry-action:hover {
+  border-color: var(--j-accent);
+  color: var(--j-text);
+  box-shadow: 0 0 14px var(--j-glow);
+}
+
+html[data-ui-theme="jarvis"] .drawer-action-danger {
+  border-color: rgba(255, 59, 92, 0.4);
+  color: #ff8095;
+}
+
+html[data-ui-theme="jarvis"] .ui-field,
+html[data-ui-theme="jarvis"] .memory-search,
+html[data-ui-theme="jarvis"] .windows-path-input,
+html[data-ui-theme="jarvis"] .windows-token-input,
+html[data-ui-theme="jarvis"] .telemetry-diagnostics {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 6px;
+  background: rgba(2, 9, 18, 0.9);
+  color: var(--j-text);
+}
+
+html[data-ui-theme="jarvis"] .study-row,
+html[data-ui-theme="jarvis"] .oracle-live-item,
+html[data-ui-theme="jarvis"] .memory-item {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 8px;
+  background: rgba(5, 17, 32, 0.72);
+}
+
+html[data-ui-theme="jarvis"] .study-row.is-selected {
+  border-color: var(--j-line);
+  background: var(--j-glow);
+}
+
+html[data-ui-theme="jarvis"] .study-status-msg,
+html[data-ui-theme="jarvis"] .oracle-live-meta,
+html[data-ui-theme="jarvis"] .telemetry-note,
+html[data-ui-theme="jarvis"] .memory-summary {
+  color: var(--j-dim);
+}
+
+html[data-ui-theme="jarvis"] .oracle-live-card h3,
+html[data-ui-theme="jarvis"] .oracle-live-card h4,
+html[data-ui-theme="jarvis"] .memory-dashboard-heading {
+  color: var(--j-cyan);
+  font: 700 11px ui-monospace, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+html[data-ui-theme="jarvis"] .universe-canvas {
+  border: 1px solid var(--j-line);
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 50%, rgba(12, 36, 66, 0.94), rgba(1, 4, 10, 0.97));
+  box-shadow: inset 0 0 46px rgba(103, 232, 255, 0.09);
+}
+
+html[data-ui-theme="jarvis"] .oracle-context-bar {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 10px;
+  background: rgba(3, 12, 24, 0.82);
+  box-shadow: inset 0 0 18px rgba(103, 232, 255, 0.07);
+}
+
+html[data-ui-theme="jarvis"] .oracle-context-label {
+  color: var(--j-violet);
+}
+
+html[data-ui-theme="jarvis"] .oracle-context-btn {
+  border: 1px solid var(--j-line-soft);
+  border-radius: 999px;
+  background: rgba(6, 20, 38, 0.8);
+  color: var(--j-dim);
+  font: 700 10px ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html[data-ui-theme="jarvis"] .oracle-context-btn.is-active,
+html[data-ui-theme="jarvis"] .oracle-context-btn:hover {
+  border-color: var(--j-line);
+  color: var(--j-cyan);
+  box-shadow: 0 0 14px var(--j-glow);
+}
+
+html[data-ui-theme="jarvis"] dialog {
+  border: 1px solid var(--j-line);
+  border-radius: 12px;
+  background: rgba(4, 14, 28, 0.97);
+  color: var(--j-text);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7), 0 0 30px var(--j-glow);
+}
+
+html[data-ui-theme="jarvis"] :focus-visible {
+  outline: 2px solid var(--j-accent);
+  outline-offset: 2px;
+}
+
+/* Preserve the existing 360/390/414px zero-overflow contract. */
+@media (max-width: 859px) {
+  html[data-ui-theme="jarvis"] header,
+  html[data-ui-theme="jarvis"] #dashboardDrawer { border-radius: 10px; }
+
+  html[data-ui-theme="jarvis"] .chat-pane { border-radius: 12px; }
+}
+
+@media (max-width: 650px) {
+  html[data-ui-theme="jarvis"] body::before { opacity: 0.24; }
+
+  /* The HUD chrome must not eat the short-screen conversation area: these
+     cancel the desktop-only spacing above so #log stays visible at 360px. */
+  html[data-ui-theme="jarvis"] header,
+  html[data-ui-theme="jarvis"] #hudStatusBar { margin-top: 0; }
+
+  html[data-ui-theme="jarvis"] header { padding: 6px 9px; }
+
+  html[data-ui-theme="jarvis"] #hudStatusBar { padding: 4px 7px; }
+
+  html[data-ui-theme="jarvis"] #chips { padding-bottom: 2px; }
+
+  /* Keep the conversation area visible above the sticky composer even when
+     the log is empty (the base shell lets #log shrink to its padding). */
+  html[data-ui-theme="jarvis"] #log { min-height: 110px; }
+
+  html[data-ui-theme="jarvis"] #f { padding: 4px 8px; }
+
+  html[data-ui-theme="jarvis"] .hud-pill { font-size: 9px; }
+
+  html[data-ui-theme="jarvis"] #mic::after { inset: -10px; }
+
+  html[data-ui-theme="jarvis"] #modeToggle,
+  html[data-ui-theme="jarvis"] .hud-mini-btn,
+  html[data-ui-theme="jarvis"] .theme-toggle { padding: 5px 7px; font-size: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui-theme="jarvis"] .mode-beacon,
+  html[data-ui-theme="jarvis"] #mic::after { animation: none !important; }
+}
+
+html.low-power-ui[data-ui-theme="jarvis"] body::before { opacity: 0.2; }
