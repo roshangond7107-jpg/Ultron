@@ -60,6 +60,16 @@ try {
   assert.notEqual(ultronStyle.identityColor, oracleStyle.identityColor, "ULTRON identity color must differ from ORACLE");
   assert.notEqual(ultronStyle.msgBtnRadius, oracleStyle.msgBtnRadius, "ULTRON button geometry must differ from ORACLE");
 
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "jarvis", "Jarvis HUD must be the default skin");
+  assert.match(await page.locator("#themeToggle").textContent(), /JARVIS/);
+  await page.locator("#themeToggle").click();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "classic", "theme button must switch to the classic skin");
+  assert.match(await page.locator("#themeToggle").textContent(), /CLASSIC/);
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "classic", "chosen skin must survive a reload");
+  await page.locator("#themeToggle").click();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "jarvis", "theme button must restore the Jarvis HUD");
+
   await page.locator("#compactStageToggle").click();
   const compactMetrics = await page.evaluate(() => ({
     micWidth: document.querySelector("#mic").getBoundingClientRect().width,
