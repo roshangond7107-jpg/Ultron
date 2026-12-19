@@ -13,6 +13,7 @@ import { mountMemoryDashboard } from "../ui/memory-dashboard.js";
 import { createConversationEngine } from "../ai/conversation-engine.js";
 import { createAdaptiveConversationContext } from "../ai/conversation-context.js";
 import { classifyRequestRoute, createResourceScheduler } from "../ai/local-router.js";
+import { createProactiveScheduler } from "./proactive-scheduler.js";
 import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
 import { createTaskManager } from "../agents/task-manager.js";
 import { createTaskJournal } from "../agents/task-journal.js";
@@ -48,6 +49,13 @@ const ai = createConversationEngine({ getProfile: () => getIdentityProfile(runti
 const conversationContext = createAdaptiveConversationContext();
 const resourceScheduler = createResourceScheduler({
   isHidden: () => typeof document !== "undefined" && document.hidden === true
+});
+const proactiveScheduler = createProactiveScheduler({
+  isOnline: () => offlineGate.isOnline(),
+  isLocked: () => !sessions.isActive(runtimeSession) || emergencyLock.isLocked(),
+  onAudit: event => {
+    try { auditLog.record?.(event); } catch {}
+  }
 });
 const providerRouter = createProviderRouter();
 const providerConsent = createProviderConsentStore();
@@ -206,6 +214,7 @@ const runtime = Object.freeze({
     windowsConnected: windowsAgent.status().connected
   }),
   scheduler: resourceScheduler,
+  proactive: proactiveScheduler,
   ai: Object.freeze({
     ask: (input, options = {}) => {
       if (!sessions.isActive(runtimeSession)) {

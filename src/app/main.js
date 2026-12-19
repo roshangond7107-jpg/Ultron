@@ -605,6 +605,33 @@ Pending reminders: ${e.length}.`);
     const e = store.get('events'); return say(e.length ? numbered(e.map(x => `${x.msg} (${clockText(new Date(x.at))}${x.daily ? ', daily' : ''})`)) : 'Nothing is pending.');
   }
   if (/^(cancel|clear)( all)?( my)? (reminders|alarms|timers)$/.test(l)) return confirmThen('Cancel all reminders, alarms and timers?', () => { store.set('events', []); say('Cancelled.'); });
+  if (l === 'enable proactive notifications') {
+    const st = assistantRuntime?.proactive?.setOptIn?.(true);
+    return say(st ? 'Proactive notifications and schedules enabled (opt-in active).' : 'Proactive scheduler is unavailable.');
+  }
+  if (l === 'pause proactive notifications') {
+    assistantRuntime?.proactive?.pauseAll?.();
+    return say('Proactive schedules paused.');
+  }
+  if (l === 'resume proactive notifications') {
+    assistantRuntime?.proactive?.resumeAll?.();
+    return say('Proactive schedules resumed.');
+  }
+  if (l === 'revoke proactive schedules') {
+    const res = assistantRuntime?.proactive?.revokeAll?.();
+    return say(`Revoked ${res?.removed ?? 0} proactive schedule(s) and disabled opt-in.`);
+  }
+  if (l === 'my proactive schedules') {
+    const st = assistantRuntime?.proactive?.status?.();
+    if (!st) return say('Proactive scheduler is unavailable.');
+    return say(`Proactive opt-in: ${st.optIn ? 'ON' : 'OFF'}${st.pausedAll ? ' (paused)' : ''}. Active schedules: ${st.active}/${st.total}.`);
+  }
+  if ((m = c.match(/^schedule research (.+?) every (\d+) (minutes?|hours?)$/i))) {
+    const intervalMs = Number(m[2]) * unitMs(m[3].toLowerCase());
+    const added = assistantRuntime?.proactive?.addSchedule?.({ kind: 'research', title: m[1].trim(), intervalMs });
+    if (!added?.ok) return say(added?.message || 'Could not add proactive schedule.');
+    return say(`Scheduled opt-in research for "${added.schedule.title}" every ${m[2]} ${m[3]}.`);
+  }
   if (l === 'start stopwatch'){ watch = Date.now(); return say('Stopwatch started.'); }
   if (l === 'stop stopwatch'){
     if (!watch) return say('The stopwatch is not running.');

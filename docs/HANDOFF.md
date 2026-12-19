@@ -13,13 +13,13 @@
 
 ## 2026-12-19 — Jarvis HUD default skin (branch `agent/ui-jarvis-hud`, not merged)
 
-- Branch is based on `origin/main` at `22c38a4` (PR #278). It is an isolated UI-skin task; nothing is merged and no behavior or user data is changed.
+- Branch started at `origin/main` `22c38a4` (PR #278) and merged the newer `origin/main` `16035aa` (PR #279, W-031 proactive scheduler); the only conflict was the `sw.js` precache list, resolved as a union of both additions. It is an isolated UI-skin task; nothing is merged and no behavior or user data is changed.
 - Added `src/ui/jarvis-hud.css`: near-black holographic HUD with cyan/violet reactor rings, scanline veil, clipped status strips, glowing command bar and matching glass cards across the nav rail, chat, drawer, Study Hub, memory, Windows, approval and Neural Universe panels. Scope is `html[data-ui-theme="jarvis"]`; `html[data-ui-theme="classic"]` keeps the prior look. ULTRON keeps its red/amber accent and geometry inside the Jarvis skin.
 - Added `src/ui/theme-controller.js`: `#themeToggle` in the header, persisted `oracle-ui-theme` preference, safe fallback for blocked storage, and an `oracle:theme-change` event. An early inline script in `index.html` applies the saved skin before styles load; ORACLE/ULTRON mode and bilingual voice are untouched.
-- `index.html` loads the new stylesheet last and precaches the new CSS/JS in `sw.js`; service-worker cache is `oracle-df604cb730dd`.
-- Behavior evidence: `tests/theme-controller.test.mjs` (4 behavior tests: default/toggle, persistence and invalid/blocked storage, mode independence, click + subscriber cleanup). `npm.cmd test` **618/618**, `npm.cmd run sw:cache:check` pass, `npm.cmd run pwa:check` **17/17**.
+- `index.html` loads the new stylesheet last and precaches the new CSS/JS in `sw.js`; after merging latest main the service-worker cache is `oracle-08bf132be7f8` (includes the W-031 scheduler module).
+- Behavior evidence: `tests/theme-controller.test.mjs` (4 behavior tests: default/toggle, persistence and invalid/blocked storage, mode independence, click + subscriber cleanup). After merging latest main: `npm.cmd test` **620/620**, `npm.cmd run sw:cache:check` pass (`oracle-08bf132be7f8`), `npm.cmd run pwa:check` **17/17**.
 - Browser check against the local server: default `jarvis`, classic toggle and reload persistence, toggle back, ULTRON mode retained the Jarvis skin with red accent, no console errors.
-- `tests/e2e/smoke.mjs` now asserts the default skin and reload persistence. CI for this branch has not run yet; do not merge until it passes.
+- `tests/e2e/smoke.mjs` now asserts the default skin and reload persistence. PR #280 is open for CI; do not merge until required checks and Playwright smoke pass.
 
 ---
 
