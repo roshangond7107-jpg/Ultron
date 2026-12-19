@@ -644,6 +644,10 @@ html[data-ui-theme="jarvis"] :focus-visible {
 
   html[data-ui-theme="jarvis"] #chips { padding-bottom: 2px; }
 
+  /* Keep the conversation area visible above the sticky composer even when
+     the log is empty (the base shell lets #log shrink to its padding). */
+  html[data-ui-theme="jarvis"] #log { min-height: 110px; }
+
   html[data-ui-theme="jarvis"] #f { padding: 4px 8px; }
 
   html[data-ui-theme="jarvis"] .hud-pill { font-size: 9px; }
