@@ -1,6 +1,18 @@
-# Current verified baseline — 2026-12-18 (after PR #275)
+# Current verified baseline — 2026-12-19 (after PR #280)
 
-This checkpoint supersedes the 2026-12-17, 2026-12-08, 2026-12-07, 2026-12-06 and 2026-12-05 checkpoints below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
+This checkpoint supersedes the 2026-12-18 and older notes below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
+
+- Verified `main`: `35292f790ac3c3630ab930b36a1d7345299d7213` (PR #280 squash-merge, `feat(ui): Jarvis holographic HUD as default skin with classic fallback`; PR head `c1b6b7c`), on top of `16035aa` (PR #279, W-031 proactive scheduler) and `22c38a4` (PR #278 cinematic neural core). PR #280 passed `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)` and `windows-startup`.
+- New in `main`: Jarvis-style holographic HUD default shell (`src/ui/jarvis-hud.css`) covering header/HUD status, reactor core, chat, drawer, Study Hub, Windows, approval, memory and Neural Universe panels; persisted `oracle-ui-theme` toggle (`src/ui/theme-controller.js`) with the prior look available as `classic`. ORACLE/ULTRON dual identity, English/Hindi/Hinglish voice, Study Hub data and every existing feature remain intact.
+- Local verification: `npm.cmd test` **620/620**, `npm.cmd run sw:cache:check` `oracle-d1bdef687fe5`, `npm.cmd run pwa:check` 17/17, browser check of default/persisted/classic/ULTRON skin states with no console errors.
+- Open PRs: 4 own (#274, #272, #269, #254) plus 2 Dependabot (#245, #246). Closed-unmerged branches await the owner's approved inventory before deletion. No `LICENSE` file. Rotate the local Windows helper pairing token.
+- Next: Windows local speech/wake pipeline (`W-003`–`W-006`); browser session automation & web research (`W-018`–`W-022`); auth/encryption owner decision (`A-006`, `A-009`).
+
+---
+
+# Historical verified baseline — 2026-12-18 (after PR #275)
+
+Superseded by the 2026-12-19 block above; retained for history.
 
 - Verified `main`: `882647031a56a78efc410644a4659e145c0aa75e` ("feat(ui): complete Project ORACLE Spatial Living Intelligence redesign", PR #275), sitting on `45d931f` (PR #273, `W-034`/`W-035`/`W-038`), `dca02c8` (PR #271, `W-029`/`W-030`/`W-036`), `e18931c` (PR #270, `W-025`/`W-026`), `0d2960d` (PR #268, docs refresh to `d7f676e`), and `d7f676e` (PR #266, `W-016`). PRs #266–#275 passed required CI workflows (`agent-windows` where triggered, `chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, `windows-startup`).
 - Local verification on 2026-12-18: `npm.cmd test` **610/610**, `sw:cache:check` `oracle-f71cce3dcdcc`, `pwa:check` 17/17.
