@@ -220,9 +220,9 @@ function mountExisting() {
   }
   const clearChat = $("ultron-history-clear");
   if (clearChat && !$("memoryMount").contains(clearChat)) $("memoryMount").append(clearChat);
-  renderLiveSnapshot();
 }
 
+let lastSnapshotSignature = "";
 function renderLiveSnapshot() {
   const host = $("oracleLiveSnapshot");
   if (!host) return;
@@ -237,6 +237,9 @@ function renderLiveSnapshot() {
   } catch {}
   const facts = window.ULTRON?.memory?.facts?.() || [];
   const projects = window.ULTRON?.memory?.projects?.() || [];
+  const sig = JSON.stringify({ t: tasks.slice(0, 3), e: events.slice(0, 2), n: notes.length, f: facts.length, p: projects.length });
+  if (sig === lastSnapshotSignature && host.children.length > 0) return;
+  lastSnapshotSignature = sig;
 
   host.innerHTML = "";
   const upcomingCard = document.createElement("div");
@@ -280,6 +283,9 @@ function renderLiveSnapshot() {
 }
 new MutationObserver(mountExisting).observe(document.body, { childList: true, subtree: true });
 mountExisting();
+renderLiveSnapshot();
+window.addEventListener("oracle:task-update", renderLiveSnapshot);
+window.addEventListener("storage", renderLiveSnapshot);
 
 const prefsKey = "oracle_reply_preferences";
 let prefs = { humour: "off", responseLength: "balanced" };
