@@ -4,6 +4,7 @@ All notable pull requests merged into `main` are recorded here automatically.
 
 ## Merged Pull Requests
 
+- 2026-12-19 — feat(ui): Jarvis holographic HUD as default skin with classic fallback (#280, commit `35292f7`)
 - 2026-12-18 — feat(ui): complete Project ORACLE Spatial Living Intelligence redesign (#275, commit `8826470`)
 - 2026-12-17 — feat(ai): W-034/W-035 local intent router, scheduler & W-038 offline capability matrix (#273, commit `45d931f`)
 - 2026-12-17 — feat(security): W-029/W-030/W-036 autonomy profiles, standing permissions & 6-sensor indicators (#271, commit `dca02c8`)
