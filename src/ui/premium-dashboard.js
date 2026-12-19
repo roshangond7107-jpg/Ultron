@@ -45,7 +45,7 @@ drawer.innerHTML =
     '<button class="drawer-tab" id="workspace-tab-diagnostics" role="tab" data-tab="diagnostics" aria-controls="workspace-panel-diagnostics" aria-selected="false" tabindex="-1">Diagnostics</button>' +
     '<button class="drawer-tab" id="workspace-tab-privacy" role="tab" data-tab="privacy" aria-controls="workspace-panel-privacy" aria-selected="false" tabindex="-1">Privacy</button>' +
   '</div>' +
-  '<section class="drawer-section active" id="workspace-panel-systems" role="tabpanel" aria-labelledby="workspace-tab-systems" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device, AI provider consent, Windows helper and approval centre. No external AI runs without opt-in.</p><div id="systemsMount"></div></div></section>' +
+  '<section class="drawer-section active" id="workspace-panel-systems" role="tabpanel" aria-labelledby="workspace-tab-systems" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device, AI provider consent, Windows helper and approval centre. No external AI runs without opt-in.</p><div id="oracleLiveSnapshot"></div><div id="systemsMount"></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-study" role="tabpanel" aria-labelledby="workspace-tab-study" data-section="study" hidden><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: tasks, focus timer, flashcards, notes, lessons, timetable and PDF reader.</p><div id="studyMount"></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-memory" role="tabpanel" aria-labelledby="workspace-tab-memory" data-section="memory" hidden><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section>' +
   '<section class="drawer-section" id="workspace-panel-universe" role="tabpanel" aria-labelledby="workspace-tab-universe" data-section="universe" hidden><div class="drawer-card"><h3>NEURAL UNIVERSE</h3><p>Real connections across your local notes, tasks, exams, lessons and saved documents.</p><div id="universeMount"></div></div></section>' +
@@ -220,6 +220,63 @@ function mountExisting() {
   }
   const clearChat = $("ultron-history-clear");
   if (clearChat && !$("memoryMount").contains(clearChat)) $("memoryMount").append(clearChat);
+  renderLiveSnapshot();
+}
+
+function renderLiveSnapshot() {
+  const host = $("oracleLiveSnapshot");
+  if (!host) return;
+  let tasks = [];
+  let events = [];
+  let notes = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem("oracle") || "{}");
+    if (Array.isArray(raw.tasks)) tasks = raw.tasks;
+    if (Array.isArray(raw.events)) events = raw.events;
+    if (Array.isArray(raw.notes)) notes = raw.notes;
+  } catch {}
+  const facts = window.ULTRON?.memory?.facts?.() || [];
+  const projects = window.ULTRON?.memory?.projects?.() || [];
+
+  host.innerHTML = "";
+  const upcomingCard = document.createElement("div");
+  upcomingCard.className = "oracle-live-card";
+  upcomingCard.innerHTML = `<div class="oracle-live-head"><span>Upcoming &amp; Tasks</span><span class="oracle-live-meta">${tasks.length} tasks · ${events.length} reminders</span></div>`;
+  const list = document.createElement("div");
+  list.className = "oracle-live-list";
+  const items = [
+    ...events.slice(0, 2).map(e => ({ label: String(e?.msg || "Reminder"), meta: e?.at ? new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Scheduled" })),
+    ...tasks.slice(0, 3).map(t => ({ label: String(t), meta: "Task" }))
+  ];
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "oracle-live-item";
+    empty.innerHTML = `<span>No pending tasks or reminders</span><span class="oracle-live-meta">Clear</span>`;
+    list.append(empty);
+  } else {
+    for (const item of items.slice(0, 4)) {
+      const row = document.createElement("div");
+      row.className = "oracle-live-item";
+      const label = document.createElement("span");
+      label.textContent = item.label.slice(0, 48);
+      const meta = document.createElement("span");
+      meta.className = "oracle-live-meta";
+      meta.textContent = item.meta;
+      row.append(label, meta);
+      list.append(row);
+    }
+  }
+  upcomingCard.append(list);
+
+  const knowledgeCard = document.createElement("div");
+  knowledgeCard.className = "oracle-live-card";
+  knowledgeCard.innerHTML =
+    `<div class="oracle-live-head"><span>Knowledge &amp; Memory</span><span class="oracle-live-meta">Local</span></div>` +
+    `<div class="oracle-live-list">` +
+      `<div class="oracle-live-item"><span>Saved Notes</span><span class="oracle-live-meta">${notes.length}</span></div>` +
+      `<div class="oracle-live-item"><span>Memory Facts &amp; Projects</span><span class="oracle-live-meta">${facts.length} · ${projects.length}</span></div>` +
+    `</div>`;
+  host.append(upcomingCard, knowledgeCard);
 }
 new MutationObserver(mountExisting).observe(document.body, { childList: true, subtree: true });
 mountExisting();

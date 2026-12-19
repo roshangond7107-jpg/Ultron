@@ -171,16 +171,51 @@ export function mountLivingIntelligenceCore({
 
     ctx.clearRect(0, 0, width, height);
 
-    // Mechanical reactor rings
+    // Volumetric core glow + subtle orbital podium halo
+    if (typeof ctx.createRadialGradient === "function") {
+      const auraGrad = ctx.createRadialGradient(cx, cy, radius * 0.12, cx, cy, radius * 1.95);
+      auraGrad.addColorStop(0, `rgba(${params.palette.core}, 0.28)`);
+      auraGrad.addColorStop(0.42, `rgba(${params.palette.primary}, 0.14)`);
+      auraGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.beginPath();
+      ctx.fillStyle = auraGrad;
+      ctx.arc(cx, cy, radius * 1.95, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (typeof ctx.ellipse === "function") {
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(${params.palette.primary}, 0.22)`;
+      ctx.lineWidth = 1.2;
+      ctx.ellipse(cx, cy + radius * 1.48, radius * 1.18, radius * 0.18, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Mechanical reactor rings (ORACLE precision rings vs ULTRON armored plates)
+    const ultronMode = params.mode === "ultron";
     for (let r = 0; r < params.ringCount; r++) {
       const ringRadius = radius * (1.12 + r * 0.16);
       const dir = r % 2 === 0 ? 1 : -1;
       const offset = angle * dir * (0.7 + r * 0.3);
-      ctx.beginPath();
-      ctx.strokeStyle = `rgba(${r % 2 === 0 ? params.palette.primary : params.palette.secondary}, ${0.22 - r * 0.04})`;
-      ctx.lineWidth = r === 0 ? 1.5 : 1;
-      ctx.arc(cx, cy, ringRadius, offset, offset + Math.PI * 1.42);
-      ctx.stroke();
+      if (ultronMode) {
+        const segments = 6 + r * 2;
+        const arcSpan = (Math.PI * 2) / segments;
+        for (let s = 0; s < segments; s++) {
+          const a0 = offset + s * arcSpan + 0.06;
+          const a1 = offset + (s + 1) * arcSpan - 0.08;
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(${s % 2 === 0 ? params.palette.primary : params.palette.secondary}, ${0.34 - r * 0.05})`;
+          ctx.lineWidth = r === 0 ? 3.2 : 2;
+          ctx.arc(cx, cy, ringRadius, a0, a1);
+          ctx.stroke();
+        }
+      } else {
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(${r % 2 === 0 ? params.palette.primary : params.palette.secondary}, ${0.24 - r * 0.04})`;
+        ctx.lineWidth = r === 0 ? 1.5 : 1;
+        ctx.arc(cx, cy, ringRadius, offset, offset + Math.PI * 1.42);
+        ctx.stroke();
+      }
     }
 
     // Audio / Voice state waveform halo when listening or speaking
@@ -236,6 +271,30 @@ export function mountLivingIntelligenceCore({
       ctx.fillStyle = `rgba(${params.palette.core}, ${node.alpha})`;
       ctx.arc(node.x, node.y, node.size, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Outward neural dendrites / circuit pathways
+    const dendriteCount = ultronMode ? 12 : 16;
+    for (let d = 0; d < dendriteCount; d++) {
+      const theta = (d / dendriteCount) * Math.PI * 2 + angle * 0.22;
+      const innerR = radius * 0.96;
+      const outerR = radius * (1.58 + (d % 3) * 0.24);
+      const sx = cx + Math.cos(theta) * innerR;
+      const sy = cy + Math.sin(theta) * innerR * 0.92;
+      const ex = cx + Math.cos(theta + Math.sin(nowMs * 0.0012 + d) * 0.12) * outerR;
+      const ey = cy + Math.sin(theta + Math.cos(nowMs * 0.0012 + d) * 0.12) * outerR * 0.88;
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(${params.palette.primary}, ${0.18 * params.pathwayDensity})`;
+      ctx.lineWidth = ultronMode ? 1.1 : 0.75;
+      ctx.moveTo(sx, sy);
+      if (!ultronMode && typeof ctx.quadraticCurveTo === "function") {
+        const mx = (sx + ex) * 0.5 + Math.cos(theta + 1.2) * (radius * 0.18);
+        const my = (sy + ey) * 0.5 + Math.sin(theta + 1.2) * (radius * 0.18);
+        ctx.quadraticCurveTo(mx, my, ex, ey);
+      } else {
+        ctx.lineTo(ex, ey);
+      }
+      ctx.stroke();
     }
 
     // Outer ambient particle field
