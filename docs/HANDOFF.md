@@ -1,9 +1,9 @@
-# RESUME HERE — developer handover (2026-12-18)
+# RESUME HERE — developer handover (2026-12-19)
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
 
-- **Verified `main`:** `882647031a56a78efc410644a4659e145c0aa75e` ("feat(ui): complete Project ORACLE Spatial Living Intelligence redesign", PR #275), sitting on `45d931f` (PR #273, `W-034`/`W-035`/`W-038` local intent router, scheduler & offline capability matrix), `dca02c8` (PR #271, `W-029`/`W-030`/`W-036` autonomy profiles & 6-sensor indicators), `e18931c` (PR #270, `W-025`/`W-026` personal & adaptive preference memory), `0d2960d` (PR #268, docs refresh to `d7f676e`), and `d7f676e` (PR #266, `W-016` local OCR screen context).
-- **Local baseline (2026-12-18):** `npm.cmd test` **610/610**; `sw:cache:check` `oracle-f71cce3dcdcc`; `pwa:check` 17/17.
+- **Verified `main`:** `35292f790ac3c3630ab930b36a1d7345299d7213` ("feat(ui): Jarvis holographic HUD as default skin with classic fallback", PR #280 squash-merge; PR head `c1b6b7c`), sitting on `16035aa` (PR #279, W-031 proactive scheduler), `22c38a4` (PR #278 cinematic neural core), and the earlier PR #275/#273/#271/#270/#268/#266 baseline. Jarvis HUD is the default skin; `oracle-ui-theme=classic` restores the prior look.
+- **Local baseline (2026-12-19):** `npm.cmd test` **620/620**; `sw:cache:check` `oracle-d1bdef687fe5`; `pwa:check` 17/17.
 - **Open PRs:** 6 open PRs (#274, #272, #269, #254, #246, #245). Approved merged refs `b/B-100-service-worker-cache-automation` and `phase-4-9/mega-build` were deleted on `origin`; remaining closed-unmerged refs await a fresh inventory audit.
 - **Next actions:** (1) Windows local speech/wake pipeline (`W-003`–`W-006`); (2) Windows browser session automation & web research (`W-018`–`W-022`); (3) owner decision before altering auth/encryption defaults (`A-006` per-install API token, `A-009` encryption at rest).
 - **Owner decisions:** `A-006`/`A-009` auth/encryption defaults, open PRs (#274, #272, #269, #254, #245, #246) merge/close, branch-deletion approval for closed-unmerged refs, live-provider credentials (paid use needs approval), local Windows helper token rotation, license choice.
@@ -11,15 +11,15 @@
 
 ---
 
-## 2026-12-19 — Jarvis HUD default skin (branch `agent/ui-jarvis-hud`, not merged)
+## 2026-12-19 — Jarvis HUD default skin (PR #280, merged)
 
-- Branch started at `origin/main` `22c38a4` (PR #278) and merged the newer `origin/main` `16035aa` (PR #279, W-031 proactive scheduler); the only conflict was the `sw.js` precache list, resolved as a union of both additions. It is an isolated UI-skin task; nothing is merged and no behavior or user data is changed.
+- Branch `agent/ui-jarvis-hud` started at `origin/main` `22c38a4` (PR #278) and merged the newer `origin/main` `16035aa` (PR #279, W-031 proactive scheduler); the only conflict was the `sw.js` precache list, resolved as a union of both additions. It was an isolated UI-skin task, squash-merged as `35292f7`; no behavior or user data was changed.
 - Added `src/ui/jarvis-hud.css`: near-black holographic HUD with cyan/violet reactor rings, scanline veil, clipped status strips, glowing command bar and matching glass cards across the nav rail, chat, drawer, Study Hub, memory, Windows, approval and Neural Universe panels. Scope is `html[data-ui-theme="jarvis"]`; `html[data-ui-theme="classic"]` keeps the prior look. ULTRON keeps its red/amber accent and geometry inside the Jarvis skin.
 - Added `src/ui/theme-controller.js`: `#themeToggle` in the header, persisted `oracle-ui-theme` preference, safe fallback for blocked storage, and an `oracle:theme-change` event. An early inline script in `index.html` applies the saved skin before styles load; ORACLE/ULTRON mode and bilingual voice are untouched.
 - `index.html` loads the new stylesheet last and precaches the new CSS/JS in `sw.js`; after merging latest main and the mobile-layout fixes the service-worker cache is `oracle-d1bdef687fe5` (includes the W-031 scheduler module).
-- Behavior evidence: `tests/theme-controller.test.mjs` (4 behavior tests: default/toggle, persistence and invalid/blocked storage, mode independence, click + subscriber cleanup). After merging latest main: `npm.cmd test` **620/620**, `npm.cmd run sw:cache:check` pass (`oracle-08bf132be7f8`), `npm.cmd run pwa:check` **17/17**.
+- Behavior evidence: `tests/theme-controller.test.mjs` (4 behavior tests: default/toggle, persistence and invalid/blocked storage, mode independence, click + subscriber cleanup). After merging latest main and both mobile fixes: `npm.cmd test` **620/620**, `npm.cmd run sw:cache:check` pass (`oracle-d1bdef687fe5`), `npm.cmd run pwa:check` **17/17**.
 - Browser check against the local server: default `jarvis`, classic toggle and reload persistence, toggle back, ULTRON mode retained the Jarvis skin with red accent, no console errors.
-- `tests/e2e/smoke.mjs` now asserts the default skin and reload persistence. First CI run passed `secret-scan`, `test-runtime (22/24)`, `test` and `windows-startup` but failed `chromium-smoke`: at 360px the Jarvis header/status margins and chip/composer padding left only 32px of `#log` above the composer (CI requires >40px). Fix attempt 1 cancelled those HUD-only spacings at `max-width: 650px` in `src/ui/jarvis-hud.css`; the second CI run still failed at 32px because the empty `#log` had no minimum height. Fix attempt 2 adds `min-height: 110px` for `html[data-ui-theme="jarvis"] #log` at `max-width: 650px`. PR #280 remains open; do not merge until the re-run is fully green.
+- `tests/e2e/smoke.mjs` now asserts the default skin and reload persistence. First CI run passed `secret-scan`, `test-runtime (22/24)`, `test` and `windows-startup` but failed `chromium-smoke`: at 360px the Jarvis header/status margins and chip/composer padding left only 32px of `#log` above the composer (CI requires >40px). Fix attempt 1 cancelled those HUD-only spacings at `max-width: 650px` in `src/ui/jarvis-hud.css`; the second CI run still failed at 32px because the empty `#log` had no minimum height. Fix attempt 2 adds `min-height: 110px` for `html[data-ui-theme="jarvis"] #log` at `max-width: 650px`. The third CI run was fully green (`chromium-smoke`, `secret-scan`, `test`, `test-runtime (22/24)`, `windows-startup`); PR #280 was squash-merged as `35292f7` and its branch deleted.
 
 ---
 
