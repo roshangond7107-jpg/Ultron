@@ -633,6 +633,19 @@ html[data-ui-theme="jarvis"] :focus-visible {
 @media (max-width: 650px) {
   html[data-ui-theme="jarvis"] body::before { opacity: 0.24; }
 
+  /* The HUD chrome must not eat the short-screen conversation area: these
+     cancel the desktop-only spacing above so #log stays visible at 360px. */
+  html[data-ui-theme="jarvis"] header,
+  html[data-ui-theme="jarvis"] #hudStatusBar { margin-top: 0; }
+
+  html[data-ui-theme="jarvis"] header { padding: 6px 9px; }
+
+  html[data-ui-theme="jarvis"] #hudStatusBar { padding: 4px 7px; }
+
+  html[data-ui-theme="jarvis"] #chips { padding-bottom: 2px; }
+
+  html[data-ui-theme="jarvis"] #f { padding: 4px 8px; }
+
   html[data-ui-theme="jarvis"] .hud-pill { font-size: 9px; }
 
   html[data-ui-theme="jarvis"] #mic::after { inset: -10px; }
