@@ -26,6 +26,7 @@ import { buildOfflineCapabilityMatrix, formatCapabilityMatrixText } from "./capa
 import { createStudyWorkspace } from "../study/study-workspace.js";
 import { searchLocalKnowledge } from "../study/local-knowledge-search.js";
 import { createWebResearchEngine } from "../research/web-research.js";
+import { createBriefingSession, buildChatGptBrowserHandoff } from "../research/briefings-and-handoff.js";
 import { PERMISSION_LEVELS, createPermissionManager } from "../security/permissions.js";
 import { createAuditLog } from "../security/audit-log.js";
 import { createOfflineGate } from "../security/offline-gate.js";
@@ -75,6 +76,7 @@ const studyWorkspace = createStudyWorkspace();
 const webResearch = createWebResearchEngine({
   isOnline: () => offlineGate.isOnline()
 });
+const briefingSession = createBriefingSession();
 const windowsAgent = createWindowsAgentClient();
 const notifyWindows = result => {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:windows-agent-update"));
@@ -105,6 +107,11 @@ const runtime = Object.freeze({
   setNetworkMode(mode, phrase) { if (mode === "offline") { offlineGate.goOffline(); return "offline"; } return mode === "online" && offlineGate.goOnline(phrase) ? "online" : "offline"; },
   study: studyWorkspace,
   research: webResearch,
+  briefing: briefingSession,
+  chatgptHandoff: (prompt, options = {}) => buildChatGptBrowserHandoff(prompt, {
+    isOnline: offlineGate.isOnline(),
+    ...options
+  }),
   knowledgeSearch: (query, options = {}) => searchLocalKnowledge(query, {
     knowledgeStore: studyWorkspace?.knowledgeStore || null,
     personalMemory,

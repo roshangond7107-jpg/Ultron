@@ -411,6 +411,12 @@ function run(raw){
   let c = raw.trim().replace(/^(hey |ok |okay )?oracle\b[,\s]*/i,'').replace(/\ba\.m\.?/gi,'am').replace(/\bp\.m\.?/gi,'pm').replace(/[.?!]+$/,'')
     .replace(/^(note|take a note|add note|add task|add question|add class),\s*/i,'$1 ');
   const chatGPTQuestion = parseChatGPTCommand(c);
+  if (chatGPTQuestion && !window.ULTRON?.ai?.status?.()?.configured) {
+    const handoff = window.ULTRON?.chatgptHandoff?.(chatGPTQuestion, {
+      contextSnippet: window.ULTRON?.memoryContext?.retrieve?.(chatGPTQuestion) || ""
+    });
+    if (handoff) return say(handoff.notice, handoff.targetUrl);
+  }
   if (chatGPTQuestion) c = chatGPTQuestion;
   let l = c.toLowerCase();
   let m;
@@ -625,6 +631,13 @@ Pending reminders: ${e.length}.`);
     const st = assistantRuntime?.proactive?.status?.();
     if (!st) return say('Proactive scheduler is unavailable.');
     return say(`Proactive opt-in: ${st.optIn ? 'ON' : 'OFF'}${st.pausedAll ? ' (paused)' : ''}. Active schedules: ${st.active}/${st.total}.`);
+  }
+  if ((m = c.match(/^deep dive(?:\s+(?:on\s+|point\s+)?(.+))?$/i))) {
+    const dive = assistantRuntime?.briefing?.deepDive?.(m[1] || 'next');
+    if (!dive) return say('Briefing session is unavailable.');
+    add(dive.displayText, false);
+    if (dive.spokenText) speechOutput.speak?.(dive.spokenText);
+    return;
   }
   if ((m = c.match(/^research plan (.+)$/i))) {
     const plan = assistantRuntime?.research?.buildPlan?.(m[1].trim(), { depth: 'deep' });
