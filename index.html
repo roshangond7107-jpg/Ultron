@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-assistant-mode="oracle">
+<html lang="en" data-assistant-mode="oracle" data-ui-theme="jarvis">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="ORACLE and ULTRON local-first voice assistant, study hub, and system workspace.">
@@ -39,12 +39,17 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 #chips button{flex:none;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font:12px ui-monospace,monospace;cursor:pointer}
 :focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 </style>
+<script>
+try { document.documentElement.dataset.uiTheme = localStorage.getItem('oracle-ui-theme') === 'classic' ? 'classic' : 'jarvis'; }
+catch { document.documentElement.dataset.uiTheme = 'jarvis'; }
+</script>
 <link rel="stylesheet" href="src/ui/futuristic.css">
 <link rel="stylesheet" href="src/ui/premium-dashboard.css">
 <link rel="stylesheet" href="src/ui/premium-refinement.css">
 <link rel="stylesheet" href="src/ui/oracle-v2.css">
 <link rel="stylesheet" href="src/ui/oracle-shell-v3.css">
 <link rel="stylesheet" href="src/ui/shell/themes.css">
+<link rel="stylesheet" href="src/ui/jarvis-hud.css">
 <header>
   <div class="brand-cluster">
     <span class="mode-beacon" aria-hidden="true"></span>
@@ -141,4 +146,5 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 <script>if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js');</script>
 <script type="module" src="src/ui/premium-dashboard.js"></script>
 <script type="module" src="src/runtime/boot.js"></script>
+<script type="module" src="src/ui/theme-controller.js"></script>
 </html>
