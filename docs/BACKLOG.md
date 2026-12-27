@@ -66,7 +66,7 @@ This priority block is the current product direction and takes precedence over o
 - [x] **W-029** Add user-defined autonomy profiles and standing permission for reversible, low-risk local actions. *(`src/security/autonomy-policy.js`, `src/ui/approval-center.js`)*
 - [x] **W-030** Require fresh confirmation for sending/sharing, deletion/overwrite, purchases, publishing and privileged system changes. *(`src/security/autonomy-policy.js`)*
 - [x] **W-031** Add opt-in scheduled research/reminders and proactive notifications with pause/revoke controls. *(`src/runtime/proactive-scheduler.js`, `src/runtime/boot.js`, `tests/proactive-scheduler.test.mjs`)*
-- [ ] **W-032** Add local knowledge search across approved documents and research archives with provenance.
+- [x] **W-032** Add local knowledge search across approved documents and research archives with provenance. *(`src/study/local-knowledge-search.js`, `src/runtime/boot.js`, `tests/local-knowledge-search.test.mjs`)*
 
 ### P1 — Local intelligence, privacy and release readiness
 

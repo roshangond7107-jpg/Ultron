@@ -24,6 +24,7 @@ import { createMemoryContextRetriever } from "../memory/context-retrieval.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { buildOfflineCapabilityMatrix, formatCapabilityMatrixText } from "./capability-matrix.js";
 import { createStudyWorkspace } from "../study/study-workspace.js";
+import { searchLocalKnowledge } from "../study/local-knowledge-search.js";
 import { PERMISSION_LEVELS, createPermissionManager } from "../security/permissions.js";
 import { createAuditLog } from "../security/audit-log.js";
 import { createOfflineGate } from "../security/offline-gate.js";
@@ -99,6 +100,11 @@ const runtime = Object.freeze({
   remainingOnlineMs() { return offlineGate.remainingMs(); },
   setNetworkMode(mode, phrase) { if (mode === "offline") { offlineGate.goOffline(); return "offline"; } return mode === "online" && offlineGate.goOnline(phrase) ? "online" : "offline"; },
   study: studyWorkspace,
+  knowledgeSearch: (query, options = {}) => searchLocalKnowledge(query, {
+    knowledgeStore: studyWorkspace?.knowledgeStore || null,
+    personalMemory,
+    ...options
+  }),
   windows: Object.freeze({
     connect: async token => notifyWindows(await windowsAgent.connect(token)),
     disconnect: () => notifyWindows(windowsAgent.disconnect()),

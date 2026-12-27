@@ -626,6 +626,15 @@ Pending reminders: ${e.length}.`);
     if (!st) return say('Proactive scheduler is unavailable.');
     return say(`Proactive opt-in: ${st.optIn ? 'ON' : 'OFF'}${st.pausedAll ? ' (paused)' : ''}. Active schedules: ${st.active}/${st.total}.`);
   }
+  if ((m = c.match(/^(?:search knowledge|find in knowledge) (.+)$/i))) {
+    if (!assistantRuntime?.knowledgeSearch) return say('Local knowledge search is unavailable.');
+    assistantRuntime.knowledgeSearch(m[1].trim()).then(res => {
+      if (!res?.results?.length) return say(`No matching local knowledge records found for "${m[1].trim()}".`);
+      const lines = res.results.slice(0, 5).map((hit, idx) => `${idx + 1}. [${hit.provenance.citation}] ${hit.excerpt.slice(0, 140)}`);
+      say(`Local knowledge matches for "${res.query}":\n` + lines.join('\n'), undefined, false);
+    }).catch(() => say('Could not search local knowledge records.'));
+    return;
+  }
   if ((m = c.match(/^schedule research (.+?) every (\d+) (minutes?|hours?)$/i))) {
     const intervalMs = Number(m[2]) * unitMs(m[3].toLowerCase());
     const added = assistantRuntime?.proactive?.addSchedule?.({ kind: 'research', title: m[1].trim(), intervalMs });
