@@ -25,6 +25,7 @@ import { runDiagnostics } from "./diagnostics.js";
 import { buildOfflineCapabilityMatrix, formatCapabilityMatrixText } from "./capability-matrix.js";
 import { createStudyWorkspace } from "../study/study-workspace.js";
 import { searchLocalKnowledge } from "../study/local-knowledge-search.js";
+import { createWebResearchEngine } from "../research/web-research.js";
 import { PERMISSION_LEVELS, createPermissionManager } from "../security/permissions.js";
 import { createAuditLog } from "../security/audit-log.js";
 import { createOfflineGate } from "../security/offline-gate.js";
@@ -71,6 +72,9 @@ const taskManager = createTaskManager({ orchestrator: agents, onEvent: event => 
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:task-update", { detail: { taskId: event.taskId, type: event.type } }));
 } });
 const studyWorkspace = createStudyWorkspace();
+const webResearch = createWebResearchEngine({
+  isOnline: () => offlineGate.isOnline()
+});
 const windowsAgent = createWindowsAgentClient();
 const notifyWindows = result => {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:windows-agent-update"));
@@ -100,6 +104,7 @@ const runtime = Object.freeze({
   remainingOnlineMs() { return offlineGate.remainingMs(); },
   setNetworkMode(mode, phrase) { if (mode === "offline") { offlineGate.goOffline(); return "offline"; } return mode === "online" && offlineGate.goOnline(phrase) ? "online" : "offline"; },
   study: studyWorkspace,
+  research: webResearch,
   knowledgeSearch: (query, options = {}) => searchLocalKnowledge(query, {
     knowledgeStore: studyWorkspace?.knowledgeStore || null,
     personalMemory,

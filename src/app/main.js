@@ -626,6 +626,18 @@ Pending reminders: ${e.length}.`);
     if (!st) return say('Proactive scheduler is unavailable.');
     return say(`Proactive opt-in: ${st.optIn ? 'ON' : 'OFF'}${st.pausedAll ? ' (paused)' : ''}. Active schedules: ${st.active}/${st.total}.`);
   }
+  if ((m = c.match(/^research plan (.+)$/i))) {
+    const plan = assistantRuntime?.research?.buildPlan?.(m[1].trim(), { depth: 'deep' });
+    if (!plan) return say('Research planner is unavailable.');
+    return say(`Research plan for "${plan.topic}":\n` + plan.steps.map((s, i) => `${i + 1}. ${s.goal}`).join('\n'), undefined, false);
+  }
+  if ((m = c.match(/^read source (https?:\/\/\S+)$/i))) {
+    if (!assistantRuntime?.research?.readPage) return say('Research reader is unavailable.');
+    assistantRuntime.research.readPage(m[1]).then(page => {
+      say(`${page.title} (${page.freshness.label})\n` + (page.keyPoints.slice(0, 3).join(' ') || page.description || 'No summary text extracted.'), undefined, false);
+    }).catch(err => say(err?.message || 'Could not read that research source.'));
+    return;
+  }
   if ((m = c.match(/^(?:search knowledge|find in knowledge) (.+)$/i))) {
     if (!assistantRuntime?.knowledgeSearch) return say('Local knowledge search is unavailable.');
     assistantRuntime.knowledgeSearch(m[1].trim()).then(res => {
