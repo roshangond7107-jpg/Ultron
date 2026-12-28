@@ -9,6 +9,7 @@
     "sw:cache": "node scripts/bump-sw-cache.mjs",
     "sw:cache:check": "node scripts/bump-sw-cache.mjs --check",
     "pwa:check": "node scripts/check-pwa-readiness.mjs",
+    "benchmark:local": "node scripts/benchmark-local-models.mjs",
     "prestart": "npm run sw:cache",
     "vendor:pdfjs": "node scripts/copy-pdfjs.mjs",
     "vendor:pdfjs:check": "node scripts/copy-pdfjs.mjs --check",
