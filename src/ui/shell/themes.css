@@ -535,6 +535,23 @@ html[data-assistant-mode="ultron"] #f .btn {
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
 }
 
+.telemetry-controls[hidden],
+[data-pwa-update-banner][hidden] {
+  display: none !important;
+}
+
+[data-pwa-update-banner]:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border: 1px solid var(--o-border-strong);
+  border-radius: 12px;
+  background: var(--o-glass-strong);
+}
+
 /* Mobile & Tablet Responsive Architecture (Zero Overflow on 360/390/414px) */
 @media (max-width: 859px) {
   .oracle-workspace-frame {
