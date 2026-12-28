@@ -19,13 +19,14 @@ export function mountPwaUpdateBanner(parent, {
 
   const message = document.createElement("span");
   message.className = "telemetry-note";
-  message.textContent = "A new version of ORACLE is ready.";
+  message.textContent = "Update ready — reload to load the latest version.";
 
   let triggerUpdate = null;
   const updateBtn = document.createElement("button");
   updateBtn.type = "button";
   updateBtn.className = "telemetry-action";
   updateBtn.textContent = "UPDATE & RELOAD";
+  updateBtn.disabled = true;
   updateBtn.addEventListener("click", () => {
     if (!triggerUpdate) return;
     updateBtn.disabled = true;
@@ -49,7 +50,7 @@ export function mountPwaUpdateBanner(parent, {
     onUpdateReady: (applyUpdate) => {
       triggerUpdate = applyUpdate;
       updateBtn.disabled = false;
-      message.textContent = "A new version of ORACLE is ready.";
+      message.textContent = "Update ready — reload to load the latest version.";
       banner.hidden = false;
     },
     onControllerChange: () => {

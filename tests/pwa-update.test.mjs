@@ -136,3 +136,10 @@ test("service worker waits for explicit ORACLE_SKIP_WAITING instead of skipping 
   assert.match(sw, /e\.data\.type === 'ORACLE_SKIP_WAITING'/);
   assert.doesNotMatch(sw, /install[\s\S]*skipWaiting/);
 });
+
+test("update banner respects the HTML hidden attribute over telemetry-controls display:grid", async () => {
+  const futuristic = await readFile(new URL("../src/ui/futuristic.css", import.meta.url), "utf8");
+  const themes = await readFile(new URL("../src/ui/shell/themes.css", import.meta.url), "utf8");
+  assert.match(futuristic, /\.telemetry-controls\[hidden\][^{]*\{[^}]*display:\s*none/);
+  assert.match(themes, /\[data-pwa-update-banner\]\[hidden\][^{]*\{[^}]*display:\s*none/);
+});

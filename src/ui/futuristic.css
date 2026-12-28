@@ -137,6 +137,7 @@ input[type=text]::placeholder{color:var(--dim)}
 .telemetry-card small{display:block;color:var(--dim);font:9px ui-monospace,monospace;letter-spacing:.1em}
 .telemetry-card strong{display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg);font:600 11px ui-monospace,monospace}
 .telemetry-controls{display:grid;gap:8px;margin-top:10px}
+.telemetry-controls[hidden],[data-pwa-update-banner][hidden]{display:none}
 .telemetry-note{margin:4px 0;color:var(--dim);font:11px ui-monospace,monospace}
 .telemetry-diagnostics{margin:6px 0 0;padding:8px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg);color:var(--fg);font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}
 .telemetry-action{
