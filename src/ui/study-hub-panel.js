@@ -898,6 +898,9 @@ export function mountStudyHubPanel({
   const savedDocumentsHost = el("div", { className: "study-saved-documents" });
   const compareDocASelect = el("select", { className: "ui-field", "aria-label": "First document to compare" });
   const compareDocBSelect = el("select", { className: "ui-field", "aria-label": "Second document to compare" });
+  const compareLabel = el("p", { className: "study-compare-label", textContent: "COMPARE SAVED DOCUMENTS" });
+  const compareRow = el("div", { className: "study-compare-row" });
+  compareRow.append(compareLabel, compareDocASelect, compareDocBSelect);
   const compareDocsBtn = button("COMPARE DOCUMENTS", "drawer-action", async () => {
     const idA = compareDocASelect.value;
     const idB = compareDocBSelect.value;
@@ -945,9 +948,9 @@ export function mountStudyHubPanel({
     return chunks || [{ documentId: "unsaved-document", chunkIndex: 0, pageNumbers: [], text }];
   }
   function showInsights(heading, rows) {
-    const list = el("ul");
+    const list = el("ul", { className: "study-insight-list" });
     for (const row of rows) list.append(el("li", { textContent: row }));
-    insightsHost.replaceChildren(el("p", { textContent: heading }), list);
+    insightsHost.replaceChildren(el("p", { className: "study-insight-heading", textContent: heading }), list);
   }
   const summarizeBtn = button("SUMMARIZE DOCUMENT", "drawer-action", async () => {
     const text = pdfTextOutput.value.trim();
@@ -1203,6 +1206,8 @@ export function mountStudyHubPanel({
         compareDocASelect.value = "";
         compareDocBSelect.value = "";
       }
+      compareRow.hidden = records.length < 2;
+      compareDocsBtn.disabled = records.length < 2;
     } catch {
       savedDocumentsHost.replaceChildren();
       savedDocumentsStatus.textContent = "Local document storage is unavailable in this browser.";
@@ -1669,7 +1674,8 @@ export function mountStudyHubPanel({
     }
   });
 
-  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, summarizeBtn, explainBtn, selectionFlashcardBtn, readAloudBtn, readAloudRate, readAloudPauseBtn, readAloudStopBtn, insightsStatus, insightsHost, ocrLabel, ocrLanguageSelect, ocrImageInput, ocrPdfPageBtn, ocrCancelBtn, ocrProgress, ocrStatus, savedDocumentsStatus, savedDocumentsHost, compareDocASelect, compareDocBSelect, compareDocsBtn, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus, folderLabel, addFolderBtn, folderQueryInput, searchFoldersBtn, folderStatus, approvedFoldersHost, folderResultsHost);
+  compareRow.append(compareDocsBtn);
+  pdfBox.append(pdfLabel, pdfInput, pdfControlsHost, pdfStatus, savePdfTextBtn, summarizeBtn, explainBtn, selectionFlashcardBtn, readAloudBtn, readAloudRate, readAloudPauseBtn, readAloudStopBtn, insightsStatus, insightsHost, ocrLabel, ocrLanguageSelect, ocrImageInput, ocrPdfPageBtn, ocrCancelBtn, ocrProgress, ocrStatus, savedDocumentsStatus, savedDocumentsHost, compareRow, citationStatus, citationsHost, officeReaderLabel, docxInput, docxStatus, pptxInput, pptxStatus, textReaderLabel, textDocumentInput, textDocumentStatus, folderLabel, addFolderBtn, folderQueryInput, searchFoldersBtn, folderStatus, approvedFoldersHost, folderResultsHost);
   void refreshSavedDocuments();
   void refreshApprovedFolders();
 
