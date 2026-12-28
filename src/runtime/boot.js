@@ -15,6 +15,7 @@ import { createAdaptiveConversationContext } from "../ai/conversation-context.js
 import { classifyRequestRoute, createResourceScheduler } from "../ai/local-router.js";
 import { createProactiveScheduler } from "./proactive-scheduler.js";
 import { createAgentOrchestrator } from "../agents/agent-orchestrator.js";
+import { buildUiWorkflowPlan, runUiWorkflowPlan, createCommunicationWorkflowManager } from "../agents/app-workflows.js";
 import { createTaskManager } from "../agents/task-manager.js";
 import { createTaskJournal } from "../agents/task-journal.js";
 import { createTaskJournalEventSink } from "../agents/task-journal-event-sink.js";
@@ -78,6 +79,9 @@ const webResearch = createWebResearchEngine({
 });
 const briefingSession = createBriefingSession();
 const windowsAgent = createWindowsAgentClient();
+const communicationWorkflows = createCommunicationWorkflowManager({
+  searchFiles: async args => await windowsAgent.submit("searchFiles", args)
+});
 const notifyWindows = result => {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("oracle:windows-agent-update"));
   return result;
@@ -106,6 +110,11 @@ const runtime = Object.freeze({
   remainingOnlineMs() { return offlineGate.remainingMs(); },
   setNetworkMode(mode, phrase) { if (mode === "offline") { offlineGate.goOffline(); return "offline"; } return mode === "online" && offlineGate.goOnline(phrase) ? "online" : "offline"; },
   study: studyWorkspace,
+  workflows: Object.freeze({
+    buildUiPlan: buildUiWorkflowPlan,
+    runUiPlan: plan => runUiWorkflowPlan(plan, { submitAction: (action, args) => runtime.windows.submit(action, args) }),
+    communication: communicationWorkflows
+  }),
   research: webResearch,
   briefing: briefingSession,
   chatgptHandoff: (prompt, options = {}) => buildChatGptBrowserHandoff(prompt, {

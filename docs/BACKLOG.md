@@ -54,8 +54,8 @@ This priority block is the current product direction and takes precedence over o
 - [x] **W-020** Add multi-source research plans and structured reports for broad topics. *(`src/research/web-research.js`, `src/app/main.js`, `tests/web-research.test.mjs`)*
 - [x] **W-021** Add spoken news briefings and spoken research results with follow-up deep dives. *(`src/research/briefings-and-handoff.js`, `src/app/main.js`, `tests/briefings-and-handoff.test.mjs`)*
 - [x] **W-022** Add optional "ask ChatGPT" browser handoff using an already signed-in session; do not require API access. *(`src/research/briefings-and-handoff.js`, `src/runtime/boot.js`, `tests/briefings-and-handoff.test.mjs`)*
-- [ ] **W-023** Add app-agnostic workflows for installed applications through local UI Automation; service APIs are optional, not required.
-- [ ] **W-024** Add local communication-app workflows for locating an attachment, drafting a message and previewing the exact recipient/content before confirmed send.
+- [x] **W-023** Add app-agnostic workflows for installed applications through local UI Automation; service APIs are optional, not required. *(`src/agents/app-workflows.js`, `src/runtime/boot.js`, `tests/app-workflows.test.mjs`)*
+- [x] **W-024** Add local communication-app workflows for locating an attachment, drafting a message and previewing the exact recipient/content before confirmed send. *(`src/agents/app-workflows.js`, `src/runtime/boot.js`, `tests/app-workflows.test.mjs`)*
 
 ### P1 — Memory, autonomy and resilient background tasks
 
