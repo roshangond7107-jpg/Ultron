@@ -36,6 +36,7 @@ html,
 body {
   background-color: var(--o-obsidian);
   color: var(--o-silver);
+  overflow-x: clip;
 }
 
 body {
@@ -100,6 +101,10 @@ body > .oracle-workspace-frame {
 }
 
 header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   border: 1px solid var(--o-border);
   border-radius: 18px;
   padding: 10px 16px;
@@ -107,6 +112,72 @@ header {
   backdrop-filter: blur(22px);
   box-shadow: var(--o-shadow-spatial);
   transition: border-color 280ms ease, background 280ms ease, box-shadow 280ms ease, border-radius 220ms ease;
+}
+
+header .brand-cluster {
+  order: 0;
+  min-width: 0;
+}
+
+header #dashboardToggle {
+  order: 1;
+  margin-left: auto;
+}
+
+header #modeToggle {
+  order: 2;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+header #themeToggle {
+  order: 3;
+}
+
+header #clock {
+  order: 4;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+/* Sleek thin dark scrollbars across Windows & Chromium */
+#log,
+#dashboardDrawer,
+#chips {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(103, 232, 255, 0.28) transparent;
+}
+
+html[data-assistant-mode="ultron"] #log,
+html[data-assistant-mode="ultron"] #dashboardDrawer,
+html[data-assistant-mode="ultron"] #chips {
+  scrollbar-color: rgba(255, 59, 92, 0.34) transparent;
+}
+
+#log::-webkit-scrollbar,
+#dashboardDrawer::-webkit-scrollbar,
+#chips::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+#log::-webkit-scrollbar-track,
+#dashboardDrawer::-webkit-scrollbar-track,
+#chips::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#log::-webkit-scrollbar-thumb,
+#dashboardDrawer::-webkit-scrollbar-thumb,
+#chips::-webkit-scrollbar-thumb {
+  background: rgba(103, 232, 255, 0.26);
+  border-radius: 999px;
+}
+
+html[data-assistant-mode="ultron"] #log::-webkit-scrollbar-thumb,
+html[data-assistant-mode="ultron"] #dashboardDrawer::-webkit-scrollbar-thumb,
+html[data-assistant-mode="ultron"] #chips::-webkit-scrollbar-thumb {
+  background: rgba(255, 59, 92, 0.32);
 }
 
 html[data-assistant-mode="ultron"] header {
