@@ -133,6 +133,13 @@ export function mountHomeExperience({
   else chatPane.append(backHomeBtn);
 
   const logEl = documentRef.getElementById?.("log");
+  function scrollLogToBottom() {
+    if (!logEl) return;
+    if (typeof logEl.scrollHeight === "number") {
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+  }
+
   function countMessages() {
     if (!logEl) return 0;
     if (typeof logEl.querySelectorAll === "function") {
@@ -151,6 +158,12 @@ export function mountHomeExperience({
     const view = next === "chat" ? "chat" : "home";
     if (root?.dataset) root.dataset.homeView = view;
     syncResumeButton();
+    if (view === "chat") {
+      scrollLogToBottom();
+      const later = () => { if (!destroyed && getView() === "chat") scrollLogToBottom(); };
+      if (typeof windowRef?.requestAnimationFrame === "function") windowRef.requestAnimationFrame(later);
+      else Promise.resolve().then(later);
+    }
     return view;
   }
 
@@ -158,15 +171,55 @@ export function mountHomeExperience({
     return root?.dataset?.homeView === "chat" ? "chat" : "home";
   }
 
+  const ACCENT_KEY = "oracle-accent-color";
+  const ACCENTS = ["cyan", "violet", "emerald", "amber"];
+  let activeAccent = "cyan";
+  try {
+    const saved = storage?.getItem?.(ACCENT_KEY);
+    if (ACCENTS.includes(saved)) activeAccent = saved;
+  } catch { activeAccent = "cyan"; }
+  if (root?.dataset) root.dataset.accentColor = activeAccent;
+
+  function setAccent(accent) {
+    const next = ACCENTS.includes(accent) ? accent : "cyan";
+    activeAccent = next;
+    if (root?.dataset) root.dataset.accentColor = next;
+    try { storage?.setItem?.(ACCENT_KEY, next); } catch {}
+    lastSignature = "";
+    refresh();
+    return next;
+  }
+
+  const navRail = documentRef.getElementById?.("oracleNavRail");
+  let railProfile = null;
+  let railNameEl = null;
+  let railStatusEl = null;
+  let railDotEl = null;
+  if (navRail?.append) {
+    railProfile = el(documentRef, "div", "home-rail-profile");
+    railProfile.id = "homeRailProfile";
+    railDotEl = el(documentRef, "span", "home-rail-status-dot");
+    railDotEl.setAttribute("aria-hidden", "true");
+    const metaWrap = el(documentRef, "div", "home-rail-profile-meta");
+    railNameEl = el(documentRef, "div", "home-rail-profile-name", "Local Workspace");
+    railStatusEl = el(documentRef, "div", "home-rail-profile-status", "Offline · Ready");
+    metaWrap.append(railNameEl, railStatusEl);
+    railProfile.append(railDotEl, metaWrap);
+    const railFooter = navRail.querySelector?.(".oracle-rail-footer");
+    if (railFooter && typeof navRail.insertBefore === "function") navRail.insertBefore(railProfile, railFooter);
+    else navRail.append(railProfile);
+  }
+
   const cleanups = [];
-  const bind = (target, type, fn) => {
+  const bind = (target, type, fn, options) => {
     if (!target?.addEventListener) return;
-    target.addEventListener(type, fn);
-    cleanups.push(() => target.removeEventListener?.(type, fn));
+    target.addEventListener(type, fn, options);
+    cleanups.push(() => target.removeEventListener?.(type, fn, options));
   };
   bind(resumeBtn, "click", () => setView("chat"));
   bind(backHomeBtn, "click", () => setView("home"));
-  bind(documentRef.getElementById?.("f"), "submit", () => setView("chat"));
+  // Capture phase reveals #log before main.js appends and scrolls on submit.
+  bind(documentRef.getElementById?.("f"), "submit", () => setView("chat"), true);
   bind(documentRef.getElementById?.("chips"), "click", event => {
     const target = event?.target;
     if (!target || target === documentRef.getElementById?.("chips")) {
@@ -249,8 +302,17 @@ export function mountHomeExperience({
     subtitle.textContent = greet.subtitle;
     decorateTiles();
     syncResumeButton();
+    if (railNameEl && railStatusEl) {
+      railNameEl.textContent = data.name || "Local Workspace";
+      railStatusEl.textContent = data.helperConnected
+        ? "Helper Connected"
+        : data.online
+          ? "Online · Ready"
+          : "Offline · Ready";
+      railDotEl?.classList?.toggle?.("is-online", Boolean(data.online || data.helperConnected));
+    }
 
-    const signature = JSON.stringify([mode, uiTheme, isCompact, data.tasks.slice(0, 3), data.events.slice(0, 2), data.notes, data.quiz, data.facts, data.projects, data.online, data.helperConnected]);
+    const signature = JSON.stringify([mode, uiTheme, isCompact, activeAccent, data.tasks.slice(0, 3), data.events.slice(0, 2), data.notes, data.quiz, data.facts, data.projects, data.online, data.helperConnected]);
     if (signature === lastSignature) return;
     lastSignature = signature;
 
@@ -282,6 +344,21 @@ export function mountHomeExperience({
     );
     optionsCard.append(optionsHead, optionsGrid);
 
+    const accentCard = el(documentRef, "section", "oracle-live-card home-accent-card");
+    const accentHead = el(documentRef, "div", "oracle-live-head");
+    accentHead.append(el(documentRef, "span", "", "Theme accent"), el(documentRef, "span", "oracle-live-meta", activeAccent));
+    const swatchRow = el(documentRef, "div", "home-accent-swatches");
+    for (const color of ACCENTS) {
+      const swatch = el(documentRef, "button", `home-accent-swatch swatch-${color}${color === activeAccent ? " is-active" : ""}`);
+      swatch.type = "button";
+      swatch.dataset.accentSwatch = color;
+      swatch.setAttribute("aria-label", `Set accent color to ${color}`);
+      swatch.setAttribute("aria-pressed", String(color === activeAccent));
+      swatch.addEventListener("click", () => setAccent(color));
+      swatchRow.append(swatch);
+    }
+    accentCard.append(accentHead, swatchRow);
+
     dock.replaceChildren(
       card(documentRef, "Upcoming", `${data.tasks.length} tasks · ${data.events.length} reminders`, upcoming),
       card(documentRef, "Knowledge hub", "Local", [
@@ -294,7 +371,8 @@ export function mountHomeExperience({
         ["Network", data.online ? "Online (temporary)" : "Offline"],
         ["Windows helper", data.helperConnected ? "Connected" : "Not connected"]
       ]),
-      optionsCard
+      optionsCard,
+      accentCard
     );
     const more = el(documentRef, "button", "drawer-action home-dock-more", "OPEN WORKSPACE PANELS");
     more.type = "button";
@@ -314,7 +392,10 @@ export function mountHomeExperience({
   const log = documentRef.getElementById?.("log");
   const observers = [];
   if (log && typeof windowRef?.MutationObserver === "function") {
-    const logObserver = new windowRef.MutationObserver(scheduleRefresh);
+    const logObserver = new windowRef.MutationObserver(() => {
+      scheduleRefresh();
+      if (!destroyed && getView() === "chat") scrollLogToBottom();
+    });
     logObserver.observe(log, { childList: true });
     observers.push(logObserver);
   }
@@ -335,12 +416,14 @@ export function mountHomeExperience({
     refresh,
     setView,
     getView,
+    setAccent,
     destroy() {
       destroyed = true;
       for (const off of cleanups) off();
       for (const o of observers) o.disconnect();
       hero.remove();
       dock.remove();
+      railProfile?.remove?.();
       resumeBtn.remove();
       backHomeBtn.remove();
       telemetryToggle?.remove?.();

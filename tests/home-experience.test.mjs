@@ -148,6 +148,10 @@ test("home layout is desktop-only, stays visible with saved history, tiles reuse
   assert.match(desktopBlock, /\.chat-pane \.stage > #status\s*\{\s*order:\s*5[\s\S]*grid-column:\s*auto/);
   assert.match(desktopBlock, /\.chat-pane \.stage > \.stage-quick-row\s*\{\s*order:\s*5[\s\S]*justify-content:\s*center/);
   assert.match(desktopBlock, /\.chat-pane #log\s*\{\s*order:\s*6/);
+  assert.match(desktopBlock, /\[data-home-view="home"\]:not\(\.hud-compact\) \.chat-pane \.home-hero\s*\{\s*order:\s*1/);
+  assert.match(desktopBlock, /\[data-home-view="home"\]:not\(\.hud-compact\) \.chat-pane #f\s*\{\s*order:\s*2/);
+  assert.match(desktopBlock, /\[data-home-view="home"\]:not\(\.hud-compact\) \.chat-pane #chips\s*\{\s*order:\s*3/);
+  assert.match(desktopBlock, /\[data-home-view="home"\]:not\(\.hud-compact\) \.chat-pane \.stage #mic\s*\{\s*width:\s*44px/);
   assert.match(desktopBlock, /\[data-home-view="home"\]:not\(\.hud-compact\) \.chat-pane #log[\s\S]*display:\s*none/);
   assert.match(desktopBlock, /\[data-home-view="chat"\] \.chat-pane #log\s*\{\s*order:\s*2;\s*flex:\s*1 1 auto/);
   assert.match(desktopBlock, /\[data-home-view="chat"\] \.chat-pane #f\s*\{\s*order:\s*3/);
@@ -155,6 +159,54 @@ test("home layout is desktop-only, stays visible with saved history, tiles reuse
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /\.chat-pane #f\s*\{\s*order:/, "mobile layout must keep natural DOM order");
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /display:\s*contents/, "mobile layout must not flatten .stage");
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /data-home-view="home"/, "mobile layout must never hide #log");
+});
+
+test("capture-phase submit scrolls #log, accent swatches persist safely, and rail profile shows real state", () => {
+  const dom = makeDom();
+  const saved = new Map([["oracle", JSON.stringify({ name: ["Roshan"] })]]);
+  const form = new FakeNode("form");
+  const submitCaptures = [];
+  form.addEventListener = (type, fn, opts) => {
+    (form.handlers[type] ||= []).push(fn);
+    if (type === "submit") submitCaptures.push(Boolean(opts));
+  };
+  const log = new FakeNode("div");
+  log.scrollHeight = 640;
+  log.scrollTop = 0;
+  const rail = new FakeNode("nav");
+  rail.id = "oracleNavRail";
+  const origGet = dom.documentRef.getElementById;
+  dom.documentRef.getElementById = id => (id === "f" ? form : id === "log" ? log : id === "oracleNavRail" ? rail : origGet(id));
+  dom.documentRef.querySelector = () => null;
+
+  const home = mountHomeExperience({
+    documentRef: dom.documentRef,
+    windowRef: dom.windowRef,
+    frame: dom.frame,
+    chatPane: dom.chatPane,
+    storage: { getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v) }
+  });
+
+  // Capture-phase submit reveals #log before main.js appends & auto-scrolls.
+  assert.equal(submitCaptures[0], true);
+  for (const fn of form.handlers.submit || []) fn({});
+  assert.equal(home.getView(), "chat");
+  assert.equal(log.scrollTop, 640);
+
+  // Sidebar profile shows real user name and truthful status.
+  const railProfile = rail.children.find(n => n.id === "homeRailProfile");
+  assert.ok(railProfile);
+  assert.match(railProfile.text(), /Roshan/);
+  assert.match(railProfile.text(), /Offline · Ready/);
+
+  // Accent swatch updates dataset and persists safely.
+  const violetSwatch = dom.frame.children[0].collect().find(n => n.dataset?.accentSwatch === "violet");
+  assert.ok(violetSwatch);
+  violetSwatch.click();
+  assert.equal(dom.documentElement.dataset.accentColor, "violet");
+  assert.equal(saved.get("oracle-accent-color"), "violet");
+
+  home.destroy();
 });
 
 test("2-state Home and Chat views switch cleanly on submit, tiles, mic, resume and Back Home", () => {

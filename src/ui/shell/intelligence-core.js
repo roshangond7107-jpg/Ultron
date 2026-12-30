@@ -173,14 +173,24 @@ export function mountLivingIntelligenceCore({
 
     // Volumetric core glow + subtle orbital podium halo
     if (typeof ctx.createRadialGradient === "function") {
-      const auraGrad = ctx.createRadialGradient(cx, cy, radius * 0.12, cx, cy, radius * 1.95);
-      auraGrad.addColorStop(0, `rgba(${params.palette.core}, 0.28)`);
-      auraGrad.addColorStop(0.42, `rgba(${params.palette.primary}, 0.14)`);
+      const auraGrad = ctx.createRadialGradient(cx, cy, radius * 0.12, cx, cy, radius * 2.15);
+      auraGrad.addColorStop(0, `rgba(${params.palette.core}, 0.34)`);
+      auraGrad.addColorStop(0.38, `rgba(${params.palette.primary}, 0.19)`);
+      auraGrad.addColorStop(0.7, `rgba(${params.palette.secondary}, 0.08)`);
       auraGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.beginPath();
       ctx.fillStyle = auraGrad;
-      ctx.arc(cx, cy, radius * 1.95, 0, Math.PI * 2);
+      ctx.arc(cx, cy, radius * 2.15, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Luminous background eclipse rim behind the glass UI.
+    if (typeof ctx.arc === "function") {
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(${params.palette.primary}, ${params.mode === "ultron" ? 0.34 : 0.28})`;
+      ctx.lineWidth = params.mode === "ultron" ? 2.4 : 2;
+      ctx.arc(cx, cy, radius * 1.02, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     if (typeof ctx.ellipse === "function") {
