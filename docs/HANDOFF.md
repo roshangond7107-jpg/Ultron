@@ -1,3 +1,13 @@
+# RESUME HERE — overnight checkpoint (2026-12-31)
+
+- **Active branch / PRs (5 own open PR cap respected):**
+  - **PR #291** (`agent/ui-home-redesign`, head `1c9b9a0`): Flagship 2-state Home View ↔ full-height Gemini-style Chat View, background-only luminous eclipse core, critical capture-phase chat auto-scroll fix, `Ctrl+K` Command Palette, contextual follow-up chips, accent color swatches, expanded rail profile card, frosted drawer polish, bilingual local assistant brain (`src/ai/local-assistant-reply.js`) + safe bold message rendering. Verified locally: `npm.cmd test` **650/650**, `sw:cache:check` `oracle-9131e25251e5`, `pwa:check` **17/17**, live desktop (`1280x800`) + mobile (`360x640`) browser checks with 0 errors. GitHub CI queued/pending.
+  - **Branch `agent/w-003-006-018-039-runtime`** (branched cleanly from `origin/main` `a5a446b`): Implements `W-003`–`W-006` headless local voice pipeline (`agents/windows/src/voice/local-voice-pipeline.js`), `W-018` safe browser-session automation (`agents/windows/src/actions/browser-session.js`), `W-039` manifest/rollback verifier (`agents/windows/src/installer-rollback.js`), and refreshes `docs/agent-windows/manual-checklist.md` (`W-040`, owner-only physical checks remain UNTESTED). Behavior tests: `tests/agent-windows-voice-pipeline.test.mjs`, `tests/agent-windows-browser-session.test.mjs`, `tests/agent-windows-installer-rollback.test.mjs`.
+- **Untouched (owner decision required per `AGENTS.md`):** `W-037` / `A-009` encryption at rest, `A-006` per-install gateway token, branch-deletion inventory, PR #272 / #269 / #254 / Dependabot PRs, local Windows helper token rotation, license choice, physical laptop acceptance checklist (`W-040`).
+- **Next action:** Wait for GitHub CI on PR #291 and the new Windows V1.0 PR to pass, update `docs/LAST-GOOD.md` before merging each, then decide on `W-037`/`A-006`/`A-009` and run `docs/agent-windows/manual-checklist.md` on the Windows laptop.
+
+---
+
 # RESUME HERE — developer handover (2026-12-19)
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.

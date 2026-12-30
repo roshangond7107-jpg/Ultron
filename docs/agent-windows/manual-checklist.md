@@ -30,5 +30,9 @@ Automated Node/helper tests and the native Windows CI smoke run on GitHub-hosted
 - [ ] If you deliberately test clipboard read/write/clear, use harmless text only and approve each request; verify `dryRun` does not access the clipboard.
 - [ ] Confirm a safe clipboard read returns its text once, secret-like sample values are refused by automated tests, and clipboard contents are not retained in the queue or written to the audit log.
 - [ ] Confirm the helper does not store clipboard history. Do not test by copying real passwords, OTPs, card numbers or banking details.
+- [ ] **W-003/W-004 (Headless Voice & Privacy):** Confirm local wake-word detection works with the browser closed, mic mute/deny stops recording immediately, and silence ends the recording window.
+- [ ] **W-005/W-006 (Local STT/TTS & Barge-In):** Confirm Hindi/English/Hinglish typed fallback works when no local STT runtime is installed, and speaking/interrupting stops active TTS replies cleanly.
+- [ ] **W-018 (Browser Session Automation):** Confirm URL opens use your existing signed-in browser profile only after explicit approval, reject `javascript:`/`file:`/credentialed URLs, and never attempt login or CAPTCHA bypass.
+- [ ] **W-039 (Update/Rollback & Login Startup):** Confirm `planUpdate` skips `config.json`, `pairing-token`, and `.oracle-local`, creates a verified SHA-256 rollback snapshot before applying updates, and HKCU Run login startup starts/stops cleanly without admin rights.
 
 Do not mark an item complete unless you personally performed it on Windows. Anything not checked remains UNTESTED.
