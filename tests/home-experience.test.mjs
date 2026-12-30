@@ -108,6 +108,7 @@ test("mountHomeExperience renders the hero, tile glyphs and a dock built from st
 
   assert.ok(home);
   assert.equal(dom.chatPane.children[0].className, "home-hero");
+  assert.match(dom.chatPane.children[0].text(), /ORACLE/);
   assert.match(dom.chatPane.children[0].text(), /Good Evening, Asha/);
   assert.equal(dom.tile.dataset.glyph, "☑");
   const dockText = dom.frame.children[0].text();
@@ -118,6 +119,7 @@ test("mountHomeExperience renders the hero, tile glyphs and a dock built from st
   stored = JSON.stringify({ name: ["Asha"], tasks: ["Revise biology", "Submit lab report"] });
   dom.documentElement.dataset.assistantMode = "ultron";
   home.refresh();
+  assert.match(dom.chatPane.children[0].text(), /ULTRON/);
   assert.match(dom.chatPane.children[0].text(), /Directive console online, Asha/);
   assert.match(dom.frame.children[0].text(), /Submit lab report/);
   assert.match(dom.frame.children[0].text(), /ULTRON/);
@@ -138,14 +140,17 @@ test("home layout is desktop-only, stays visible with saved history, tiles reuse
   const desktopIdx = jarvisCss.indexOf("@media (min-width: 860px)");
   assert.ok(desktopIdx >= 0, "Jarvis desktop mockup media query must exist");
   const desktopBlock = jarvisCss.slice(desktopIdx);
-  assert.match(desktopBlock, /\.chat-pane \.stage #status[\s\S]*grid-column:\s*auto/);
-  assert.match(desktopBlock, /\.chat-pane \.stage \.stage-quick-row[\s\S]*justify-content:\s*center/);
+  assert.match(desktopBlock, /:not\(\.hud-compact\) \.chat-pane \.stage\s*\{\s*display:\s*contents/);
+  assert.match(desktopBlock, /\.chat-pane \.stage > \.voice-actions\s*\{\s*order:\s*1/);
   assert.match(desktopBlock, /\.chat-pane \.home-hero\s*\{\s*order:\s*2/);
   assert.match(desktopBlock, /\.chat-pane #f\s*\{\s*order:\s*3/);
   assert.match(desktopBlock, /\.chat-pane #chips\s*\{\s*order:\s*4/);
-  assert.match(desktopBlock, /\.chat-pane #log\s*\{\s*order:\s*5/);
+  assert.match(desktopBlock, /\.chat-pane \.stage > #status\s*\{\s*order:\s*5[\s\S]*grid-column:\s*auto/);
+  assert.match(desktopBlock, /\.chat-pane \.stage > \.stage-quick-row\s*\{\s*order:\s*5[\s\S]*justify-content:\s*center/);
+  assert.match(desktopBlock, /\.chat-pane #log\s*\{\s*order:\s*6/);
   assert.match(desktopBlock, /html\.hud-compact\[data-ui-theme="jarvis"\] \.chat-pane \.stage #mic[\s\S]*width:\s*42px/);
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /\.chat-pane #f\s*\{\s*order:/, "mobile layout must keep natural DOM order");
+  assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /display:\s*contents/, "mobile layout must not flatten .stage");
 });
 
 test("telemetry and overview dock stay tucked away as optional toggles until clicked", () => {

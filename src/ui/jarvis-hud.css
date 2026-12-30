@@ -281,56 +281,72 @@ html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .stage {
     linear-gradient(120deg, rgba(30, 6, 11, 0.7), rgba(12, 2, 5, 0.72));
 }
 
-/* Reactor core ------------------------------------------------------------ */
+/* Reactor core: luminous eclipse-ring + Jarvis HUD calipers ------------- */
 html[data-ui-theme="jarvis"] #mic {
-  filter: drop-shadow(0 0 18px var(--j-glow));
+  filter: drop-shadow(0 0 22px var(--j-glow));
 }
 
 html[data-ui-theme="jarvis"] #mic::before {
   content: "";
   position: absolute;
-  inset: -8px;
+  inset: -10px;
   border-radius: 50%;
-  border: 1px dashed var(--j-line);
+  border: 1px dashed rgba(103, 232, 255, 0.24);
   pointer-events: none;
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #mic::before {
+  border-color: rgba(255, 59, 92, 0.34);
 }
 
 html[data-ui-theme="jarvis"] #mic::after {
   content: "";
   position: absolute;
-  inset: -14px;
+  inset: -17px;
   border-radius: 50%;
   pointer-events: none;
   background: conic-gradient(from 0deg,
-    transparent 0 76deg, var(--j-accent) 78deg 82deg, transparent 84deg 166deg,
-    var(--j-violet) 168deg 172deg, transparent 174deg 256deg, var(--j-cyan) 258deg 262deg, transparent 264deg);
-  -webkit-mask: radial-gradient(transparent 66%, #000 68%);
-  mask: radial-gradient(transparent 66%, #000 68%);
-  animation: jarvisOrbit 30s linear infinite;
+    transparent 0 58deg, var(--j-accent) 60deg 66deg, transparent 68deg 146deg,
+    var(--j-violet) 148deg 154deg, transparent 156deg 236deg, var(--j-cyan) 238deg 244deg, transparent 246deg);
+  -webkit-mask: radial-gradient(transparent 67%, #000 69%);
+  mask: radial-gradient(transparent 67%, #000 69%);
+  animation: jarvisOrbit 26s linear infinite;
 }
 
 html[data-ui-theme="jarvis"] #mic i:first-child {
-  border: 2px solid var(--j-line-soft);
+  border: 1.5px solid rgba(138, 180, 255, 0.18);
   border-top-color: var(--j-accent);
-  border-right-color: transparent;
-  box-shadow: 0 0 18px var(--j-glow), inset 0 0 16px var(--j-glow);
+  border-right-color: rgba(138, 108, 255, 0.65);
+  box-shadow: 0 0 22px var(--j-glow), inset 0 0 18px rgba(138, 108, 255, 0.18);
 }
 
 html[data-ui-theme="jarvis"] #mic i:nth-child(2) {
-  border: 3px solid transparent;
-  border-top-color: var(--j-blue);
-  border-bottom-color: var(--j-violet);
-  box-shadow: 0 0 22px rgba(47, 109, 255, 0.34);
+  border: 2.5px solid transparent;
+  border-top-color: var(--j-cyan);
+  border-right-color: var(--j-violet);
+  border-bottom-color: rgba(47, 109, 255, 0.35);
+  box-shadow: 0 0 26px rgba(138, 108, 255, 0.38);
 }
 
 html[data-ui-theme="jarvis"] #mic i:nth-child(3) {
-  background: radial-gradient(circle, #f2fdff 0%, var(--j-cyan) 24%, rgba(47, 109, 255, 0.85) 52%, transparent 74%);
-  box-shadow: 0 0 34px var(--j-cyan), 0 0 72px rgba(47, 109, 255, 0.55), inset 0 0 20px #ffffff;
+  border: 1.5px solid rgba(208, 244, 255, 0.62);
+  background:
+    radial-gradient(circle at 72% 24%, rgba(255, 255, 255, 0.96) 0%, rgba(167, 243, 255, 0.52) 10%, transparent 28%),
+    radial-gradient(circle at 50% 50%, #030712 0%, #04091a 56%, rgba(103, 232, 255, 0.72) 76%, rgba(138, 108, 255, 0.9) 92%, transparent 100%);
+  box-shadow:
+    0 0 24px rgba(103, 232, 255, 0.62),
+    0 0 58px rgba(138, 108, 255, 0.44),
+    inset 0 0 18px rgba(103, 232, 255, 0.42);
 }
 
 html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #mic i:nth-child(3) {
-  background: radial-gradient(circle, #fff3f4 0%, #ff526b 26%, rgba(155, 15, 44, 0.9) 54%, transparent 74%);
-  box-shadow: 0 0 34px #ff526b, 0 0 72px rgba(255, 59, 92, 0.55), inset 0 0 20px #ffffff;
+  border: 1.5px solid rgba(255, 118, 134, 0.75);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 232, 236, 0.85) 0%, #ff3b5c 28%, rgba(128, 10, 32, 0.94) 60%, #1a0207 82%, transparent 100%);
+  box-shadow:
+    0 0 32px rgba(255, 59, 92, 0.78),
+    0 0 68px rgba(255, 107, 26, 0.36),
+    inset 0 0 18px rgba(255, 160, 170, 0.55);
 }
 
 html[data-ui-theme="jarvis"] #mic[data-state="listening"] {
@@ -698,32 +714,59 @@ html[data-ui-theme="jarvis"] :focus-visible {
 
 html.low-power-ui[data-ui-theme="jarvis"] body::before { opacity: 0.2; }
 
-/* Minimalist ORACLE Mockup Shell: keep the main canvas calm & uncluttered,
-   tucking detailed telemetry and the overview dock behind explicit toggles. */
+/* Minimalist ORACLE Mockup Shell: calm flagship centerpiece with clean glass chrome,
+   tucked-away telemetry/overview toggles, and custom arrow-free dark scrollbars. */
 html[data-ui-theme="jarvis"] .oracle-core-canvas {
-  opacity: 0.8;
+  opacity: 0.82;
 }
 
 html[data-ui-theme="jarvis"] header {
   margin-top: 6px;
-  padding: 8px 16px;
-  border-color: rgba(103, 232, 255, 0.2);
-  background: rgba(4, 12, 26, 0.62);
-  backdrop-filter: blur(18px);
+  padding: 7px 16px;
+  border: 1px solid rgba(148, 210, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(4, 10, 24, 0.56);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] header {
   border-color: rgba(255, 59, 92, 0.34);
-  background: rgba(22, 4, 9, 0.72);
+  background: rgba(22, 4, 9, 0.7);
+}
+
+html[data-ui-theme="jarvis"] #dashboardToggle,
+html[data-ui-theme="jarvis"] #modeToggle,
+html[data-ui-theme="jarvis"] .hud-mini-btn,
+html[data-ui-theme="jarvis"] .theme-toggle {
+  border-color: rgba(148, 210, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(10, 22, 44, 0.56);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: none;
+  box-shadow: none;
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #dashboardToggle,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #modeToggle,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .hud-mini-btn,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .theme-toggle {
+  border-radius: 4px;
+  border-color: rgba(255, 59, 92, 0.34);
+  background: rgba(34, 6, 12, 0.72);
 }
 
 html[data-ui-theme="jarvis"] .oracle-nav-rail {
-  background: rgba(4, 12, 26, 0.58);
-  backdrop-filter: blur(18px);
+  border-color: rgba(148, 210, 255, 0.12);
+  background: rgba(4, 10, 24, 0.52);
+  backdrop-filter: blur(20px);
 }
 
 html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .oracle-nav-rail {
-  background: rgba(20, 4, 8, 0.68);
+  border-color: rgba(255, 59, 92, 0.24);
+  background: rgba(20, 4, 8, 0.66);
 }
 
 html[data-ui-theme="jarvis"]:not(.show-hud-details) .hud-live-pill,
@@ -735,25 +778,118 @@ html[data-ui-theme="jarvis"] #hudStatusBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
+  gap: 7px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(6, 14, 28, 0.52);
-  border-color: rgba(103, 232, 255, 0.14);
-  backdrop-filter: blur(14px);
+  border-color: rgba(148, 210, 255, 0.11);
+  background: rgba(5, 11, 24, 0.42);
+  backdrop-filter: blur(16px);
+  box-shadow: none;
 }
 
 html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #hudStatusBar {
   border-radius: 6px;
-  background: rgba(22, 4, 9, 0.64);
+  background: rgba(22, 4, 9, 0.6);
+}
+
+html[data-ui-theme="jarvis"] #hudStatusBar .hud-pill {
+  border-color: rgba(148, 210, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(8, 18, 36, 0.54);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #hudStatusBar .hud-pill {
+  border-radius: 4px;
+}
+
+/* Custom arrow-free thin dark scrollbars inside the workspace. */
+html[data-ui-theme="jarvis"] #log,
+html[data-ui-theme="jarvis"] .oracle-right-dock,
+html[data-ui-theme="jarvis"] #dashboardDrawer {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+html[data-ui-theme="jarvis"] #log::-webkit-scrollbar,
+html[data-ui-theme="jarvis"] .oracle-right-dock::-webkit-scrollbar,
+html[data-ui-theme="jarvis"] #dashboardDrawer::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+html[data-ui-theme="jarvis"] #log::-webkit-scrollbar-button,
+html[data-ui-theme="jarvis"] .oracle-right-dock::-webkit-scrollbar-button,
+html[data-ui-theme="jarvis"] #dashboardDrawer::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html[data-ui-theme="jarvis"] #log::-webkit-scrollbar-track,
+html[data-ui-theme="jarvis"] .oracle-right-dock::-webkit-scrollbar-track,
+html[data-ui-theme="jarvis"] #dashboardDrawer::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html[data-ui-theme="jarvis"] #log::-webkit-scrollbar-thumb,
+html[data-ui-theme="jarvis"] .oracle-right-dock::-webkit-scrollbar-thumb,
+html[data-ui-theme="jarvis"] #dashboardDrawer::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(103, 232, 255, 0.24);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #log::-webkit-scrollbar-thumb,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .oracle-right-dock::-webkit-scrollbar-thumb,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #dashboardDrawer::-webkit-scrollbar-thumb {
+  background: rgba(255, 59, 92, 0.34);
+}
+
+html[data-ui-theme="jarvis"] .home-hero-brand {
+  font: 500 17px/1.2 "Inter", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.44em;
+  text-indent: 0.44em;
+  color: rgba(235, 246, 255, 0.94);
+  text-shadow: 0 0 22px rgba(138, 180, 255, 0.32);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-hero-brand {
+  color: #ff6b7f;
+  text-shadow: 0 0 22px rgba(255, 59, 92, 0.45);
 }
 
 html[data-ui-theme="jarvis"] .home-hero-kicker {
-  font: 600 10px/1.3 "Inter", ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
-  color: var(--j-dim);
-  opacity: 0.88;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 11px/1.3 "Inter", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: none;
+  color: rgba(176, 198, 224, 0.78);
+}
+
+html[data-ui-theme="jarvis"] .home-hero-kicker::before,
+html[data-ui-theme="jarvis"] .home-hero-kicker::after {
+  content: "";
+  width: 44px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(148, 210, 255, 0.38));
+}
+
+html[data-ui-theme="jarvis"] .home-hero-kicker::after {
+  background: linear-gradient(90deg, rgba(148, 210, 255, 0.38), transparent);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-hero-kicker::before {
+  background: linear-gradient(90deg, transparent, rgba(255, 59, 92, 0.48));
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-hero-kicker::after {
+  background: linear-gradient(90deg, rgba(255, 59, 92, 0.48), transparent);
 }
 
 /* Side-by-side quick options inside the optional right dock. */
@@ -795,92 +931,253 @@ html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-option-btn {
   }
 
   html[data-ui-theme="jarvis"] .chat-pane {
-    padding: 16px 28px 16px;
-    gap: 8px;
-    border-color: rgba(103, 232, 255, 0.22);
+    padding: 18px 28px 14px;
+    gap: 10px;
+    border-color: rgba(148, 210, 255, 0.14);
     background:
-      radial-gradient(ellipse at 50% 20%, rgba(56, 226, 255, 0.08), transparent 54%),
-      radial-gradient(ellipse at 50% 82%, rgba(138, 108, 255, 0.09), transparent 56%),
-      rgba(4, 10, 22, 0.44);
-    backdrop-filter: blur(10px);
+      radial-gradient(ellipse at 50% 18%, rgba(138, 108, 255, 0.11), transparent 50%),
+      radial-gradient(ellipse at 50% 80%, rgba(56, 226, 255, 0.08), transparent 54%),
+      rgba(4, 8, 20, 0.36);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 26px 80px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
   html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane {
-    border-color: rgba(255, 59, 92, 0.34);
+    border-color: rgba(255, 59, 92, 0.32);
     background:
       radial-gradient(ellipse at 50% 20%, rgba(255, 36, 54, 0.14), transparent 54%),
       radial-gradient(ellipse at 50% 82%, rgba(255, 107, 26, 0.07), transparent 56%),
-      rgba(18, 3, 7, 0.52);
+      rgba(16, 2, 6, 0.48);
   }
 
-  /* Float the glowing core cleanly centered, overriding oracle-v2/v3 grid rules. */
+  /* Uninterrupted mockup hierarchy on desktop: dissolve .stage into direct flex items. */
   html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage {
+    display: contents;
+  }
+
+  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage > .voice-actions {
     order: 1;
     display: flex;
-    flex-direction: column;
+    justify-content: center;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 8px 0 2px;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    backdrop-filter: none;
-  }
-
-  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage .voice-actions {
-    display: flex;
-    justify-content: center;
-    width: auto;
+    width: 100%;
+    padding: 8px 0 4px;
   }
 
   html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage #mic {
-    width: 112px;
-    height: 112px;
+    width: 108px;
+    height: 108px;
     margin: 4px 0 6px;
-    filter: drop-shadow(0 0 24px var(--j-glow));
   }
 
   html[data-ui-theme="jarvis"][data-assistant-mode="ultron"]:not(.hud-compact) .chat-pane .stage #mic {
     margin: 6px 0 8px;
   }
 
-  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage #status {
+  /* Desktop mockup order: Core (1) -> Hero (2) -> Ask bar (3) -> Tiles (4) -> Quiet Voice (5) -> Log (6). */
+  html[data-ui-theme="jarvis"] .chat-pane .home-hero {
+    order: 2;
+    padding: 0 0 4px;
+    gap: 6px;
+  }
+
+  html[data-ui-theme="jarvis"] .home-hero-title {
+    font: 600 clamp(28px, 3.2vw, 40px) / 1.12 "Inter", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  html[data-ui-theme="jarvis"]:not([data-assistant-mode="ultron"]) .home-hero-title::after {
+    content: " ✦";
+    font-size: 0.62em;
+    vertical-align: 0.14em;
+    background: linear-gradient(135deg, #d8b4fe, #67e8ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  html[data-ui-theme="jarvis"] .home-hero-sub {
+    font-size: 14px;
+    color: rgba(188, 208, 232, 0.78);
+  }
+
+  html[data-ui-theme="jarvis"] .chat-pane #f {
+    order: 3;
+    max-width: 720px;
+    width: 100%;
+    margin: 4px auto 2px;
+    border-radius: 999px;
+    padding: 7px 8px 7px 18px;
+    border: 1px solid rgba(154, 134, 255, 0.44);
+    background: linear-gradient(135deg, rgba(16, 24, 48, 0.8), rgba(9, 13, 28, 0.86));
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.46),
+      0 0 30px rgba(138, 108, 255, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  html[data-ui-theme="jarvis"] .chat-pane #f:focus-within {
+    border-color: rgba(103, 232, 255, 0.72);
+    box-shadow:
+      0 16px 40px rgba(0, 0, 0, 0.5),
+      0 0 36px rgba(103, 232, 255, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  html[data-ui-theme="jarvis"]:not([data-assistant-mode="ultron"]) .chat-pane #f .prompt-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    margin-right: 4px;
+    font-size: 0;
+    line-height: 1;
+  }
+
+  html[data-ui-theme="jarvis"]:not([data-assistant-mode="ultron"]) .chat-pane #f .prompt-glyph::before {
+    content: "✦";
+    font: 600 18px/1 "Inter", system-ui, sans-serif;
+    background: linear-gradient(135deg, #67e8ff, #c084fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+  }
+
+  html[data-ui-theme="jarvis"] .chat-pane #f input[type="text"] {
+    font: 400 15px/1.4 "Inter", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.01em;
+  }
+
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f {
+    border-radius: 4px;
+    border-color: rgba(255, 59, 92, 0.48);
+    background: linear-gradient(110deg, rgba(30, 6, 11, 0.9), rgba(12, 3, 5, 0.92));
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52), 0 0 24px rgba(255, 59, 92, 0.2);
+  }
+
+  html[data-ui-theme="jarvis"] .chat-pane #f .btn {
+    padding: 9px 20px;
+    font: 600 12px/1.2 "Inter", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.04em;
+    background: linear-gradient(135deg, #67e8ff, #8a6cff);
+    color: #030916;
+    border: 0;
+    box-shadow: 0 6px 22px rgba(138, 108, 255, 0.42);
+  }
+
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f .btn {
+    border: 1px solid rgba(255, 110, 130, 0.7);
+    border-radius: 3px;
+    background: linear-gradient(120deg, #ff526b, #9b0f2c);
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(255, 59, 92, 0.42);
+  }
+
+  html[data-ui-theme="jarvis"] .chat-pane #chips {
+    order: 4;
+    max-width: 720px;
+    width: 100%;
+    margin: 2px auto 0;
+    gap: 11px;
+    padding: 4px 0 2px;
+  }
+
+  html[data-ui-theme="jarvis"] .chat-pane #chips button {
+    min-height: 76px;
+    border-radius: 16px;
+    border: 1px solid rgba(168, 198, 255, 0.16);
+    background: linear-gradient(165deg, rgba(16, 26, 52, 0.48), rgba(7, 12, 26, 0.62));
+    backdrop-filter: blur(14px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 20px rgba(0, 0, 0, 0.24);
+    font: 500 11.5px/1.2 "Inter", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    color: rgba(232, 242, 255, 0.92);
+    transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  }
+
+  html[data-ui-theme="jarvis"] .chat-pane #chips button::before {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, rgba(103, 232, 255, 0.16), rgba(138, 108, 255, 0.16));
+    color: var(--j-cyan);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  html[data-ui-theme="jarvis"] .chat-pane #chips button:hover {
+    transform: translateY(-2px);
+    border-color: rgba(103, 232, 255, 0.48);
+    background: linear-gradient(165deg, rgba(22, 36, 70, 0.62), rgba(10, 18, 36, 0.72));
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.36), 0 0 20px rgba(103, 232, 255, 0.18);
+  }
+
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #chips button {
+    border-radius: 4px;
+    border-color: rgba(255, 59, 92, 0.26);
+    background: linear-gradient(165deg, rgba(34, 7, 13, 0.6), rgba(14, 3, 6, 0.7));
+  }
+
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #chips button::before {
+    border-radius: 3px;
+    background: rgba(255, 59, 92, 0.18);
+    color: #ff6b7f;
+  }
+
+  /* Quiet centered voice status & controls neatly tucked below the tiles. */
+  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage > #status {
+    order: 5;
     grid-column: auto;
     grid-row: auto;
     align-self: center;
     justify-self: center;
     text-align: center;
-    margin: 2px 0 0;
-    font-size: 10.5px;
-    letter-spacing: 0.2em;
-    opacity: 0.88;
+    margin: 2px auto 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font: 500 10.5px/1.3 "Inter", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(138, 224, 255, 0.76);
+    text-shadow: none;
   }
 
-  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage .stage-quick-row {
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"]:not(.hud-compact) .chat-pane .stage > #status {
+    color: rgba(255, 130, 148, 0.85);
+  }
+
+  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage > .stage-quick-row {
+    order: 5;
     grid-column: auto;
     grid-row: auto;
     align-self: center;
     justify-self: center;
     justify-content: center;
     gap: 8px;
-    opacity: 0.65;
+    margin: 0 auto;
+    opacity: 0.62;
     transition: opacity 180ms ease;
   }
 
-  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage .stage-quick-row:hover,
-  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage .stage-quick-row:focus-within {
+  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage > .stage-quick-row:hover,
+  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage > .stage-quick-row:focus-within {
     opacity: 1;
   }
 
-  html[data-ui-theme="jarvis"] .chat-pane .voice-settings,
-  html[data-ui-theme="jarvis"] .chat-pane .wake-phrase-settings {
+  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage > .voice-settings,
+  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage > .wake-phrase-settings,
+  html[data-ui-theme="jarvis"]:not(.hud-compact) .chat-pane .stage > #voicePreview {
+    order: 5;
     width: 100%;
     max-width: 720px;
     margin-inline: auto;
   }
 
-  /* Compact HUD keeps orb <= 50px and single-line status <= 42px for smoke checks. */
+  /* Compact HUD restores a horizontal row with orb <= 50px and single-line status <= 42px. */
   html.hud-compact[data-ui-theme="jarvis"] .chat-pane .stage {
     order: 1;
     display: flex;
@@ -920,76 +1217,33 @@ html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-option-btn {
     justify-content: center;
   }
 
-  /* Desktop mockup order: Core -> Hero -> Ask bar -> Tiles -> Quiet Log. */
-  html[data-ui-theme="jarvis"] .chat-pane .home-hero {
-    order: 2;
-    padding: 2px 0 6px;
-    gap: 5px;
-  }
-
-  html[data-ui-theme="jarvis"] .home-hero-title {
-    font-size: clamp(26px, 3vw, 38px);
-  }
-
-  html[data-ui-theme="jarvis"] .chat-pane #f {
-    order: 3;
-    max-width: 720px;
-    width: 100%;
-    margin: 4px auto;
-    border-radius: 999px;
-    padding: 8px 10px 8px 20px;
-    border: 1px solid rgba(138, 108, 255, 0.36);
-    background: linear-gradient(135deg, rgba(14, 24, 46, 0.84), rgba(8, 14, 28, 0.88));
-    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42), 0 0 26px rgba(103, 232, 255, 0.14);
-  }
-
-  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f {
-    border-radius: 4px;
-    border-color: rgba(255, 59, 92, 0.48);
-    background: linear-gradient(110deg, rgba(30, 6, 11, 0.9), rgba(12, 3, 5, 0.92));
-  }
-
-  html[data-ui-theme="jarvis"] .chat-pane #chips {
-    order: 4;
-    max-width: 720px;
-    width: 100%;
-    margin: 4px auto 6px;
-    gap: 10px;
-  }
-
-  html[data-ui-theme="jarvis"] .chat-pane #chips button {
-    min-height: 74px;
-    border-radius: 16px;
-    border: 1px solid rgba(138, 180, 255, 0.18);
-    background: linear-gradient(165deg, rgba(14, 26, 48, 0.52), rgba(7, 13, 26, 0.66));
-    backdrop-filter: blur(12px);
-    transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
-  }
-
-  html[data-ui-theme="jarvis"] .chat-pane #chips button:hover {
-    transform: translateY(-2px);
-    border-color: var(--j-accent);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), 0 0 18px var(--j-glow);
-  }
-
-  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #chips button {
-    border-radius: 4px;
-    border-color: rgba(255, 59, 92, 0.24);
-    background: linear-gradient(165deg, rgba(34, 7, 13, 0.62), rgba(14, 3, 6, 0.72));
-  }
-
   html[data-ui-theme="jarvis"] .chat-pane #log {
-    order: 5;
+    order: 6;
     max-width: 720px;
     width: 100%;
-    margin: 4px auto 0;
+    margin: 2px auto 0;
     border: 0;
     background: transparent;
     box-shadow: none;
-    padding: 4px 2px;
+    padding: 2px 4px;
+    scrollbar-width: auto;
+  }
+
+  html[data-ui-theme="jarvis"] .chat-pane #log .m {
+    border-radius: 14px;
+    border: 1px solid rgba(148, 210, 255, 0.14);
+    background: rgba(9, 18, 36, 0.56);
+    backdrop-filter: blur(12px);
+    box-shadow: none;
+  }
+
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #log .m {
+    border-radius: 4px;
+    border-color: rgba(255, 59, 92, 0.24);
+    background: rgba(26, 5, 10, 0.68);
   }
 
   html[data-ui-theme="jarvis"] .chat-pane .oracle-context-bar {
-    order: 6;
+    order: 7;
   }
 }

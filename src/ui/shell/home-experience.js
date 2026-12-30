@@ -101,10 +101,11 @@ export function mountHomeExperience({
   const hero = el(documentRef, "section", "home-hero");
   hero.id = "homeHero";
   hero.setAttribute("aria-label", "Welcome");
-  const kicker = el(documentRef, "span", "home-hero-kicker", "ORACLE · YOUR PERSONAL AI COMPANION");
+  const brand = el(documentRef, "div", "home-hero-brand", "ORACLE");
+  const kicker = el(documentRef, "span", "home-hero-kicker", "Your Personal AI Companion");
   const title = el(documentRef, "h2", "home-hero-title");
   const subtitle = el(documentRef, "p", "home-hero-sub");
-  hero.append(kicker, title, subtitle);
+  hero.append(brand, kicker, title, subtitle);
 
   const stage = chatPane.querySelector?.(".stage");
   if (stage?.insertAdjacentElement) stage.insertAdjacentElement("afterend", hero);
@@ -179,9 +180,10 @@ export function mountHomeExperience({
     const isCompact = Boolean(root.classList?.contains?.("hud-compact"));
     syncPlaceholder(mode);
     const greet = buildGreeting(now().getHours(), { name: data.name, mode });
+    brand.textContent = isUltron ? "ULTRON" : "ORACLE";
     kicker.textContent = isUltron
-      ? "ULTRON · DIRECTIVE ENGINE"
-      : "ORACLE · YOUR PERSONAL AI COMPANION";
+      ? "Directive Engine"
+      : "Your Personal AI Companion";
     title.textContent = greet.title;
     subtitle.textContent = greet.subtitle;
     decorateTiles();
