@@ -7,20 +7,35 @@ function makeStorage(value) {
   return { getItem: key => (key === "oracle" ? value : null) };
 }
 
+class FakeClassList {
+  constructor() { this.set = new Set(); }
+  toggle(name, force) {
+    const next = force === undefined ? !this.set.has(name) : Boolean(force);
+    if (next) this.set.add(name);
+    else this.set.delete(name);
+    return next;
+  }
+  contains(name) { return this.set.has(name); }
+}
+
 class FakeNode {
   constructor(tag) {
     this.tagName = tag.toUpperCase();
     this.children = [];
     this.dataset = {};
     this.className = "";
+    this.classList = new FakeClassList();
+    this.attrs = {};
     this.textContent = "";
     this.handlers = {};
   }
   append(...nodes) { this.children.push(...nodes); }
   prepend(...nodes) { this.children.unshift(...nodes); }
   replaceChildren(...nodes) { this.children = [...nodes]; }
-  setAttribute() {}
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  getAttribute(k) { return this.attrs[k] ?? null; }
   addEventListener(type, fn) { (this.handlers[type] ||= []).push(fn); }
+  click() { for (const fn of this.handlers.click || []) fn(); }
   querySelector() { return null; }
   remove() {}
   collect(out = []) { out.push(this); for (const c of this.children) c.collect?.(out); return out; }
@@ -34,12 +49,14 @@ function makeDom() {
   const tile = new FakeNode("button");
   tile.textContent = "My tasks";
   chips.children.push(tile);
+  const statusBar = new FakeNode("div");
+  statusBar.id = "hudStatusBar";
   const documentRef = {
     documentElement,
     createElement: tag => new FakeNode(tag),
-    getElementById: id => (id === "chips" ? chips : null)
+    getElementById: id => (id === "chips" ? chips : id === "hudStatusBar" ? statusBar : null)
   };
-  return { documentRef, documentElement, chips, tile, frame: new FakeNode("div"), chatPane: new FakeNode("main"), windowRef: { addEventListener() {} } };
+  return { documentRef, documentElement, chips, tile, statusBar, frame: new FakeNode("div"), chatPane: new FakeNode("main"), windowRef: { addEventListener() {} } };
 }
 
 test("buildGreeting follows the time of day, uses a real name and switches voice for ULTRON", () => {
@@ -115,4 +132,33 @@ test("home layout is desktop-only, stays visible with saved history, tiles reuse
   assert.match(css, /@media \(min-width: 1180px\)[\s\S]*grid-template-columns:\s*auto minmax\(0, 1fr\) 300px/);
   const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
   assert.match(sw, /src\/ui\/shell\/home-experience\.js/);
+  const jarvisCss = await readFile(new URL("../src/ui/jarvis-hud.css", import.meta.url), "utf8");
+  assert.match(jarvisCss, /:not\(\.show-hud-details\)\s+\.hud-live-pill/);
+  assert.match(jarvisCss, /:not\(\.show-hud-details\)\s+\.oracle-context-bar/);
+});
+
+test("telemetry and overview dock stay tucked away as optional toggles until clicked", () => {
+  const dom = makeDom();
+  mountHomeExperience({
+    documentRef: dom.documentRef,
+    windowRef: dom.windowRef,
+    frame: dom.frame,
+    chatPane: dom.chatPane,
+    storage: { getItem: () => "{}" }
+  });
+  const detailsBtn = dom.statusBar.children.find(n => n.id === "telemetryToggle");
+  const overviewBtn = dom.statusBar.children.find(n => n.id === "overviewDockToggle");
+  assert.ok(detailsBtn && overviewBtn);
+  assert.equal(detailsBtn.getAttribute("aria-expanded"), "false");
+  assert.equal(overviewBtn.getAttribute("aria-expanded"), "false");
+  assert.equal(dom.documentElement.classList.contains("show-hud-details"), false);
+  assert.equal(dom.documentElement.classList.contains("show-overview-dock"), false);
+
+  detailsBtn.click();
+  assert.equal(dom.documentElement.classList.contains("show-hud-details"), true);
+  assert.equal(detailsBtn.getAttribute("aria-expanded"), "true");
+
+  overviewBtn.click();
+  assert.equal(dom.documentElement.classList.contains("show-overview-dock"), true);
+  assert.equal(overviewBtn.getAttribute("aria-expanded"), "true");
 });

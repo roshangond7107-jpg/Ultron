@@ -801,11 +801,11 @@ html[data-assistant-mode="ultron"] .oracle-live-card {
 }
 
 @media (min-width: 1180px) {
-  .oracle-workspace-frame:has(.oracle-right-dock) {
+  html.show-overview-dock .oracle-workspace-frame:has(.oracle-right-dock) {
     grid-template-columns: auto minmax(0, 1fr) 300px;
   }
 
-  .oracle-right-dock {
+  html.show-overview-dock .oracle-right-dock {
     display: grid;
     align-content: start;
     gap: 10px;

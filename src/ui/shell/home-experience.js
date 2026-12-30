@@ -101,9 +101,10 @@ export function mountHomeExperience({
   const hero = el(documentRef, "section", "home-hero");
   hero.id = "homeHero";
   hero.setAttribute("aria-label", "Welcome");
+  const kicker = el(documentRef, "span", "home-hero-kicker", "ORACLE · YOUR PERSONAL AI COMPANION");
   const title = el(documentRef, "h2", "home-hero-title");
   const subtitle = el(documentRef, "p", "home-hero-sub");
-  hero.append(title, subtitle);
+  hero.append(kicker, title, subtitle);
 
   const stage = chatPane.querySelector?.(".stage");
   if (stage?.insertAdjacentElement) stage.insertAdjacentElement("afterend", hero);
@@ -113,6 +114,40 @@ export function mountHomeExperience({
   dock.id = "oracleRightDock";
   dock.setAttribute("aria-label", "Live overview");
   frame.append(dock);
+
+  const inputEl = documentRef.getElementById?.("t");
+  if (inputEl && typeof inputEl.placeholder === "string") {
+    inputEl.placeholder = "Ask me anything...";
+  }
+
+  const statusBar = documentRef.getElementById?.("hudStatusBar");
+  let telemetryToggle = null;
+  let overviewToggle = null;
+  if (statusBar) {
+    telemetryToggle = el(documentRef, "button", "hud-mini-btn home-option-toggle", "Details ▾");
+    telemetryToggle.id = "telemetryToggle";
+    telemetryToggle.type = "button";
+    telemetryToggle.setAttribute("aria-expanded", "false");
+    telemetryToggle.setAttribute("aria-label", "Show or hide live telemetry badges");
+    telemetryToggle.addEventListener("click", () => {
+      const open = root.classList?.toggle?.("show-hud-details") ?? false;
+      telemetryToggle.setAttribute("aria-expanded", String(open));
+      telemetryToggle.textContent = open ? "Details ▴" : "Details ▾";
+    });
+
+    overviewToggle = el(documentRef, "button", "hud-mini-btn home-option-toggle", "Overview");
+    overviewToggle.id = "overviewDockToggle";
+    overviewToggle.type = "button";
+    overviewToggle.setAttribute("aria-expanded", "false");
+    overviewToggle.setAttribute("aria-label", "Show or hide live overview dock");
+    overviewToggle.addEventListener("click", () => {
+      const open = root.classList?.toggle?.("show-overview-dock") ?? false;
+      overviewToggle.setAttribute("aria-expanded", String(open));
+      overviewToggle.textContent = open ? "Hide overview" : "Overview";
+    });
+
+    statusBar.append(telemetryToggle, overviewToggle);
+  }
 
   let lastSignature = "";
 
@@ -131,6 +166,9 @@ export function mountHomeExperience({
     const data = readHomeData(storage, runtimeProvider());
     const mode = root.dataset?.assistantMode || "oracle";
     const greet = buildGreeting(now().getHours(), { name: data.name, mode });
+    kicker.textContent = String(mode).toLowerCase() === "ultron"
+      ? "ULTRON · DIRECTIVE ENGINE"
+      : "ORACLE · YOUR PERSONAL AI COMPANION";
     title.textContent = greet.title;
     subtitle.textContent = greet.subtitle;
     decorateTiles();
@@ -197,6 +235,8 @@ export function mountHomeExperience({
       for (const o of observers) o.disconnect();
       hero.remove();
       dock.remove();
+      telemetryToggle?.remove?.();
+      overviewToggle?.remove?.();
     },
     run: onRunCommand
   });
