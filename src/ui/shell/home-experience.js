@@ -97,6 +97,7 @@ export function mountHomeExperience({
 } = {}) {
   if (!documentRef || !frame || !chatPane) return null;
   const root = documentRef.documentElement;
+  if (root?.dataset) root.dataset.homeView = "home";
 
   const hero = el(documentRef, "section", "home-hero");
   hero.id = "homeHero";
@@ -115,6 +116,66 @@ export function mountHomeExperience({
   dock.id = "oracleRightDock";
   dock.setAttribute("aria-label", "Live overview");
   frame.append(dock);
+
+  const resumeBtn = el(documentRef, "button", "home-resume-btn", "Resume conversation →");
+  resumeBtn.id = "homeResumeChat";
+  resumeBtn.type = "button";
+  resumeBtn.hidden = true;
+  resumeBtn.setAttribute("aria-label", "Open conversation history");
+  chatPane.append(resumeBtn);
+
+  const backHomeBtn = el(documentRef, "button", "hud-mini-btn chat-back-home", "← Home");
+  backHomeBtn.id = "chatBackHome";
+  backHomeBtn.type = "button";
+  backHomeBtn.setAttribute("aria-label", "Return to Home view");
+  const quickRow = chatPane.querySelector?.(".stage-quick-row") || documentRef.querySelector?.(".stage-quick-row");
+  if (quickRow?.append) quickRow.append(backHomeBtn);
+  else chatPane.append(backHomeBtn);
+
+  const logEl = documentRef.getElementById?.("log");
+  function countMessages() {
+    if (!logEl) return 0;
+    if (typeof logEl.querySelectorAll === "function") {
+      return logEl.querySelectorAll(".msg-row").length;
+    }
+    return (logEl.children || []).filter(n => /\bmsg-row\b/.test(String(n?.className || ""))).length;
+  }
+
+  function syncResumeButton() {
+    const count = countMessages();
+    resumeBtn.hidden = count === 0;
+    resumeBtn.textContent = count > 0 ? `Resume conversation (${count}) →` : "Resume conversation →";
+  }
+
+  function setView(next) {
+    const view = next === "chat" ? "chat" : "home";
+    if (root?.dataset) root.dataset.homeView = view;
+    syncResumeButton();
+    return view;
+  }
+
+  function getView() {
+    return root?.dataset?.homeView === "chat" ? "chat" : "home";
+  }
+
+  const cleanups = [];
+  const bind = (target, type, fn) => {
+    if (!target?.addEventListener) return;
+    target.addEventListener(type, fn);
+    cleanups.push(() => target.removeEventListener?.(type, fn));
+  };
+  bind(resumeBtn, "click", () => setView("chat"));
+  bind(backHomeBtn, "click", () => setView("home"));
+  bind(documentRef.getElementById?.("f"), "submit", () => setView("chat"));
+  bind(documentRef.getElementById?.("chips"), "click", event => {
+    const target = event?.target;
+    if (!target || target === documentRef.getElementById?.("chips")) {
+      if (target) return;
+    }
+    setView("chat");
+  });
+  bind(documentRef.getElementById?.("mic"), "click", () => setView("chat"));
+  bind(documentRef.querySelector?.('[data-rail-section="home"]'), "click", () => setView("home"));
 
   const inputEl = documentRef.getElementById?.("t");
   const syncPlaceholder = mode => {
@@ -187,6 +248,7 @@ export function mountHomeExperience({
     title.textContent = greet.title;
     subtitle.textContent = greet.subtitle;
     decorateTiles();
+    syncResumeButton();
 
     const signature = JSON.stringify([mode, uiTheme, isCompact, data.tasks.slice(0, 3), data.events.slice(0, 2), data.notes, data.quiz, data.facts, data.projects, data.online, data.helperConnected]);
     if (signature === lastSignature) return;
@@ -262,7 +324,7 @@ export function mountHomeExperience({
     observers.push(modeObserver);
   }
   for (const type of ["oracle:task-update", "oracle:network-mode", "oracle:windows-agent-update", "oracle:theme-change", "storage", "ultron:ready"]) {
-    windowRef?.addEventListener?.(type, scheduleRefresh);
+    bind(windowRef, type, scheduleRefresh);
   }
 
   refresh();
@@ -271,11 +333,16 @@ export function mountHomeExperience({
 
   return Object.freeze({
     refresh,
+    setView,
+    getView,
     destroy() {
       destroyed = true;
+      for (const off of cleanups) off();
       for (const o of observers) o.disconnect();
       hero.remove();
       dock.remove();
+      resumeBtn.remove();
+      backHomeBtn.remove();
       telemetryToggle?.remove?.();
       overviewToggle?.remove?.();
     },

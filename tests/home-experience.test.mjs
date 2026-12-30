@@ -148,9 +148,68 @@ test("home layout is desktop-only, stays visible with saved history, tiles reuse
   assert.match(desktopBlock, /\.chat-pane \.stage > #status\s*\{\s*order:\s*5[\s\S]*grid-column:\s*auto/);
   assert.match(desktopBlock, /\.chat-pane \.stage > \.stage-quick-row\s*\{\s*order:\s*5[\s\S]*justify-content:\s*center/);
   assert.match(desktopBlock, /\.chat-pane #log\s*\{\s*order:\s*6/);
+  assert.match(desktopBlock, /\[data-home-view="home"\]:not\(\.hud-compact\) \.chat-pane #log[\s\S]*display:\s*none/);
+  assert.match(desktopBlock, /\[data-home-view="chat"\] \.chat-pane #log\s*\{\s*order:\s*2;\s*flex:\s*1 1 auto/);
+  assert.match(desktopBlock, /\[data-home-view="chat"\] \.chat-pane #f\s*\{\s*order:\s*3/);
   assert.match(desktopBlock, /html\.hud-compact\[data-ui-theme="jarvis"\] \.chat-pane \.stage #mic[\s\S]*width:\s*42px/);
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /\.chat-pane #f\s*\{\s*order:/, "mobile layout must keep natural DOM order");
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /display:\s*contents/, "mobile layout must not flatten .stage");
+  assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /data-home-view="home"/, "mobile layout must never hide #log");
+});
+
+test("2-state Home and Chat views switch cleanly on submit, tiles, mic, resume and Back Home", () => {
+  const dom = makeDom();
+  const form = new FakeNode("form");
+  const mic = new FakeNode("button");
+  const log = new FakeNode("div");
+  const msg1 = new FakeNode("div");
+  msg1.className = "msg-row";
+  log.children.push(msg1);
+  const origGet = dom.documentRef.getElementById;
+  dom.documentRef.getElementById = id => (id === "f" ? form : id === "mic" ? mic : id === "log" ? log : origGet(id));
+  dom.documentRef.querySelector = () => null;
+
+  const home = mountHomeExperience({
+    documentRef: dom.documentRef,
+    windowRef: dom.windowRef,
+    frame: dom.frame,
+    chatPane: dom.chatPane,
+    storage: { getItem: () => "{}" }
+  });
+
+  assert.equal(home.getView(), "home");
+  assert.equal(dom.documentElement.dataset.homeView, "home");
+  const resumeBtn = dom.chatPane.children.find(n => n.id === "homeResumeChat");
+  const backBtn = dom.chatPane.children.find(n => n.id === "chatBackHome");
+  assert.ok(resumeBtn && backBtn);
+  assert.equal(resumeBtn.hidden, false);
+  assert.match(resumeBtn.textContent, /\(1\)/);
+
+  // Resume opens Chat View without clearing messages.
+  resumeBtn.click();
+  assert.equal(home.getView(), "chat");
+  assert.equal(log.children.length, 1);
+
+  // Back Home returns to spotless Home View without clearing messages.
+  backBtn.click();
+  assert.equal(home.getView(), "home");
+  assert.equal(log.children.length, 1);
+
+  // Submitting #f switches to Chat View.
+  for (const fn of form.handlers.submit || []) fn({});
+  assert.equal(home.getView(), "chat");
+
+  // Clicking a quick tile switches to Chat View.
+  home.setView("home");
+  for (const fn of dom.chips.handlers.click || []) fn({ target: dom.tile });
+  assert.equal(home.getView(), "chat");
+
+  // Clicking #mic switches to Chat View so mic status/errors appear immediately.
+  home.setView("home");
+  mic.click();
+  assert.equal(home.getView(), "chat");
+
+  home.destroy();
 });
 
 test("telemetry and overview dock stay tucked away as optional toggles until clicked", () => {
