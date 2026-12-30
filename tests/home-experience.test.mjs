@@ -135,6 +135,17 @@ test("home layout is desktop-only, stays visible with saved history, tiles reuse
   const jarvisCss = await readFile(new URL("../src/ui/jarvis-hud.css", import.meta.url), "utf8");
   assert.match(jarvisCss, /:not\(\.show-hud-details\)\s+\.hud-live-pill/);
   assert.match(jarvisCss, /:not\(\.show-hud-details\)\s+\.oracle-context-bar/);
+  const desktopIdx = jarvisCss.indexOf("@media (min-width: 860px)");
+  assert.ok(desktopIdx >= 0, "Jarvis desktop mockup media query must exist");
+  const desktopBlock = jarvisCss.slice(desktopIdx);
+  assert.match(desktopBlock, /\.chat-pane \.stage #status[\s\S]*grid-column:\s*auto/);
+  assert.match(desktopBlock, /\.chat-pane \.stage \.stage-quick-row[\s\S]*justify-content:\s*center/);
+  assert.match(desktopBlock, /\.chat-pane \.home-hero\s*\{\s*order:\s*2/);
+  assert.match(desktopBlock, /\.chat-pane #f\s*\{\s*order:\s*3/);
+  assert.match(desktopBlock, /\.chat-pane #chips\s*\{\s*order:\s*4/);
+  assert.match(desktopBlock, /\.chat-pane #log\s*\{\s*order:\s*5/);
+  assert.match(desktopBlock, /html\.hud-compact\[data-ui-theme="jarvis"\] \.chat-pane \.stage #mic[\s\S]*width:\s*42px/);
+  assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /\.chat-pane #f\s*\{\s*order:/, "mobile layout must keep natural DOM order");
 });
 
 test("telemetry and overview dock stay tucked away as optional toggles until clicked", () => {
@@ -161,4 +172,45 @@ test("telemetry and overview dock stay tucked away as optional toggles until cli
   overviewBtn.click();
   assert.equal(dom.documentElement.classList.contains("show-overview-dock"), true);
   assert.equal(overviewBtn.getAttribute("aria-expanded"), "true");
+});
+
+test("home experience sets mockup placeholder and wires side-by-side quick options to real controls", () => {
+  const dom = makeDom();
+  const input = new FakeNode("input");
+  input.placeholder = "Say or type: help";
+  const clicks = [];
+  const makeControl = id => {
+    const btn = new FakeNode("button");
+    btn.id = id;
+    btn.addEventListener("click", () => clicks.push(id));
+    return btn;
+  };
+  const controls = {
+    t: input,
+    modeToggle: makeControl("modeToggle"),
+    quickNetworkToggle: makeControl("quickNetworkToggle"),
+    themeToggle: makeControl("themeToggle"),
+    compactStageToggle: makeControl("compactStageToggle")
+  };
+  const origGet = dom.documentRef.getElementById;
+  dom.documentRef.getElementById = id => controls[id] || origGet(id);
+
+  const home = mountHomeExperience({
+    documentRef: dom.documentRef,
+    windowRef: dom.windowRef,
+    frame: dom.frame,
+    chatPane: dom.chatPane,
+    storage: { getItem: () => "{}" }
+  });
+
+  assert.equal(input.placeholder, "Ask me anything...");
+  const optionBtns = dom.frame.children[0].collect().filter(n => n.dataset?.homeOption);
+  assert.equal(optionBtns.length, 4);
+  for (const btn of optionBtns) btn.click();
+  assert.deepEqual(clicks, ["modeToggle", "quickNetworkToggle", "themeToggle", "compactStageToggle"]);
+
+  dom.documentElement.dataset.assistantMode = "ultron";
+  home.refresh();
+  assert.equal(input.placeholder, "Enter directive or command…");
+  home.destroy();
 });

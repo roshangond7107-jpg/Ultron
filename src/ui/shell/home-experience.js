@@ -116,9 +116,17 @@ export function mountHomeExperience({
   frame.append(dock);
 
   const inputEl = documentRef.getElementById?.("t");
-  if (inputEl && typeof inputEl.placeholder === "string") {
-    inputEl.placeholder = "Ask me anything...";
-  }
+  const syncPlaceholder = mode => {
+    if (!inputEl) return;
+    if (typeof inputEl.placeholder !== "string" && typeof inputEl.setAttribute !== "function") return;
+    const text = String(mode).toLowerCase() === "ultron"
+      ? "Enter directive or command…"
+      : "Ask me anything...";
+    inputEl.placeholder = text;
+  };
+  syncPlaceholder(root.dataset?.assistantMode || "oracle");
+
+  let destroyed = false;
 
   const statusBar = documentRef.getElementById?.("hudStatusBar");
   let telemetryToggle = null;
@@ -163,17 +171,22 @@ export function mountHomeExperience({
   }
 
   function refresh() {
+    if (destroyed) return;
     const data = readHomeData(storage, runtimeProvider());
     const mode = root.dataset?.assistantMode || "oracle";
+    const isUltron = String(mode).toLowerCase() === "ultron";
+    const uiTheme = root.dataset?.uiTheme || "jarvis";
+    const isCompact = Boolean(root.classList?.contains?.("hud-compact"));
+    syncPlaceholder(mode);
     const greet = buildGreeting(now().getHours(), { name: data.name, mode });
-    kicker.textContent = String(mode).toLowerCase() === "ultron"
+    kicker.textContent = isUltron
       ? "ULTRON · DIRECTIVE ENGINE"
       : "ORACLE · YOUR PERSONAL AI COMPANION";
     title.textContent = greet.title;
     subtitle.textContent = greet.subtitle;
     decorateTiles();
 
-    const signature = JSON.stringify([mode, data.tasks.slice(0, 3), data.events.slice(0, 2), data.notes, data.quiz, data.facts, data.projects, data.online, data.helperConnected]);
+    const signature = JSON.stringify([mode, uiTheme, isCompact, data.tasks.slice(0, 3), data.events.slice(0, 2), data.notes, data.quiz, data.facts, data.projects, data.online, data.helperConnected]);
     if (signature === lastSignature) return;
     lastSignature = signature;
 
@@ -183,6 +196,28 @@ export function mountHomeExperience({
     ].slice(0, 4);
     if (!upcoming.length) upcoming.push(["Nothing pending", "Clear"]);
 
+    const optionsCard = el(documentRef, "section", "oracle-live-card home-quick-options-card");
+    const optionsHead = el(documentRef, "div", "oracle-live-head");
+    optionsHead.append(el(documentRef, "span", "", "Quick options"), el(documentRef, "span", "oracle-live-meta", "Controls"));
+    const optionsGrid = el(documentRef, "div", "home-quick-options");
+    const makeOptionBtn = (label, targetId, actionKey) => {
+      const btn = el(documentRef, "button", "home-option-btn", label);
+      btn.type = "button";
+      btn.dataset.homeOption = actionKey;
+      btn.addEventListener("click", () => {
+        documentRef.getElementById?.(targetId)?.click?.();
+        scheduleRefresh();
+      });
+      return btn;
+    };
+    optionsGrid.append(
+      makeOptionBtn(isUltron ? "Mode: ULTRON" : "Mode: ORACLE", "modeToggle", "mode"),
+      makeOptionBtn(data.online ? "Go offline" : "Go online", "quickNetworkToggle", "network"),
+      makeOptionBtn(uiTheme === "classic" ? "Skin: Classic" : "Skin: Jarvis", "themeToggle", "theme"),
+      makeOptionBtn(isCompact ? "Expand HUD" : "Compact HUD", "compactStageToggle", "compact")
+    );
+    optionsCard.append(optionsHead, optionsGrid);
+
     dock.replaceChildren(
       card(documentRef, "Upcoming", `${data.tasks.length} tasks · ${data.events.length} reminders`, upcoming),
       card(documentRef, "Knowledge hub", "Local", [
@@ -191,10 +226,11 @@ export function mountHomeExperience({
         ["Memory facts", data.facts],
         ["Projects", data.projects]
       ]),
-      card(documentRef, "System", mode === "ultron" ? "ULTRON" : "ORACLE", [
+      card(documentRef, "System", isUltron ? "ULTRON" : "ORACLE", [
         ["Network", data.online ? "Online (temporary)" : "Offline"],
         ["Windows helper", data.helperConnected ? "Connected" : "Not connected"]
-      ])
+      ]),
+      optionsCard
     );
     const more = el(documentRef, "button", "drawer-action home-dock-more", "OPEN WORKSPACE PANELS");
     more.type = "button";
@@ -204,7 +240,7 @@ export function mountHomeExperience({
 
   let scheduled = false;
   function scheduleRefresh() {
-    if (scheduled) return;
+    if (destroyed || scheduled) return;
     scheduled = true;
     const run = () => { scheduled = false; refresh(); };
     if (typeof windowRef?.requestAnimationFrame === "function") windowRef.requestAnimationFrame(run);
@@ -220,18 +256,21 @@ export function mountHomeExperience({
   }
   if (typeof windowRef?.MutationObserver === "function") {
     const modeObserver = new windowRef.MutationObserver(scheduleRefresh);
-    modeObserver.observe(root, { attributes: true, attributeFilter: ["data-assistant-mode"] });
+    modeObserver.observe(root, { attributes: true, attributeFilter: ["data-assistant-mode", "data-ui-theme", "class"] });
     observers.push(modeObserver);
   }
-  for (const type of ["oracle:task-update", "oracle:network-mode", "oracle:windows-agent-update", "storage", "ultron:ready"]) {
+  for (const type of ["oracle:task-update", "oracle:network-mode", "oracle:windows-agent-update", "oracle:theme-change", "storage", "ultron:ready"]) {
     windowRef?.addEventListener?.(type, scheduleRefresh);
   }
 
   refresh();
+  // Re-sync after sibling dashboard initialization sets the default placeholder.
+  Promise.resolve().then(() => { if (!destroyed) refresh(); });
 
   return Object.freeze({
     refresh,
     destroy() {
+      destroyed = true;
       for (const o of observers) o.disconnect();
       hero.remove();
       dock.remove();
