@@ -154,7 +154,8 @@ test("home layout is desktop-only, stays visible with saved history, tiles reuse
   assert.match(desktopBlock, /\[data-home-view="home"\]:not\(\.hud-compact\) \.chat-pane \.stage #mic\s*\{\s*width:\s*44px/);
   assert.match(desktopBlock, /\[data-home-view="home"\]:not\(\.hud-compact\) \.chat-pane #log[\s\S]*display:\s*none/);
   assert.match(desktopBlock, /\[data-home-view="chat"\] \.chat-pane #log\s*\{\s*order:\s*2;\s*flex:\s*1 1 auto/);
-  assert.match(desktopBlock, /\[data-home-view="chat"\] \.chat-pane #f\s*\{\s*order:\s*3/);
+  assert.match(desktopBlock, /\[data-home-view="chat"\] \.chat-pane #chatSuggestions\s*\{\s*order:\s*3/);
+  assert.match(desktopBlock, /\[data-home-view="chat"\] \.chat-pane #f\s*\{\s*order:\s*4/);
   assert.match(desktopBlock, /html\.hud-compact\[data-ui-theme="jarvis"\] \.chat-pane \.stage #mic[\s\S]*width:\s*42px/);
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /\.chat-pane #f\s*\{\s*order:/, "mobile layout must keep natural DOM order");
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /display:\s*contents/, "mobile layout must not flatten .stage");
@@ -328,5 +329,55 @@ test("home experience sets mockup placeholder and wires side-by-side quick optio
   dom.documentElement.dataset.assistantMode = "ultron";
   home.refresh();
   assert.equal(input.placeholder, "Enter directive or command…");
+  home.destroy();
+});
+
+test("Ctrl+K command palette filters actions/stored items and follow-up chips run commands", () => {
+  const dom = makeDom();
+  const winListeners = {};
+  dom.windowRef = {
+    addEventListener(type, fn) { (winListeners[type] ||= []).push(fn); },
+    removeEventListener(type, fn) {
+      if (winListeners[type]) winListeners[type] = winListeners[type].filter(x => x !== fn);
+    }
+  };
+  const ran = [];
+  const home = mountHomeExperience({
+    documentRef: dom.documentRef,
+    windowRef: dom.windowRef,
+    frame: dom.frame,
+    chatPane: dom.chatPane,
+    storage: { getItem: key => (key === "oracle" ? JSON.stringify({ tasks: ["Revise organic chapter"], notes: [{ title: "Organic Mechanisms" }] }) : null) },
+    onRunCommand: cmd => ran.push(cmd)
+  });
+
+  // Follow-up suggestion pill runs command and switches to Chat View.
+  const suggestions = dom.chatPane.children.find(n => n.id === "chatSuggestions");
+  assert.ok(suggestions);
+  suggestions.children[0].click();
+  assert.equal(home.getView(), "chat");
+  assert.deepEqual(ran, ["plan my day"]);
+
+  // Ctrl+K opens the palette, search filters dynamic stored items, Escape closes it.
+  const palette = dom.frame.children.find(n => n.id === "oracleQuickPalette");
+  assert.ok(palette);
+  assert.equal(palette.hidden, true);
+  for (const fn of winListeners.keydown || []) fn({ ctrlKey: true, key: "k", preventDefault() {} });
+  assert.equal(palette.hidden, false);
+
+  const search = palette.collect().find(n => n.id === "paletteSearch");
+  search.value = "organic";
+  for (const fn of search.handlers.input || []) fn();
+  const rows = palette.collect().filter(n => n.dataset?.paletteIndex !== undefined);
+  assert.equal(rows.length, 2);
+  rows[0].click();
+  assert.equal(palette.hidden, true);
+  assert.equal(ran[1], "Revise organic chapter");
+
+  home.openPalette();
+  assert.equal(palette.hidden, false);
+  for (const fn of winListeners.keydown || []) fn({ key: "Escape", preventDefault() {} });
+  assert.equal(palette.hidden, true);
+
   home.destroy();
 });

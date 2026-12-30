@@ -1709,22 +1709,179 @@ html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-option-btn {
     font: 400 14.5px/1.68 "Inter", ui-sans-serif, system-ui, sans-serif;
   }
 
-  html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #f {
+  html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #log .m strong {
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #chatSuggestions {
     order: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 780px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #f {
+    order: 4;
     max-width: 780px;
     width: 100%;
     margin: 0 auto;
   }
 
   html.hud-compact[data-ui-theme="jarvis"] .chat-pane #homeResumeChat,
-  html.hud-compact[data-ui-theme="jarvis"] .chat-pane #chatBackHome {
+  html.hud-compact[data-ui-theme="jarvis"] .chat-pane #chatBackHome,
+  html.hud-compact[data-ui-theme="jarvis"] .chat-pane #chatSuggestions {
     display: none;
   }
 }
 
+/* Follow-up pills hidden outside desktop Chat View. */
+#chatSuggestions {
+  display: none;
+}
+
+html[data-ui-theme="jarvis"] .chat-suggestion-pill {
+  padding: 5px 12px;
+  border: 1px solid rgba(148, 210, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(10, 22, 44, 0.56);
+  color: rgba(218, 238, 255, 0.86);
+  font: 500 11px/1.2 "Inter", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+html[data-ui-theme="jarvis"] .chat-suggestion-pill:hover,
+html[data-ui-theme="jarvis"] .chat-suggestion-pill:focus-visible {
+  border-color: var(--j-accent);
+  background: rgba(18, 36, 68, 0.78);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-suggestion-pill {
+  border-radius: 4px;
+  border-color: rgba(255, 59, 92, 0.28);
+  background: rgba(30, 6, 12, 0.72);
+}
+
+/* Quick Command Palette (Ctrl/Cmd + K). */
+.oracle-palette-overlay[hidden] {
+  display: none !important;
+}
+
+.oracle-palette-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(14vh, 110px) 16px 24px;
+  background: rgba(2, 6, 16, 0.66);
+  backdrop-filter: blur(8px);
+}
+
+.oracle-palette-card {
+  width: min(100%, 560px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(148, 210, 255, 0.24);
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(10, 20, 42, 0.96), rgba(4, 10, 24, 0.97));
+  box-shadow: 0 32px 96px rgba(0, 0, 0, 0.72), 0 0 38px var(--j-glow, rgba(103, 232, 255, 0.2));
+  overflow: hidden;
+}
+
+html[data-assistant-mode="ultron"] .oracle-palette-card {
+  border-radius: 8px;
+  border-color: rgba(255, 59, 92, 0.42);
+  background: linear-gradient(165deg, rgba(28, 6, 12, 0.97), rgba(10, 2, 5, 0.98));
+}
+
+.oracle-palette-input {
+  width: 100%;
+  padding: 15px 18px;
+  border: 0;
+  border-bottom: 1px solid rgba(148, 210, 255, 0.14);
+  background: transparent;
+  color: #f4fbff;
+  caret-color: var(--j-accent, #67e8ff);
+  font: 500 15px/1.4 "Inter", ui-sans-serif, system-ui, sans-serif;
+  outline: none;
+}
+
+.oracle-palette-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.oracle-palette-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(232, 244, 255, 0.9);
+  font: 500 13px/1.3 "Inter", ui-sans-serif, system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.oracle-palette-item.is-active,
+.oracle-palette-item:hover {
+  border-color: rgba(148, 210, 255, 0.24);
+  background: rgba(56, 226, 255, 0.12);
+  color: #ffffff;
+}
+
+html[data-assistant-mode="ultron"] .oracle-palette-item.is-active,
+html[data-assistant-mode="ultron"] .oracle-palette-item:hover {
+  border-radius: 4px;
+  border-color: rgba(255, 59, 92, 0.36);
+  background: rgba(255, 59, 92, 0.16);
+}
+
+.oracle-palette-meta {
+  font: 500 10.5px/1.2 "Inter", ui-sans-serif, system-ui, sans-serif;
+  color: rgba(154, 184, 216, 0.72);
+  white-space: nowrap;
+}
+
+.oracle-palette-empty {
+  padding: 18px;
+  text-align: center;
+  font: 500 12.5px/1.4 "Inter", ui-sans-serif, system-ui, sans-serif;
+  color: rgba(154, 184, 216, 0.72);
+}
+
+.oracle-palette-hint {
+  padding: 8px 16px;
+  border-top: 1px solid rgba(148, 210, 255, 0.1);
+  font: 500 10.5px/1.2 "Inter", ui-sans-serif, system-ui, sans-serif;
+  color: rgba(154, 184, 216, 0.62);
+  text-align: right;
+}
+
 @media (max-width: 859px) {
   #homeResumeChat,
-  #chatBackHome {
+  #chatBackHome,
+  #chatSuggestions {
     display: none !important;
   }
 }

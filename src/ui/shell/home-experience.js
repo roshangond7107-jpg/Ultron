@@ -244,9 +244,18 @@ export function mountHomeExperience({
   let destroyed = false;
 
   const statusBar = documentRef.getElementById?.("hudStatusBar");
+  let paletteTrigger = null;
   let telemetryToggle = null;
   let overviewToggle = null;
   if (statusBar) {
+    paletteTrigger = el(documentRef, "button", "hud-mini-btn home-option-toggle palette-trigger", "⌘K");
+    paletteTrigger.id = "paletteTrigger";
+    paletteTrigger.type = "button";
+    paletteTrigger.setAttribute("aria-label", "Open quick command palette");
+    paletteTrigger.setAttribute("aria-haspopup", "dialog");
+    paletteTrigger.setAttribute("aria-controls", "oracleQuickPalette");
+    paletteTrigger.addEventListener("click", () => openPalette());
+
     telemetryToggle = el(documentRef, "button", "hud-mini-btn home-option-toggle", "Details ▾");
     telemetryToggle.id = "telemetryToggle";
     telemetryToggle.type = "button";
@@ -269,8 +278,187 @@ export function mountHomeExperience({
       overviewToggle.textContent = open ? "Hide overview" : "Overview";
     });
 
-    statusBar.append(telemetryToggle, overviewToggle);
+    statusBar.append(paletteTrigger, telemetryToggle, overviewToggle);
   }
+
+  // Contextual follow-up pills above the composer in Chat View.
+  const FOLLOW_UPS = [
+    ["Plan my day", "plan my day"],
+    ["My tasks", "my tasks"],
+    ["Start quiz", "start quiz"],
+    ["Study notes", "read notes"]
+  ];
+  const suggestionBar = el(documentRef, "div", "chat-suggestions");
+  suggestionBar.id = "chatSuggestions";
+  suggestionBar.setAttribute("aria-label", "Suggested follow-ups");
+  for (const [label, cmd] of FOLLOW_UPS) {
+    const chip = el(documentRef, "button", "chat-suggestion-pill", label);
+    chip.type = "button";
+    chip.dataset.suggestionCmd = cmd;
+    chip.addEventListener("click", () => {
+      setView("chat");
+      onRunCommand(cmd);
+    });
+    suggestionBar.append(chip);
+  }
+  chatPane.append(suggestionBar);
+
+  // Quick Command Palette (Ctrl/Cmd + K) — Raycast-style local command & workspace launcher.
+  const paletteOverlay = el(documentRef, "div", "oracle-palette-overlay");
+  paletteOverlay.id = "oracleQuickPalette";
+  paletteOverlay.hidden = true;
+  paletteOverlay.setAttribute("role", "dialog");
+  paletteOverlay.setAttribute("aria-modal", "true");
+  paletteOverlay.setAttribute("aria-label", "Quick command palette");
+
+  const paletteCard = el(documentRef, "div", "oracle-palette-card");
+  const paletteInput = el(documentRef, "input", "oracle-palette-input");
+  paletteInput.id = "paletteSearch";
+  paletteInput.type = "text";
+  paletteInput.placeholder = "Jump to workspace, run a command, or search notes...";
+  paletteInput.setAttribute("aria-label", "Search commands and workspaces");
+  paletteInput.setAttribute("autocomplete", "off");
+  const paletteList = el(documentRef, "div", "oracle-palette-list");
+  paletteList.setAttribute("role", "listbox");
+  const paletteHint = el(documentRef, "div", "oracle-palette-hint", "↑↓ Navigate  ·  Enter Run  ·  Esc Close");
+  paletteCard.append(paletteInput, paletteList, paletteHint);
+  paletteOverlay.append(paletteCard);
+  (documentRef.body || frame).append(paletteOverlay);
+
+  let paletteItems = [];
+  let paletteIndex = 0;
+
+  function clickControl(id) {
+    documentRef.getElementById?.(id)?.click?.();
+  }
+
+  function clickRail(sectionId) {
+    const btn = documentRef.querySelector?.(`[data-rail-section="${sectionId}"]`);
+    if (btn?.click) btn.click();
+    else onOpenPanel();
+  }
+
+  function buildPaletteItems() {
+    const items = [
+      { group: "Action", label: "Plan my day", hint: "Briefing", run: () => { setView("chat"); onRunCommand("plan my day"); } },
+      { group: "Action", label: "Check my tasks", hint: "Tasks", run: () => { setView("chat"); onRunCommand("my tasks"); } },
+      { group: "Action", label: "Start a quiz", hint: "Study", run: () => { setView("chat"); onRunCommand("start quiz"); } },
+      { group: "Action", label: "Read my notes", hint: "Notes", run: () => { setView("chat"); onRunCommand("read notes"); } },
+      { group: "View", label: "Go to Home", hint: "Home", run: () => setView("home") },
+      { group: "View", label: "Open Chat View", hint: "Chat", run: () => setView("chat") },
+      { group: "View", label: "Toggle Overview dock", hint: "Panel", run: () => overviewToggle?.click?.() },
+      { group: "View", label: "Toggle Compact HUD", hint: "HUD", run: () => clickControl("compactStageToggle") },
+      { group: "Mode", label: "Switch ORACLE / ULTRON", hint: "Identity", run: () => clickControl("modeToggle") },
+      { group: "Mode", label: "Toggle Online / Offline", hint: "Network", run: () => clickControl("quickNetworkToggle") },
+      { group: "Mode", label: "Toggle Jarvis / Classic skin", hint: "Theme", run: () => clickControl("themeToggle") },
+      { group: "Workspace", label: "Study Hub", hint: "Open", run: () => clickRail("study") },
+      { group: "Workspace", label: "Local Memory", hint: "Open", run: () => clickRail("memory") },
+      { group: "Workspace", label: "Neural Universe", hint: "Open", run: () => clickRail("universe") },
+      { group: "Workspace", label: "Task Operations", hint: "Open", run: () => clickRail("tasks") },
+      { group: "Workspace", label: "Live Systems", hint: "Open", run: () => clickRail("systems") },
+      { group: "Workspace", label: "Settings", hint: "Open", run: () => clickRail("settings") },
+      { group: "Workspace", label: "Diagnostics", hint: "Open", run: () => clickRail("diagnostics") },
+      { group: "Workspace", label: "Privacy & Permissions", hint: "Open", run: () => clickRail("privacy") }
+    ];
+    try {
+      const raw = JSON.parse(storage?.getItem?.(STORE_KEY) || "{}");
+      if (raw && typeof raw === "object") {
+        for (const t of Array.isArray(raw.tasks) ? raw.tasks.slice(0, 6) : []) {
+          const text = typeof t === "string" ? t : String(t?.title || t?.text || "");
+          if (text) items.push({ group: "Task", label: text.slice(0, 60), hint: "Ask", run: () => { setView("chat"); onRunCommand(text); } });
+        }
+        for (const n of Array.isArray(raw.notes) ? raw.notes.slice(0, 6) : []) {
+          const text = typeof n === "string" ? n : String(n?.title || n?.body || "");
+          if (text) items.push({ group: "Note", label: text.slice(0, 60), hint: "Recall", run: () => { setView("chat"); onRunCommand(text); } });
+        }
+      }
+    } catch {}
+    return items;
+  }
+
+  function renderPaletteList() {
+    const q = String(paletteInput.value || "").trim().toLowerCase();
+    const all = buildPaletteItems();
+    paletteItems = q
+      ? all.filter(it => `${it.label} ${it.group} ${it.hint}`.toLowerCase().includes(q))
+      : all.slice(0, 12);
+    if (paletteIndex >= paletteItems.length) paletteIndex = 0;
+    const rows = paletteItems.map((it, idx) => {
+      const row = el(documentRef, "button", `oracle-palette-item${idx === paletteIndex ? " is-active" : ""}`);
+      row.type = "button";
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", String(idx === paletteIndex));
+      row.dataset.paletteIndex = String(idx);
+      const label = el(documentRef, "span", "oracle-palette-label", it.label);
+      const meta = el(documentRef, "span", "oracle-palette-meta", `${it.group} · ${it.hint}`);
+      row.append(label, meta);
+      row.addEventListener("click", () => {
+        closePalette();
+        it.run();
+      });
+      return row;
+    });
+    if (!rows.length) {
+      rows.push(el(documentRef, "div", "oracle-palette-empty", "No matching commands or saved items."));
+    }
+    paletteList.replaceChildren(...rows);
+  }
+
+  function openPalette() {
+    paletteOverlay.hidden = false;
+    paletteInput.value = "";
+    paletteIndex = 0;
+    renderPaletteList();
+    paletteInput.focus?.();
+  }
+
+  function closePalette() {
+    paletteOverlay.hidden = true;
+  }
+
+  bind(paletteOverlay, "click", event => {
+    if (event?.target === paletteOverlay) closePalette();
+  });
+  bind(paletteInput, "input", () => {
+    paletteIndex = 0;
+    renderPaletteList();
+  });
+  bind(paletteInput, "keydown", event => {
+    if (event?.key === "ArrowDown") {
+      event.preventDefault?.();
+      if (paletteItems.length) {
+        paletteIndex = (paletteIndex + 1) % paletteItems.length;
+        renderPaletteList();
+      }
+    } else if (event?.key === "ArrowUp") {
+      event.preventDefault?.();
+      if (paletteItems.length) {
+        paletteIndex = (paletteIndex - 1 + paletteItems.length) % paletteItems.length;
+        renderPaletteList();
+      }
+    } else if (event?.key === "Enter") {
+      event.preventDefault?.();
+      const chosen = paletteItems[paletteIndex];
+      if (chosen) {
+        closePalette();
+        chosen.run();
+      }
+    } else if (event?.key === "Escape") {
+      event.preventDefault?.();
+      closePalette();
+    }
+  });
+  bind(windowRef, "keydown", event => {
+    const key = String(event?.key || "").toLowerCase();
+    if ((event?.ctrlKey || event?.metaKey) && key === "k") {
+      event.preventDefault?.();
+      if (paletteOverlay.hidden) openPalette();
+      else closePalette();
+    } else if (key === "escape" && !paletteOverlay.hidden) {
+      event.preventDefault?.();
+      closePalette();
+    }
+  });
 
   let lastSignature = "";
 
@@ -417,6 +605,8 @@ export function mountHomeExperience({
     setView,
     getView,
     setAccent,
+    openPalette,
+    closePalette,
     destroy() {
       destroyed = true;
       for (const off of cleanups) off();
@@ -426,6 +616,9 @@ export function mountHomeExperience({
       railProfile?.remove?.();
       resumeBtn.remove();
       backHomeBtn.remove();
+      suggestionBar.remove();
+      paletteOverlay.remove();
+      paletteTrigger?.remove?.();
       telemetryToggle?.remove?.();
       overviewToggle?.remove?.();
     },
