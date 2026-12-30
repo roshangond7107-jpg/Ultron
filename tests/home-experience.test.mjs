@@ -106,9 +106,11 @@ test("mountHomeExperience renders the hero, tile glyphs and a dock built from st
   assert.match(dom.frame.children[0].text(), /ULTRON/);
 });
 
-test("home layout is desktop-only, tiles reuse the real chips, and the module is precached", async () => {
+test("home layout is desktop-only, stays visible with saved history, tiles reuse the real chips, and the module is precached", async () => {
   const css = await readFile(new URL("../src/ui/shell/themes.css", import.meta.url), "utf8");
   assert.match(css, /\.home-hero,\s*\.oracle-right-dock\s*\{\s*display:\s*none/);
+  assert.match(css, /@media \(min-width: 860px\)[\s\S]*\.chat-pane \.home-hero\s*\{\s*display:\s*grid/);
+  assert.doesNotMatch(css, /:not\(:has\(#log \.m\.me\)\)\s+(\.home-hero|#chips)/);
   assert.match(css, /@media \(min-width: 860px\)[\s\S]*#chips button::before[\s\S]*attr\(data-glyph\)/);
   assert.match(css, /@media \(min-width: 1180px\)[\s\S]*grid-template-columns:\s*auto minmax\(0, 1fr\) 300px/);
   const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");

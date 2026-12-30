@@ -723,7 +723,7 @@ html[data-assistant-mode="ultron"] .oracle-live-card {
 }
 
 @media (min-width: 860px) {
-  .chat-pane:not(:has(#log .m.me)) .home-hero {
+  .chat-pane .home-hero {
     display: grid;
     justify-items: center;
     gap: 4px;
@@ -748,8 +748,8 @@ html[data-assistant-mode="ultron"] .oracle-live-card {
     color: var(--o-muted);
   }
 
-  /* Quick commands become a tile grid while the conversation is still empty. */
-  .chat-pane:not(:has(#log .m.me)) #chips {
+  /* Quick commands render as a desktop tile grid even when prior history is restored. */
+  .chat-pane #chips {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 10px;
@@ -757,7 +757,7 @@ html[data-assistant-mode="ultron"] .oracle-live-card {
     padding: 6px 0 4px;
   }
 
-  .chat-pane:not(:has(#log .m.me)) #chips button {
+  .chat-pane #chips button {
     display: grid;
     justify-items: center;
     align-content: center;
@@ -774,7 +774,7 @@ html[data-assistant-mode="ultron"] .oracle-live-card {
     color: var(--o-silver);
   }
 
-  .chat-pane:not(:has(#log .m.me)) #chips button::before {
+  .chat-pane #chips button::before {
     content: attr(data-glyph);
     display: grid;
     place-items: center;
@@ -786,15 +786,15 @@ html[data-assistant-mode="ultron"] .oracle-live-card {
     font: 700 15px/1 ui-monospace, monospace;
   }
 
-  html[data-assistant-mode="ultron"] .chat-pane:not(:has(#log .m.me)) #chips button {
+  html[data-assistant-mode="ultron"] .chat-pane #chips button {
     border-radius: 4px;
   }
 
-  html[data-assistant-mode="ultron"] .chat-pane:not(:has(#log .m.me)) #chips button::before {
+  html[data-assistant-mode="ultron"] .chat-pane #chips button::before {
     border-radius: 3px;
   }
 
-  /* Keep the intro compact so tiles and composer stay in view on laptops. */
+  /* Keep the intro compact when empty; let saved history scroll naturally. */
   .chat-pane:not(:has(#log .m.me)) #log {
     max-height: 150px;
   }
