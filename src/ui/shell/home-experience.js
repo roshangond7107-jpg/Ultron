@@ -1,0 +1,203 @@
+/**
+ * ORACLE / ULTRON Home experience: greeting hero, quick-action tiles and a right-hand
+ * live dock. Every value shown is read from real local data; nothing is simulated.
+ */
+
+const STORE_KEY = "oracle";
+const TILE_GLYPHS = Object.freeze({
+  "good morning": "☀",
+  "my tasks": "☑",
+  "timetable today": "▦",
+  "start quiz": "?",
+  "read notes": "✎",
+  "help": "i"
+});
+
+export function buildGreeting(hour, { name = "", mode = "oracle" } = {}) {
+  const h = Number.isFinite(Number(hour)) ? Math.floor(Number(hour)) : 12;
+  const cleanName = String(name || "").trim().slice(0, 40);
+  if (String(mode).toLowerCase() === "ultron") {
+    return Object.freeze({
+      title: cleanName ? `Directive console online, ${cleanName}.` : "Directive console online.",
+      subtitle: "Awaiting your command."
+    });
+  }
+  const part = h >= 5 && h < 12 ? "Good Morning" : h >= 12 && h < 17 ? "Good Afternoon" : h >= 17 && h < 22 ? "Good Evening" : "Good Night";
+  return Object.freeze({
+    title: cleanName ? `${part}, ${cleanName}` : part,
+    subtitle: "Let's turn your goals into reality."
+  });
+}
+
+export function readHomeData(storage, runtime = null) {
+  let raw = {};
+  try {
+    const parsed = JSON.parse(storage?.getItem?.(STORE_KEY) || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) raw = parsed;
+  } catch { raw = {}; }
+  const list = value => (Array.isArray(value) ? value : []);
+  const tasks = list(raw.tasks).map(item => (typeof item === "string" ? item : String(item?.title || item?.text || ""))).filter(Boolean);
+  const events = list(raw.events)
+    .filter(item => item && typeof item === "object")
+    .map(item => ({ msg: String(item.msg || "Reminder"), at: Number.isFinite(item.at) ? item.at : null }))
+    .sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
+  let facts = 0;
+  let projects = 0;
+  try { facts = runtime?.memory?.facts?.()?.length || 0; } catch { facts = 0; }
+  try { projects = runtime?.memory?.projects?.()?.length || 0; } catch { projects = 0; }
+  const nameList = list(raw.name);
+  return Object.freeze({
+    name: typeof nameList[0] === "string" ? nameList[0] : "",
+    tasks,
+    events,
+    notes: list(raw.notes).length,
+    quiz: list(raw.quiz).length,
+    facts,
+    projects,
+    online: Boolean(runtime?.isOnline?.()),
+    helperConnected: Boolean(runtime?.windows?.status?.()?.connected)
+  });
+}
+
+function el(documentRef, tag, className, text) {
+  const node = documentRef.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function formatTime(ms) {
+  try { return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch { return "Scheduled"; }
+}
+
+function card(documentRef, heading, meta, rows) {
+  const wrap = el(documentRef, "section", "oracle-live-card");
+  const head = el(documentRef, "div", "oracle-live-head");
+  head.append(el(documentRef, "span", "", heading), el(documentRef, "span", "oracle-live-meta", meta));
+  const list = el(documentRef, "div", "oracle-live-list");
+  for (const [label, value] of rows) {
+    const row = el(documentRef, "div", "oracle-live-item");
+    row.append(el(documentRef, "span", "", String(label).slice(0, 52)), el(documentRef, "span", "oracle-live-meta", String(value)));
+    list.append(row);
+  }
+  wrap.append(head, list);
+  return wrap;
+}
+
+export function mountHomeExperience({
+  documentRef = globalThis.document,
+  windowRef = globalThis.window,
+  frame,
+  chatPane,
+  runtimeProvider = () => windowRef?.ULTRON,
+  storage = globalThis.localStorage,
+  onRunCommand = () => {},
+  onOpenPanel = () => {},
+  now = () => new Date()
+} = {}) {
+  if (!documentRef || !frame || !chatPane) return null;
+  const root = documentRef.documentElement;
+
+  const hero = el(documentRef, "section", "home-hero");
+  hero.id = "homeHero";
+  hero.setAttribute("aria-label", "Welcome");
+  const title = el(documentRef, "h2", "home-hero-title");
+  const subtitle = el(documentRef, "p", "home-hero-sub");
+  hero.append(title, subtitle);
+
+  const stage = chatPane.querySelector?.(".stage");
+  if (stage?.insertAdjacentElement) stage.insertAdjacentElement("afterend", hero);
+  else chatPane.prepend(hero);
+
+  const dock = el(documentRef, "aside", "oracle-right-dock");
+  dock.id = "oracleRightDock";
+  dock.setAttribute("aria-label", "Live overview");
+  frame.append(dock);
+
+  let lastSignature = "";
+
+  function decorateTiles() {
+    const chips = documentRef.getElementById?.("chips");
+    if (!chips) return;
+    for (const btn of chips.children || []) {
+      if (btn.dataset?.glyph) continue;
+      const label = String(btn.textContent || "").trim().toLowerCase();
+      const key = Object.keys(TILE_GLYPHS).find(k => label === k || (k === "timetable today" && label === "timetable"));
+      if (btn.dataset) btn.dataset.glyph = key ? TILE_GLYPHS[key] : "•";
+    }
+  }
+
+  function refresh() {
+    const data = readHomeData(storage, runtimeProvider());
+    const mode = root.dataset?.assistantMode || "oracle";
+    const greet = buildGreeting(now().getHours(), { name: data.name, mode });
+    title.textContent = greet.title;
+    subtitle.textContent = greet.subtitle;
+    decorateTiles();
+
+    const signature = JSON.stringify([mode, data.tasks.slice(0, 3), data.events.slice(0, 2), data.notes, data.quiz, data.facts, data.projects, data.online, data.helperConnected]);
+    if (signature === lastSignature) return;
+    lastSignature = signature;
+
+    const upcoming = [
+      ...data.events.slice(0, 2).map(e => [e.msg, e.at ? formatTime(e.at) : "Scheduled"]),
+      ...data.tasks.slice(0, 3).map(t => [t, "Task"])
+    ].slice(0, 4);
+    if (!upcoming.length) upcoming.push(["Nothing pending", "Clear"]);
+
+    dock.replaceChildren(
+      card(documentRef, "Upcoming", `${data.tasks.length} tasks · ${data.events.length} reminders`, upcoming),
+      card(documentRef, "Knowledge hub", "Local", [
+        ["Saved notes", data.notes],
+        ["Quiz questions", data.quiz],
+        ["Memory facts", data.facts],
+        ["Projects", data.projects]
+      ]),
+      card(documentRef, "System", mode === "ultron" ? "ULTRON" : "ORACLE", [
+        ["Network", data.online ? "Online (temporary)" : "Offline"],
+        ["Windows helper", data.helperConnected ? "Connected" : "Not connected"]
+      ])
+    );
+    const more = el(documentRef, "button", "drawer-action home-dock-more", "OPEN WORKSPACE PANELS");
+    more.type = "button";
+    more.addEventListener("click", () => onOpenPanel());
+    dock.append(more);
+  }
+
+  let scheduled = false;
+  function scheduleRefresh() {
+    if (scheduled) return;
+    scheduled = true;
+    const run = () => { scheduled = false; refresh(); };
+    if (typeof windowRef?.requestAnimationFrame === "function") windowRef.requestAnimationFrame(run);
+    else Promise.resolve().then(run);
+  }
+
+  const log = documentRef.getElementById?.("log");
+  const observers = [];
+  if (log && typeof windowRef?.MutationObserver === "function") {
+    const logObserver = new windowRef.MutationObserver(scheduleRefresh);
+    logObserver.observe(log, { childList: true });
+    observers.push(logObserver);
+  }
+  if (typeof windowRef?.MutationObserver === "function") {
+    const modeObserver = new windowRef.MutationObserver(scheduleRefresh);
+    modeObserver.observe(root, { attributes: true, attributeFilter: ["data-assistant-mode"] });
+    observers.push(modeObserver);
+  }
+  for (const type of ["oracle:task-update", "oracle:network-mode", "oracle:windows-agent-update", "storage", "ultron:ready"]) {
+    windowRef?.addEventListener?.(type, scheduleRefresh);
+  }
+
+  refresh();
+
+  return Object.freeze({
+    refresh,
+    destroy() {
+      for (const o of observers) o.disconnect();
+      hero.remove();
+      dock.remove();
+    },
+    run: onRunCommand
+  });
+}

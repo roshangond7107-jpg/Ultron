@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { buildGreeting, readHomeData, mountHomeExperience } from "../src/ui/shell/home-experience.js";
+
+function makeStorage(value) {
+  return { getItem: key => (key === "oracle" ? value : null) };
+}
+
+class FakeNode {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase();
+    this.children = [];
+    this.dataset = {};
+    this.className = "";
+    this.textContent = "";
+    this.handlers = {};
+  }
+  append(...nodes) { this.children.push(...nodes); }
+  prepend(...nodes) { this.children.unshift(...nodes); }
+  replaceChildren(...nodes) { this.children = [...nodes]; }
+  setAttribute() {}
+  addEventListener(type, fn) { (this.handlers[type] ||= []).push(fn); }
+  querySelector() { return null; }
+  remove() {}
+  collect(out = []) { out.push(this); for (const c of this.children) c.collect?.(out); return out; }
+  text() { return this.collect().map(n => n.textContent).join(" "); }
+}
+
+function makeDom() {
+  const documentElement = new FakeNode("html");
+  documentElement.dataset.assistantMode = "oracle";
+  const chips = new FakeNode("div");
+  const tile = new FakeNode("button");
+  tile.textContent = "My tasks";
+  chips.children.push(tile);
+  const documentRef = {
+    documentElement,
+    createElement: tag => new FakeNode(tag),
+    getElementById: id => (id === "chips" ? chips : null)
+  };
+  return { documentRef, documentElement, chips, tile, frame: new FakeNode("div"), chatPane: new FakeNode("main"), windowRef: { addEventListener() {} } };
+}
+
+test("buildGreeting follows the time of day, uses a real name and switches voice for ULTRON", () => {
+  assert.equal(buildGreeting(8, { name: "Roshan" }).title, "Good Morning, Roshan");
+  assert.equal(buildGreeting(13).title, "Good Afternoon");
+  assert.equal(buildGreeting(19).title, "Good Evening");
+  assert.equal(buildGreeting(2).title, "Good Night");
+  assert.match(buildGreeting(9, { mode: "ultron" }).title, /Directive console online/);
+  assert.equal(buildGreeting("bad").title, "Good Afternoon");
+});
+
+test("readHomeData reads only real stored data and survives corrupt or missing storage", () => {
+  const data = readHomeData(makeStorage(JSON.stringify({
+    name: ["Asha"],
+    tasks: ["Revise biology", { title: "Pay fees" }, 7],
+    events: [{ msg: "Later", at: 2000 }, { msg: "Soon", at: 1000 }],
+    notes: ["a", "b"],
+    quiz: [{}]
+  })), { isOnline: () => true, memory: { facts: () => [1, 2, 3], projects: () => [1] }, windows: { status: () => ({ connected: true }) } });
+  assert.equal(data.name, "Asha");
+  assert.deepEqual(data.tasks, ["Revise biology", "Pay fees"]);
+  assert.equal(data.events[0].msg, "Soon");
+  assert.equal(data.notes, 2);
+  assert.equal(data.quiz, 1);
+  assert.equal(data.facts, 3);
+  assert.equal(data.projects, 1);
+  assert.equal(data.online, true);
+  assert.equal(data.helperConnected, true);
+
+  for (const bad of ["{not json", "null", "[]", null]) {
+    const safe = readHomeData(makeStorage(bad));
+    assert.deepEqual(safe.tasks, []);
+    assert.equal(safe.online, false);
+  }
+});
+
+test("mountHomeExperience renders the hero, tile glyphs and a dock built from stored tasks, and refreshes on mode change", () => {
+  const dom = makeDom();
+  let stored = JSON.stringify({ name: ["Asha"], tasks: ["Revise biology"], events: [], notes: [1] });
+  const home = mountHomeExperience({
+    documentRef: dom.documentRef,
+    windowRef: dom.windowRef,
+    frame: dom.frame,
+    chatPane: dom.chatPane,
+    runtimeProvider: () => ({ isOnline: () => false, memory: { facts: () => [], projects: () => [] }, windows: { status: () => ({ connected: false }) } }),
+    storage: { getItem: () => stored },
+    now: () => new Date("2026-12-30T19:00:00")
+  });
+
+  assert.ok(home);
+  assert.equal(dom.chatPane.children[0].className, "home-hero");
+  assert.match(dom.chatPane.children[0].text(), /Good Evening, Asha/);
+  assert.equal(dom.tile.dataset.glyph, "☑");
+  const dockText = dom.frame.children[0].text();
+  assert.match(dockText, /Revise biology/);
+  assert.match(dockText, /Offline/);
+  assert.match(dockText, /Not connected/);
+
+  stored = JSON.stringify({ name: ["Asha"], tasks: ["Revise biology", "Submit lab report"] });
+  dom.documentElement.dataset.assistantMode = "ultron";
+  home.refresh();
+  assert.match(dom.chatPane.children[0].text(), /Directive console online, Asha/);
+  assert.match(dom.frame.children[0].text(), /Submit lab report/);
+  assert.match(dom.frame.children[0].text(), /ULTRON/);
+});
+
+test("home layout is desktop-only, tiles reuse the real chips, and the module is precached", async () => {
+  const css = await readFile(new URL("../src/ui/shell/themes.css", import.meta.url), "utf8");
+  assert.match(css, /\.home-hero,\s*\.oracle-right-dock\s*\{\s*display:\s*none/);
+  assert.match(css, /@media \(min-width: 860px\)[\s\S]*#chips button::before[\s\S]*attr\(data-glyph\)/);
+  assert.match(css, /@media \(min-width: 1180px\)[\s\S]*grid-template-columns:\s*auto minmax\(0, 1fr\) 300px/);
+  const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(sw, /src\/ui\/shell\/home-experience\.js/);
+});

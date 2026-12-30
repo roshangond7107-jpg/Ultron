@@ -6,6 +6,7 @@ import { mountRealStatusLayer } from "./shell/status-layer.js";
 import { mountAdaptiveContextController } from "./shell/context-detector.js";
 import { mountNeuralUniverse } from "./shell/neural-universe.js";
 import { mountTaskDashboard } from "./shell/task-dashboard.js";
+import { mountHomeExperience } from "./shell/home-experience.js";
 
 const $ = id => document.getElementById(id);
 document.documentElement.classList.add("dashboard-ready");
@@ -107,6 +108,22 @@ if (chatPane && !document.getElementById("oracleWorkspaceFrame")) {
     },
     onRunCommand: value => command(value)
   });
+  try {
+    mountHomeExperience({
+      documentRef: document,
+      windowRef: window,
+      frame,
+      chatPane,
+      onRunCommand: value => command(value),
+      onOpenPanel: () => {
+        const target = tabs.find(item => item.dataset.tab === "systems");
+        if (target) selectTab(target);
+        if (!drawer.classList.contains("open") && !isDocked()) setOpen(true);
+      }
+    });
+  } catch (error) {
+    window.dispatchEvent(new CustomEvent("oracle:mount-error", { detail: { message: "Home overview could not mount: " + String(error?.message || error) } }));
+  }
 }
 
 function isDocked() {
