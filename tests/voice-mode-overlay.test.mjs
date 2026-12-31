@@ -73,6 +73,11 @@ test("voice mode overlay opens from launch button, transitions states, interrupt
   assert.equal(overlay.hidden, false);
   assert.equal(micToggles, 1);
 
+  ui.setState("listening", "Listening...");
+  assert.equal(ui.getState(), "listening");
+  const capText = dom.findAll(overlay, n => n.className === "voice-mode-caption")[0].textContent;
+  assert.equal(capText, "Speak naturally — I'm listening.");
+
   ui.setState("speaking", "Your morning study plan is ready.");
   assert.equal(overlay.dataset.voiceState, "speaking");
   assert.equal(ui.getState(), "speaking");

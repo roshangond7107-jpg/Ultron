@@ -116,8 +116,22 @@ export function mountVoiceModeOverlay({
     overlay.dataset.voiceState = clean;
     orbButton.dataset.voiceState = clean;
     stateLabel.textContent = STATE_LABELS[clean];
-    if (typeof nextCaption === "string" && nextCaption.trim()) {
-      caption.textContent = nextCaption.trim();
+    const labelNorm = STATE_LABELS[clean].toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const rawCap = typeof nextCaption === "string" ? nextCaption.trim() : "";
+    const capNorm = rawCap.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const isDuplicate = !capNorm ||
+      capNorm === labelNorm ||
+      capNorm === "tap the core to speak" ||
+      capNorm.startsWith("listening") && clean === "listening" ||
+      capNorm.startsWith("speaking") && clean === "speaking";
+    if (isDuplicate) {
+      caption.textContent = clean === "listening"
+        ? "Speak naturally — I'm listening."
+        : clean === "speaking"
+          ? "Tap the orb or Interrupt to stop."
+          : "Say \"wake\" or tap the orb to start talking hands-free.";
+    } else {
+      caption.textContent = rawCap;
     }
   }
 
