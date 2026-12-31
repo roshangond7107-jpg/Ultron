@@ -1,3 +1,11 @@
+# RESUME HERE — 2026-12-31 (PR #305–#310 merged; standalone voice upgrade & docs sync)
+
+- **Merged on `main` (`df03118`):** PR #305 (`B-064` semantic-search eval + `BACKLOG.md` v1.7), PR #306 (symlink-safe CLI `.env` auto-loader), PR #307 (loopback `/api/*` allowed offline in `sw.js`), PR #308 (ChatGPT/Gemini-style persistent multi-thread chat history), PR #309 (`60s/65s` AI timeout + narrow-screen chat sidebar offset), and PR #310 (natural wake-word aliases, adaptive VAD noise floor, and Ollama switched back to optional/opt-in per owner request).
+- **Local setup:** Standalone deterministic mode is active at `http://127.0.0.1:3000` (`AI_OLLAMA_MODEL` commented out in gitignored `.env` due to slow CPU-only inference on the owner's i3 Acer Aspire E14; optional free-tier Gemini placeholder ready in `.env`).
+- **Active branch `agent/voice-commands-and-docs-sync`:** Adds natural stop phrases and clipped TTS tail-echo suppression in `src/app/voice-commands.js` + tests (`tests/voice-commands.test.mjs`), and syncs `docs/LAST-GOOD.md` & `docs/HANDOFF.md`.
+
+---
+
 # RESUME HERE — 2026-12-31 (PR #303 & #304 merged; B-064 semantic-search eval + A-013 audit + BACKLOG v1.7)
 
 - **Merged on `main` (`75f26cd`):** PR #304 (`4a550e5`, `B-079` multi-step routine builder + `B-080` Morning Study & Exam Week templates, 6/6 CI green) and PR #303 (`75f26cd`, 24 verified B-tasks reconciled in BACKLOG v1.6, 5/5 CI green).

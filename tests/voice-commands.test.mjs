@@ -64,3 +64,16 @@ test("echo detection ignores punctuation, casing and stale speech", () => {
   assert.equal(isLikelyEcho("", spoken, now), false);
   assert.equal(isLikelyEcho("task added", [], now), false);
 });
+
+test("voice controls accept natural stop aliases and suppress clipped TTS tail echoes", () => {
+  assert.equal(parseVoiceControl("be quiet"), "stop-speaking");
+  assert.equal(parseVoiceControl("ok stop"), "stop-speaking");
+  assert.equal(parseVoiceControl("pause speaking"), "stop-speaking");
+  assert.equal(parseVoiceControl("ruk jao"), "stop-speaking");
+  assert.equal(parseVoiceControl("रुक जाओ"), "stop-speaking");
+
+  const now = 2_000_000;
+  const spoken = [{ text: "Your morning study routine is ready to start.", at: now - 900 }];
+  assert.equal(isLikelyEcho("study routine is ready to start", spoken, now), true);
+  assert.equal(isLikelyEcho("start", spoken, now), false);
+});

@@ -7,8 +7,8 @@ const RULES = [
   [/^(?:stop listening|listening band karo|sunna band karo|sunna band|mic band karo)$/i, "stop-listening"],
   [/^(?:सुनना बंद करो|सुनना बंद|माइक बंद करो|सुनाई देना बंद करो)$/u, "stop-listening"],
   [/^(?:cancel voice|cancel listening|voice cancel karo)$/i, "cancel-listening"],
-  [/^(?:stop (?:talking|speaking)|chup ho jao|chup karo|bolna band karo|awaaz band karo)$/i, "stop-speaking"],
-  [/^(?:बोलना बंद करो|चुप हो जाओ|चुप रहो|आवाज़ बंद करो)$/u, "stop-speaking"],
+  [/^(?:stop (?:talking|speaking)|pause speaking|be quiet|ok stop|chup ho jao|chup karo|ruk jao|bolna band karo|awaaz band karo)$/i, "stop-speaking"],
+  [/^(?:बोलना बंद करो|चुप हो जाओ|चुप रहो|रुक जाओ|आवाज़ बंद करो)$/u, "stop-speaking"],
   [/^(?:mute|mute yourself|mute replies|speech off|awaaz band)$/i, "mute"],
   [/^(?:आवाज़ बंद)$/u, "mute"],
   [/^(?:unmute|unmute yourself|speech on|awaaz chalu karo)$/i, "unmute"],
@@ -67,7 +67,12 @@ export function isLikelyEcho(transcript, spoken = [], now = Date.now(), windowMs
   return spoken.some(entry => {
     const text = typeof entry === "string" ? entry : entry?.text;
     const at = typeof entry === "string" ? now : Number(entry?.at ?? now);
-    return normalizeEchoText(text) === value && now - at <= windowMs;
+    if (now - at > windowMs) return false;
+    const normalizedSpoken = normalizeEchoText(text);
+    if (!normalizedSpoken) return false;
+    if (normalizedSpoken === value) return true;
+    // Catch tail echoes when the recognizer clips the first word of a longer spoken reply.
+    return value.length >= 12 && normalizedSpoken.endsWith(value);
   });
 }
 
