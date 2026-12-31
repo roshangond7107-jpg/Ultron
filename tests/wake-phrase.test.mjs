@@ -43,3 +43,12 @@ test("commands without the wake phrase or with a partial word are ignored", () =
   assert.equal(extractWakePhraseCommand("", settings), "");
   assert.equal(extractWakePhraseCommand(null, settings), "");
 });
+
+test("default wake phrase accepts natural spoken English, wake, and Hindi variants", () => {
+  const settings = { enabled: true, phrase: "hey oracle" };
+  assert.equal(extractWakePhraseCommand("wake open study hub", settings), "open study hub");
+  assert.equal(extractWakePhraseCommand("Hey, Oracle! start timer", settings), "start timer");
+  assert.equal(extractWakePhraseCommand("ok oracle show tasks", settings), "show tasks");
+  assert.equal(extractWakePhraseCommand("ओरेकल नोट्स दिखाओ", settings), "नोट्स दिखाओ");
+  assert.equal(extractWakePhraseCommand("wakeup now", settings), null);
+});

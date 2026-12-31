@@ -6,8 +6,18 @@
  * Works when the browser PWA is closed. Requires zero paid APIs or cloud accounts.
  */
 
-const DEFAULT_WAKE_PHRASES = Object.freeze(["hey oracle", "oracle", "hey ultron", "ultron"]);
-const MAX_WAKE_PHRASES = 8;
+const DEFAULT_WAKE_PHRASES = Object.freeze([
+  "hey oracle",
+  "hi oracle",
+  "hello oracle",
+  "ok oracle",
+  "okay oracle",
+  "hey ultron",
+  "oracle",
+  "ultron",
+  "wake"
+]);
+const MAX_WAKE_PHRASES = 12;
 const MAX_PHRASE_LEN = 40;
 const MAX_TTS_QUEUE = 12;
 
@@ -132,6 +142,9 @@ export function computeFrameRms(samples) {
 export function createMicPrivacyController({
   granted = false,
   vadThreshold = 0.025,
+  adaptiveNoiseFloor = true,
+  noiseFloorAlpha = 0.08,
+  noiseMultiplier = 2.5,
   maxRecordMs = 12000,
   silenceMs = 1200,
   now = () => Date.now(),
@@ -144,6 +157,12 @@ export function createMicPrivacyController({
   let recordStartedAt = null;
   let lastSpeechAt = null;
   let frameCount = 0;
+  let noiseFloor = 0;
+
+  function effectiveVadThreshold() {
+    if (!adaptiveNoiseFloor || noiseFloor <= 0) return vadThreshold;
+    return Math.max(vadThreshold, noiseFloor * noiseMultiplier);
+  }
 
   function emit(nextState, reason = "") {
     state = nextState;
@@ -187,7 +206,13 @@ export function createMicPrivacyController({
       return Object.freeze({ speech: false, rms: 0, state, action: "ignored" });
     }
     const rms = computeFrameRms(samples);
-    const speech = rms >= vadThreshold;
+    const effectiveThreshold = effectiveVadThreshold();
+    const speech = rms >= effectiveThreshold;
+    if (adaptiveNoiseFloor && !speech && Number.isFinite(rms)) {
+      noiseFloor = noiseFloor === 0
+        ? rms
+        : (noiseFloor * (1 - noiseFloorAlpha)) + (rms * noiseFloorAlpha);
+    }
     const ts = Number(now());
 
     if (state === "listening") {
@@ -196,9 +221,9 @@ export function createMicPrivacyController({
         lastSpeechAt = ts;
         frameCount = 1;
         emit("recording", "vad-speech-start");
-        return Object.freeze({ speech: true, rms, state, action: "started-recording" });
+        return Object.freeze({ speech: true, rms, noiseFloor, effectiveThreshold, state, action: "started-recording" });
       }
-      return Object.freeze({ speech: false, rms, state, action: "waiting" });
+      return Object.freeze({ speech: false, rms, noiseFloor, effectiveThreshold, state, action: "waiting" });
     }
 
     frameCount++;
@@ -206,14 +231,14 @@ export function createMicPrivacyController({
     if (recordStartedAt !== null && ts - recordStartedAt >= maxRecordMs) {
       clearBuffer();
       emit("processing", "max-duration");
-      return Object.freeze({ speech, rms, state, action: "finalize-max-duration" });
+      return Object.freeze({ speech, rms, noiseFloor, effectiveThreshold, state, action: "finalize-max-duration" });
     }
     if (lastSpeechAt !== null && ts - lastSpeechAt >= silenceMs) {
       clearBuffer();
       emit("processing", "vad-silence-end");
-      return Object.freeze({ speech: false, rms, state, action: "finalize-silence" });
+      return Object.freeze({ speech: false, rms, noiseFloor, effectiveThreshold, state, action: "finalize-silence" });
     }
-    return Object.freeze({ speech, rms, state, action: "recording" });
+    return Object.freeze({ speech, rms, noiseFloor, effectiveThreshold, state, action: "recording" });
   }
 
   function stop(reason = "stopped") {
