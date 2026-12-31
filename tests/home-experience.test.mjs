@@ -111,6 +111,7 @@ test("mountHomeExperience renders the hero, tile glyphs and a dock built from st
   assert.match(dom.chatPane.children[0].text(), /ORACLE/);
   assert.match(dom.chatPane.children[0].text(), /Good Evening, Asha/);
   assert.equal(dom.tile.dataset.glyph, "☑");
+  assert.equal(dom.tile.dataset.sub, "Check pending");
   const dockText = dom.frame.children[0].text();
   assert.match(dockText, /Revise biology/);
   assert.match(dockText, /Offline/);
@@ -157,9 +158,13 @@ test("home layout is desktop-only, stays visible with saved history, tiles reuse
   assert.match(desktopBlock, /\[data-home-view="chat"\] \.chat-pane #chatSuggestions\s*\{\s*order:\s*3/);
   assert.match(desktopBlock, /\[data-home-view="chat"\] \.chat-pane #f\s*\{\s*order:\s*4/);
   assert.match(desktopBlock, /html\.hud-compact\[data-ui-theme="jarvis"\] \.chat-pane \.stage #mic[\s\S]*width:\s*42px/);
+  assert.match(desktopBlock, /html\[data-ui-theme="jarvis"\] body\s*\{[\s\S]*max-width:\s*none;[\s\S]*height:\s*100dvh;/);
+  assert.match(desktopBlock, /\[data-home-view="home"\]:not\(\.hud-compact\) \.chat-pane #chips\s*\{\s*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(desktopBlock, /html\.hud-compact\[data-ui-theme="jarvis"\] \.chat-pane #log\s*\{\s*order:\s*2;\s*display:\s*flex;\s*flex:\s*1 1 auto/);
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /\.chat-pane #f\s*\{\s*order:/, "mobile layout must keep natural DOM order");
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /display:\s*contents/, "mobile layout must not flatten .stage");
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /data-home-view="home"/, "mobile layout must never hide #log");
+  assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /height:\s*100dvh/, "mobile layout must not lock viewport height");
 });
 
 test("capture-phase submit scrolls #log, accent swatches persist safely, and rail profile shows real state", () => {
@@ -210,7 +215,19 @@ test("capture-phase submit scrolls #log, accent swatches persist safely, and rai
   home.destroy();
 });
 
-test("2-state Home and Chat views switch cleanly on submit, tiles, mic, resume and Back Home", () => {
+test("2-state Home and Chat views open ChatGPT-first with history, pin Home on Back Home, and switch cleanly", () => {
+  // Empty #log starts on Home View.
+  const emptyDom = makeDom();
+  const emptyHome = mountHomeExperience({
+    documentRef: emptyDom.documentRef,
+    windowRef: emptyDom.windowRef,
+    frame: emptyDom.frame,
+    chatPane: emptyDom.chatPane,
+    storage: { getItem: () => "{}" }
+  });
+  assert.equal(emptyHome.getView(), "home");
+  emptyHome.destroy();
+
   const dom = makeDom();
   const form = new FakeNode("form");
   const mic = new FakeNode("button");
@@ -230,25 +247,29 @@ test("2-state Home and Chat views switch cleanly on submit, tiles, mic, resume a
     storage: { getItem: () => "{}" }
   });
 
-  assert.equal(home.getView(), "home");
-  assert.equal(dom.documentElement.dataset.homeView, "home");
+  // Saved history opens straight into Chat View like ChatGPT.
+  assert.equal(home.getView(), "chat");
+  assert.equal(dom.documentElement.dataset.homeView, "chat");
   const resumeBtn = dom.chatPane.children.find(n => n.id === "homeResumeChat");
   const backBtn = dom.chatPane.children.find(n => n.id === "chatBackHome");
   assert.ok(resumeBtn && backBtn);
   assert.equal(resumeBtn.hidden, false);
   assert.match(resumeBtn.textContent, /\(1\)/);
 
+  // Back Home returns to spotless Home View and stays pinned across refresh().
+  backBtn.click();
+  assert.equal(home.getView(), "home");
+  home.refresh();
+  assert.equal(home.getView(), "home");
+  assert.equal(log.children.length, 1);
+
   // Resume opens Chat View without clearing messages.
   resumeBtn.click();
   assert.equal(home.getView(), "chat");
   assert.equal(log.children.length, 1);
 
-  // Back Home returns to spotless Home View without clearing messages.
-  backBtn.click();
-  assert.equal(home.getView(), "home");
-  assert.equal(log.children.length, 1);
-
   // Submitting #f switches to Chat View.
+  backBtn.click();
   for (const fn of form.handlers.submit || []) fn({});
   assert.equal(home.getView(), "chat");
 
@@ -261,6 +282,50 @@ test("2-state Home and Chat views switch cleanly on submit, tiles, mic, resume a
   home.setView("home");
   mic.click();
   assert.equal(home.getView(), "chat");
+
+  home.destroy();
+});
+
+test("wide desktop auto-expands nav rail and Compact HUD collapses rail and overview dock", () => {
+  const dom = makeDom();
+  dom.windowRef = { innerWidth: 1280, addEventListener() {} };
+  const rail = new FakeNode("nav");
+  rail.id = "oracleNavRail";
+  const railToggle = new FakeNode("button");
+  railToggle.className = "oracle-rail-toggle";
+  rail.querySelector = sel => (sel === ".oracle-rail-toggle" ? railToggle : null);
+  const origGet = dom.documentRef.getElementById;
+  dom.documentRef.getElementById = id => (id === "oracleNavRail" ? rail : origGet(id));
+
+  const home = mountHomeExperience({
+    documentRef: dom.documentRef,
+    windowRef: dom.windowRef,
+    frame: dom.frame,
+    chatPane: dom.chatPane,
+    storage: { getItem: () => "{}" }
+  });
+
+  assert.equal(rail.classList.contains("is-expanded"), true);
+  assert.equal(railToggle.getAttribute("aria-expanded"), "true");
+
+  const overviewBtn = dom.statusBar.children.find(n => n.id === "overviewDockToggle");
+  overviewBtn.click();
+  assert.equal(dom.documentElement.classList.contains("show-overview-dock"), true);
+
+  // Entering Compact HUD collapses the rail and hides Overview dock.
+  dom.documentElement.classList.toggle("hud-compact", true);
+  home.refresh();
+  assert.equal(rail.classList.contains("is-expanded"), false);
+  assert.equal(railToggle.getAttribute("aria-expanded"), "false");
+  assert.equal(dom.documentElement.classList.contains("show-overview-dock"), false);
+  assert.equal(overviewBtn.getAttribute("aria-expanded"), "false");
+  assert.equal(overviewBtn.textContent, "Overview");
+
+  // Leaving Compact HUD restores expanded desktop rail automatically.
+  dom.documentElement.classList.toggle("hud-compact", false);
+  home.refresh();
+  assert.equal(rail.classList.contains("is-expanded"), true);
+  assert.equal(railToggle.getAttribute("aria-expanded"), "true");
 
   home.destroy();
 });

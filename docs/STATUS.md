@@ -1,4 +1,16 @@
-# Current verified baseline — 2026-12-31 (after PR #291; PR #292 ready)
+# Current verified baseline — 2026-12-31 (after PR #292; full-bleed UI PR ready)
+
+This checkpoint supersedes the earlier 2026-12-31 and older notes below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
+
+- Verified `main`: `f35f41db0decc0d4d06d2215942b349be0efe061` (PR #292 squash-merge, `feat(windows): W-003..W-006 local voice pipeline, W-018 browser session, W-039 rollback planner, W-040 checklist`; PR head `8cd211e`), sitting on `99f2948` (PR #291 flagship Home/Chat UI + `src/ai/local-assistant-reply.js`). PR #292 passed all 7 CI checks.
+- Current branch `agent/ui-fullscreen-chatgpt`: Full-bleed ChatGPT-class desktop workspace redesign built from zero over the open canvas — single unified `50px` top bar, flush full-height labeled sidebar (`232px`), zero nested wireframe boxes, editorial unboxed assistant replies, quiet bottom voice/mic row with custom sliding toggle switch (`#hands`), unclipped 3×2 Bento Home View with subtitles, purposeful `Compact HUD` / `Expand HUD` focus mode, ChatGPT-first history hydration, XSS-safe inline code rendering (`` `code` ``), and full smart greeting routing for `hi`/`hello`/`hey`.
+- Local verification: `npm.cmd test` **661/661**, `npm.cmd run pwa:check` **17/17**, live Chromium verification across `1280x800` (single top row, zero bottom clipping, Compact/Expand HUD) and `360x640` mobile (zero overflow, `#log` above `#f`) with 0 console/network errors.
+- Open PRs after this merge: 3 own docs PRs (#272, #269, #254) plus 3 Dependabot PRs (#282, #246, #245). Closed-unmerged branches await owner inventory approval. No `LICENSE` file. Rotate the local Windows helper pairing token.
+- Next (owner approval/device required): `W-037`/`A-009` encryption at rest, `A-006` per-install API token, and physical laptop checks in `docs/agent-windows/manual-checklist.md` (`W-040`).
+
+---
+
+# Historical baseline — 2026-12-31 (after PR #291; PR #292 ready)
 
 This checkpoint supersedes the 2026-12-19 and older notes below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
 

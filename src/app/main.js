@@ -163,16 +163,23 @@ function add(text, mine, url){
     const lines = String(text ?? "").split("\n");
     lines.forEach((line, lineIdx) => {
       if (lineIdx > 0) container.appendChild(document.createElement("br"));
-      const pattern = /\*\*([^*]+)\*\*/g;
+      const pattern = /\*\*([^*]+)\*\*|`([^`]+)`/g;
       let last = 0;
       let match;
       while ((match = pattern.exec(line)) !== null) {
         if (match.index > last) {
           container.appendChild(document.createTextNode(line.slice(last, match.index)));
         }
-        const strong = document.createElement("strong");
-        strong.textContent = match[1];
-        container.appendChild(strong);
+        if (match[1] !== undefined) {
+          const strong = document.createElement("strong");
+          strong.textContent = match[1];
+          container.appendChild(strong);
+        } else {
+          const code = document.createElement("code");
+          code.className = "msg-inline-code";
+          code.textContent = match[2];
+          container.appendChild(code);
+        }
         last = pattern.lastIndex;
       }
       if (last < line.length) {
@@ -574,7 +581,6 @@ function run(raw){
     l = c.toLowerCase();
   }
   if (l === 'help') return add(HELP);
-  if (/^(hi|hello|hey)$/.test(l)) return say('Hello! How can I help?');
   if (l === 'good morning'){
     const n = store.get('name')[0], t = store.get('tasks'), e = store.get('events');
     return say(`Good morning${n ? ', ' + n : ''}. It is ${clockText(new Date())}, ${dateText(new Date())}.
