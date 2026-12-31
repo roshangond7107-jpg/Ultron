@@ -1,4 +1,14 @@
-# Current verified baseline — 2026-12-31 (after PR #294; W-003..W-006 & W-018 end-to-end integration)
+# Current verified baseline — 2026-12-31 (after PR #295; ORACLE / ULTRON UI workspace polish)
+
+This checkpoint supersedes the earlier 2026-12-31 notes below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
+
+- Verified `main`: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge, `feat(windows): wire W-003..W-006 local voice and W-018 browser session end-to-end`), on top of `7abd812` (PR #294), `aee787e` (PR #293), `f35f41d` (PR #292), and `99f2948` (PR #291).
+- Current branch `agent/ui-workspace-polish`: Polishes the ORACLE / ULTRON workspace across desktop (`1280×800`) and mobile (`390×844`) — single-line `38px` `<select>` dropdowns, single-row scrollable drawer tab bar with frosted scrim and `100vw` mobile sheet, 2×2 Study Hub KPI grid, clean secondary `Details ▾` telemetry ribbon without top-bar overflow, monochrome `⟡` rail icon & automatic `Core` active-state reset, structured `help` section badges with dynamic contextual follow-up pills and top scroll fade, and pure crimson ULTRON voice orb & mobile prompt glyph. Local verification: `npm.cmd test` **665/665**, `sw:cache:check` `oracle-22fb04a5c386`, `pwa:check` **17/17**.
+- Open PRs alongside this branch: 3 own docs PRs (#272, #269, #254) plus 3 Dependabot PRs (#282, #246, #245). Closed-unmerged branches await owner inventory approval. No `LICENSE` file. Rotate the local Windows helper pairing token.
+
+---
+
+# Historical baseline — 2026-12-31 (after PR #294; W-003..W-006 & W-018 end-to-end integration)
 
 This checkpoint supersedes the earlier 2026-12-31 notes below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
 

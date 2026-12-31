@@ -163,27 +163,40 @@ function add(text, mine, url){
     const lines = String(text ?? "").split("\n");
     lines.forEach((line, lineIdx) => {
       if (lineIdx > 0) container.appendChild(document.createElement("br"));
+      const trimmed = line.trim();
+      let host = container;
+      if (!mine && /^[A-Z][A-Z0-9 &/-]{2,28}$/.test(trimmed)) {
+        const badge = document.createElement("span");
+        badge.className = "msg-section-head";
+        container.appendChild(badge);
+        host = badge;
+      } else if (!mine && /^(?:[-•]|\d+\.)\s+/.test(trimmed)) {
+        const item = document.createElement("span");
+        item.className = "msg-list-line";
+        container.appendChild(item);
+        host = item;
+      }
       const pattern = /\*\*([^*]+)\*\*|`([^`]+)`/g;
       let last = 0;
       let match;
       while ((match = pattern.exec(line)) !== null) {
         if (match.index > last) {
-          container.appendChild(document.createTextNode(line.slice(last, match.index)));
+          host.appendChild(document.createTextNode(line.slice(last, match.index)));
         }
         if (match[1] !== undefined) {
           const strong = document.createElement("strong");
           strong.textContent = match[1];
-          container.appendChild(strong);
+          host.appendChild(strong);
         } else {
           const code = document.createElement("code");
           code.className = "msg-inline-code";
           code.textContent = match[2];
-          container.appendChild(code);
+          host.appendChild(code);
         }
         last = pattern.lastIndex;
       }
       if (last < line.length) {
-        container.appendChild(document.createTextNode(line.slice(last)));
+        host.appendChild(document.createTextNode(line.slice(last)));
       }
     });
   }

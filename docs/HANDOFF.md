@@ -1,3 +1,13 @@
+# RESUME HERE — 2026-12-31 (PR #295 merged; ORACLE / ULTRON UI workspace polish)
+
+- **Merged on `main` (`117e4c3`):** **PR #291** (`99f2948`), **PR #292** (`f35f41d`), **PR #293** (`aee787e`), **PR #294** (`7abd812`), and **PR #295** (`117e4c3`, `W-003`–`W-006` local voice & `W-018` browser session wired end-to-end). Verified `docs/LAST-GOOD.md` updated to `117e4c3fe4833697da946624ff4b408a7cbb930d`.
+- **Active branch `agent/ui-workspace-polish`:** Fixes `<select>` 2-line dropdown arrow wrapping across Study Hub, Universe, and Settings (`display: inline-flex`), converts the 3-row workspace drawer tab wall into a single-row scrollable pill bar with frosted backdrop scrim and full-bleed `100vw` mobile sheet, upgrades Study Hub KPIs to a balanced 2×2 grid, moves `Details ▾` telemetry badges into a clean secondary ribbon below the 50px top bar with zero overflow, replaces the `⚡` emoji with monochrome `⟡` and resets rail active state to `Core` when closing panels/returning Home, adds structured section badges for `help` replies + dynamic contextual follow-up chips + top scroll fade, and aligns ULTRON voice orb & mobile `>_` prompt to pure crimson.
+- **Verification:** `npm.cmd test` **665/665** pass, `npm.cmd run sw:cache:check` `oracle-22fb04a5c386` pass, `npm.cmd run pwa:check` **17/17** pass, and live Chromium verification across `1280×800` and `390×844` passed 10/10 visual checks.
+- **Untouched (owner decision required per `AGENTS.md`):** `W-037` / `A-009` encryption at rest, `A-006` per-install gateway token, branch-deletion inventory (243 remote non-main branches), older open docs PRs (#272, #269, #254) and Dependabot PRs (#282, #246, #245), local Windows helper token rotation, license choice, physical laptop acceptance checklist (`W-040`).
+- **Next action:** Wait for CI checks green on `agent/ui-workspace-polish` PR, squash-merge into `main`, then proceed with repository cleanup or `W-037`/`A-006` per owner direction.
+
+---
+
 # RESUME HERE — 2026-12-31 (PR #294 merged; W-003..W-006 & W-018 end-to-end integration)
 
 - **Merged on `main` (`7abd812`):** **PR #291** (`99f2948`), **PR #292** (`f35f41d`), **PR #293** (`aee787e`), and **PR #294** (`7abd812`, classic theme removed + Compact HUD `☰` Menu fix + `Cache-Control: no-cache`). Verified `docs/LAST-GOOD.md` updated to `7abd81227f64b07ca7e567caac5369381b5c05d0`.

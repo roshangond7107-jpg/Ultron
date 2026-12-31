@@ -4,7 +4,7 @@ export const NAV_RAIL_ITEMS = Object.freeze([
   { id: "universe", glyph: "✧", label: "Universe", title: "Neural knowledge graph" },
   { id: "projects", glyph: "◫", label: "Projects", title: "Project clusters & goals" },
   { id: "study", glyph: "▤", label: "Research", title: "Study Hub, documents & OCR" },
-  { id: "tasks", glyph: "⚡", label: "Automation", title: "Tasks & automation queue" },
+  { id: "tasks", glyph: "⟡", label: "Automation", title: "Tasks & automation queue" },
   { id: "systems", glyph: "⌘", label: "Systems", title: "Windows operations & approvals" },
   { id: "settings", glyph: "⚙", label: "Settings", title: "Preferences & network mode" },
   { id: "diagnostics", glyph: "△", label: "Diagnostics", title: "Capability & offline matrix" },

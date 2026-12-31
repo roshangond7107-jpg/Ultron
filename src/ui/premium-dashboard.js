@@ -150,8 +150,15 @@ function setOpen(open) {
     if (dockBtn) { dockBtn.setAttribute("aria-pressed", "false"); dockBtn.textContent = "DOCK"; }
   }
   drawer.classList.toggle("open", open);
+  if (!open && !isDocked()) workspaceRail?.setActive?.("home");
   syncDrawerState(open ? "open" : wasVisible ? "close" : null);
 }
+
+window.addEventListener("oracle:home-view", () => {
+  if (!drawer.classList.contains("open") && !isDocked()) {
+    workspaceRail?.setActive?.("home");
+  }
+});
 
 $("dockWorkspaceBtn")?.addEventListener("click", () => {
   const next = !document.body.classList.contains("workspace-docked");
@@ -432,6 +439,8 @@ function syncNetworkBar() {
   if (networkStatus) {
     networkStatus.textContent = online ? `Network: ONLINE · ${mins} min remaining` : "Network: OFFLINE";
   }
+  if (goOnline) goOnline.classList.toggle("drawer-action-primary", !online);
+  if (goOffline) goOffline.disabled = !online;
 }
 
 $("quickNetworkToggle")?.addEventListener("click", () => {
@@ -469,17 +478,32 @@ function mountPrivacy() {
   const node = $("privacyMount");
   if (!node) return;
   node.replaceChildren();
+  const notifPerm = "Notification" in window ? Notification.permission : "unsupported";
+  const formatPerm = val => String(val || "").replace(/^\w/, c => c.toUpperCase());
   const rows = [
     ["Storage", "Local browser storage"],
     ["Cloud sync", "Disabled"],
-    ["Notifications", ("Notification" in window ? Notification.permission : "unsupported")],
-    ["Camera", "Not requested automatically"],
-    ["Network mode", window.ULTRON?.getNetworkMode?.() || "offline"]
+    ["Notifications", formatPerm(notifPerm)],
+    ["Camera", "On-demand only"],
+    ["Network mode", formatPerm(window.ULTRON?.getNetworkMode?.() || "offline")]
   ];
+  const statusList = document.createElement("div");
+  statusList.className = "oracle-live-list privacy-status-list";
   for (const [k, v] of rows) {
-    const p = document.createElement("p");
-    p.textContent = k + ": " + v;
-    node.append(p);
+    const row = document.createElement("div");
+    row.className = "oracle-live-item";
+    const keyEl = document.createElement("span");
+    keyEl.textContent = k;
+    const valEl = document.createElement("span");
+    valEl.className = "oracle-live-meta";
+    valEl.textContent = v;
+    row.append(keyEl, valEl);
+    statusList.append(row);
+  }
+  node.append(statusList);
+  const notifBtn = drawer.querySelector('[data-command="enable notifications"]');
+  if (notifBtn) {
+    notifBtn.hidden = notifPerm === "granted";
   }
   const auditLabel = document.createElement("h4");
   auditLabel.textContent = "LOCAL SECURITY AUDIT";

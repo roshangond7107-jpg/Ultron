@@ -339,6 +339,26 @@ html[data-ui-theme="jarvis"] #mic i:nth-child(3) {
     inset 0 0 18px rgba(103, 232, 255, 0.42);
 }
 
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #mic::after {
+  background: conic-gradient(from 0deg,
+    transparent 0 58deg, #ff3b5c 60deg 66deg, transparent 68deg 146deg,
+    #ff8a4c 148deg 154deg, transparent 156deg 236deg, #ff3b5c 238deg 244deg, transparent 246deg);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #mic i:first-child {
+  border-color: rgba(255, 82, 107, 0.24);
+  border-top-color: #ff3b5c;
+  border-right-color: rgba(255, 138, 76, 0.72);
+  box-shadow: 0 0 22px rgba(255, 59, 92, 0.28), inset 0 0 18px rgba(255, 59, 92, 0.2);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #mic i:nth-child(2) {
+  border-top-color: #ff3b5c;
+  border-right-color: #ff8a4c;
+  border-bottom-color: rgba(255, 59, 92, 0.36);
+  box-shadow: 0 0 26px rgba(255, 59, 92, 0.4);
+}
+
 html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #mic i:nth-child(3) {
   border: 1.5px solid rgba(255, 118, 134, 0.75);
   background:
@@ -494,10 +514,10 @@ html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #f {
 }
 
 html[data-ui-theme="jarvis"] #f .prompt-glyph {
-  color: var(--j-cyan);
+  color: var(--j-accent);
   font: 700 13px ui-monospace, monospace;
   letter-spacing: 0.1em;
-  text-shadow: 0 0 12px var(--j-cyan);
+  text-shadow: 0 0 12px var(--j-accent);
 }
 
 html[data-ui-theme="jarvis"] #f input[type="text"] {
@@ -821,6 +841,176 @@ html[data-ui-theme="jarvis"] .home-rail-profile-status {
   font: 500 10px/1.3 "Inter", ui-sans-serif, system-ui, sans-serif;
   color: var(--j-dim);
   white-space: nowrap;
+}
+
+/* Frosted drawer backdrop, single-row tab strip, custom selects & 2x2 KPI grid */
+html[data-ui-theme="jarvis"] #drawerBackdrop.open {
+  background: rgba(2, 6, 16, 0.62);
+  backdrop-filter: blur(5px);
+}
+
+html[data-ui-theme="jarvis"] #dashboardDrawer .drawer-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 8px;
+  margin: 8px 0 10px;
+  scrollbar-width: none;
+}
+
+html[data-ui-theme="jarvis"] #dashboardDrawer .drawer-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-ui-theme="jarvis"] #dashboardDrawer .drawer-tab {
+  flex: 0 0 auto;
+  min-height: 31px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 210, 255, 0.14);
+  background: rgba(12, 22, 42, 0.62);
+  color: rgba(214, 232, 250, 0.84);
+  font: 500 11.5px/1.2 "Inter", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+html[data-ui-theme="jarvis"] #dashboardDrawer .drawer-tab:hover {
+  border-color: rgba(148, 210, 255, 0.34);
+  color: #ffffff;
+}
+
+html[data-ui-theme="jarvis"] #dashboardDrawer .drawer-action,
+html[data-ui-theme="jarvis"] #dashboardDrawer .telemetry-action:not(select) {
+  min-height: 34px;
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 210, 255, 0.18);
+  background: rgba(14, 28, 52, 0.72);
+  color: rgba(226, 242, 255, 0.94);
+  font: 600 11px/1.2 "Inter", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+html[data-ui-theme="jarvis"] #dashboardDrawer .drawer-action-primary {
+  border-color: var(--j-accent);
+  background: rgba(103, 232, 255, 0.16);
+  color: #ffffff;
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #dashboardDrawer .drawer-action,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #dashboardDrawer .telemetry-action:not(select) {
+  border-radius: 4px;
+  border-color: rgba(255, 59, 92, 0.32);
+  background: rgba(34, 7, 13, 0.78);
+}
+
+html[data-ui-theme="jarvis"] select.ui-field,
+html[data-ui-theme="jarvis"] #dashboardDrawer select,
+html[data-ui-theme="jarvis"] .voice-settings select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 210, 255, 0.2);
+  background-color: rgba(6, 14, 28, 0.92);
+  color: var(--j-text);
+  font: 500 12.5px/1.35 "Inter", ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] select.ui-field,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #dashboardDrawer select,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .voice-settings select {
+  border-radius: 4px;
+  border-color: rgba(255, 59, 92, 0.34);
+  background-color: rgba(20, 4, 9, 0.94);
+}
+
+html[data-ui-theme="jarvis"] input[type="date"].ui-field {
+  color-scheme: dark;
+  min-height: 38px;
+  border-radius: 9px;
+  border-color: rgba(148, 210, 255, 0.2);
+  background: rgba(6, 14, 28, 0.92);
+  color: rgba(214, 232, 250, 0.9);
+  font: 500 12.5px/1.35 "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-ui-theme="jarvis"] #dashboardDrawer .study-stat-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html[data-ui-theme="jarvis"] #dashboardDrawer .study-stat {
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 210, 255, 0.14);
+  background: rgba(10, 22, 42, 0.62);
+  text-align: left;
+}
+
+html[data-ui-theme="jarvis"] #dashboardDrawer .study-stat strong {
+  font: 600 16px/1.25 "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-ui-theme="jarvis"] .privacy-status-list {
+  margin: 8px 0 12px;
+}
+
+html[data-ui-theme="jarvis"] .msg-section-head {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(103, 232, 255, 0.24);
+  background: rgba(103, 232, 255, 0.1);
+  color: var(--j-cyan);
+  font: 600 10.5px/1.4 "Inter", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .msg-section-head {
+  border-radius: 3px;
+  border-color: rgba(255, 59, 92, 0.36);
+  background: rgba(255, 59, 92, 0.14);
+  color: #ff8ea0;
+}
+
+html[data-ui-theme="jarvis"] .msg-list-line {
+  display: inline-block;
+  padding-left: 4px;
+}
+
+html[data-ui-theme="jarvis"] #chips {
+  scrollbar-width: none;
+}
+
+html[data-ui-theme="jarvis"] #chips::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 650px) {
+  html[data-ui-theme="jarvis"] #dashboardDrawer {
+    inset: 0;
+    width: 100vw;
+    max-width: 100vw;
+    border-radius: 0;
+    border-left: 0;
+    padding: 14px 14px 20px;
+  }
 }
 
 /* Inner workspace drawer polish (Study Hub, Memory, Universe, Tasks, Systems). */
@@ -1890,8 +2080,12 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
   }
 
   html[data-ui-theme="jarvis"] header #clock {
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.03);
     font-size: 11px;
-    opacity: 0.6;
+    opacity: 0.78;
   }
 
   html[data-ui-theme="jarvis"] #hudStatusBar {
@@ -1910,9 +2104,31 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
     gap: 6px;
   }
 
+  html[data-ui-theme="jarvis"].show-hud-details body {
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "header header"
+      "statusbar statusbar"
+      "emergency emergency"
+      "mounterr mounterr"
+      "workspace workspace";
+  }
+
+  html[data-ui-theme="jarvis"].show-hud-details header {
+    padding-right: 18px;
+  }
+
   html[data-ui-theme="jarvis"].show-hud-details #hudStatusBar {
     flex-wrap: wrap;
-    max-width: 680px;
+    justify-content: flex-start;
+    max-width: none;
+    min-height: 38px;
+    padding: 6px 20px;
+    background: rgba(5, 9, 18, 0.9);
+  }
+
+  html[data-ui-theme="jarvis"].show-hud-details #hudStatusBar #quickNetworkToggle {
+    margin-left: auto;
   }
 
   html[data-ui-theme="jarvis"] #emergencyBanner {
@@ -2052,6 +2268,19 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
     gap: 8px;
   }
 
+  /* Calmer background core during active Chat reading + soft scroll fade */
+  html[data-ui-theme="jarvis"][data-home-view="chat"] .oracle-core-canvas {
+    opacity: 0.34;
+  }
+
+  html[data-ui-theme="jarvis"][data-home-view="chat"] .oracle-core-aura {
+    opacity: 0.45;
+  }
+
+  html[data-ui-theme="jarvis"][data-home-view="home"] .oracle-core-aura {
+    transform: translateY(-2%);
+  }
+
   html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #log {
     order: 2;
     flex: 1 1 auto;
@@ -2060,6 +2289,8 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
     margin: 0 auto;
     padding: 18px 10px 16px;
     gap: 22px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 8px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 8px), transparent 100%);
   }
 
   html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #log .msg-row {
