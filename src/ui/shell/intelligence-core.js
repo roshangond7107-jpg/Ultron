@@ -173,14 +173,24 @@ export function mountLivingIntelligenceCore({
 
     // Volumetric core glow + subtle orbital podium halo
     if (typeof ctx.createRadialGradient === "function") {
-      const auraGrad = ctx.createRadialGradient(cx, cy, radius * 0.12, cx, cy, radius * 1.95);
-      auraGrad.addColorStop(0, `rgba(${params.palette.core}, 0.28)`);
-      auraGrad.addColorStop(0.42, `rgba(${params.palette.primary}, 0.14)`);
+      const auraGrad = ctx.createRadialGradient(cx, cy, radius * 0.12, cx, cy, radius * 2.15);
+      auraGrad.addColorStop(0, `rgba(${params.palette.core}, 0.34)`);
+      auraGrad.addColorStop(0.38, `rgba(${params.palette.primary}, 0.19)`);
+      auraGrad.addColorStop(0.7, `rgba(${params.palette.secondary}, 0.08)`);
       auraGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.beginPath();
       ctx.fillStyle = auraGrad;
-      ctx.arc(cx, cy, radius * 1.95, 0, Math.PI * 2);
+      ctx.arc(cx, cy, radius * 2.15, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Luminous background eclipse rim behind the glass UI.
+    if (typeof ctx.arc === "function") {
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(${params.palette.primary}, ${params.mode === "ultron" ? 0.34 : 0.28})`;
+      ctx.lineWidth = params.mode === "ultron" ? 2.4 : 2;
+      ctx.arc(cx, cy, radius * 1.02, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     if (typeof ctx.ellipse === "function") {
@@ -191,8 +201,49 @@ export function mountLivingIntelligenceCore({
       ctx.stroke();
     }
 
+    // Sweeping cosmic light ribbons behind the neural sphere (feature-checked for minimal test ctx).
+    if (typeof ctx.bezierCurveTo === "function" && typeof ctx.createLinearGradient === "function") {
+      const waveShift = Math.sin(nowMs * 0.00055) * height * 0.03;
+      const drawRibbon = (yOffset, colorA, colorB, thickness, alpha) => {
+        const grad = ctx.createLinearGradient(0, cy + yOffset, width, cy - yOffset);
+        grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+        grad.addColorStop(0.28, `rgba(${colorA}, ${alpha})`);
+        grad.addColorStop(0.55, `rgba(${colorB}, ${alpha * 1.15})`);
+        grad.addColorStop(0.82, `rgba(${colorA}, ${alpha * 0.7})`);
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.beginPath();
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = thickness;
+        ctx.moveTo(-width * 0.05, cy + yOffset + waveShift);
+        ctx.bezierCurveTo(
+          width * 0.28, cy + yOffset * 0.15 - radius * 0.85,
+          width * 0.68, cy - yOffset * 0.18 + radius * 0.9,
+          width * 1.05, cy - yOffset * 0.55 - waveShift
+        );
+        ctx.stroke();
+      };
+      const ribbonA = params.palette.primary;
+      const ribbonB = params.mode === "ultron" ? params.palette.secondary : "138, 108, 255";
+      drawRibbon(height * 0.22, ribbonA, ribbonB, 2.2, 0.24);
+      drawRibbon(-height * 0.12, ribbonB, ribbonA, 1.4, 0.16);
+    }
+
     // Mechanical reactor rings (ORACLE precision rings vs ULTRON armored plates)
     const ultronMode = params.mode === "ultron";
+    if (typeof ctx.moveTo === "function" && typeof ctx.lineTo === "function") {
+      const tickCount = ultronMode ? 36 : 48;
+      const tickInner = radius * 1.56;
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(${params.palette.primary}, ${ultronMode ? 0.24 : 0.18})`;
+      ctx.lineWidth = 1;
+      for (let t = 0; t < tickCount; t++) {
+        const theta = (t / tickCount) * Math.PI * 2 + angle * 0.12;
+        const tickLen = t % 6 === 0 ? 11 : 5;
+        ctx.moveTo(cx + Math.cos(theta) * tickInner, cy + Math.sin(theta) * tickInner);
+        ctx.lineTo(cx + Math.cos(theta) * (tickInner + tickLen), cy + Math.sin(theta) * (tickInner + tickLen));
+      }
+      ctx.stroke();
+    }
     for (let r = 0; r < params.ringCount; r++) {
       const ringRadius = radius * (1.12 + r * 0.16);
       const dir = r % 2 === 0 ? 1 : -1;
