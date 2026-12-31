@@ -502,5 +502,11 @@ test("selectFollowUpSuggestions adapts follow-up pills to latest chat context an
   home.refresh();
   const suggestions = dom.chatPane.children.find(n => n.id === "chatSuggestions");
   assert.equal(suggestions.children[0].dataset.suggestionCmd, "start quiz");
+
+  const pulseBar = dom.chatPane.children.find(n => n.id === "homePulseBar");
+  assert.ok(pulseBar, "Home Workspace Pulse bar should mount");
+  assert.equal(pulseBar.children.length, 4);
+  assert.match(pulseBar.text(), /All tasks clear/);
+  assert.match(pulseBar.text(), /Command Palette/);
   home.destroy();
 });

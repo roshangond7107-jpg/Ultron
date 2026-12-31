@@ -48,11 +48,11 @@ drawer.innerHTML =
   '</div>' +
   '<section class="drawer-section active" id="workspace-panel-systems" role="tabpanel" aria-labelledby="workspace-tab-systems" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device, AI provider consent, Windows helper and approval centre. No external AI runs without opt-in.</p><div id="oracleLiveSnapshot"></div><div id="systemsMount"></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-study" role="tabpanel" aria-labelledby="workspace-tab-study" data-section="study" hidden><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: tasks, focus timer, flashcards, notes, lessons, timetable and PDF reader.</p><div id="studyMount"></div></div></section>' +
-  '<section class="drawer-section" id="workspace-panel-memory" role="tabpanel" aria-labelledby="workspace-tab-memory" data-section="memory" hidden><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryMount"></div><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></section>' +
+  '<section class="drawer-section" id="workspace-panel-memory" role="tabpanel" aria-labelledby="workspace-tab-memory" data-section="memory" hidden><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryLiveCards"></div><div id="memoryMount" class="panel-action-cluster"></div><div class="panel-action-row"><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-universe" role="tabpanel" aria-labelledby="workspace-tab-universe" data-section="universe" hidden><div class="drawer-card"><h3>NEURAL UNIVERSE</h3><p>Real connections across your local notes, tasks, exams, lessons and saved documents.</p><div id="universeMount"></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-tasks" role="tabpanel" aria-labelledby="workspace-tab-tasks" data-section="tasks" hidden><div class="drawer-card"><h3>TASK OPERATIONS &amp; JOURNAL</h3><p>Manage running, paused, waiting-approval, and recorded local tasks.</p><div id="tasksMount"></div></div></section>' +
-  '<section class="drawer-section" id="workspace-panel-settings" role="tabpanel" aria-labelledby="workspace-tab-settings" data-section="settings" hidden><div class="drawer-card"><h3>DISPLAY &amp; NETWORK</h3><p>Reply style, display preferences and temporary network access. Voice controls live in the main VOICE panel.</p><div id="settingsMount"></div><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></section>' +
-  '<section class="drawer-section" id="workspace-panel-diagnostics" role="tabpanel" aria-labelledby="workspace-tab-diagnostics" data-section="diagnostics" hidden><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Read-only browser capability report.</p><div id="diagnosticsMount"></div></div></section>' +
+  '<section class="drawer-section" id="workspace-panel-settings" role="tabpanel" aria-labelledby="workspace-tab-settings" data-section="settings" hidden><div class="drawer-card"><h3>DISPLAY &amp; NETWORK</h3><p>Reply style, display preferences and temporary network access. Voice controls live in the main VOICE panel.</p><div id="settingsMount"></div><div class="panel-action-row"><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></div></section>' +
+  '<section class="drawer-section" id="workspace-panel-diagnostics" role="tabpanel" aria-labelledby="workspace-tab-diagnostics" data-section="diagnostics" hidden><div class="drawer-card"><h3>DIAGNOSTICS</h3><p>Live capability matrix and read-only browser health inspection.</p><div id="diagnosticsLiveCards"></div><div id="diagnosticsMount"></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-privacy" role="tabpanel" aria-labelledby="workspace-tab-privacy" data-section="privacy" hidden><div class="drawer-card"><h3>PRIVACY &amp; PERMISSIONS</h3><p>Study data stays in this browser on this device. No cloud sync is enabled.</p><div id="privacyMount"></div><button class="drawer-action" data-command="enable notifications">Request notification permission</button></div></section>';
 
 document.body.append(backdrop, drawer);
@@ -304,6 +304,126 @@ function renderLiveSnapshot() {
       `<div class="oracle-live-item"><span>Memory Facts &amp; Projects</span><span class="oracle-live-meta">${facts.length} · ${projects.length}</span></div>` +
     `</div>`;
   host.append(upcomingCard, knowledgeCard);
+  renderMemoryAndDiagnosticsCards(tasks, notes, facts, projects);
+}
+
+function renderMemoryAndDiagnosticsCards(tasks = [], notes = [], facts = [], projects = []) {
+  const memHost = $("memoryLiveCards");
+  if (memHost) {
+    const studyTasks = window.ULTRON?.study?.tasks?.list?.() || [];
+    const totalTasks = tasks.length + studyTasks.length;
+    const kpiGrid = document.createElement("div");
+    kpiGrid.className = "study-stat-grid panel-kpi-grid";
+    for (const [label, val] of [
+      ["SAVED NOTES", String(notes.length)],
+      ["LOCAL TASKS", String(totalTasks)],
+      ["MEMORY FACTS", String(facts.length)],
+      ["PROJECTS", String(projects.length)]
+    ]) {
+      const tile = document.createElement("div");
+      tile.className = "study-stat";
+      const small = document.createElement("small");
+      small.textContent = label;
+      const strong = document.createElement("strong");
+      strong.textContent = val;
+      tile.append(small, strong);
+      kpiGrid.append(tile);
+    }
+    const recentCard = document.createElement("div");
+    recentCard.className = "oracle-live-card";
+    const head = document.createElement("div");
+    head.className = "oracle-live-head";
+    const headTitle = document.createElement("span");
+    headTitle.textContent = "Recent Local Entries";
+    const headMeta = document.createElement("span");
+    headMeta.className = "oracle-live-meta";
+    headMeta.textContent = "On-device only";
+    head.append(headTitle, headMeta);
+    const list = document.createElement("div");
+    list.className = "oracle-live-list";
+    const recent = [
+      ...notes.slice(-2).map(n => [typeof n === "string" ? n : String(n?.title || n?.body || "Saved note"), "Note"]),
+      ...tasks.slice(-2).map(t => [typeof t === "string" ? t : String(t?.title || t?.text || "Task"), "Task"]),
+      ...facts.slice(0, 2).map(f => [String(f?.text || f?.key || "Personal fact"), "Fact"])
+    ].slice(0, 3);
+    if (!recent.length) {
+      recent.push(["No notes or personal facts stored yet", "Clean vault"]);
+    }
+    for (const [txt, tag] of recent) {
+      const row = document.createElement("div");
+      row.className = "oracle-live-item";
+      const l = document.createElement("span");
+      l.textContent = txt.slice(0, 46);
+      const m = document.createElement("span");
+      m.className = "oracle-live-meta";
+      m.textContent = tag;
+      row.append(l, m);
+      list.append(row);
+    }
+    recentCard.append(head, list);
+    memHost.replaceChildren(kpiGrid, recentCard);
+  }
+
+  const diagHost = $("diagnosticsLiveCards");
+  if (diagHost) {
+    const profile = window.ULTRON?.deviceProfile?.() || { platform: "web", formFactor: "desktop" };
+    const online = Boolean(window.ULTRON?.isOnline?.());
+    const helperOn = Boolean(window.ULTRON?.windows?.status?.()?.connected);
+    const toolCount = window.ULTRON?.listTools?.()?.length ?? 0;
+    const hasSpeechIn = "SpeechRecognition" in window || "webkitSpeechRecognition" in window;
+    const hasSpeechOut = "speechSynthesis" in window;
+    const hasSw = "serviceWorker" in navigator;
+    const hasIdb = "indexedDB" in window;
+
+    const kpiGrid = document.createElement("div");
+    kpiGrid.className = "study-stat-grid panel-kpi-grid";
+    for (const [label, val] of [
+      ["PLATFORM", `${String(profile.platform).toUpperCase()} · ${String(profile.formFactor).toUpperCase()}`],
+      ["NETWORK GATE", online ? "ONLINE (TEMP)" : "OFFLINE LOCKED"],
+      ["WINDOWS HELPER", helperOn ? "CONNECTED" : "STANDBY"],
+      ["SCOPED TOOLS", `${toolCount} REGISTERED`]
+    ]) {
+      const tile = document.createElement("div");
+      tile.className = "study-stat";
+      const small = document.createElement("small");
+      small.textContent = label;
+      const strong = document.createElement("strong");
+      strong.textContent = val;
+      tile.append(small, strong);
+      kpiGrid.append(tile);
+    }
+
+    const matrixCard = document.createElement("div");
+    matrixCard.className = "oracle-live-card";
+    const mHead = document.createElement("div");
+    mHead.className = "oracle-live-head";
+    const mTitle = document.createElement("span");
+    mTitle.textContent = "Offline & Subsystem Matrix";
+    const mMeta = document.createElement("span");
+    mMeta.className = "oracle-live-meta";
+    mMeta.textContent = "Live check";
+    mHead.append(mTitle, mMeta);
+    const mList = document.createElement("div");
+    mList.className = "oracle-live-list";
+    for (const [name, state] of [
+      ["PWA Service Worker Shell", hasSw ? "Ready · Cached" : "Unavailable"],
+      ["IndexedDB Document & Knowledge Vault", hasIdb ? "Ready · Local" : "Unavailable"],
+      ["Voice Recognition (STT)", hasSpeechIn ? "Supported" : "Typed fallback"],
+      ["Speech Synthesis (TTS)", hasSpeechOut ? "Ready" : "Unavailable"]
+    ]) {
+      const row = document.createElement("div");
+      row.className = "oracle-live-item";
+      const l = document.createElement("span");
+      l.textContent = name;
+      const m = document.createElement("span");
+      m.className = "oracle-live-meta";
+      m.textContent = state;
+      row.append(l, m);
+      mList.append(row);
+    }
+    matrixCard.append(mHead, mList);
+    diagHost.replaceChildren(kpiGrid, matrixCard);
+  }
 }
 new MutationObserver(mountExisting).observe(document.body, { childList: true, subtree: true });
 mountExisting();
@@ -589,6 +709,8 @@ window.addEventListener("ultron:ready", () => {
 window.addEventListener("oracle:network-mode", () => {
   syncNetworkBar();
   mountPrivacy();
+  lastSnapshotSignature = "";
+  renderLiveSnapshot();
 });
 setTimeout(() => {
   mountExisting();
