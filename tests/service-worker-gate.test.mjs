@@ -56,6 +56,9 @@ test("service worker blocks cross-origin traffic while offline and allows it onl
   const otherPort = await request("http://127.0.0.1:4318/status", "POST");
   assert.equal(otherPort.status, 503, "other loopback ports remain blocked offline");
   assert.equal(fetchCalls, 1);
+  const remoteApi = await request("https://app.example/api/chat", "POST");
+  assert.equal(remoteApi.status, 503, "non-loopback /api/chat remains blocked offline");
+  assert.equal(fetchCalls, 1);
 
   settingsData.set("https://app.example/__oracle_network_mode__", new Response(String(Date.now() + 60_000)));
   const onlineResponse = await request(crossOrigin);

@@ -297,16 +297,21 @@ function applyServiceWorkerNetworkMode(offline) {
   else navigator.serviceWorker.ready.then(registration=>registration.active?.postMessage(message)).catch(()=>{});
 }
 async function connectSameOriginAI({ renderConsent = true } = {}) {
-  if (!offlineGate.isOnline() || typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
+  if (typeof fetch !== "function") { ai.clearProvider(); updateProviderStatus(); return false; }
   try {
     const health = await fetch("/api/health", { headers: { accept: "application/json" } });
     if (!health.ok || !(await health.json()).aiConfigured) { ai.clearProvider(); updateProviderStatus(); return false; }
     const response = await fetch("/api/providers", { headers: { accept: "application/json" } });
     if (!response.ok) { ai.clearProvider(); updateProviderStatus(); return false; }
     const data = await response.json();
-    const configured = Array.isArray(data.providers) ? data.providers : [];
+    const rawConfigured = Array.isArray(data.providers) ? data.providers : [];
+    const configured = offlineGate.isOnline()
+      ? rawConfigured
+      : rawConfigured.filter(provider => provider?.id === "ollama");
     for (const provider of configured) {
       if (!provider || typeof provider.id !== "string") continue;
+      const isLocalOllama = provider.id === "ollama";
+      const enabled = isLocalOllama || providerConsent.has(provider.id, provider.model);
       providerRouter.register(provider.id, async request => {
         const result = await fetch("/api/chat", {
           method: "POST",
@@ -321,7 +326,7 @@ async function connectSameOriginAI({ renderConsent = true } = {}) {
         });
         if (!result.ok) throw new Error("AI provider request failed");
         return result.json();
-      }, { enabled: providerConsent.has(provider.id, provider.model), consented: providerConsent.has(provider.id, provider.model), tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
+      }, { enabled, consented: enabled, tasks: provider.tasks || ["general"], label: provider.id + " · " + provider.model });
     }
     providerRouter.configureRouting(data.routing || {});
     if (renderConsent) renderProviderConsentControls(configured);
@@ -382,12 +387,16 @@ function renderProviderConsentControls(providers) {
     if (!provider || typeof provider.id !== "string" || typeof provider.model !== "string") continue;
     const label = document.createElement("label");
     label.className = "telemetry-note";
+    const isLocalOllama = provider.id === "ollama";
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
-    checkbox.checked = providerConsent.has(provider.id, provider.model);
+    checkbox.checked = isLocalOllama || providerConsent.has(provider.id, provider.model);
+    if (isLocalOllama) checkbox.disabled = true;
     checkbox.setAttribute("aria-label", "Enable " + provider.id + " provider");
     const description = document.createElement("span");
-    description.textContent = "Enable " + provider.id + " · " + provider.model + " (may incur charges)";
+    description.textContent = isLocalOllama
+      ? provider.id + " · " + provider.model + " (Local offline · always on)"
+      : "Enable " + provider.id + " · " + provider.model + " (may incur charges)";
     checkbox.addEventListener("change", async () => {
       checkbox.disabled = true;
       providerConsent.set(provider.id, provider.model, checkbox.checked);
