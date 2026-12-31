@@ -1,3 +1,5 @@
+import { mountRoutineBuilderPanel } from "../routine-builder-panel.js";
+
 /**
  * Mounts the local Task Dashboard and Background Task Controls inside #tasksMount.
  * Surfaces running, waiting-approval, paused, and finished tasks plus generic task journal history.
@@ -140,15 +142,19 @@ export function mountTaskDashboard({
     render();
   });
 
+  const routinesHost = el("div", { className: "routine-builder-host" });
+
   mount.replaceChildren(
     kpiGrid,
     el("div", { className: "study-inline-form" }, [summary, runDemoTaskBtn, refreshBtn, clearHistoryBtn]),
     activeHost,
     el("h4", { textContent: "PERSISTED TASK JOURNAL (METADATA ONLY)" }),
-    historyHost
+    historyHost,
+    routinesHost
   );
 
   render();
+  mountRoutineBuilderPanel({ mount: routinesHost, runtime, documentRef });
 
   return Object.freeze({ render });
 }
