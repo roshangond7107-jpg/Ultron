@@ -7,6 +7,7 @@ import { mountAdaptiveContextController } from "./shell/context-detector.js";
 import { mountNeuralUniverse } from "./shell/neural-universe.js";
 import { mountTaskDashboard } from "./shell/task-dashboard.js";
 import { mountHomeExperience } from "./shell/home-experience.js";
+import { mountEncryptedBackupPanel } from "./encrypted-backup-panel.js";
 
 const $ = id => document.getElementById(id);
 document.documentElement.classList.add("dashboard-ready");
@@ -48,7 +49,7 @@ drawer.innerHTML =
   '</div>' +
   '<section class="drawer-section active" id="workspace-panel-systems" role="tabpanel" aria-labelledby="workspace-tab-systems" data-section="systems"><div class="drawer-card"><h3>LIVE SYSTEMS</h3><p>Local device, AI provider consent, Windows helper and approval centre. No external AI runs without opt-in.</p><div id="oracleLiveSnapshot"></div><div id="systemsMount"></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-study" role="tabpanel" aria-labelledby="workspace-tab-study" data-section="study" hidden><div class="drawer-card"><h3>STUDY HUB</h3><p>Local study workspace: tasks, focus timer, flashcards, notes, lessons, timetable and PDF reader.</p><div id="studyMount"></div></div></section>' +
-  '<section class="drawer-section" id="workspace-panel-memory" role="tabpanel" aria-labelledby="workspace-tab-memory" data-section="memory" hidden><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryLiveCards"></div><div id="memoryMount" class="panel-action-cluster"></div><div class="panel-action-row"><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></div></section>' +
+  '<section class="drawer-section" id="workspace-panel-memory" role="tabpanel" aria-labelledby="workspace-tab-memory" data-section="memory" hidden><div class="drawer-card"><h3>LOCAL MEMORY</h3><p>Your notes, tasks, timetable, lessons and study progress stay on this device.</p><div id="memoryLiveCards"></div><div id="memoryMount" class="panel-action-cluster"></div><h4>ENCRYPTED BACKUP (OPTIONAL)</h4><div id="encryptedBackupMount" class="panel-action-row"></div><div class="panel-action-row"><button class="drawer-action" data-command="back up my data">Back up data</button><button class="drawer-action" data-command="restore backup">Restore backup</button></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-universe" role="tabpanel" aria-labelledby="workspace-tab-universe" data-section="universe" hidden><div class="drawer-card"><h3>NEURAL UNIVERSE</h3><p>Real connections across your local notes, tasks, exams, lessons and saved documents.</p><div id="universeMount"></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-tasks" role="tabpanel" aria-labelledby="workspace-tab-tasks" data-section="tasks" hidden><div class="drawer-card"><h3>TASK OPERATIONS &amp; JOURNAL</h3><p>Manage running, paused, waiting-approval, and recorded local tasks.</p><div id="tasksMount"></div></div></section>' +
   '<section class="drawer-section" id="workspace-panel-settings" role="tabpanel" aria-labelledby="workspace-tab-settings" data-section="settings" hidden><div class="drawer-card"><h3>DISPLAY &amp; NETWORK</h3><p>Reply style, display preferences and temporary network access. Voice controls live in the main VOICE panel.</p><div id="settingsMount"></div><div class="panel-action-row"><button class="drawer-action" data-command="keep screen on">Keep screen on</button><button class="drawer-action" data-command="allow screen off">Allow screen off</button></div></div></section>' +
@@ -662,6 +663,11 @@ function mountPrivacy() {
   node.append(clearNote);
 }
 
+function mountEncryptedBackup() {
+  const mount = $("encryptedBackupMount");
+  if (mount) mountEncryptedBackupPanel({ mount, documentRef: document, storage: window.localStorage });
+}
+
 function mountStudyHub() {
   const mount = $("studyMount");
   const api = window.ULTRON?.study;
@@ -697,6 +703,7 @@ window.addEventListener("ultron:ready", () => {
   mountExisting();
   mountEmergencyLockControl({ mount: $("systemsMount"), runtime: window.ULTRON, confirmAction: message => window.confirm(message) });
   mountStudyHub();
+  mountEncryptedBackup();
   mountPrivacy();
   syncNetworkBar();
   statusLayer?.refresh();

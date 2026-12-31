@@ -1,6 +1,7 @@
 # Last known-good main commit
 
-- Commit: `bdda025b8873e9be8532c207040bea38cf88cac4` (PR #296 squash-merge into `main`: UI workspace polish; 665/665 tests, CI 6/6 green). Next candidate: `agent/ui-flagship-experience-v2` (Home pulse bar, interactive help chips, rich Memory/Diagnostics/Tasks panels; 665/665 local, cache `oracle-7ac3035790bf`).
+- Commit: `36813cf` (PR #297 squash-merge: flagship v2 UI; CI 6/6 green). Next candidate: `agent/w037-encrypted-backup` (674/674 local, cache `oracle-6f31d323fa00`).
+- Previous: `bdda025b8873e9be8532c207040bea38cf88cac4` (PR #296; 665/665 tests, CI 6/6 green). Next candidate before that was `agent/ui-flagship-experience-v2`.
 - Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`

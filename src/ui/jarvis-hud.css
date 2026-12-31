@@ -989,6 +989,12 @@ html[data-ui-theme="jarvis"] .panel-action-row {
   margin-top: 8px;
 }
 
+html[data-ui-theme="jarvis"] #encryptedBackupMount > p,
+html[data-ui-theme="jarvis"] #encryptedBackupMount > input {
+  grid-column: 1 / -1;
+  margin: 2px 0;
+}
+
 html[data-ui-theme="jarvis"] .panel-action-row .drawer-action {
   margin: 0;
   width: 100%;
