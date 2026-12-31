@@ -1,4 +1,4 @@
-const C = 'oracle-22fb04a5c386';
+const C = 'oracle-7ac3035790bf';
 const PDFJS_CACHE = 'oracle-pdfjs-4.10.38';
 const OCR_CACHE = 'oracle-tesseract-6.0.1';
 let networkModeUpdates = Promise.resolve();

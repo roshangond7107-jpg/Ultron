@@ -1,6 +1,7 @@
 # Last known-good main commit
 
-- Commit: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
+- Commit: `bdda025b8873e9be8532c207040bea38cf88cac4` (PR #296 squash-merge into `main`: UI workspace polish; 665/665 tests, CI 6/6 green). Next candidate: `agent/ui-flagship-experience-v2` (Home pulse bar, interactive help chips, rich Memory/Diagnostics/Tasks panels; 665/665 local, cache `oracle-7ac3035790bf`).
+- Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`
 - Scope: PR #295 (`feat(windows): wire W-003..W-006 local voice and W-018 browser session end-to-end`), on top of `7abd812` (PR #294), `aee787e` (PR #293), `f35f41d` (PR #292), and `99f2948` (PR #291). Wires `W-003`–`W-006` local voice pipeline and `W-018` safe browser-session launcher end-to-end across capability broker, dispatcher, adapter, approval policy, client, and Live Systems UI.

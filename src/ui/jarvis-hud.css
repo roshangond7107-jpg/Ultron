@@ -970,6 +970,167 @@ html[data-ui-theme="jarvis"] .privacy-status-list {
   margin: 8px 0 12px;
 }
 
+/* Panel KPI grids, 2-column Windows & System decks, and interactive command chips */
+html[data-ui-theme="jarvis"] .panel-kpi-grid {
+  margin: 10px 0;
+}
+
+html[data-ui-theme="jarvis"] #memoryLiveCards,
+html[data-ui-theme="jarvis"] #diagnosticsLiveCards {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+html[data-ui-theme="jarvis"] .panel-action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+html[data-ui-theme="jarvis"] .panel-action-row .drawer-action {
+  margin: 0;
+  width: 100%;
+}
+
+html[data-ui-theme="jarvis"] #memoryMount.panel-action-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+html[data-ui-theme="jarvis"] #memoryMount.panel-action-cluster > .telemetry-action,
+html[data-ui-theme="jarvis"] #memoryMount.panel-action-cluster > .drawer-action {
+  flex: 1 1 160px;
+  margin: 0;
+}
+
+html[data-ui-theme="jarvis"] #memoryMount.panel-action-cluster > .memory-dashboard {
+  flex: 1 0 100%;
+  width: 100%;
+}
+
+/* Carded Device Ecosystem status rows & 2-column Windows Operating Layer command deck */
+html[data-ui-theme="jarvis"] #systemsMount p.telemetry-note {
+  margin: 4px 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 210, 255, 0.12);
+  background: rgba(8, 18, 36, 0.58);
+  color: rgba(214, 232, 250, 0.88);
+  font: 500 11.5px/1.4 "Inter", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+html[data-ui-theme="jarvis"] #systemsMount p[data-device-local-status] {
+  border-color: rgba(52, 211, 153, 0.32);
+  color: #a7f3d0;
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #systemsMount p.telemetry-note {
+  border-radius: 4px;
+  border-color: rgba(255, 59, 92, 0.22);
+  background: rgba(24, 5, 10, 0.68);
+}
+
+html[data-ui-theme="jarvis"] [data-windows-agent-panel] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 210, 255, 0.14);
+  background: rgba(6, 14, 28, 0.55);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] [data-windows-agent-panel] {
+  border-radius: 5px;
+  border-color: rgba(255, 59, 92, 0.26);
+  background: rgba(20, 4, 9, 0.62);
+}
+
+html[data-ui-theme="jarvis"] [data-windows-agent-panel] > :not(button) {
+  grid-column: 1 / -1;
+}
+
+html[data-ui-theme="jarvis"] [data-windows-agent-panel] > button {
+  margin: 0;
+  width: 100%;
+}
+
+html[data-ui-theme="jarvis"] [data-windows-agent-panel] .telemetry-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  padding: 10px;
+  margin-top: 4px;
+}
+
+html[data-ui-theme="jarvis"] [data-windows-agent-panel] .telemetry-controls > :not(button) {
+  grid-column: 1 / -1;
+  margin: 2px 0;
+}
+
+html[data-ui-theme="jarvis"] [data-windows-agent-panel] .telemetry-controls > button {
+  margin: 0;
+  width: 100%;
+}
+
+/* Interactive clickable command chips inside Help & briefings */
+html[data-ui-theme="jarvis"] .msg-cmd-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 6px;
+  margin: 2px 0;
+}
+
+html[data-ui-theme="jarvis"] .msg-cmd-sep {
+  opacity: 0.35;
+  font-size: 11px;
+}
+
+html[data-ui-theme="jarvis"] .msg-cmd-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 210, 255, 0.18);
+  background: rgba(14, 28, 54, 0.62);
+  color: rgba(230, 244, 255, 0.94);
+  font: 500 12.5px/1.35 "Inter", ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease, color 150ms ease;
+}
+
+html[data-ui-theme="jarvis"] .msg-cmd-chip:hover,
+html[data-ui-theme="jarvis"] .msg-cmd-chip:focus-visible {
+  border-color: var(--j-accent);
+  background: rgba(103, 232, 255, 0.15);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .msg-cmd-chip {
+  border-radius: 4px;
+  border-color: rgba(255, 59, 92, 0.3);
+  background: rgba(34, 7, 13, 0.72);
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .msg-cmd-chip:hover,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .msg-cmd-chip:focus-visible {
+  border-color: #ff526b;
+  background: rgba(255, 59, 92, 0.2);
+}
+
+/* Home Pulse Bar (hidden on mobile & Chat View) */
+#homePulseBar {
+  display: none;
+}
+
 html[data-ui-theme="jarvis"] .msg-section-head {
   display: inline-block;
   margin-top: 8px;
@@ -1470,11 +1631,15 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
   html[data-ui-theme="jarvis"]:not([data-assistant-mode="ultron"]) .chat-pane #f .prompt-glyph::before {
     content: "✦";
     font: 600 18px/1 "Inter", system-ui, sans-serif;
-    background: linear-gradient(135deg, #67e8ff, #c084fc);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: none;
+    color: var(--j-accent);
+    text-shadow: 0 0 14px var(--j-glow);
+  }
+
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f .prompt-glyph {
+    display: inline-flex;
+    align-items: center;
+    color: #ff526b;
+    text-shadow: 0 0 12px rgba(255, 59, 92, 0.55);
   }
 
   html[data-ui-theme="jarvis"] .chat-pane #f input[type="text"] {
@@ -1494,13 +1659,19 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
   }
 
   html[data-ui-theme="jarvis"] .chat-pane #f .btn {
-    padding: 9px 20px;
-    font: 600 12px/1.2 "Inter", ui-sans-serif, system-ui, sans-serif;
-    letter-spacing: 0.04em;
-    background: linear-gradient(135deg, #67e8ff, #8a6cff);
+    padding: 9px 22px;
+    font: 600 12.5px/1.2 "Inter", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.03em;
+    background: linear-gradient(135deg, var(--j-accent), var(--j-violet));
     color: #030916;
     border: 0;
-    box-shadow: 0 6px 22px rgba(138, 108, 255, 0.42);
+    box-shadow: 0 6px 22px var(--j-glow);
+    transition: transform 150ms ease, filter 150ms ease, box-shadow 180ms ease;
+  }
+
+  html[data-ui-theme="jarvis"] .chat-pane #f .btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
   }
 
   html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f .btn {
@@ -2187,20 +2358,39 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
     background: rgba(255, 59, 92, 0.1);
   }
 
+  /* Center the background Living Intelligence Core cleanly over the open workspace pane */
+  html[data-ui-theme="jarvis"] .oracle-core-backdrop {
+    left: 58px;
+    transition: left 220ms cubic-bezier(0.22, 1, 0.36, 1), right 220ms ease;
+  }
+
+  html[data-ui-theme="jarvis"] body:has(.oracle-nav-rail.is-expanded) .oracle-core-backdrop {
+    left: 232px;
+  }
+
+  @media (min-width: 1180px) {
+    html[data-ui-theme="jarvis"].show-overview-dock .oracle-core-backdrop {
+      right: 300px;
+    }
+  }
+
   /* Flush edge-to-edge full-height sidebar (ChatGPT / Claude feel) */
   html[data-ui-theme="jarvis"] .oracle-nav-rail {
     border: 0;
     border-right: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 0;
-    background: rgba(8, 12, 22, 0.86);
-    box-shadow: none;
+    border-radius: 0 !important;
+    background: rgba(8, 12, 22, 0.88);
+    box-shadow: none !important;
+    outline: 0;
     padding: 12px 7px;
   }
 
   html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .oracle-nav-rail {
     border: 0;
     border-right: 1px solid rgba(255, 59, 92, 0.22);
-    background: rgba(16, 4, 8, 0.9);
+    border-radius: 0 !important;
+    background: rgba(16, 4, 8, 0.92);
+    box-shadow: none !important;
   }
 
   html[data-ui-theme="jarvis"] .oracle-nav-rail.is-expanded {
@@ -2306,33 +2496,34 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
     max-width: 72%;
   }
 
-  /* Editorial unboxed assistant replies straight on the open canvas */
+  /* Editorial assistant cards with subtle glass depth on the open canvas */
   html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #log .m {
-    padding: 4px 6px 2px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    backdrop-filter: none;
-    box-shadow: none;
-    color: rgba(236, 244, 255, 0.94);
-    font: 400 15px/1.72 "Inter", ui-sans-serif, system-ui, sans-serif;
+    padding: 14px 18px;
+    border: 1px solid rgba(148, 210, 255, 0.09);
+    border-radius: 16px;
+    background: rgba(11, 18, 32, 0.54);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+    color: rgba(236, 244, 255, 0.95);
+    font: 400 14.75px/1.72 "Inter", ui-sans-serif, system-ui, sans-serif;
   }
 
   html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #log .m.me {
     padding: 10px 18px;
-    border: 1px solid rgba(148, 210, 255, 0.18);
-    border-radius: 20px;
-    background: rgba(114, 152, 255, 0.16);
+    border: 1px solid rgba(148, 210, 255, 0.22);
+    border-radius: 20px 20px 5px 20px;
+    background: linear-gradient(135deg, rgba(56, 118, 255, 0.24), rgba(103, 232, 255, 0.14));
     color: #f6fbff;
     font: 400 14.5px/1.55 "Inter", ui-sans-serif, system-ui, sans-serif;
   }
 
   html[data-ui-theme="jarvis"][data-assistant-mode="ultron"][data-home-view="chat"] .chat-pane #log .m {
-    padding: 6px 12px;
-    border: 0;
-    border-left: 2px solid rgba(255, 59, 92, 0.72);
-    background: transparent;
-    box-shadow: none;
+    padding: 12px 16px;
+    border: 1px solid rgba(255, 59, 92, 0.22);
+    border-left: 3px solid rgba(255, 59, 92, 0.82);
+    border-radius: 4px;
+    background: rgba(22, 4, 9, 0.64);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
   }
 
   html[data-ui-theme="jarvis"][data-assistant-mode="ultron"][data-home-view="chat"] .chat-pane #log .m.me {
@@ -2430,22 +2621,116 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
   }
 
   html[data-ui-theme="jarvis"][data-home-view="home"]:not(.hud-compact) .chat-pane #chips button {
-    min-height: 70px;
-    padding: 10px 14px;
+    position: relative;
+    min-height: 74px;
+    padding: 11px 15px;
     border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.035);
-    box-shadow: none;
+    border: 1px solid rgba(168, 204, 255, 0.11);
+    background: linear-gradient(160deg, rgba(16, 26, 48, 0.56), rgba(8, 14, 28, 0.64));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px rgba(0, 0, 0, 0.22);
     justify-items: start;
     align-content: center;
     text-align: left;
     gap: 2px;
   }
 
+  html[data-ui-theme="jarvis"][data-home-view="home"]:not(.hud-compact) .chat-pane #chips button[data-count]::before {
+    box-shadow: 0 0 14px var(--j-glow);
+  }
+
+  html[data-ui-theme="jarvis"][data-home-view="home"]:not(.hud-compact) .chat-pane #chips button[data-count]::after {
+    content: attr(data-sub) " · " attr(data-count);
+    color: rgba(196, 224, 250, 0.84);
+  }
+
   html[data-ui-theme="jarvis"][data-home-view="home"]:not(.hud-compact) .chat-pane #chips button:hover {
-    border-color: rgba(103, 232, 255, 0.4);
-    background: rgba(103, 232, 255, 0.07);
-    box-shadow: none;
+    border-color: var(--j-accent);
+    background: linear-gradient(160deg, rgba(22, 38, 68, 0.72), rgba(11, 20, 38, 0.8));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 14px 30px rgba(0, 0, 0, 0.34), 0 0 22px var(--j-glow);
+  }
+
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"][data-home-view="home"]:not(.hud-compact) .chat-pane #chips button {
+    border-radius: 4px;
+    border-color: rgba(255, 59, 92, 0.28);
+    background: linear-gradient(160deg, rgba(34, 7, 13, 0.66), rgba(14, 3, 6, 0.76));
+  }
+
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"][data-home-view="home"]:not(.hud-compact) .chat-pane #chips button::before {
+    border-radius: 3px;
+    background: rgba(255, 59, 92, 0.2);
+    color: #ff6b7f;
+  }
+
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"][data-home-view="home"]:not(.hud-compact) .chat-pane #chips button:hover {
+    border-color: #ff526b;
+    background: linear-gradient(160deg, rgba(52, 9, 19, 0.78), rgba(22, 4, 9, 0.86));
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44), 0 0 20px rgba(255, 59, 92, 0.22);
+  }
+
+  /* Home Live Workspace Pulse Bar */
+  html[data-ui-theme="jarvis"][data-home-view="home"]:not(.hud-compact) .chat-pane #homePulseBar {
+    order: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 780px;
+    width: 100%;
+    margin: 0 auto 2px;
+  }
+
+  html[data-ui-theme="jarvis"] .home-pulse-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 210, 255, 0.14);
+    background: rgba(10, 20, 38, 0.56);
+    color: rgba(204, 224, 246, 0.86);
+    font: 500 11px/1.2 "Inter", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: border-color 150ms ease, background 150ms ease, color 150ms ease, transform 150ms ease;
+  }
+
+  html[data-ui-theme="jarvis"] .home-pulse-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(148, 210, 255, 0.55);
+  }
+
+  html[data-ui-theme="jarvis"] .home-pulse-pill.is-highlight::before,
+  html[data-ui-theme="jarvis"] .home-pulse-pill.is-accent::before {
+    background: var(--j-accent);
+    box-shadow: 0 0 8px var(--j-accent);
+  }
+
+  html[data-ui-theme="jarvis"] .home-pulse-pill.is-online::before {
+    background: #34d399;
+    box-shadow: 0 0 8px #34d399;
+  }
+
+  html[data-ui-theme="jarvis"] .home-pulse-pill:hover {
+    border-color: var(--j-accent);
+    background: rgba(18, 34, 64, 0.78);
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-pulse-pill {
+    border-radius: 4px;
+    border-color: rgba(255, 59, 92, 0.28);
+    background: rgba(28, 6, 12, 0.7);
+  }
+
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-pulse-pill::before {
+    border-radius: 1px;
+    background: #ff526b;
   }
 
   html[data-ui-theme="jarvis"][data-home-view="home"]:not(.hud-compact) .chat-pane #chips button::before {

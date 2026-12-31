@@ -160,16 +160,62 @@ function add(text, mine, url){
   }
 
   function renderSafeMessageText(container, text) {
-    const lines = String(text ?? "").split("\n");
+    const rawText = String(text ?? "");
+    const isHelpCatalog = !mine && /^MODES\n/m.test(rawText) && /\nSTUDY\n/m.test(rawText);
+    const triggerChipCommand = cmdText => {
+      const clean = String(cmdText || "").replace(/\s*\(type this one\)\s*$/i, "").trim();
+      if (!clean) return;
+      const input = $("t");
+      const form = $("f");
+      if (!input) return;
+      if (clean.includes("...") || clean.includes("|")) {
+        input.value = clean;
+        input.focus();
+      } else if (form) {
+        input.value = clean;
+        form.requestSubmit();
+      }
+    };
+    const lines = rawText.split("\n");
     lines.forEach((line, lineIdx) => {
       if (lineIdx > 0) container.appendChild(document.createElement("br"));
       const trimmed = line.trim();
+      if (!trimmed) return;
       let host = container;
-      if (!mine && /^[A-Z][A-Z0-9 &/-]{2,28}$/.test(trimmed)) {
+      const isSectionHead = !mine && /^[A-Z][A-Z0-9 &/-]{2,28}$/.test(trimmed);
+      if (isSectionHead) {
         const badge = document.createElement("span");
         badge.className = "msg-section-head";
         container.appendChild(badge);
         host = badge;
+      } else if (isHelpCatalog && !/^say just:/i.test(trimmed)) {
+        const rowWrap = document.createElement("span");
+        rowWrap.className = "msg-cmd-row";
+        const parts = line.split(" / ");
+        parts.forEach((part, idx) => {
+          if (idx > 0) {
+            const sep = document.createElement("span");
+            sep.className = "msg-cmd-sep";
+            sep.textContent = " / ";
+            rowWrap.appendChild(sep);
+          }
+          const chip = document.createElement("span");
+          chip.className = "msg-cmd-chip";
+          chip.setAttribute("role", "button");
+          chip.tabIndex = 0;
+          chip.title = "Click to run or edit in command bar";
+          chip.textContent = part;
+          chip.addEventListener("click", () => triggerChipCommand(part));
+          chip.addEventListener("keydown", e => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              triggerChipCommand(part);
+            }
+          });
+          rowWrap.appendChild(chip);
+        });
+        container.appendChild(rowWrap);
+        return;
       } else if (!mine && /^(?:[-•]|\d+\.)\s+/.test(trimmed)) {
         const item = document.createElement("span");
         item.className = "msg-list-line";

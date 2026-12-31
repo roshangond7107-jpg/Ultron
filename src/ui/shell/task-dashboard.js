@@ -29,9 +29,17 @@ export function mountTaskDashboard({
     return btn;
   };
 
+  const kpiGrid = el("div", { className: "study-stat-grid panel-kpi-grid" });
   const summary = el("p", { className: "study-status-msg", "aria-live": "polite" });
   const activeHost = el("div", { className: "study-list", "aria-label": "Active and recent tasks" });
   const historyHost = el("div", { className: "study-list", "aria-label": "Task journal history" });
+
+  function makeStat(label, val) {
+    return el("div", { className: "study-stat" }, [
+      el("small", { textContent: label }),
+      el("strong", { textContent: String(val) })
+    ]);
+  }
 
   function render() {
     const activeTasks = runtime.tasks.list?.() || [];
@@ -41,7 +49,14 @@ export function mountTaskDashboard({
     const runningCount = activeTasks.filter(t => t.status === "running").length;
     const waitingCount = activeTasks.filter(t => t.status === "waiting-approval").length;
     const pausedCount = activeTasks.filter(t => t.status === "paused").length;
-    summary.textContent = `${activeTasks.length} session task(s) · Running: ${runningCount} · Waiting approval: ${waitingCount} · Paused: ${pausedCount} · Journal: ${journalHealth.count ?? historyEntries.length} entry(ies)`;
+    const journalCount = journalHealth.count ?? historyEntries.length;
+    kpiGrid.replaceChildren(
+      makeStat("SESSION TASKS", activeTasks.length),
+      makeStat("RUNNING", runningCount),
+      makeStat("AWAITING APPROVAL", waitingCount),
+      makeStat("JOURNAL RECORDS", journalCount)
+    );
+    summary.textContent = `${activeTasks.length} session task(s) · Running: ${runningCount} · Waiting approval: ${waitingCount} · Paused: ${pausedCount} · Journal: ${journalCount} entry(ies)`;
 
     activeHost.replaceChildren();
     if (!activeTasks.length) {
@@ -126,6 +141,7 @@ export function mountTaskDashboard({
   });
 
   mount.replaceChildren(
+    kpiGrid,
     el("div", { className: "study-inline-form" }, [summary, runDemoTaskBtn, refreshBtn, clearHistoryBtn]),
     activeHost,
     el("h4", { textContent: "PERSISTED TASK JOURNAL (METADATA ONLY)" }),

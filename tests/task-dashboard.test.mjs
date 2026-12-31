@@ -70,6 +70,8 @@ test("task dashboard renders active tasks, triggers approve/pause/resume/cancel,
 
   const summary = mount.findAll(n => n.className === "study-status-msg")[0];
   assert.match(summary.textContent, /3 session task\(s\) · Running: 1 · Waiting approval: 1 · Paused: 1/);
+  const kpiStats = mount.findAll(n => n.className === "study-stat");
+  assert.equal(kpiStats.length, 4, "Task Operations should render 4 KPI stat cards");
 
   mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "APPROVE STEP")[0].click();
   mount.findAll(n => n.tagName === "BUTTON" && n.textContent === "PAUSE")[0].click();

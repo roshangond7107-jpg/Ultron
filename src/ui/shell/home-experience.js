@@ -198,6 +198,11 @@ export function mountHomeExperience({
   resumeBtn.setAttribute("aria-label", "Open conversation history");
   chatPane.append(resumeBtn);
 
+  const pulseBar = el(documentRef, "div", "home-pulse-bar");
+  pulseBar.id = "homePulseBar";
+  pulseBar.setAttribute("aria-label", "Workspace live summary");
+  chatPane.append(pulseBar);
+
   const backHomeBtn = el(documentRef, "button", "hud-mini-btn chat-back-home", "← Home");
   backHomeBtn.id = "chatBackHome";
   backHomeBtn.type = "button";
@@ -551,14 +556,27 @@ export function mountHomeExperience({
     lastCompactState = isCompact;
   }
 
-  function decorateTiles() {
+  function decorateTiles(data = null) {
     const chips = documentRef.getElementById?.("chips");
     if (!chips) return;
+    const counts = data ? {
+      "good morning": data.events.length ? `${data.events.length} today` : "",
+      "my tasks": data.tasks.length ? `${data.tasks.length}` : "",
+      "timetable today": "",
+      "start quiz": data.quiz ? `${data.quiz}` : "",
+      "read notes": data.notes ? `${data.notes}` : "",
+      "help": "⌘K"
+    } : {};
     for (const btn of chips.children || []) {
       const label = String(btn.textContent || "").trim().toLowerCase();
       const key = Object.keys(TILE_GLYPHS).find(k => label === k || (k === "timetable today" && label === "timetable"));
       if (btn.dataset && !btn.dataset.glyph) btn.dataset.glyph = key ? TILE_GLYPHS[key] : "•";
       if (btn.dataset && !btn.dataset.sub) btn.dataset.sub = key ? TILE_SUBTITLES[key] : "";
+      if (btn.dataset && key) {
+        const badge = counts[key] || "";
+        if (badge) btn.dataset.count = badge;
+        else delete btn.dataset.count;
+      }
     }
   }
 
@@ -578,7 +596,32 @@ export function mountHomeExperience({
       : "Your Personal AI Companion";
     title.textContent = greet.title;
     subtitle.textContent = greet.subtitle;
-    decorateTiles();
+    decorateTiles(data);
+
+    const makePulsePill = (text, cls, onClick) => {
+      const pill = el(documentRef, "button", `home-pulse-pill ${cls}`, text);
+      pill.type = "button";
+      pill.addEventListener("click", onClick);
+      return pill;
+    };
+    pulseBar.replaceChildren(
+      makePulsePill(
+        data.tasks.length ? `${data.tasks.length} Pending task${data.tasks.length === 1 ? "" : "s"}` : "All tasks clear",
+        data.tasks.length ? "is-highlight" : "",
+        () => { setView("chat"); onRunCommand("my tasks"); }
+      ),
+      makePulsePill(
+        `${data.notes} Note${data.notes === 1 ? "" : "s"} · ${data.facts} Memory fact${data.facts === 1 ? "" : "s"}`,
+        "",
+        () => clickRail("memory")
+      ),
+      makePulsePill(
+        data.online ? "Online · Temporary gate" : "Offline · Privacy locked",
+        data.online ? "is-online" : "",
+        () => clickControl("quickNetworkToggle")
+      ),
+      makePulsePill("⌘K Command Palette", "is-accent", () => openPalette())
+    );
     const latestRow = logEl?.children?.length ? logEl.children[logEl.children.length - 1] : null;
     const latestText = typeof latestRow?.textContent === "string" && latestRow.textContent
       ? latestRow.textContent
@@ -721,6 +764,7 @@ export function mountHomeExperience({
       dock.remove();
       railProfile?.remove?.();
       resumeBtn.remove();
+      pulseBar.remove();
       backHomeBtn.remove();
       suggestionBar.remove();
       paletteOverlay.remove();
