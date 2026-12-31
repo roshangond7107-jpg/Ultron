@@ -3445,12 +3445,9 @@ html[data-ui-theme="jarvis"] #clock {
   margin-inline: 4px;
 }
 
-html[data-ui-theme="jarvis"] .hud-status-bar .hud-mini-btn,
-html[data-ui-theme="jarvis"] .hud-status-bar .hud-pill {
+html[data-ui-theme="jarvis"] .hud-status-bar .hud-mini-btn {
   min-height: 30px;
   height: 30px;
-  display: inline-flex;
-  align-items: center;
   border-color: rgba(148, 210, 255, 0.16);
   background: rgba(10, 20, 38, 0.56);
   font-size: 11.5px;
