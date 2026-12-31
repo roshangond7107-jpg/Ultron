@@ -4497,3 +4497,130 @@ html[data-ui-theme="jarvis"] .stage-quick-row .hands-label {
   padding: 3px 8px;
   white-space: nowrap;
 }
+
+/* =========================================================================
+   CHATGPT-STYLE RIGHT-CORNER VOICE DOCK INSIDE COMPOSER (#f)
+   Both #mic and #voiceModeLaunchBtn sit side-by-side next to Send, and no
+   duplicate center/background orb renders anywhere in the chat stage.
+   ========================================================================= */
+#oracleCoreBackdrop,
+.oracle-core-backdrop {
+  display: none !important;
+}
+
+.chat-pane .stage > .voice-actions.is-docked-empty {
+  display: none !important;
+}
+
+.composer-voice-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #f .composer-voice-dock #mic,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f .composer-voice-dock #mic,
+html[data-ui-theme="jarvis"][data-home-view="home"] .chat-pane #f .composer-voice-dock #mic,
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #f .composer-voice-dock #mic,
+.composer-voice-dock .composer-mic-btn {
+  position: relative !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: #222222 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease !important;
+}
+
+.composer-voice-dock #mic::before,
+.composer-voice-dock #mic::after,
+html[data-ui-theme="jarvis"] .composer-voice-dock #mic::before,
+html[data-ui-theme="jarvis"] .composer-voice-dock #mic::after {
+  display: none !important;
+  content: none !important;
+}
+
+.composer-voice-dock #mic i,
+html[data-ui-theme="jarvis"] .composer-voice-dock #mic i {
+  position: static !important;
+  display: inline-block !important;
+  width: 3px !important;
+  height: 11px !important;
+  margin: 0 1.5px !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+.composer-voice-dock #mic i:nth-child(2),
+html[data-ui-theme="jarvis"] .composer-voice-dock #mic i:nth-child(2) {
+  height: 16px !important;
+}
+
+.composer-voice-dock #mic[data-state="listening"],
+.composer-voice-dock #mic[data-state="speaking"] {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+.composer-voice-dock #mic[data-state="listening"] i,
+.composer-voice-dock #mic[data-state="speaking"] i {
+  background: #000000 !important;
+  animation: voiceDockPulse 0.75s ease-in-out infinite alternate !important;
+}
+
+.composer-voice-dock .composer-live-voice-btn,
+html[data-ui-theme="jarvis"] .composer-voice-dock #voiceModeLaunchBtn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: opacity 140ms ease, transform 140ms ease !important;
+}
+
+.composer-voice-dock .composer-live-voice-btn:hover,
+.composer-voice-dock #mic:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+@keyframes voiceDockPulse {
+  from { transform: scaleY(0.65); }
+  to { transform: scaleY(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-voice-dock #mic[data-state="listening"] i,
+  .composer-voice-dock #mic[data-state="speaking"] i {
+    animation: none !important;
+  }
+}

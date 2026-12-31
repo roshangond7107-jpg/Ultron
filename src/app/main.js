@@ -1406,6 +1406,37 @@ window.addEventListener("ultron:ready", () => {
     onToggleMic: () => $("mic")?.click?.(),
     onStopSpeaking: () => speechOutput?.cancel?.()
   });
+  // Dock #mic and #voiceModeLaunchBtn side-by-side inside the right corner of #f (ChatGPT style)
+  const composerEl = $("f");
+  const sendBtnEl = composerEl?.querySelector?.("button.btn") || null;
+  const dockMicEl = $("mic");
+  const dockLaunchEl = document.getElementById("voiceModeLaunchBtn");
+  if (composerEl && (dockMicEl || dockLaunchEl) && !document.getElementById("composerVoiceDock")) {
+    const dock = document.createElement("div");
+    dock.id = "composerVoiceDock";
+    dock.className = "composer-voice-dock";
+    if (dockMicEl) {
+      dockMicEl.classList.add("composer-mic-btn");
+      dockMicEl.title = "Voice input (tap to speak)";
+      dock.append(dockMicEl);
+    }
+    if (dockLaunchEl) {
+      dockLaunchEl.classList.add("composer-live-voice-btn");
+      dockLaunchEl.textContent = "◉";
+      dockLaunchEl.title = "Live voice mode";
+      dockLaunchEl.setAttribute("aria-label", "Open Live voice mode");
+      dock.append(dockLaunchEl);
+    }
+    if (sendBtnEl && typeof composerEl.insertBefore === "function") {
+      composerEl.insertBefore(dock, sendBtnEl);
+    } else {
+      composerEl.append(dock);
+    }
+    const oldStageActions = document.querySelector(".chat-pane .stage > .voice-actions");
+    if (oldStageActions && oldStageActions.children.length === 0) {
+      oldStageActions.classList.add("is-docked-empty");
+    }
+  }
   if (voiceModeUI && typeof MutationObserver === "function") {
     const micEl = $("mic");
     const statusEl = $("status");
