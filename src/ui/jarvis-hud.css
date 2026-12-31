@@ -4771,6 +4771,7 @@ html[data-ui-theme="jarvis"] .composer-voice-dock #voiceModeLaunchBtn {
 /* Lock composer (#f) and input (#t) height/width so typing never causes layout jitter */
 html[data-ui-theme="jarvis"] .chat-pane #f,
 html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f {
+  flex: 0 0 54px !important;
   height: 54px !important;
   min-height: 54px !important;
   max-height: 54px !important;
@@ -4778,6 +4779,29 @@ html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f {
   align-items: center !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
+  background: #171717 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Prevent #log or #chatSuggestions from pushing #f up/down when sending a message */
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #log {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-anchor: auto;
+}
+
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #chatSuggestions {
+  flex: 0 0 auto !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  scrollbar-width: none;
+}
+
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #chatSuggestions::-webkit-scrollbar {
+  display: none;
 }
 
 html[data-ui-theme="jarvis"] .chat-pane #f input[type="text"],
