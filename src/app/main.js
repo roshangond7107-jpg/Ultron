@@ -1438,15 +1438,22 @@ window.addEventListener("ultron:ready", () => {
       oldStageActions.classList.add("is-docked-empty");
     }
   }
-  const headerOrb = mountHeaderStatusOrb({
-    onClick: () => {
-      if (voiceModeUI) voiceModeUI.setOpen(!voiceModeUI.isOpen());
-      else $("mic")?.click?.();
-    }
-  });
+  const headerOrb = mountHeaderStatusOrb();
+  let orbPulseTimer = null;
+  const pulseHeaderOrb = (tempState, durationMs = 1300) => {
+    if (!headerOrb) return;
+    if (orbPulseTimer) clearTimeout(orbPulseTimer);
+    headerOrb.setState(tempState);
+    orbPulseTimer = setTimeout(() => {
+      orbPulseTimer = null;
+      const micState = $("mic")?.dataset?.state || "idle";
+      headerOrb.setState(micState);
+    }, durationMs);
+  };
   if (typeof MutationObserver === "function" && (voiceModeUI || headerOrb)) {
     const micEl = $("mic");
     const statusEl = $("status");
+    const chatLogEl = $("log");
     const syncVoiceOverlay = () => {
       const state = micEl?.dataset?.state || "idle";
       const mapped = state === "listening" || state === "speaking" || state === "restarting" ? state : "idle";
@@ -1455,6 +1462,18 @@ window.addEventListener("ultron:ready", () => {
     };
     if (micEl) new MutationObserver(syncVoiceOverlay).observe(micEl, { attributes: true, attributeFilter: ["data-state"] });
     if (statusEl) new MutationObserver(syncVoiceOverlay).observe(statusEl, { childList: true, characterData: true, subtree: true });
+    if (chatLogEl && headerOrb) {
+      new MutationObserver(mutations => {
+        for (const m of mutations) {
+          for (const node of m.addedNodes || []) {
+            if (node?.classList?.contains?.("msg-row") && !node.classList.contains("msg-me")) {
+              pulseHeaderOrb("speaking", 1500);
+              return;
+            }
+          }
+        }
+      }).observe(chatLogEl, { childList: true });
+    }
     syncVoiceOverlay();
   }
 
