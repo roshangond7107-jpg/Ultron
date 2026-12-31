@@ -1,3 +1,11 @@
+# RESUME HERE — 2026-12-31 (PR #302 A-006 merged; 24 verified B-tasks reconciled in BACKLOG v1.6)
+
+- **Merged on `main` (`d2a3e82`):** PR #302 (`A-006` per-install API token manager & opt-in constant-time `/api/*` auth; 5/5 CI green; `npm.cmd test` **680/680** pass on `main`).
+- **Active branch `agent/backlog-reconcile-verified`:** Reconciles 24 already-implemented and tested B-tasks (`B-002`, `B-015`, `B-017`, `B-046`–`B-061`, `B-066`–`B-070`) in `docs/BACKLOG.md` (v1.6) with exact file paths and passing test suites. Also verified `A-007` (`server/rate-limit.js`, `tests/server-rate-limit.test.mjs`) and `A-014` (`docs/THREAT-MODEL.md`) are already present on `main`.
+- **Next batch:** Implement genuinely unbuilt `B-079` + `B-080` (multi-step routine builder + Morning Study / Exam Week templates with dry-run preview) and `B-019` (Task Approval Inbox UI).
+
+---
+
 # RESUME HERE — 2026-12-31 (PR #301 merged; 109 stale remote branches pruned; A-006 API token PR)
 
 - **Merged on `main` (`1c3c416`):** PR #296–#301 (UI polish, flagship UI v2, W-037 opt-in encrypted backup, B-009 error guidance + changelog fix, loopback-only local Ollama adapter, W-039 `planReleaseUpdate` wiring + docs refresh).

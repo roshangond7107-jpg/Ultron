@@ -1,6 +1,6 @@
 # ORACLE / ULTRON — Prioritized Backlog
 
-**Backlog version:** 1.5  
+**Backlog version:** 1.6  
 **Source of truth:** [ORACLE Master Roadmap](ORACLE-MASTER-ROADMAP.md), with implementation facts governed by [STATUS](STATUS.md) and [HANDOVER](HANDOVER.md).  
 **Ownership:** ChatGPT in the current project conversation is the primary developer for all lanes, by the owner's instruction on 2026-12-04. A/B labels below remain historical task/dependency labels only; they no longer assign separate owners.  
 **Dependency rule:** Items marked `needs A-xxx` wait for the corresponding backend task to be integrated and verified. Build UI against a clearly labeled mock only when the task list permits it.
@@ -95,7 +95,7 @@ This priority block is the current product direction and takes precedence over o
 
 ### UI / UX
 - [x] **B-001** Audit `index.html` size/structure and propose a safe module-splitting plan.
-- [ ] **B-002** Split `index.html` into ES modules without changing behavior. *(PR #20 open; CI previously passed; browser/device and Study Hub regression checks pending.)*
+- [x] **B-002** Split `index.html` into ES modules without changing behavior. *(Verified on `main`: `src/app/main.js`, `src/ui/premium-dashboard.js`, `src/runtime/boot.js`, `src/ui/theme-controller.js`; `tests/html-structure.test.mjs`, `tests/app-foundation.test.mjs`.)*
 - [ ] **B-003** Permission prompt with approve, deny and remembered scope. *(PR #23 open, stacked on #20; CI previously passed 83/83; browser checks and A-owned runtime enforcement pending.)*
 - [ ] **B-004** Device connection status panel (**needs A-091**).
 - [x] **B-005** Persistent ORACLE/ULTRON switch, accent and voice profile.
@@ -108,9 +108,9 @@ This priority block is the current product direction and takes precedence over o
 - [x] **B-012** Accessibility pass.
 - [x] **B-013** Themes and font-size controls.
 - [x] **B-014** Phone layouts at 360 / 390 / 414 px with no horizontal overflow.
-- [ ] **B-015** Settings panel.
+- [x] **B-015** Settings panel. *(Verified on `main`: `#workspace-panel-settings` in `src/ui/premium-dashboard.js` + `src/ui/theme-controller.js`; `tests/theme-controller.test.mjs`, `tests/voice-ui-integration.test.mjs`.)*
 - [x] **B-016** Settings import / export.
-- [ ] **B-017** Permission center with revoke.
+- [x] **B-017** Permission center with revoke. *(Verified on `main`: `src/ui/approval-center.js`, `src/security/permissions.js`, `src/security/autonomy-policy.js`; `tests/approval-center.test.mjs`, `tests/autonomy-policy.test.mjs`, `tests/security-core.test.mjs`.)*
 - [x] **B-018** Emergency lock button (**needs A-011**). *(PR #131, stacked on PR #36; runtime API publication is now resilient to optional UI mount failures and a confirmation-gated lock control is wired. Browser verification pending; GitHub Actions run #47242593725 passed.)*
 - [ ] **B-019** Task approval inbox (**needs A-045**).
 - [x] **B-020** Notification preferences.
@@ -147,33 +147,33 @@ This priority block is the current product direction and takes precedence over o
 ## P2 — Documents and knowledge (B-046 to B-077)
 
 ### Document intelligence
-- [ ] **B-046** Bundle PDF.js locally and remove CDN dependency.
-- [ ] **B-047** Remove the 500-page extraction ceiling using chunked extraction and progress reporting; protect low-end devices.
-- [ ] **B-048** Store extracted text in IndexedDB instead of localStorage.
-- [ ] **B-049** Chunk PDF text with page references.
-- [ ] **B-050** Define source/page citation format for document answers.
-- [ ] **B-051** Reading-position and bookmark sync-ready schema.
-- [ ] **B-052** Local DOCX reader.
-- [ ] **B-053** PPTX reader.
-- [ ] **B-054** XLSX / CSV reader with table extraction.
-- [ ] **B-055** TXT / Markdown readers.
-- [ ] **B-056** Local Tesseract.js OCR for scanned PDFs/images in Hindi and English.
-- [ ] **B-057** OCR progress and quality score.
-- [ ] **B-058** Explain a selected paragraph simply.
-- [ ] **B-059** Summarize a document or section.
-- [ ] **B-060** Extract tables to CSV / XLSX.
-- [ ] **B-061** Compare documents by section.
+- [x] **B-046** Bundle PDF.js locally and remove CDN dependency. *(Verified on `main`: `scripts/copy-pdfjs.mjs`, `docs/PDFJS-VENDORING.md`, zero CDN URLs in `index.html`; `tests/copy-pdfjs.test.mjs`.)*
+- [x] **B-047** Remove the 500-page extraction ceiling using chunked extraction and progress reporting; protect low-end devices. *(Verified on `main`: `src/study/pdf-extraction.js`; `tests/pdf-extraction.test.mjs`.)*
+- [x] **B-048** Store extracted text in IndexedDB instead of localStorage. *(Verified on `main`: `src/study/document-store.js`; `tests/document-store.test.mjs`.)*
+- [x] **B-049** Chunk PDF text with page references. *(Verified on `main`: `src/study/pdf-chunker.js`; `tests/pdf-chunker.test.mjs`.)*
+- [x] **B-050** Define source/page citation format for document answers. *(Verified on `main`: `src/study/document-citations.js`, `docs/DOCUMENT-CITATIONS.md`; `tests/document-citations.test.mjs`.)*
+- [x] **B-051** Reading-position and bookmark sync-ready schema. *(Verified on `main`: `src/study/document-store.js`, `docs/READING-POSITION-BOOKMARKS.md`; `tests/document-store.test.mjs`.)*
+- [x] **B-052** Local DOCX reader. *(Verified on `main`: `src/study/docx-reader.js`, `docs/OFFICE-DOCUMENT-READERS.md`; `tests/office-document-reader.test.mjs`.)*
+- [x] **B-053** PPTX reader. *(Verified on `main`: `src/study/pptx-reader.js`, `docs/OFFICE-DOCUMENT-READERS.md`; `tests/office-document-reader.test.mjs`.)*
+- [x] **B-054** XLSX / CSV reader with table extraction. *(Verified on `main`: `src/study/xlsx-reader.js`, `docs/SPREADSHEET-IMPORT.md`; `tests/xlsx-reader.test.mjs`.)*
+- [x] **B-055** TXT / Markdown readers. *(Verified on `main`: `src/study/text-reader.js`, `docs/TEXT-MARKDOWN-READER.md`; `tests/text-reader.test.mjs`.)*
+- [x] **B-056** Local Tesseract.js OCR for scanned PDFs/images in Hindi and English. *(Verified on `main`: `src/study/ocr-reader.js`, `docs/LOCAL-OCR.md`; `tests/ocr-reader.test.mjs`.)*
+- [x] **B-057** OCR progress and quality score. *(Verified on `main`: `src/study/ocr-quality.js`, `src/study/ocr-reader.js`; `tests/ocr-reader.test.mjs`.)*
+- [x] **B-058** Explain a selected paragraph simply. *(Verified on `main`: `src/study/document-insights.js`; `tests/document-insights.test.mjs`.)*
+- [x] **B-059** Summarize a document or section. *(Verified on `main`: `src/study/document-insights.js`; `tests/document-insights.test.mjs`.)*
+- [x] **B-060** Extract tables to CSV / XLSX. *(Verified on `main`: `src/study/document-table-store.js`, `src/study/spreadsheet-export.js`; `tests/document-table-store.test.mjs`, `tests/spreadsheet-export.test.mjs`.)*
+- [x] **B-061** Compare documents by section. *(Verified on `main`: `src/study/document-compare.js`; `tests/document-compare.test.mjs`.)*
 - [x] **B-062** Search approved folders through the File System Access API. *(PR #240)*
 - [x] **B-063** Folder approval UI with revoke. *(PR #240)*
 - [ ] **B-064** Evaluate local semantic-search size and speed; report before adoption.
 - [x] **B-065** Export notes/reports to PDF / DOCX / XLSX without modifying originals.
 
 ### Personal knowledge brain
-- [ ] **B-066** Schema for source, type, verified, inferred and unknown.
-- [ ] **B-067** Ingest notes, PDFs, study records and links.
-- [ ] **B-068** Chunk and embedding store in IndexedDB.
-- [ ] **B-069** Hybrid keyword / semantic retrieval.
-- [ ] **B-070** Answers with citations only from saved sources.
+- [x] **B-066** Schema for source, type, verified, inferred and unknown. *(Verified on `main`: `src/study/knowledge-schema.js`; `tests/knowledge-schema.test.mjs`.)*
+- [x] **B-067** Ingest notes, PDFs, study records and links. *(Verified on `main`: `src/study/knowledge-ingest.js`, `docs/KNOWLEDGE-INGESTION.md`; `tests/knowledge-ingest.test.mjs`.)*
+- [x] **B-068** Chunk and embedding store in IndexedDB. *(Verified on `main`: `src/study/knowledge-chunker.js`, `src/study/knowledge-store.js`, `docs/KNOWLEDGE-CHUNKS-EMBEDDINGS.md`; `tests/knowledge-chunker.test.mjs`, `tests/knowledge-chunk-store.test.mjs`, `tests/knowledge-embedding-schema.test.mjs`.)*
+- [x] **B-069** Hybrid keyword / semantic retrieval. *(Verified on `main`: `src/study/knowledge-retrieval.js`, `docs/KNOWLEDGE-RETRIEVAL.md`; `tests/knowledge-retrieval.test.mjs`, `tests/knowledge-dashboard-integration.test.mjs`.)*
+- [x] **B-070** Answers with citations only from saved sources. *(Verified on `main`: `src/study/knowledge-retrieval.js`, `docs/KNOWLEDGE-RETRIEVAL.md`; `tests/knowledge-retrieval.test.mjs`, `tests/knowledge-dashboard-integration.test.mjs`.)*
 - [x] **B-071** Verified / inferred / unknown labels.
 - [x] **B-072** Per-collection permissions.
 - [x] **B-073** Related-items graph.

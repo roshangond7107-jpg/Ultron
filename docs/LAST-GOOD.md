@@ -1,7 +1,7 @@
 # Last known-good main commit
 
-- Commit: `1c3c416` (PR #301 squash-merge: W-039 `planReleaseUpdate` runtime wiring & docs refresh; CI 7/7 green). Next candidate: `agent/a006-per-install-api-token` (A-006 per-install API token manager & opt-in constant-time `/api/*` auth).
-- Previous: `55681f5` (PR #300 loopback-only local Ollama adapter; verified live with `llama3.2:3b`).
+- Commit: `d2a3e82` (PR #302 squash-merge: A-006 per-install API token manager & opt-in constant-time `/api/*` auth; CI 5/5 green, 680/680 local tests pass). Next candidate: `agent/backlog-reconcile-verified` (reconciles 24 verified already-implemented B-tasks in `docs/BACKLOG.md` v1.6 with exact file + test evidence).
+- Previous: `1c3c416` (PR #301 W-039 `planReleaseUpdate` runtime wiring & docs refresh).
 - Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`
