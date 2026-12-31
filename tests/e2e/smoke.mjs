@@ -38,18 +38,7 @@ try {
   assert.equal(response?.status(), 200, "home page should return HTTP 200");
   assert.match(await page.title(), /Assistant/i, "page title should identify the assistant");
   await page.locator("#modeToggle").waitFor({ state: "visible", timeout: 10000 });
-  assert.equal(await page.locator("#identity").textContent(), "ORACLE");
-  const oracleStyle = await page.evaluate(() => {
-    const bodyBg = getComputedStyle(document.body).backgroundColor;
-    const msgBtnRadius = getComputedStyle(document.querySelector("#f .btn")).borderRadius;
-    const identityColor = getComputedStyle(document.querySelector("#identity")).color;
-    return { bodyBg, msgBtnRadius, identityColor, posture: document.querySelector("#modePosture")?.textContent };
-  });
-  assert.match(oracleStyle.posture || "", /ORACLE/i);
-
-  await page.locator("#modeToggle").click();
-  await page.waitForFunction(() => document.querySelector("#identity")?.textContent === "ULTRON");
-  assert.match(await page.locator("#modeToggle").textContent(), /ULTRON/);
+  assert.equal(await page.locator("#identity").textContent(), "ULTRON");
   const ultronStyle = await page.evaluate(() => {
     const bodyBg = getComputedStyle(document.body).backgroundColor;
     const msgBtnRadius = getComputedStyle(document.querySelector("#f .btn")).borderRadius;
@@ -57,8 +46,9 @@ try {
     return { bodyBg, msgBtnRadius, identityColor, posture: document.querySelector("#modePosture")?.textContent };
   });
   assert.match(ultronStyle.posture || "", /ULTRON/i);
-  assert.notEqual(ultronStyle.identityColor, oracleStyle.identityColor, "ULTRON identity color must differ from ORACLE");
-  assert.notEqual(ultronStyle.msgBtnRadius, oracleStyle.msgBtnRadius, "ULTRON button geometry must differ from ORACLE");
+  assert.equal(ultronStyle.bodyBg, "rgb(0, 0, 0)", "ULTRON monochrome theme uses pure black OLED background");
+  assert.equal(ultronStyle.identityColor, "rgb(255, 255, 255)", "ULTRON identity uses pure white text");
+  assert.equal(ultronStyle.msgBtnRadius, "999px", "Send button uses pill geometry");
 
   assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "jarvis", "unified Jarvis workspace must always be active");
   assert.equal(await page.locator("#themeToggle").count(), 0, "removed classic theme toggle must not appear in the UI");

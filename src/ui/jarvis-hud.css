@@ -3566,3 +3566,282 @@ html[data-ui-theme="jarvis"] .drawer-card {
   border-color: rgba(148, 210, 255, 0.14);
   background: rgba(10, 20, 38, 0.64);
 }
+
+/* =========================================================================
+   ULTRON PURE BLACK & WHITE MONOCHROME THEME (ChatGPT / Pro Dark Polish)
+   ========================================================================= */
+html[data-ui-theme="jarvis"],
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"],
+html[data-ui-theme="jarvis"][data-assistant-mode="oracle"] {
+  --j-bg: #000000;
+  --j-panel: rgba(12, 12, 12, 0.92);
+  --j-panel-solid: #0a0a0a;
+  --j-line: rgba(255, 255, 255, 0.15);
+  --j-line-soft: rgba(255, 255, 255, 0.08);
+  --j-cyan: #ffffff;
+  --j-blue: #e5e5e5;
+  --j-violet: #a3a3a3;
+  --j-teal: #d4d4d4;
+  --j-red: #ffffff;
+  --j-text: #f5f5f5;
+  --j-dim: #8c8c8c;
+  --j-accent: #ffffff;
+  --j-glow: rgba(255, 255, 255, 0.12);
+}
+
+html[data-ui-theme="jarvis"] body,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] body {
+  background: #000000 !important;
+  color: #f5f5f5;
+}
+
+/* Remove CRT scanlines and colored vignette halos for pure matte OLED black */
+html[data-ui-theme="jarvis"] body::before,
+html[data-ui-theme="jarvis"] body::after {
+  display: none !important;
+}
+
+html[data-ui-theme="jarvis"] header,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] header {
+  background: rgba(10, 10, 10, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7) !important;
+  border-radius: 12px !important;
+}
+
+html[data-ui-theme="jarvis"] .mode-beacon {
+  background: #ffffff !important;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.55) !important;
+}
+
+html[data-ui-theme="jarvis"] h1,
+html[data-ui-theme="jarvis"] #identity {
+  color: #ffffff !important;
+  letter-spacing: 0.28em;
+}
+
+/* Keep #modeToggle clickable for keyboard/smoke accessibility, styled ultra-minimal */
+html[data-ui-theme="jarvis"] #modeToggle {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+  font-size: 11px !important;
+  border-radius: 999px !important;
+  padding: 0 12px !important;
+}
+
+html[data-ui-theme="jarvis"] #modeToggle:hover {
+  border-color: rgba(255, 255, 255, 0.36) !important;
+  color: #ffffff !important;
+}
+
+html[data-ui-theme="jarvis"] #clock {
+  color: rgba(255, 255, 255, 0.48) !important;
+}
+
+html[data-ui-theme="jarvis"] .hud-status-bar .hud-mini-btn,
+html[data-ui-theme="jarvis"] .chat-history-toggle-btn,
+html[data-ui-theme="jarvis"] .chat-history-new-btn,
+html[data-ui-theme="jarvis"] .hud-mini-btn,
+html[data-ui-theme="jarvis"] .drawer-action {
+  background: #0d0d0d !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #f0f0f0 !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-theme="jarvis"] .hud-status-bar .hud-mini-btn:hover,
+html[data-ui-theme="jarvis"] .chat-history-toggle-btn:hover,
+html[data-ui-theme="jarvis"] .chat-history-new-btn:hover,
+html[data-ui-theme="jarvis"] .hud-mini-btn:hover,
+html[data-ui-theme="jarvis"] .drawer-action:hover {
+  background: #1a1a1a !important;
+  border-color: rgba(255, 255, 255, 0.38) !important;
+  color: #ffffff !important;
+}
+
+/* Monochrome left rail, sidebar & drawer */
+html[data-ui-theme="jarvis"] .oracle-nav-rail,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .oracle-nav-rail {
+  background: #050505 !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-ui-theme="jarvis"] .oracle-rail-item.is-active,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .oracle-rail-item.is-active {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-history-sidebar {
+  background: #050505 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 16px 0 48px rgba(0, 0, 0, 0.85) !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-history-row {
+  background: #0d0d0d !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-history-row.is-active {
+  background: #1a1a1a !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
+}
+
+html[data-ui-theme="jarvis"] .drawer,
+html[data-ui-theme="jarvis"] .drawer-card,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] [data-windows-agent-panel] {
+  background: #080808 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+/* Monochrome Hero, Pulse Bar, Tiles & Composer */
+html[data-ui-theme="jarvis"] .oracle-core-backdrop {
+  opacity: 0.18 !important;
+  filter: grayscale(100%) !important;
+}
+
+html[data-ui-theme="jarvis"] .home-pulse-pill {
+  background: #0b0b0b !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+html[data-ui-theme="jarvis"] .home-tile,
+html[data-ui-theme="jarvis"] .bento-tile,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-tile,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .bento-tile {
+  background: #0a0a0a !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  border-radius: 14px !important;
+  color: #f5f5f5 !important;
+}
+
+html[data-ui-theme="jarvis"] .home-tile:hover,
+html[data-ui-theme="jarvis"] .bento-tile:hover {
+  background: #141414 !important;
+  border-color: rgba(255, 255, 255, 0.34) !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #f,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f {
+  background: #0e0e0e !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65) !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #f:focus-within {
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75), 0 0 0 2px rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #f .btn,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f .btn {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #f .btn:hover {
+  background: #dcdcdc !important;
+}
+
+/* Monochrome Chat Messages & Chips */
+html[data-ui-theme="jarvis"] .chat-pane #log .msg-row.msg-me .m,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #log .msg-row.msg-me .m {
+  background: #171717 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #f5f5f5 !important;
+  border-radius: 20px !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #log .msg-row:not(.msg-me) .m {
+  color: #f0f0f0 !important;
+}
+
+html[data-ui-theme="jarvis"] .msg-cmd-chip,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .msg-cmd-chip {
+  background: #0e0e0e !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #f0f0f0 !important;
+  border-radius: 999px !important;
+}
+
+html[data-ui-theme="jarvis"] .msg-cmd-chip:hover,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .msg-cmd-chip:hover {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html[data-ui-theme="jarvis"] .msg-section-head,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .msg-section-head {
+  background: #141414 !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #e5e5e5 !important;
+}
+
+/* Monochrome Living Mic Orb & Live Voice Mode Overlay */
+html[data-ui-theme="jarvis"] #mic i:nth-child(2) {
+  border-top-color: #ffffff !important;
+  border-bottom-color: #ffffff !important;
+}
+
+html[data-ui-theme="jarvis"] #mic i:nth-child(3) {
+  border-color: #ffffff !important;
+  background: radial-gradient(circle, #ffffff, #888888 34%, transparent 72%) !important;
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.35), inset 0 0 14px rgba(255, 255, 255, 0.4) !important;
+}
+
+.voice-mode-overlay,
+html[data-assistant-mode="ultron"] .voice-mode-overlay {
+  background: radial-gradient(circle at 50% 42%, #181818, #000000 68%) !important;
+  color: #f5f5f5 !important;
+}
+
+.voice-mode-badge,
+html[data-assistant-mode="ultron"] .voice-mode-badge {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.voice-orb-ring-outer,
+html[data-assistant-mode="ultron"] .voice-orb-ring-outer {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.06), transparent 70%) !important;
+}
+
+.voice-orb-ring-inner,
+html[data-assistant-mode="ultron"] .voice-orb-ring-inner {
+  border-color: rgba(255, 255, 255, 0.42) !important;
+}
+
+.voice-orb-core,
+html[data-assistant-mode="ultron"] .voice-orb-core {
+  background: radial-gradient(circle at 36% 32%, #ffffff, #a3a3a3 52%, #141414 100%) !important;
+  box-shadow: 0 0 46px rgba(255, 255, 255, 0.28), inset 0 0 22px rgba(255, 255, 255, 0.45) !important;
+}
+
+.voice-mode-pill-btn {
+  background: #121212 !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #f5f5f5 !important;
+}
+
+.voice-mode-end-btn {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #000000 !important;
+  font-weight: 600 !important;
+}
+
+.voice-mode-close-btn {
+  background: #121212 !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
