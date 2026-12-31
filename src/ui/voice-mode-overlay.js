@@ -54,7 +54,7 @@ export function mountVoiceModeOverlay({
     dataset: { voiceState: "idle" }
   });
 
-  const modeBadge = el("span", { className: "voice-mode-badge", textContent: "ORACLE · LIVE VOICE" });
+  const modeBadge = el("span", { className: "voice-mode-badge", textContent: "ULTRON · LIVE VOICE" });
   const closeBtn = el("button", {
     type: "button",
     className: "voice-mode-icon-btn voice-mode-close-btn",
@@ -136,8 +136,7 @@ export function mountVoiceModeOverlay({
   }
 
   function syncModeBadge() {
-    const mode = documentRef.documentElement?.getAttribute?.("data-assistant-mode") === "ultron" ? "ULTRON" : "ORACLE";
-    modeBadge.textContent = `${mode} · LIVE VOICE`;
+    modeBadge.textContent = "ULTRON · LIVE VOICE";
   }
 
   function setOpen(next) {
