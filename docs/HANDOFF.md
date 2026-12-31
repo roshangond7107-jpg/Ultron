@@ -1,3 +1,10 @@
+# RESUME HERE — 2027-01-01 (PR #322–#324 merged; prompt history recall & docs sync)
+
+- **Merged on `main` (`1fbb6d4`):** PR #322 (lightweight streaming reply helper), PR #323 (true ChatGPT monochrome layout overhaul: flat `52px` top bar, zero sci-fi rings, centered `760px` column, `#171717` composer, `#212121` user bubbles), and PR #324 (Regenerate `↻` button, floating `↓` scroll-to-bottom pill, `Ctrl+Shift+O`/`Esc`/`/` shortcuts).
+- **Active branch `agent/prompt-history-recall`:** Adds Up/Down arrow prompt history recall (`src/ui/prompt-history.js`, `tests/prompt-history.test.mjs`) wired into `#t` composer preserving in-progress drafts, precached in `sw.js`, and syncs `docs/LAST-GOOD.md` & `docs/HANDOFF.md`.
+
+---
+
 # RESUME HERE — 2027-01-01 (PR #319–#321 merged; streaming reply helper & docs sync)
 
 - **Merged on `main` (`06d21ea`):** PR #319 (Astra spatial hierarchy, generous gaps & lightweight GPU motion), PR #320 (Compact/Expand HUD toggle removed cleanly while keeping all features), and PR #321 (ChatGPT-style pin `★`, rename `✎`, and Markdown export `↓` inside `Chats` sidebar).

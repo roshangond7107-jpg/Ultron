@@ -19,6 +19,7 @@ import { buildLocalAssistantReply } from "../ai/local-assistant-reply.js";
 import { createChatThreadStore } from "../memory/chat-threads.js";
 import { mountChatHistoryPanel } from "../ui/chat-history-panel.js";
 import { mountVoiceModeOverlay } from "../ui/voice-mode-overlay.js";
+import { createPromptHistory } from "../ui/prompt-history.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -1423,6 +1424,36 @@ window.addEventListener("ultron:ready", () => {
     });
     logEl.addEventListener("scroll", updateScrollBtn, { passive: true });
     document.body.append(scrollBtn);
+  }
+
+  const promptHistory = createPromptHistory({ limit: 50 });
+  for (const item of activeThread.messages) {
+    if (item.role === "user") promptHistory.record(item.content);
+  }
+  const composerInput = $("t");
+  const composerForm = $("f");
+  if (composerInput) {
+    composerInput.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "ArrowUp") {
+        const prev = promptHistory.prev(composerInput.value);
+        if (prev !== null) {
+          event.preventDefault();
+          composerInput.value = prev;
+        }
+      } else if (event.key === "ArrowDown") {
+        const next = promptHistory.next();
+        if (next !== null) {
+          event.preventDefault();
+          composerInput.value = next;
+        }
+      }
+    });
+  }
+  if (composerForm && composerInput) {
+    composerForm.addEventListener("submit", () => {
+      promptHistory.record(composerInput.value);
+    });
   }
 
   // ChatGPT-style global keyboard shortcuts:
