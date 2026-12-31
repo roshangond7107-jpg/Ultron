@@ -111,10 +111,63 @@ export function mountChatHistoryPanel({
         }
       });
 
+      const pinBtn = el("button", {
+        type: "button",
+        className: "chat-history-item-action" + (thread.pinned ? " is-pinned" : ""),
+        textContent: thread.pinned ? "★" : "☆",
+        title: thread.pinned ? "Unpin chat" : "Pin chat",
+        "aria-label": `${thread.pinned ? "Unpin" : "Pin"} chat ${thread.title}`,
+        dataset: { pinThreadId: thread.id }
+      });
+      pinBtn.addEventListener("click", event => {
+        event?.stopPropagation?.();
+        store.togglePin?.(thread.id);
+        render();
+      });
+
+      const renameBtn = el("button", {
+        type: "button",
+        className: "chat-history-item-action",
+        textContent: "✎",
+        title: "Rename chat",
+        "aria-label": `Rename chat ${thread.title}`,
+        dataset: { renameThreadId: thread.id }
+      });
+      renameBtn.addEventListener("click", event => {
+        event?.stopPropagation?.();
+        const nextTitle = globalThis.prompt?.("Rename chat:", thread.title);
+        if (nextTitle && nextTitle.trim()) {
+          store.rename?.(thread.id, nextTitle.trim());
+          render();
+        }
+      });
+
+      const exportBtn = el("button", {
+        type: "button",
+        className: "chat-history-item-action",
+        textContent: "↓",
+        title: "Export Markdown",
+        "aria-label": `Export chat ${thread.title}`,
+        dataset: { exportThreadId: thread.id }
+      });
+      exportBtn.addEventListener("click", event => {
+        event?.stopPropagation?.();
+        const md = store.exportMarkdown?.(thread.id);
+        if (!md || typeof Blob === "undefined" || typeof URL === "undefined") return;
+        const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = documentRef.createElement("a");
+        link.href = url;
+        link.download = `${thread.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "ultron-chat"}.md`;
+        link.click?.();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
       const delBtn = el("button", {
         type: "button",
         className: "chat-history-item-del",
         textContent: "×",
+        title: "Delete chat",
         "aria-label": `Delete chat ${thread.title}`,
         dataset: { deleteThreadId: thread.id }
       });
@@ -126,10 +179,12 @@ export function mountChatHistoryPanel({
         render();
       });
 
+      const rowActions = el("div", { className: "chat-history-row-actions" }, [pinBtn, renameBtn, exportBtn, delBtn]);
+
       const row = el("div", {
-        className: "chat-history-row" + (isActive ? " is-active" : ""),
+        className: "chat-history-row" + (isActive ? " is-active" : "") + (thread.pinned ? " is-pinned" : ""),
         role: "listitem"
-      }, [openBtn, delBtn]);
+      }, [openBtn, rowActions]);
       listHost.append(row);
     }
   }
