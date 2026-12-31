@@ -712,3 +712,114 @@ html[data-assistant-mode="ultron"] .oracle-live-card {
     display: none;
   }
 }
+
+/* ============================================================================
+   Home experience: greeting hero, quick-action tiles and live right dock.
+   Desktop-first; hidden on narrow screens so the 360/390/414px contract holds.
+   ============================================================================ */
+.home-hero,
+.oracle-right-dock {
+  display: none;
+}
+
+@media (min-width: 860px) {
+  .chat-pane .home-hero {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 6px 0 2px;
+    text-align: center;
+  }
+
+  .home-hero-title {
+    margin: 0;
+    font: 600 clamp(24px, 2.6vw, 34px) / 1.15 "Inter", system-ui, sans-serif;
+    letter-spacing: 0.01em;
+    color: var(--o-silver);
+    background: linear-gradient(90deg, var(--o-silver) 30%, var(--o-accent) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .home-hero-sub {
+    margin: 0;
+    font: 500 14px/1.4 "Inter", system-ui, sans-serif;
+    color: var(--o-muted);
+  }
+
+  /* Quick commands render as a desktop tile grid even when prior history is restored. */
+  .chat-pane #chips {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+    overflow: visible;
+    padding: 6px 0 4px;
+  }
+
+  .chat-pane #chips button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 6px;
+    min-height: 76px;
+    padding: 10px 6px;
+    border-radius: 16px;
+    border: 1px solid var(--o-border);
+    background: linear-gradient(160deg, rgba(20, 32, 48, 0.72), rgba(9, 15, 25, 0.78));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    font: 600 11.5px/1.2 "Inter", system-ui, sans-serif;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--o-silver);
+  }
+
+  .chat-pane #chips button::before {
+    content: attr(data-glyph);
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: var(--o-glow-soft);
+    color: var(--o-accent);
+    font: 700 15px/1 ui-monospace, monospace;
+  }
+
+  html[data-assistant-mode="ultron"] .chat-pane #chips button {
+    border-radius: 4px;
+  }
+
+  html[data-assistant-mode="ultron"] .chat-pane #chips button::before {
+    border-radius: 3px;
+  }
+
+  /* Keep the intro compact when empty; let saved history scroll naturally. */
+  .chat-pane:not(:has(#log .m.me)) #log {
+    max-height: 150px;
+  }
+}
+
+@media (min-width: 1180px) {
+  html.show-overview-dock .oracle-workspace-frame:has(.oracle-right-dock) {
+    grid-template-columns: auto minmax(0, 1fr) 300px;
+  }
+
+  html.show-overview-dock .oracle-right-dock {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+
+  .oracle-right-dock .oracle-live-card {
+    backdrop-filter: blur(16px);
+    box-shadow: var(--o-shadow-spatial);
+  }
+
+  .oracle-right-dock .home-dock-more {
+    width: 100%;
+  }
+}

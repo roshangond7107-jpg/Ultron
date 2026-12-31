@@ -15,6 +15,7 @@ import { createVoiceSession } from "./voice-session.js";
 import { createSpeechOutput } from "./speech-output.js";
 import { voiceReply } from "./voice-replies.js";
 import { localizeReply } from "./voice-localization.js";
+import { buildLocalAssistantReply } from "../ai/local-assistant-reply.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -158,9 +159,31 @@ function add(text, mine, url){
     meta.append(speaker, copyBtn, repeatBtn);
   }
 
+  function renderSafeMessageText(container, text) {
+    const lines = String(text ?? "").split("\n");
+    lines.forEach((line, lineIdx) => {
+      if (lineIdx > 0) container.appendChild(document.createElement("br"));
+      const pattern = /\*\*([^*]+)\*\*/g;
+      let last = 0;
+      let match;
+      while ((match = pattern.exec(line)) !== null) {
+        if (match.index > last) {
+          container.appendChild(document.createTextNode(line.slice(last, match.index)));
+        }
+        const strong = document.createElement("strong");
+        strong.textContent = match[1];
+        container.appendChild(strong);
+        last = pattern.lastIndex;
+      }
+      if (last < line.length) {
+        container.appendChild(document.createTextNode(line.slice(last)));
+      }
+    });
+  }
+
   const d = document.createElement('div');
   d.className = 'm' + (mine ? ' me' : '');
-  d.textContent = text;
+  renderSafeMessageText(d, text);
   if (url){ try { const target = new URL(url, location.href); if (['https:','http:','tel:','sms:','mailto:'].includes(target.protocol) && (!['https:','http:'].includes(target.protocol) || window.ULTRON?.isOnline?.())){ const a = document.createElement('a'); a.href=target.href; a.target='_blank'; a.rel='noopener'; a.textContent='Tap to open'; a.addEventListener('click', event => { if (!window.ULTRON?.isOnline?.() && ['https:','http:'].includes(target.protocol)){ event.preventDefault(); say("Network access is off. Say ‘go online’ to allow it temporarily, or keep working offline."); } }); d.appendChild(a); } } catch {} }
   row.append(meta, d);
   $('log').appendChild(row);
@@ -819,7 +842,20 @@ Pending reminders: ${e.length}.`);
     }
     return say("I'm continuing from " + (adaptiveTurn.anchorTopic || "your last topic") + ". Connect a local or optional AI provider to expand on it, or ask a specific Study Hub / file command.");
   }
-  say('That is not one of my commands. You can ask ChatGPT, or say help.', chatgpt(c));
+  const localReply = buildLocalAssistantReply(c, {
+    mode: modeManager.get(),
+    language: responseLanguage.current(),
+    tasks: store.get('tasks'),
+    events: store.get('events'),
+    notes: store.get('notes'),
+    quizCount: (store.get('quiz') || []).length,
+    memoryFacts: (() => { try { return assistantRuntime?.memory?.facts?.() || []; } catch { return []; } })(),
+    projects: (() => { try { return assistantRuntime?.memory?.projects?.() || []; } catch { return []; } })(),
+    online: Boolean(assistantRuntime?.isOnline?.()),
+    helperConnected: Boolean(assistantRuntime?.windows?.status?.()?.connected),
+    chatgptUrl: chatgpt(c)
+  });
+  say(localReply.text, localReply.url);
 }
 const chatgpt = q => 'https://chatgpt.com/?q=' + encodeURIComponent(q);
 function handle(text){
