@@ -18,6 +18,7 @@ import { localizeReply } from "./voice-localization.js";
 import { buildLocalAssistantReply } from "../ai/local-assistant-reply.js";
 import { createChatThreadStore } from "../memory/chat-threads.js";
 import { mountChatHistoryPanel } from "../ui/chat-history-panel.js";
+import { mountVoiceModeOverlay } from "../ui/voice-mode-overlay.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -1365,6 +1366,23 @@ window.addEventListener("ultron:ready", () => {
       $("log")?.replaceChildren();
     }
   });
+
+  const voiceModeUI = mountVoiceModeOverlay({
+    onToggleMic: () => $("mic")?.click?.(),
+    onStopSpeaking: () => speechOutput?.cancel?.()
+  });
+  if (voiceModeUI && typeof MutationObserver === "function") {
+    const micEl = $("mic");
+    const statusEl = $("status");
+    const syncVoiceOverlay = () => {
+      const state = micEl?.dataset?.state || "idle";
+      const mapped = state === "listening" || state === "speaking" || state === "restarting" ? state : "idle";
+      voiceModeUI.setState(mapped, statusEl?.textContent || "");
+    };
+    if (micEl) new MutationObserver(syncVoiceOverlay).observe(micEl, { attributes: true, attributeFilter: ["data-state"] });
+    if (statusEl) new MutationObserver(syncVoiceOverlay).observe(statusEl, { childList: true, characterData: true, subtree: true });
+    syncVoiceOverlay();
+  }
 
   const panel = document.getElementById("ultron-telemetry");
   if (panel && !document.getElementById("ultron-history-clear")) {
