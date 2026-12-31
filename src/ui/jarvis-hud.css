@@ -3189,6 +3189,7 @@ html[data-assistant-mode="ultron"] .oracle-palette-item:hover {
 
 @media (max-width: 859px) {
   .chat-history-sidebar {
+    top: 78px;
     left: 12px;
     width: calc(100vw - 24px);
   }
