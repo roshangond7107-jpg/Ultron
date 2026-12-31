@@ -1,3 +1,11 @@
+# RESUME HERE — 2026-12-31 (PR #297 merged; W-037 opt-in encrypted backup on `agent/w037-encrypted-backup`)
+
+- **Merged on `main` (`36813cf`):** PR #296 (UI workspace polish) and PR #297 (flagship v2: Home pulse bar, interactive help chips, rich Memory/Diagnostics/Tasks panels). CI 6/6 green on both.
+- **Active branch `agent/w037-encrypted-backup`:** W-037 delivered as opt-in only. `src/security/encrypted-backup.js` (AES-256-GCM, PBKDF2-SHA256 210k iterations, verified round trip) and Memory-panel "Encrypted export" / read-only "Verify backup file" (`src/ui/encrypted-backup-panel.js`). Excludes keys matching token/secret/password/api key/pairing. Local: `npm.cmd test` **674/674**, `sw:cache:check` `oracle-6f31d323fa00`, `pwa:check` 17/17.
+- **Owner decisions still pending (not done by design):** automatic at-rest encryption of live storage (`A-009`), per-install API token (`A-006`), one-click restore from an encrypted backup, branch-deletion inventory approval, open docs/Dependabot PRs, license choice, physical laptop checklist (`W-040`).
+
+---
+
 # RESUME HERE — 2026-12-31 (PR #295 merged; ORACLE / ULTRON UI workspace polish)
 
 - **Merged on `main` (`117e4c3`):** **PR #291** (`99f2948`), **PR #292** (`f35f41d`), **PR #293** (`aee787e`), **PR #294** (`7abd812`), and **PR #295** (`117e4c3`, `W-003`–`W-006` local voice & `W-018` browser session wired end-to-end). Verified `docs/LAST-GOOD.md` updated to `117e4c3fe4833697da946624ff4b408a7cbb930d`.
