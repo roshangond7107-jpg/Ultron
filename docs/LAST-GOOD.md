@@ -1,7 +1,7 @@
 # Last known-good main commit
 
-- Commit: `886a267` (PR #318 monochrome ULTRON micro-polish; PR #317 `18fd48d` pure B&W OLED ULTRON theme & default identity; PR #316 `05ebedf` ChatGPT calm polish; PR #315 `94016db` flush sidebar & voice dedupe; PR #314 `2afdaa4` & PR #313 `47a3fd1` local `whisper.cpp` CLI runner wired into Windows helper; PR #312 `843443c` Live Voice Mode overlay & neural TTS ranking; PR #311 `dc5143b` natural stop aliases & tail-echo suppression). Next candidate: `agent/ultron-astra-motion-polish`.
-- Previous: `df03118` (PR #310 wake-word aliases, adaptive VAD noise floor & optional Ollama).
+- Commit: `06d21ea` (PR #321 chat thread pin, rename & Markdown export; PR #320 `adcb80f` Compact/Expand HUD toggle removed; PR #319 `3f0f7fb` ULTRON × Astra spatial gaps & fluid motion). Next candidate: `agent/streaming-reply-and-sync`.
+- Previous: `886a267` (PR #318 monochrome ULTRON micro-polish; PR #317 `18fd48d` pure B&W OLED ULTRON theme & default identity).
 - Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`

@@ -1,3 +1,11 @@
+# RESUME HERE — 2027-01-01 (PR #319–#321 merged; streaming reply helper & docs sync)
+
+- **Merged on `main` (`06d21ea`):** PR #319 (Astra spatial hierarchy, generous gaps & lightweight GPU motion), PR #320 (Compact/Expand HUD toggle removed cleanly while keeping all features), and PR #321 (ChatGPT-style pin `★`, rename `✎`, and Markdown export `↓` inside `Chats` sidebar).
+- **Active branch `agent/streaming-reply-and-sync`:** Adds lightweight word-by-word streaming helper (`src/ui/streaming-reply.js`, `tests/streaming-reply.test.mjs`) with `prefers-reduced-motion` bypass and clean cancellation, precached in `sw.js`, and syncs `docs/LAST-GOOD.md` & `docs/HANDOFF.md`.
+- **Live local environment:** Server running at `http://127.0.0.1:3000` (standalone fast mode, Ollama optional in `.env`); local offline `whisper.cpp` v1.8.3 + `ggml-tiny.bin` verified ready under gitignored `.oracle-local/whisper/`.
+
+---
+
 # RESUME HERE — 2026-12-31 (PR #311–#318 merged; local Whisper verified; pure B&W ULTRON × Astra polish)
 
 - **Merged on `main` (`886a267`):** PR #311 (stop aliases & tail-echo suppression), PR #312 (ChatGPT/Astra Live Voice Mode overlay, markdown TTS cleanup, neural voice ranking), PR #313 & #314 (safe local `whisper.cpp` runner wired into `dispatcher.js`), PR #315 (flush sidebar, voice dedupe, 32px header alignment), PR #316 (ChatGPT calm composer/prose polish), PR #317 (pure Black & White OLED `ULTRON` default identity), PR #318 (monochrome micro-polish).
