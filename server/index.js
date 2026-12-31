@@ -309,7 +309,7 @@ export function createAppServer({
       }
       if (!providerRegistry.hasAny()) return send(res, 503, { error: "No AI provider is configured on the server." });
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 30000);
+      const timer = setTimeout(() => controller.abort(), 65000);
       try {
         const result = await providerRegistry.complete({
           messages, mode: input.mode, languageInstruction: LANGUAGE_INSTRUCTIONS[language],

@@ -4,7 +4,7 @@
  */
 export function createConversationEngine({
   getProfile = () => ({ id: "ORACLE", systemInstruction: "You are ORACLE." }),
-  timeoutMs = 20000,
+  timeoutMs = 60000,
   maxInputChars = 8000,
   maxHistory = 12
 } = {}) {
