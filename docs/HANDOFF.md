@@ -1,3 +1,11 @@
+# RESUME HERE — 2026-12-31 (PR #303 & #304 merged; B-064 semantic-search eval + A-013 audit + BACKLOG v1.7)
+
+- **Merged on `main` (`75f26cd`):** PR #304 (`4a550e5`, `B-079` multi-step routine builder + `B-080` Morning Study & Exam Week templates, 6/6 CI green) and PR #303 (`75f26cd`, 24 verified B-tasks reconciled in BACKLOG v1.6, 5/5 CI green).
+- **Active branch `agent/b064-semantic-eval-and-sync`:** Adds `B-064` local semantic-search size/speed benchmark (`scripts/benchmark-semantic-search.mjs`, `tests/semantic-search-eval.test.mjs`) and measured adoption report (`docs/SEMANTIC-SEARCH-EVAL.md`), records `A-013` `npm audit --omit=dev` (0 vulnerabilities across 30 prod deps), and syncs `B-019`, `B-064`, `B-079`, `B-080` in `docs/BACKLOG.md` v1.7.
+- **Remaining unmerged/deferred:** `W-040` owner physical-laptop checklist (`docs/agent-windows/manual-checklist.md`), `B-003` (held per PR #23 rule), deferred multi-device/comms (`B-004`, `B-084`, `B-088`, `B-089`), and 6 older untouched PRs (`#282`, `#272`, `#269`, `#254`, `#246`, `#245`).
+
+---
+
 # RESUME HERE — 2026-12-31 (PR #302 A-006 merged; 24 verified B-tasks reconciled in BACKLOG v1.6)
 
 - **Merged on `main` (`d2a3e82`):** PR #302 (`A-006` per-install API token manager & opt-in constant-time `/api/*` auth; 5/5 CI green; `npm.cmd test` **680/680** pass on `main`).
