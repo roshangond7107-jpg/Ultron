@@ -1,7 +1,7 @@
 # Last known-good main commit
 
-- Commit: `9de5163` (PR #298 squash-merge: W-037 opt-in encrypted backup & verify; CI 6/6 green, 674/674 tests). Next candidate: `agent/w039-rollback-wiring-and-b021` (B-009 error guidance component, changelog orphan-branch fix, backlog sync).
-- Previous: `36813cf` (PR #297 flagship v2 UI; CI 6/6 green).
+- Commit: `02bac0d` (PR #299 squash-merge: B-009 error guidance cards & changelog orphan-branch fix; CI 6/6 green). Next candidate: `agent/ollama-local-provider` (loopback-only local Ollama adapter in `server/ai-provider-registry.js`).
+- Previous: `9de5163` (PR #298 W-037 opt-in encrypted backup & verify; CI 6/6 green).
 - Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`

@@ -2,7 +2,8 @@ const PROVIDERS = Object.freeze({
   openai: { kind: "openai", key: "AI_OPENAI_API_KEY", model: "AI_OPENAI_MODEL", base: "AI_OPENAI_BASE_URL", fallback: "https://api.openai.com/v1/" },
   grok: { kind: "openai", key: "AI_GROK_API_KEY", model: "AI_GROK_MODEL", base: "AI_GROK_BASE_URL", fallback: "https://api.x.ai/v1/" },
   anthropic: { kind: "anthropic", key: "AI_ANTHROPIC_API_KEY", model: "AI_ANTHROPIC_MODEL" },
-  gemini: { kind: "gemini", key: "AI_GEMINI_API_KEY", model: "AI_GEMINI_MODEL" }
+  gemini: { kind: "gemini", key: "AI_GEMINI_API_KEY", model: "AI_GEMINI_MODEL" },
+  ollama: { kind: "ollama", key: null, model: "AI_OLLAMA_MODEL", base: "AI_OLLAMA_BASE_URL", fallback: "http://127.0.0.1:11434/v1/" }
 });
 
 const TASKS = new Set(["general", "reasoning", "coding", "research", "fast"]);
@@ -11,9 +12,21 @@ const TASK_CAPABILITIES = Object.freeze({
   grok: Object.freeze(["general", "reasoning", "fast"]),
   anthropic: Object.freeze(["general", "reasoning", "coding", "research", "fast"]),
   gemini: Object.freeze(["general", "research", "fast"]),
+  ollama: Object.freeze(["general", "reasoning", "coding", "fast"]),
   custom: Object.freeze(["general", "reasoning", "coding", "research", "fast"])
 });
 const tasksFor = id => TASK_CAPABILITIES[id] || TASK_CAPABILITIES.custom;
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+
+function safeLoopbackBase(value) {
+  try {
+    const url = new URL(value);
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password) return null;
+    if (!LOOPBACK_HOSTS.has(url.hostname.toLowerCase())) return null;
+    if (!url.pathname.endsWith("/")) url.pathname += "/";
+    return url;
+  } catch { return null; }
+}
 
 function safeBase(value) {
   try {
@@ -27,11 +40,15 @@ function safeBase(value) {
 export function createServerProviderRegistry({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
   const configs = new Map();
   for (const [id, spec] of Object.entries(PROVIDERS)) {
-    const key = env[spec.key], model = env[spec.model];
-    if (!key || !model) continue;
+    const key = spec.key ? env[spec.key] : "";
+    const model = env[spec.model];
+    if (!model || (spec.key && !key)) continue;
     let base = null;
     if (spec.kind === "openai") {
       base = safeBase(env[spec.base] || spec.fallback);
+      if (!base) continue;
+    } else if (spec.kind === "ollama") {
+      base = safeLoopbackBase(env[spec.base] || spec.fallback);
       if (!base) continue;
     }
     configs.set(id, { id, kind: spec.kind, key, model, base });
@@ -61,9 +78,11 @@ export function createServerProviderRegistry({ env = process.env, fetchImpl = gl
     const system = (mode === "ULTRON" ? "You are ULTRON, concise and execution-oriented. Never claim an action succeeded until verified." : "You are ORACLE, calm, clear and conversational.") + " " + languageInstruction + preferenceInstruction;
     const conversation = messages.map(({ role, content }) => ({ role, content }));
     let url, headers, body;
-    if (config.kind === "openai") {
+    if (config.kind === "openai" || config.kind === "ollama") {
       url = new URL("chat/completions", config.base).toString();
-      headers = { authorization: "Bearer " + config.key, "content-type": "application/json" };
+      headers = config.kind === "ollama"
+        ? { "content-type": "application/json" }
+        : { authorization: "Bearer " + config.key, "content-type": "application/json" };
       body = { model: config.model, messages: [{ role: "system", content: system }, ...conversation], temperature: mode === "ULTRON" ? 0.35 : 0.65 };
     } else if (config.kind === "anthropic") {
       url = "https://api.anthropic.com/v1/messages";
@@ -81,7 +100,7 @@ export function createServerProviderRegistry({ env = process.env, fetchImpl = gl
     const response = await fetchImpl(url, { method: "POST", headers, body: JSON.stringify(body), signal });
     if (!response.ok) return { ok: false, code: "provider-error", provider: config.id };
     const data = await response.json();
-    const answer = config.kind === "openai" ? data?.choices?.[0]?.message?.content
+    const answer = (config.kind === "openai" || config.kind === "ollama") ? data?.choices?.[0]?.message?.content
       : config.kind === "anthropic" ? data?.content?.filter(part => part.type === "text").map(part => part.text).join("\n")
       : data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("\n");
     if (typeof answer !== "string" || !answer.trim()) return { ok: false, code: "invalid-provider-response", provider: config.id };
