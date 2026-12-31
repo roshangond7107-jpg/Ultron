@@ -16,6 +16,8 @@ import { createSpeechOutput } from "./speech-output.js";
 import { voiceReply } from "./voice-replies.js";
 import { localizeReply } from "./voice-localization.js";
 import { buildLocalAssistantReply } from "../ai/local-assistant-reply.js";
+import { createChatThreadStore } from "../memory/chat-threads.js";
+import { mountChatHistoryPanel } from "../ui/chat-history-panel.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -1300,13 +1302,17 @@ document.addEventListener("keydown", event => {
 window.addEventListener("ultron:ready", () => {
   const api = window.ULTRON?.conversation;
   if (!api) return;
-  const history = api.list();
-  if (history.length) {
+  const chatThreads = createChatThreadStore();
+  const originalAdd = add;
+
+  function renderThreadMessages(messages) {
     const log = $("log");
+    if (!log) return;
     log.replaceChildren();
+    if (!Array.isArray(messages) || !messages.length) return;
     const RECENT_LIMIT = 10;
-    if (history.length > RECENT_LIMIT) {
-      const olderCount = history.length - RECENT_LIMIT;
+    if (messages.length > RECENT_LIMIT) {
+      const olderCount = messages.length - RECENT_LIMIT;
       const olderWrap = document.createElement("div");
       olderWrap.id = "conversationEarlierWrap";
       olderWrap.hidden = true;
@@ -1322,25 +1328,44 @@ window.addEventListener("ultron:ready", () => {
         expandBtn.textContent = olderWrap.hidden ? `Show earlier ${olderCount} message(s)` : "Hide earlier history";
       });
       log.append(expandBtn, olderWrap);
-      for (const item of history.slice(0, olderCount)) {
-        const node = add(item.content, item.role === "user");
+      for (const item of messages.slice(0, olderCount)) {
+        const node = originalAdd(item.content, item.role === "user");
         olderWrap.appendChild(node);
       }
-      for (const item of history.slice(olderCount)) {
-        add(item.content, item.role === "user");
+      for (const item of messages.slice(olderCount)) {
+        originalAdd(item.content, item.role === "user");
       }
     } else {
-      for (const item of history) add(item.content, item.role === "user");
+      for (const item of messages) originalAdd(item.content, item.role === "user");
     }
   }
-  const originalAdd = add;
+
+  const activeThread = chatThreads.getActive();
+  if (activeThread.messages.length) {
+    renderThreadMessages(activeThread.messages);
+  }
+
+  let chatPanel = null;
   add = function(text, mine, url) {
     const node = originalAdd(text, mine, url);
     if (typeof text === "string" && text.trim()) {
       api.append(mine ? "user" : "assistant", text);
+      chatThreads.appendMessage(mine ? "user" : "assistant", text);
+      chatPanel?.render?.();
     }
     return node;
   };
+
+  chatPanel = mountChatHistoryPanel({
+    store: chatThreads,
+    onSelectThread: thread => {
+      renderThreadMessages(thread?.messages || []);
+    },
+    onNewThread: () => {
+      $("log")?.replaceChildren();
+    }
+  });
+
   const panel = document.getElementById("ultron-telemetry");
   if (panel && !document.getElementById("ultron-history-clear")) {
     const clear = document.createElement("button");
@@ -1351,8 +1376,10 @@ window.addEventListener("ultron:ready", () => {
     clear.addEventListener("click", () => {
       if (!window.confirm("Clear saved conversation history on this device?")) return;
       api.clear();
+      chatThreads.clearAll();
+      chatPanel?.render?.();
       $("log").replaceChildren();
-      add("Conversation history cleared.", false);
+      originalAdd("Conversation history cleared.", false);
     });
     panel.appendChild(clear);
   }
