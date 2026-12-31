@@ -1,4 +1,17 @@
-# Current verified baseline — 2026-12-19 (after PR #280)
+# Current verified baseline — 2026-12-31 (after PR #291; PR #292 ready)
+
+This checkpoint supersedes the 2026-12-19 and older notes below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
+
+- Verified `main`: `99f2948d0264233fdaf5ff1b0f19c5a4f8cc2374` (PR #291 squash-merge, `feat(ui): Home redesign with greeting hero, tile quick-actions and live right dock`; PR head `1c9b9a0`), on top of `a5a446b` (PR #290) and PRs #285–#289. PR #291 passed all 6 CI checks (`chromium-smoke`, `secret-scan`, `test`, `test-runtime (22)`, `test-runtime (24)`, `windows-startup`).
+- New on `main` (PR #291): 2-state Home View ↔ full-height Gemini/ChatGPT-style Chat View (`src/ui/shell/home-experience.js`), background-only luminous eclipse neural core (`src/ui/shell/intelligence-core.js`), capture-phase chat auto-scroll fix, `Ctrl+K` Quick Command Palette, contextual follow-up chips, persisted accent color swatches (`Cyan`/`Violet`/`Emerald`/`Amber`), expanded left-rail profile/status card, frosted drawer polish, and bilingual English/Hindi/Hinglish local assistant brain (`src/ai/local-assistant-reply.js`) with XSS-safe bold rendering.
+- Integration PR #292 (`agent/w-003-006-018-039-runtime`, synced cleanly with `origin/main` `99f2948`): adds `W-003`–`W-006` headless local voice pipeline (`agents/windows/src/voice/local-voice-pipeline.js`), `W-018` safe browser-session automation (`agents/windows/src/actions/browser-session.js`), `W-039` release manifest/rollback verifier (`agents/windows/src/installer-rollback.js`), and refreshes `docs/agent-windows/manual-checklist.md` (`W-040`, owner physical laptop checks remain `UNTESTED`).
+- Local verification (combined PR #291 + PR #292 tree): `npm.cmd test` **660/660**, `npm.cmd run sw:cache:check` `oracle-9131e25251e5`, `npm.cmd run pwa:check` **17/17**.
+- Open PRs after PR #292 merges: 3 own docs PRs (#272, #269, #254) plus 3 Dependabot PRs (#282, #246, #245). Closed-unmerged branches await the owner's approved inventory before deletion. No `LICENSE` file. Rotate the local Windows helper pairing token.
+- Next (owner approval/device required): `W-037`/`A-009` encryption at rest, `A-006` per-install API token, and physical laptop checks in `docs/agent-windows/manual-checklist.md` (`W-040`).
+
+---
+
+# Historical baseline — 2026-12-19 (after PR #280)
 
 This checkpoint supersedes the 2026-12-18 and older notes below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
 

@@ -28,10 +28,10 @@ This priority block is the current product direction and takes precedence over o
 
 - [x] **W-001** Record the Windows-native architecture decision; preserve the current PWA/Node application and avoid a wholesale rewrite. *(PR #243 & #244)*
 - [x] **W-002** Build a native Windows background host with login startup, system-tray controls, health state, graceful shutdown and restart. *(`agents/windows/src/host-lifecycle.js`, `agents/windows/START-TRAY.ps1`, `agents/windows/START-TRAY.bat`)*
-- [ ] **W-003** Add configurable local wake-word detection that works while the browser is closed.
-- [ ] **W-004** Add microphone privacy controls, visible listening states, local VAD and wake-triggered recording.
-- [ ] **W-005** Evaluate and add local Hindi/English/Hinglish speech-to-text with typed fallback.
-- [ ] **W-006** Add local text-to-speech, natural turn-taking, interruption and barge-in.
+- [x] **W-003** Add configurable local wake-word detection that works while the browser is closed. *(`agents/windows/src/voice/local-voice-pipeline.js`, `tests/agent-windows-voice-pipeline.test.mjs`; physical mic check UNTESTED)*
+- [x] **W-004** Add microphone privacy controls, visible listening states, local VAD and wake-triggered recording. *(`agents/windows/src/voice/local-voice-pipeline.js`, `tests/agent-windows-voice-pipeline.test.mjs`; physical mic check UNTESTED)*
+- [x] **W-005** Evaluate and add local Hindi/English/Hinglish speech-to-text with typed fallback. *(`agents/windows/src/voice/local-voice-pipeline.js`, `LOCAL_STT_PROFILES`, `tests/agent-windows-voice-pipeline.test.mjs`; local STT binary download deferred until owner chooses)*
+- [x] **W-006** Add local text-to-speech, natural turn-taking, interruption and barge-in. *(`agents/windows/src/voice/local-voice-pipeline.js`, `tests/agent-windows-voice-pipeline.test.mjs`; physical audio check UNTESTED)*
 - [x] **W-007** Add adaptive conversation context: follow-up references, clarification, response depth/style changes and natural session continuity. *(`src/ai/conversation-context.js`, `src/app/main.js`, `tests/conversation-context.test.mjs`)*
 - [x] **W-008** Add a global hotkey and tray entry as wake-word fallbacks. *(`agents/windows/src/hotkey.js`, `agents/windows/START-TRAY.ps1`, `src/app/wake-trigger.js`)*
 
@@ -49,7 +49,7 @@ This priority block is the current product direction and takes precedence over o
 
 ### P0 — Browser, internet research and natural-language task execution
 
-- [ ] **W-018** Add browser automation over the owner's existing browser profile/session, without bypassing login or site controls.
+- [x] **W-018** Add browser automation over the owner's existing browser profile/session, without bypassing login or site controls. *(`agents/windows/src/actions/browser-session.js`, `tests/agent-windows-browser-session.test.mjs`; dry-run/approval/no-shell/no-bypass verified; physical browser launch UNTESTED)*
 - [x] **W-019** Add web search, page reading, source extraction, freshness checks, comparison and citations. *(`src/research/web-research.js`, `src/runtime/boot.js`, `tests/web-research.test.mjs`)*
 - [x] **W-020** Add multi-source research plans and structured reports for broad topics. *(`src/research/web-research.js`, `src/app/main.js`, `tests/web-research.test.mjs`)*
 - [x] **W-021** Add spoken news briefings and spoken research results with follow-up deep dives. *(`src/research/briefings-and-handoff.js`, `src/app/main.js`, `tests/briefings-and-handoff.test.mjs`)*
@@ -76,8 +76,8 @@ This priority block is the current product direction and takes precedence over o
 - [x] **W-036** Add separate permissions and visible indicators for microphone, screen, clipboard, folders, browser and network. *(`src/security/autonomy-policy.js`, `src/ui/shell/status-layer.js`, `src/ui/approval-center.js`)*
 - [ ] **W-037** Add encrypted local task/memory storage, backup/export and restore verification.
 - [x] **W-038** Add lightweight resource scheduling and an honest offline capability matrix. *(`src/ai/local-router.js`, `src/runtime/capability-matrix.js`, `src/runtime/boot.js`)*
-- [ ] **W-039** Add installer/update/rollback and reliable login startup.
-- [ ] **W-040** Complete automated Windows behavior tests and the owner's physical-laptop acceptance checklist before declaring V1.0.
+- [x] **W-039** Add installer/update/rollback and reliable login startup. *(`agents/windows/src/installer-rollback.js`, `agents/windows/src/host-lifecycle.js`, `tests/agent-windows-installer-rollback.test.mjs`; manifest checksums, protected user-data skips, rollback snapshot verification)*
+- [ ] **W-040** Complete automated Windows behavior tests and the owner's physical-laptop acceptance checklist before declaring V1.0. *(Automated suites added and passing; physical laptop checklist in `docs/agent-windows/manual-checklist.md` remains owner-only UNTESTED)*
 
 **Autonomy boundary:** low-risk, reversible, owner-authorised local actions may run without asking every time once the owner grants a standing policy. External communication, sharing, destructive changes and privileged operations still require a fresh preview and confirmation. Never bypass Windows security/UAC, extract credentials, hide activity or expose arbitrary shell execution to model output.
 

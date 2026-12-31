@@ -1,3 +1,12 @@
+# RESUME HERE — 2026-12-31 (PR #291 merged; PR #292 synced & ready)
+
+- **Merged on `main` (`99f2948`):** **PR #291** (`agent/ui-home-redesign`, verified head `1c9b9a0`) passed all 6 GitHub CI checks and is squash-merged into `main`. Delivers the 2-state Home View ↔ full-height Chat View, luminous eclipse core, capture-phase chat auto-scroll fix, `Ctrl+K` Command Palette, follow-up chips, accent color swatches, expanded rail profile card, frosted drawer polish, and bilingual local assistant brain (`src/ai/local-assistant-reply.js`).
+- **Active PR #292 (`agent/w-003-006-018-039-runtime`):** Merged cleanly with `origin/main` (`99f2948`) with zero conflicts. Implements `W-003`–`W-006` headless local voice pipeline (`agents/windows/src/voice/local-voice-pipeline.js`), `W-018` safe browser-session automation (`agents/windows/src/actions/browser-session.js`), `W-039` manifest/rollback verifier (`agents/windows/src/installer-rollback.js`), and refreshes `docs/agent-windows/manual-checklist.md` (`W-040`, owner-only physical checks remain UNTESTED). Combined local verification: `npm.cmd test` **660/660**, `sw:cache:check` `oracle-9131e25251e5`, `pwa:check` **17/17**. `docs/LAST-GOOD.md` updated to `99f2948d0264233fdaf5ff1b0f19c5a4f8cc2374` ahead of PR #292 merge.
+- **Untouched (owner decision required per `AGENTS.md`):** `W-037` / `A-009` encryption at rest, `A-006` per-install gateway token, branch-deletion inventory, older open docs PRs (#272, #269, #254) and Dependabot PRs (#282, #246, #245), local Windows helper token rotation, license choice, physical laptop acceptance checklist (`W-040`).
+- **Next action:** Push PR #292 docs/sync commit, wait for all 7 CI checks to turn green, squash-merge PR #292 into `main`, check out `main` locally so `http://127.0.0.1:3000` serves the merged codebase, and verify the live UI in the browser.
+
+---
+
 # RESUME HERE — developer handover (2026-12-19)
 
 **Short current brief:** [HANDOVER.md](HANDOVER.md). Everything below this block is a historical log; when it conflicts with the current brief, the brief and [`STATUS.md`](STATUS.md) win.
