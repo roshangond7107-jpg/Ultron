@@ -6,6 +6,7 @@ import path from "node:path";
 import { EventEmitter } from "node:events";
 import { cleanWhisperTranscript, createWhisperRunner } from "../agents/windows/src/voice/whisper-runner.js";
 import { createLocalSttAdapter } from "../agents/windows/src/voice/local-voice-pipeline.js";
+import { createActionDispatcher } from "../agents/windows/src/actions/dispatcher.js";
 
 function makeTempSetup() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "oracle-whisper-"));
@@ -95,4 +96,42 @@ test("whisper runner falls back cleanly via createLocalSttAdapter when binary ex
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("dispatcher wires local whisper status and approval-gated transcribeFile command", async () => {
+  const safeRoot = "C:\\Safe";
+  const safeAudio = "C:\\Safe\\sample.wav";
+  const fakeWhisperFs = {
+    existsSync: p => p === "C:\\Safe\\whisper-cli.exe" || p === "C:\\Safe\\ggml-tiny.bin",
+    lstatSync: p => {
+      if (p === safeAudio || p.endsWith("sample.wav")) {
+        return { isFile: () => true, isSymbolicLink: () => false, size: 128 };
+      }
+      throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+    }
+  };
+  const whisperRunner = createWhisperRunner({
+    binaryPath: "C:\\Safe\\whisper-cli.exe",
+    modelPath: "C:\\Safe\\ggml-tiny.bin",
+    fsImpl: fakeWhisperFs,
+    spawnImpl: makeFakeSpawn({ stdoutText: "Wake open notes" })
+  });
+  const dispatcher = createActionDispatcher({
+    apps: [],
+    approvedFolders: [safeRoot],
+    realpath: async p => p,
+    voicePipelineOptions: { whisperRunner }
+  });
+  const status = await dispatcher.dispatch("localVoiceStatus", {});
+  assert.equal(status.stt.whisper.ready, true);
+  assert.equal(status.stt.activeProfile.id, "whisper.cpp-tiny");
+
+  const res = await dispatcher.dispatch("localVoiceControl", {
+    command: "transcribeFile",
+    path: safeAudio,
+    approved: true
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.transcription.text, "Wake open notes");
+  assert.equal(res.transcription.usedFallback, false);
 });

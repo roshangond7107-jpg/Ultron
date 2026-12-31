@@ -16,8 +16,10 @@ import {
   createLocalWakeWordDetector,
   createMicPrivacyController
 } from "../voice/local-voice-pipeline.js";
+import { createWhisperRunner } from "../voice/whisper-runner.js";
 import { copyFile as nodeCopyFile, open as nodeOpen, readdir, rename as nodeRename, stat, unlink } from "node:fs/promises";
-import { win32 } from "node:path";
+import pathModule, { win32 } from "node:path";
+import { fileURLToPath } from "node:url";
 import { isBlockedName } from "../security/allow-lists.js";
 import { createCapabilityBroker } from "../security/capability-broker.js";
 import { PathSafetyError, normalizeWindowsPath, resolveApprovedPath } from "../security/path-safety.js";
@@ -116,9 +118,23 @@ export function createActionDispatcher({
     isEmergencyStopped,
     ...browserSessionOptions
   });
+  const repoRoot = pathModule.resolve(pathModule.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+  const defaultWhisperDirs = [
+    pathModule.join(repoRoot, ".oracle-local", "whisper", "Release"),
+    pathModule.join(repoRoot, ".oracle-local", "whisper"),
+    pathModule.join(repoRoot, "agents", "windows", "vendor", "whisper")
+  ];
+  const whisperRunner = voicePipelineOptions.whisperRunner ?? createWhisperRunner({
+    searchDirs: voicePipelineOptions.whisperSearchDirs || defaultWhisperDirs
+  });
+  const whisperState = whisperRunner.status();
   const wakeDetector = createLocalWakeWordDetector(voicePipelineOptions.wake || {});
   const micPrivacy = createMicPrivacyController(voicePipelineOptions.mic || {});
-  const sttAdapter = createLocalSttAdapter(voicePipelineOptions.stt || {});
+  const sttAdapter = createLocalSttAdapter(voicePipelineOptions.stt || (
+    whisperState.ready
+      ? { engineId: "whisper.cpp-tiny", transcribeFn: whisperRunner.asTranscribeFn() }
+      : {}
+  ));
   const ttsController = createLocalTtsTurnController(voicePipelineOptions.tts || {});
   const broker = capabilityBroker ?? createCapabilityBroker();
 
@@ -242,14 +258,15 @@ export function createActionDispatcher({
       stt: Object.freeze({
         activeProfile: sttAdapter.getProfile(),
         language: sttAdapter.getLanguage(),
-        profiles: LOCAL_STT_PROFILES
+        profiles: LOCAL_STT_PROFILES,
+        whisper: whisperRunner.status()
       }),
       tts: ttsController.getState()
     });
   }
   const VOICE_CONTROL_COMMANDS = new Set([
     "enableWake", "disableWake", "setWakePhrases", "evaluateWake",
-    "muteMic", "unmuteMic", "lockMic", "setSttLanguage", "bargeIn", "speakLocal"
+    "muteMic", "unmuteMic", "lockMic", "setSttLanguage", "bargeIn", "speakLocal", "transcribeFile"
   ]);
   async function localVoiceControl(args = {}) {
     await ensureNotStopped();
@@ -298,6 +315,13 @@ export function createActionDispatcher({
           language: String(args.language || sttAdapter.getLanguage())
         });
         return Object.freeze({ ok: true, command, spoken, status: await localVoiceStatus() });
+      }
+      case "transcribeFile": {
+        const safePath = await approvedPath(String(args.path || ""));
+        const transcription = await sttAdapter.transcribe(safePath, {
+          typedFallback: String(args.typedFallback || "")
+        });
+        return Object.freeze({ ok: transcription.ok, command, transcription, status: await localVoiceStatus() });
       }
       default:
         throw new ActionError("NOT_ALLOWED", "Unsupported local voice control command.");
@@ -447,6 +471,8 @@ export function createActionDispatcher({
             language: args.language,
             reason: args.reason,
             text: args.text,
+            path: args.path,
+            typedFallback: args.typedFallback,
             approved: args.approved === true,
             dryRun: args.dryRun === true
           });
