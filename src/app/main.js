@@ -159,7 +159,24 @@ function add(text, mine, url){
     repeatBtn.addEventListener('click', () => {
       if (typeof text === 'string' && text.trim()) say(text, null, false);
     });
-    meta.append(speaker, copyBtn, repeatBtn);
+    const regenBtn = document.createElement('button');
+    regenBtn.type = 'button';
+    regenBtn.className = 'msg-regen msg-action-btn';
+    regenBtn.textContent = '↻';
+    regenBtn.title = 'Regenerate response';
+    regenBtn.setAttribute('aria-label', 'Regenerate response');
+    regenBtn.addEventListener('click', () => {
+      let prev = row.previousElementSibling;
+      while (prev && !prev.classList?.contains('msg-me')) prev = prev.previousElementSibling;
+      const promptText = prev?.querySelector?.('.m')?.textContent?.trim();
+      const input = $('t');
+      const form = $('f');
+      if (!promptText || !input || !form) return;
+      input.value = promptText;
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    meta.append(speaker, copyBtn, repeatBtn, regenBtn);
   }
 
   function renderSafeMessageText(container, text) {
@@ -1383,6 +1400,55 @@ window.addEventListener("ultron:ready", () => {
     if (statusEl) new MutationObserver(syncVoiceOverlay).observe(statusEl, { childList: true, characterData: true, subtree: true });
     syncVoiceOverlay();
   }
+
+  // ChatGPT-style floating "Scroll to bottom" pill
+  const logEl = $("log");
+  if (logEl && !document.getElementById("scrollToBottomBtn")) {
+    const scrollBtn = document.createElement("button");
+    scrollBtn.id = "scrollToBottomBtn";
+    scrollBtn.type = "button";
+    scrollBtn.className = "scroll-to-bottom-btn";
+    scrollBtn.textContent = "↓";
+    scrollBtn.title = "Scroll to latest message";
+    scrollBtn.setAttribute("aria-label", "Scroll to latest message");
+    scrollBtn.hidden = true;
+    const updateScrollBtn = () => {
+      const distance = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight;
+      scrollBtn.hidden = distance < 140;
+    };
+    scrollBtn.addEventListener("click", () => {
+      logEl.scrollTo?.({ top: logEl.scrollHeight, behavior: "smooth" });
+      if (typeof logEl.scrollTo !== "function") logEl.scrollTop = logEl.scrollHeight;
+      scrollBtn.hidden = true;
+    });
+    logEl.addEventListener("scroll", updateScrollBtn, { passive: true });
+    document.body.append(scrollBtn);
+  }
+
+  // ChatGPT-style global keyboard shortcuts:
+  // Ctrl+Shift+O -> New chat, Esc -> close Chats / Live voice, / -> focus composer
+  document.addEventListener("keydown", event => {
+    const tag = String(event.target?.tagName || "").toUpperCase();
+    const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable;
+    if (event.ctrlKey && event.shiftKey && String(event.key).toLowerCase() === "o") {
+      event.preventDefault();
+      chatPanel?.startNewChat?.();
+      $("t")?.focus?.();
+      return;
+    }
+    if (event.key === "Escape") {
+      chatPanel?.setOpen?.(false);
+      if (voiceModeUI?.isOpen?.()) voiceModeUI.setOpen(false);
+      return;
+    }
+    if (event.key === "/" && !isTyping && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const input = $("t");
+      if (input) {
+        event.preventDefault();
+        input.focus();
+      }
+    }
+  });
 
   const panel = document.getElementById("ultron-telemetry");
   if (panel && !document.getElementById("ultron-history-clear")) {
