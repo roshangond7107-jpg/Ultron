@@ -1,7 +1,7 @@
 # Last known-good main commit
 
-- Commit: `36813cf` (PR #297 squash-merge: flagship v2 UI; CI 6/6 green). Next candidate: `agent/w037-encrypted-backup` (674/674 local, cache `oracle-6f31d323fa00`).
-- Previous: `bdda025b8873e9be8532c207040bea38cf88cac4` (PR #296; 665/665 tests, CI 6/6 green). Next candidate before that was `agent/ui-flagship-experience-v2`.
+- Commit: `9de5163` (PR #298 squash-merge: W-037 opt-in encrypted backup & verify; CI 6/6 green, 674/674 tests). Next candidate: `agent/w039-rollback-wiring-and-b021` (B-009 error guidance component, changelog orphan-branch fix, backlog sync).
+- Previous: `36813cf` (PR #297 flagship v2 UI; CI 6/6 green).
 - Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`

@@ -102,7 +102,7 @@ This priority block is the current product direction and takes precedence over o
 - [x] **B-006** Task dashboard for running / queued / done tasks (**needs A-044**). *(PR #253)*
 - [x] **B-007** Background task manager with pause / resume / cancel (**needs A-042**). *(PR #253)*
 - [x] **B-008** Activity history with filters and export (**needs A-005**). *(A-005 audit endpoint merged in PR #22; UI task still open.)*
-- [ ] **B-009** Error components with suggested fixes (**needs A-027**).
+- [x] **B-009** Error components with suggested fixes (**needs A-027**). *(`src/ui/error-guidance.js`, `tests/error-guidance.test.mjs`, wired to `#mountErrorBanner` in `src/ui/premium-dashboard.js`)*
 - [x] **B-010** Offline / online status banner.
 - [x] **B-011** Five-step beginner onboarding wizard.
 - [x] **B-012** Accessibility pass.
@@ -116,7 +116,7 @@ This priority block is the current product direction and takes precedence over o
 - [x] **B-020** Notification preferences.
 
 ### Voice and language
-- [ ] **B-021** UI language-detection module (**needs A-023**).
+- [x] **B-021** UI language-detection module (**needs A-023**). *(`src/app/reply-language.js` delegates directly to `src/core/language-detection.js`)*
 - [x] **B-022** Voice input with live transcript and cancel.
 - [x] **B-023** Voice-to-text preview.
 - [x] **B-024** Voice picker and saved speech speed.
