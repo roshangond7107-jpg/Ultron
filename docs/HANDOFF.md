@@ -1,3 +1,12 @@
+# RESUME HERE — 2026-12-31 (PR #311–#318 merged; local Whisper verified; pure B&W ULTRON × Astra polish)
+
+- **Merged on `main` (`886a267`):** PR #311 (stop aliases & tail-echo suppression), PR #312 (ChatGPT/Astra Live Voice Mode overlay, markdown TTS cleanup, neural voice ranking), PR #313 & #314 (safe local `whisper.cpp` runner wired into `dispatcher.js`), PR #315 (flush sidebar, voice dedupe, 32px header alignment), PR #316 (ChatGPT calm composer/prose polish), PR #317 (pure Black & White OLED `ULTRON` default identity), PR #318 (monochrome micro-polish).
+- **Local laptop Whisper verified (gitignored):** `whisper.cpp` v1.8.3 (`C:\ultron\.oracle-local\whisper\Release\whisper-cli.exe`) + `ggml-tiny.bin` (`77.7 MB`) tested live (`"Hello Oracle, Open Study Hub"` in `6.1s` offline CPU); `localVoiceStatus()` reports `activeEngine: "whisper.cpp-tiny"`, `whisper.ready: true`.
+- **Open PRs cleaned up:** Closed `#282`, `#246`, `#272`, `#269`, `#254`; only passing Dependabot PR `#245` remains open.
+- **Active branch `agent/ultron-astra-motion-polish`:** Adds lightweight GPU-composited Astra entrance animations (`astraFadeUp`, `astraSlideInLeft`, `astraModalIn`), reduced-motion safeguards, and layered monochrome elevation polish.
+
+---
+
 # RESUME HERE — 2026-12-31 (PR #305–#310 merged; standalone voice upgrade & docs sync)
 
 - **Merged on `main` (`df03118`):** PR #305 (`B-064` semantic-search eval + `BACKLOG.md` v1.7), PR #306 (symlink-safe CLI `.env` auto-loader), PR #307 (loopback `/api/*` allowed offline in `sw.js`), PR #308 (ChatGPT/Gemini-style persistent multi-thread chat history), PR #309 (`60s/65s` AI timeout + narrow-screen chat sidebar offset), and PR #310 (natural wake-word aliases, adaptive VAD noise floor, and Ollama switched back to optional/opt-in per owner request).

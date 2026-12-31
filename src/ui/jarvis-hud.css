@@ -3928,3 +3928,168 @@ html[data-ui-theme="jarvis"] .msg-inline-code {
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   color: #f5f5f5 !important;
 }
+
+/* =========================================================================
+   ULTRON × CHATGPT ASTRA — Spatial Hierarchy & Fluid Monochrome Motion
+   GPU-composited transform/opacity only (zero blur-anim overhead on i3 CPU)
+   ========================================================================= */
+@keyframes astraFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes astraSlideInLeft {
+  from {
+    opacity: 0.6;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes astraModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+html[data-ui-theme="jarvis"] body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Layered monochrome elevation: #000 canvas -> #070707 chrome -> #0e0e0e surfaces -> #181818 active */
+html[data-ui-theme="jarvis"] .chat-pane #log .msg-row {
+  animation: astraFadeUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-ui-theme="jarvis"] .chat-history-sidebar:not([hidden]) {
+  animation: astraSlideInLeft 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.voice-mode-overlay:not([hidden]) {
+  animation: astraModalIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-ui-theme="jarvis"] .home-hero {
+  animation: astraFadeUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle Astra spatial breathing room — generous calm gaps */
+html[data-ui-theme="jarvis"] header {
+  gap: 10px;
+  padding: 10px 18px;
+}
+
+html[data-ui-theme="jarvis"] .chat-history-triggers {
+  gap: 10px;
+}
+
+html[data-ui-theme="jarvis"] .home-hero {
+  gap: 18px;
+}
+
+html[data-ui-theme="jarvis"] .home-pulse-bar {
+  gap: 12px !important;
+  margin-top: 8px;
+}
+
+html[data-ui-theme="jarvis"] .home-grid,
+html[data-ui-theme="jarvis"] .bento-grid {
+  gap: 14px !important;
+}
+
+html[data-ui-theme="jarvis"] .home-tile,
+html[data-ui-theme="jarvis"] .bento-tile {
+  padding: 18px 20px !important;
+  gap: 8px;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #log .msg-row {
+  margin-block: 14px !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #log .msg-meta {
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+html[data-ui-theme="jarvis"] .chat-history-sidebar {
+  gap: 14px !important;
+  padding: 20px 18px !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-history-list {
+  gap: 10px !important;
+}
+
+html[data-ui-theme="jarvis"] .drawer-card {
+  padding: 18px 20px !important;
+  margin-bottom: 14px !important;
+}
+
+html[data-ui-theme="jarvis"] .stage-quick-row {
+  gap: 12px !important;
+  margin-top: 10px;
+}
+
+.voice-mode-stage {
+  gap: 28px !important;
+}
+
+.voice-mode-controls {
+  gap: 14px !important;
+}
+
+html[data-ui-theme="jarvis"] .home-tile,
+html[data-ui-theme="jarvis"] .bento-tile,
+html[data-ui-theme="jarvis"] .drawer-card,
+html[data-ui-theme="jarvis"] .chat-history-row {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background 180ms ease;
+}
+
+html[data-ui-theme="jarvis"] .home-tile-title,
+html[data-ui-theme="jarvis"] .bento-title {
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+
+html[data-ui-theme="jarvis"] .home-tile-sub,
+html[data-ui-theme="jarvis"] .bento-sub {
+  color: rgba(255, 255, 255, 0.48) !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-history-item-title {
+  color: #f5f5f5;
+  font-weight: 500;
+}
+
+html[data-ui-theme="jarvis"] .chat-history-item-meta {
+  color: rgba(255, 255, 255, 0.44);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui-theme="jarvis"] .chat-pane #log .msg-row,
+  html[data-ui-theme="jarvis"] .chat-history-sidebar:not([hidden]),
+  .voice-mode-overlay:not([hidden]),
+  html[data-ui-theme="jarvis"] .home-hero {
+    animation: none !important;
+  }
+}
