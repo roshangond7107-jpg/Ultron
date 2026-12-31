@@ -31,7 +31,8 @@ export const WINDOWS_COMMAND_NAMES = Object.freeze([
   "windows.openBrowserUrl",
   "windows.planBrowserWorkflow",
   "windows.localVoiceStatus",
-  "windows.localVoiceControl"
+  "windows.localVoiceControl",
+  "windows.planReleaseUpdate"
 ]);
 
 export function createWindowsCommandHandlers(dispatcher) {
@@ -69,6 +70,7 @@ export function createWindowsCommandHandlers(dispatcher) {
     "windows.openBrowserUrl": args => dispatcher.dispatch("openBrowserUrl", args),
     "windows.planBrowserWorkflow": args => dispatcher.dispatch("planBrowserWorkflow", args),
     "windows.localVoiceStatus": args => dispatcher.dispatch("localVoiceStatus", args),
-    "windows.localVoiceControl": args => dispatcher.dispatch("localVoiceControl", args)
+    "windows.localVoiceControl": args => dispatcher.dispatch("localVoiceControl", args),
+    "windows.planReleaseUpdate": args => dispatcher.dispatch("planReleaseUpdate", args)
   });
 }

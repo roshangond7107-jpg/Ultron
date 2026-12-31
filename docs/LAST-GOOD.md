@@ -1,7 +1,7 @@
 # Last known-good main commit
 
-- Commit: `02bac0d` (PR #299 squash-merge: B-009 error guidance cards & changelog orphan-branch fix; CI 6/6 green). Next candidate: `agent/ollama-local-provider` (loopback-only local Ollama adapter in `server/ai-provider-registry.js`).
-- Previous: `9de5163` (PR #298 W-037 opt-in encrypted backup & verify; CI 6/6 green).
+- Commit: `55681f5` (PR #300 squash-merge: loopback-only local Ollama provider adapter; CI 5/5 green). Next candidate: `agent/w039-runtime-and-docs-refresh` (W-039 `planReleaseUpdate` runtime wiring + `HANDOVER.md`/`DEVELOPMENT-WORKFLOW.md` refresh).
+- Previous: `02bac0d` (PR #299 B-009 error guidance & changelog fix; CI 6/6 green).
 - Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`
