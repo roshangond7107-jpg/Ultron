@@ -80,9 +80,11 @@ export function mountChatHistoryPanel({
     sidebar.classList.toggle("is-open", isOpen);
     toggleBtn.setAttribute("aria-expanded", String(isOpen));
     if (isOpen) render();
+    else listHost.replaceChildren();
   }
 
   function render() {
+    if (!isOpen) return;
     const activeId = store.getActiveId();
     const threads = searchQuery ? store.search(searchQuery) : store.list();
     listHost.replaceChildren();

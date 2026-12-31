@@ -3089,7 +3089,7 @@ html[data-assistant-mode="ultron"] .oracle-palette-item:hover {
 }
 
 .chat-history-sidebar[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .chat-history-header {
