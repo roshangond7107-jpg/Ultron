@@ -7,6 +7,14 @@ import { createWindowControlActions } from "./window-control.js";
 import { createUiAutomationActions } from "./ui-automation.js";
 import { createSystemControlActions } from "./system-controls.js";
 import { createFileOpsActions } from "./file-ops.js";
+import { createBrowserSessionActions } from "./browser-session.js";
+import {
+  LOCAL_STT_PROFILES,
+  createLocalSttAdapter,
+  createLocalTtsTurnController,
+  createLocalWakeWordDetector,
+  createMicPrivacyController
+} from "../voice/local-voice-pipeline.js";
 import { copyFile as nodeCopyFile, open as nodeOpen, readdir, rename as nodeRename, stat, unlink } from "node:fs/promises";
 import { win32 } from "node:path";
 import { isBlockedName } from "../security/allow-lists.js";
@@ -81,6 +89,8 @@ export function createActionDispatcher({
   uiAutomationOptions = {},
   systemControlOptions = {},
   fileOpsOptions = {},
+  browserSessionOptions = {},
+  voicePipelineOptions = {},
   capabilityBroker = null,
   isEmergencyStopped = async () => false
 } = {}) {
@@ -99,6 +109,16 @@ export function createActionDispatcher({
     realpath,
     ...fileOpsOptions
   });
+  const browserSession = createBrowserSessionActions({
+    spawner,
+    timeoutMs,
+    isEmergencyStopped,
+    ...browserSessionOptions
+  });
+  const wakeDetector = createLocalWakeWordDetector(voicePipelineOptions.wake || {});
+  const micPrivacy = createMicPrivacyController(voicePipelineOptions.mic || {});
+  const sttAdapter = createLocalSttAdapter(voicePipelineOptions.stt || {});
+  const ttsController = createLocalTtsTurnController(voicePipelineOptions.tts || {});
   const broker = capabilityBroker ?? createCapabilityBroker();
 
   async function ensureNotStopped() {
@@ -200,6 +220,89 @@ export function createActionDispatcher({
   async function moveFile(args) { await ensureNotStopped(); return fileOps.moveFile(args); }
   async function renameFile(args) { await ensureNotStopped(); return fileOps.renameFile(args); }
   async function undoLastFileOp(args) { await ensureNotStopped(); return fileOps.undoLastFileOp(args); }
+  async function openBrowserUrl(args = {}) {
+    await ensureNotStopped();
+    return browserSession.openUrl({
+      browser: args.browser,
+      url: args.url,
+      dryRun: args.dryRun === true,
+      approved: args.approved === true
+    });
+  }
+  async function planBrowserWorkflow(args = {}) {
+    await ensureNotStopped();
+    return browserSession.planWorkflow({ browser: args.browser, steps: args.steps });
+  }
+  async function localVoiceStatus() {
+    await ensureNotStopped();
+    return Object.freeze({
+      wake: Object.freeze({ enabled: wakeDetector.isEnabled(), phrases: wakeDetector.getPhrases() }),
+      mic: micPrivacy.getState(),
+      stt: Object.freeze({
+        activeProfile: sttAdapter.getProfile(),
+        language: sttAdapter.getLanguage(),
+        profiles: LOCAL_STT_PROFILES
+      }),
+      tts: ttsController.getState()
+    });
+  }
+  const VOICE_CONTROL_COMMANDS = new Set([
+    "enableWake", "disableWake", "setWakePhrases", "evaluateWake",
+    "muteMic", "unmuteMic", "lockMic", "setSttLanguage", "bargeIn", "speakLocal"
+  ]);
+  async function localVoiceControl(args = {}) {
+    await ensureNotStopped();
+    const command = String(args.command || "").trim();
+    if (!VOICE_CONTROL_COMMANDS.has(command)) {
+      throw new ActionError("NOT_ALLOWED", "Unsupported local voice control command.");
+    }
+    if (args.dryRun === true) {
+      return Object.freeze({ ok: true, dryRun: true, command, status: await localVoiceStatus() });
+    }
+    if (args.approved !== true) {
+      throw new ActionError("NOT_ALLOWED", "Explicit approval is required for local voice control.");
+    }
+    switch (command) {
+      case "enableWake":
+        wakeDetector.setEnabled(true);
+        break;
+      case "disableWake":
+        wakeDetector.setEnabled(false);
+        break;
+      case "setWakePhrases":
+        wakeDetector.setPhrases(args.phrases);
+        break;
+      case "evaluateWake": {
+        const evaluation = wakeDetector.evaluateTranscript(args.transcript);
+        return Object.freeze({ ok: true, command, evaluation, status: await localVoiceStatus() });
+      }
+      case "muteMic":
+        micPrivacy.setMuted(true);
+        break;
+      case "unmuteMic":
+        micPrivacy.setMuted(false);
+        break;
+      case "lockMic":
+        micPrivacy.lock();
+        break;
+      case "setSttLanguage":
+        sttAdapter.setLanguage(String(args.language || "auto"));
+        break;
+      case "bargeIn": {
+        const interrupted = ttsController.interrupt(String(args.reason || "barge-in"));
+        return Object.freeze({ ok: true, command, interrupted, status: await localVoiceStatus() });
+      }
+      case "speakLocal": {
+        const spoken = await ttsController.enqueue(String(args.text || ""), {
+          language: String(args.language || sttAdapter.getLanguage())
+        });
+        return Object.freeze({ ok: true, command, spoken, status: await localVoiceStatus() });
+      }
+      default:
+        throw new ActionError("NOT_ALLOWED", "Unsupported local voice control command.");
+    }
+    return Object.freeze({ ok: true, command, status: await localVoiceStatus() });
+  }
 
   const handlers = {
     openApp, openFolder, openFile, listFolder, fileInfo,
@@ -207,7 +310,8 @@ export function createActionDispatcher({
     listWindows, focusWindow, closeWindow,
     inspectUi, uiClickControl, sendKeys, mouseAction,
     sendNotification, audioControl, getUserSettings,
-    searchFiles, searchPhotos, copyFile, moveFile, renameFile, undoLastFileOp
+    searchFiles, searchPhotos, copyFile, moveFile, renameFile, undoLastFileOp,
+    openBrowserUrl, planBrowserWorkflow, localVoiceStatus, localVoiceControl
   };
 
   return Object.freeze({
@@ -315,6 +419,23 @@ export function createActionDispatcher({
           invocation = () => handler({ sourcePath: args.sourcePath, destinationPath: args.destinationPath, approved: args.approved === true, dryRun: args.dryRun === true });
         } else if (action === "renameFile") {
           invocation = () => handler({ sourcePath: args.sourcePath, newName: args.newName, approved: args.approved === true, dryRun: args.dryRun === true });
+        } else if (action === "openBrowserUrl") {
+          invocation = () => handler({ browser: args.browser, url: args.url, approved: args.approved === true, dryRun: args.dryRun === true });
+        } else if (action === "planBrowserWorkflow") {
+          invocation = () => handler({ browser: args.browser, steps: args.steps });
+        } else if (action === "localVoiceStatus") {
+          invocation = () => handler();
+        } else if (action === "localVoiceControl") {
+          invocation = () => handler({
+            command: args.command,
+            phrases: args.phrases,
+            transcript: args.transcript,
+            language: args.language,
+            reason: args.reason,
+            text: args.text,
+            approved: args.approved === true,
+            dryRun: args.dryRun === true
+          });
         } else {
           invocation = () => handler(args.id ?? args.path, { dryRun: args.dryRun === true });
         }
@@ -349,6 +470,10 @@ export function createActionDispatcher({
     moveFile,
     renameFile,
     undoLastFileOp,
+    openBrowserUrl,
+    planBrowserWorkflow,
+    localVoiceStatus,
+    localVoiceControl,
     clipboardMetadata: clipboard.metadata,
     windowControlMetadata: windowControl.metadata,
     uiAutomationMetadata: uiAutomation.metadata,

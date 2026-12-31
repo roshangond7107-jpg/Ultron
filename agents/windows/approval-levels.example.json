@@ -24,5 +24,9 @@
   "copyFile": "ask",
   "moveFile": "ask",
   "renameFile": "ask",
-  "undoLastFileOp": "ask"
+  "undoLastFileOp": "ask",
+  "openBrowserUrl": "ask",
+  "planBrowserWorkflow": "ask",
+  "localVoiceStatus": "ask",
+  "localVoiceControl": "ask"
 }

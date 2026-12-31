@@ -393,3 +393,57 @@ test("Windows panel dispatches W-017 notification, audio, and user-settings cont
     globalThis.window = prevWin;
   }
 });
+
+test("Windows panel dispatches W-018 browser session and W-003..W-006 local voice controls safely", async () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  globalThis.document = { createElement: tag => new FakeDomNode(tag) };
+  globalThis.window = { addEventListener() {} };
+  const calls = [];
+  try {
+    const host = new FakeDomNode("div");
+    const runtime = {
+      windows: {
+        status: () => ({ connected: true }),
+        connect: async () => ({ ok: true }),
+        disconnect: () => {},
+        listApprovals: async () => ({ ok: true, data: [] }),
+        submit: async (action, args) => {
+          calls.push({ action, args });
+          return { ok: true, code: "APPROVAL_REQUIRED", data: { readBack: "Pending approval" } };
+        },
+        approve: async () => ({ ok: true, message: "ok" }),
+        deny: async () => ({ ok: true, message: "ok" })
+      }
+    };
+    mountWindowsAgentPanel(runtime, host);
+    const browserSelect = host.findAll(n => n.getAttribute("aria-label") === "Target browser profile")[0];
+    const urlInput = host.findAll(n => n.getAttribute("aria-label") === "Browser URL to open")[0];
+    const voiceInput = host.findAll(n => n.getAttribute("aria-label") === "Local voice transcript or text")[0];
+    browserSelect.value = "chrome";
+    urlInput.value = "https://example.com/study";
+    voiceInput.value = "Hey Oracle, help";
+
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "PREVIEW BROWSER URL")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "OPEN IN BROWSER")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "PLAN WORKFLOW")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "VOICE STATUS")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "MUTE LOCAL MIC")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "BARGE-IN STOP")[0].click();
+    host.findAll(n => n.tagName === "BUTTON" && n.textContent === "TEST WAKE WORD")[0].click();
+    await new Promise(resolve => setTimeout(resolve, 15));
+
+    assert.deepEqual(calls, [
+      { action: "openBrowserUrl", args: { browser: "chrome", url: "https://example.com/study", dryRun: true } },
+      { action: "openBrowserUrl", args: { browser: "chrome", url: "https://example.com/study" } },
+      { action: "planBrowserWorkflow", args: { browser: "chrome", steps: [{ action: "openUrl", url: "https://example.com/study" }] } },
+      { action: "localVoiceStatus", args: {} },
+      { action: "localVoiceControl", args: { command: "muteMic" } },
+      { action: "localVoiceControl", args: { command: "bargeIn" } },
+      { action: "localVoiceControl", args: { command: "evaluateWake", transcript: "Hey Oracle, help" } }
+    ]);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+});

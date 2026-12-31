@@ -1,11 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { fileURLToPath } from "node:url";
 import {
   createBrowserSessionActions,
   planBrowserWorkflow,
   validateBrowserUrl
 } from "../agents/windows/src/actions/browser-session.js";
+import { createActionDispatcher } from "../agents/windows/src/actions/dispatcher.js";
+import { createWindowsCommandHandlers } from "../agents/windows/src/adapter.js";
+import { createApprovalManager, loadActionLevels } from "../agents/windows/src/security/approval-manager.js";
 
 function makeFakeSpawner() {
   const calls = [];
@@ -76,4 +80,59 @@ test("W-018 openUrl previews dryRun, requires approval, avoids shell, and respec
 
   stopped = true;
   await assert.rejects(() => actions.openUrl({ browser: "edge", url: "https://example.com", approved: true }), { code: "BLOCKED" });
+});
+
+test("W-018 dispatcher, capability broker, adapter, and approval manager enforce policy for browser actions", async () => {
+  const { spawner, calls } = makeFakeSpawner();
+  let stopped = false;
+  const dispatcher = createActionDispatcher({
+    spawner,
+    isEmergencyStopped: async () => stopped
+  });
+  const handlers = createWindowsCommandHandlers(dispatcher);
+  assert.equal(typeof handlers["windows.openBrowserUrl"], "function");
+  assert.equal(typeof handlers["windows.planBrowserWorkflow"], "function");
+
+  const levels = await loadActionLevels({
+    path: fileURLToPath(new URL("../agents/windows/approval-levels.example.json", import.meta.url))
+  });
+  assert.equal(levels.openBrowserUrl, "ask");
+  assert.equal(levels.planBrowserWorkflow, "ask");
+
+  const approvalManager = createApprovalManager({
+    levels,
+    cancelWindowMs: 0,
+    dispatch: (action, args) => dispatcher.dispatch(action, args)
+  });
+
+  const pendingOpen = await approvalManager.submit("openBrowserUrl", { browser: "edge", url: "https://example.com/notes" });
+  assert.equal(pendingOpen.approvalRequired, true);
+  assert.match(pendingOpen.readBack, /existing edge browser profile/i);
+  const executed = await approvalManager.approve(pendingOpen.id);
+  assert.equal(executed.executed, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.shell, false);
+
+  const plan = await dispatcher.dispatch("planBrowserWorkflow", {
+    browser: "chrome",
+    steps: [{ action: "openUrl", url: "https://example.com" }, { action: "submitForm", label: "Send" }]
+  });
+  assert.equal(plan.requiresFreshConfirmation, true);
+  await assert.rejects(
+    dispatcher.dispatch("planBrowserWorkflow", { browser: "chrome", steps: [{ action: "bypassLogin" }] }),
+    { code: "BLOCKED" }
+  );
+
+  dispatcher.broker.revokeScope("browser");
+  await assert.rejects(
+    dispatcher.dispatch("openBrowserUrl", { browser: "edge", url: "https://example.com", approved: true }),
+    { code: "BLOCKED" }
+  );
+  dispatcher.broker.restoreScope("browser");
+
+  stopped = true;
+  await assert.rejects(
+    dispatcher.dispatch("planBrowserWorkflow", { browser: "edge", steps: [{ action: "openUrl", url: "https://example.com" }] }),
+    { code: "BLOCKED" }
+  );
 });

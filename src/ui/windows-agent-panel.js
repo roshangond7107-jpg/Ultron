@@ -95,6 +95,29 @@ export function mountWindowsAgentPanel(runtime, host) {
   volumeInput.placeholder = "Volume % (0-100)";
   volumeInput.setAttribute("aria-label", "Windows audio volume percent");
 
+  const browserSelect = document.createElement("select");
+  browserSelect.className = "ui-field";
+  browserSelect.setAttribute("aria-label", "Target browser profile");
+  for (const [val, txt] of [["edge", "Edge (existing profile)"], ["chrome", "Chrome (existing profile)"], ["brave", "Brave (existing profile)"], ["firefox", "Firefox (existing profile)"]]) {
+    const opt = document.createElement("option");
+    opt.value = val;
+    opt.textContent = txt;
+    browserSelect.append(opt);
+  }
+  browserSelect.value = "edge";
+
+  const browserUrlInput = document.createElement("input");
+  browserUrlInput.type = "text";
+  browserUrlInput.className = "windows-path-input";
+  browserUrlInput.placeholder = "https://... (uses existing browser profile)";
+  browserUrlInput.setAttribute("aria-label", "Browser URL to open");
+
+  const localVoiceInput = document.createElement("input");
+  localVoiceInput.type = "text";
+  localVoiceInput.className = "windows-path-input";
+  localVoiceInput.placeholder = "Wake phrase transcript or text for local TTS";
+  localVoiceInput.setAttribute("aria-label", "Local voice transcript or text");
+
   const fileMatchesHost = document.createElement("div");
   fileMatchesHost.className = "study-list";
   fileMatchesHost.setAttribute("aria-label", "Matching approved Windows files");
@@ -482,6 +505,49 @@ export function mountWindowsAgentPanel(runtime, host) {
     }),
     button("MUTE AUDIO", () => submit("audioControl", { action: "mute" })),
     button("UNMUTE AUDIO", () => submit("audioControl", { action: "unmute" })),
+    browserSelect,
+    browserUrlInput,
+    button("PREVIEW BROWSER URL", () => {
+      const url = browserUrlInput.value.trim();
+      if (!url) {
+        status.textContent = "Enter a valid http/https URL above first.";
+        browserUrlInput.focus();
+        return;
+      }
+      submit("openBrowserUrl", { browser: browserSelect.value || "edge", url, dryRun: true });
+    }),
+    button("OPEN IN BROWSER", () => {
+      const url = browserUrlInput.value.trim();
+      if (!url) {
+        status.textContent = "Enter a valid http/https URL above first.";
+        browserUrlInput.focus();
+        return;
+      }
+      submit("openBrowserUrl", { browser: browserSelect.value || "edge", url });
+    }),
+    button("PLAN WORKFLOW", () => {
+      const url = browserUrlInput.value.trim();
+      if (!url) {
+        status.textContent = "Enter a valid http/https URL above first.";
+        browserUrlInput.focus();
+        return;
+      }
+      submit("planBrowserWorkflow", { browser: browserSelect.value || "edge", steps: [{ action: "openUrl", url }] });
+    }),
+    localVoiceInput,
+    button("VOICE STATUS", () => submit("localVoiceStatus", {})),
+    button("MUTE LOCAL MIC", () => submit("localVoiceControl", { command: "muteMic" })),
+    button("UNMUTE LOCAL MIC", () => submit("localVoiceControl", { command: "unmuteMic" })),
+    button("BARGE-IN STOP", () => submit("localVoiceControl", { command: "bargeIn" })),
+    button("TEST WAKE WORD", () => {
+      const transcript = localVoiceInput.value.trim();
+      if (!transcript) {
+        status.textContent = "Enter a wake phrase transcript above first.";
+        localVoiceInput.focus();
+        return;
+      }
+      submit("localVoiceControl", { command: "evaluateWake", transcript });
+    }),
     capabilitiesHost
   );
 
