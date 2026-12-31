@@ -39,7 +39,7 @@ function normalizeThread(raw, maxMessages) {
     : (messages[messages.length - 1]?.at || createdAt);
   const firstUser = messages.find(m => m.role === "user");
   const title = cleanTitle(raw.title, firstUser ? cleanTitle(firstUser.content, DEFAULT_TITLE) : DEFAULT_TITLE);
-  return { id, title, createdAt, updatedAt, messages };
+  return { id, title, pinned: raw.pinned === true, createdAt, updatedAt, messages };
 }
 
 export function createChatThreadStore({
@@ -111,6 +111,7 @@ export function createChatThreadStore({
     return {
       id: thread.id,
       title: thread.title,
+      pinned: thread.pinned === true,
       createdAt: thread.createdAt,
       updatedAt: thread.updatedAt,
       messageCount: thread.messages.length,
@@ -118,25 +119,29 @@ export function createChatThreadStore({
     };
   }
 
+  function sortThreads(threads) {
+    return threads.slice().sort((a, b) => {
+      const pinDiff = Number(b.pinned === true) - Number(a.pinned === true);
+      if (pinDiff !== 0) return pinDiff;
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+  }
+
   return Object.freeze({
     list() {
       const state = readState();
-      return state.threads
-        .slice()
-        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
-        .map(summarize);
+      return sortThreads(state.threads).map(summarize);
     },
     search(query) {
       const q = String(query ?? "").trim().toLowerCase();
       if (!q) return this.list();
       const state = readState();
-      return state.threads
-        .filter(t =>
+      return sortThreads(
+        state.threads.filter(t =>
           t.title.toLowerCase().includes(q) ||
           t.messages.some(m => m.content.toLowerCase().includes(q))
         )
-        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
-        .map(summarize);
+      ).map(summarize);
     },
     getActiveId() {
       return readState().activeId;
@@ -191,6 +196,24 @@ export function createChatThreadStore({
       found.updatedAt = Date.now();
       writeState(state);
       return true;
+    },
+    togglePin(id) {
+      const state = readState();
+      const found = state.threads.find(t => t.id === id);
+      if (!found) return null;
+      found.pinned = !found.pinned;
+      writeState(state);
+      return found.pinned;
+    },
+    exportMarkdown(id) {
+      const state = readState();
+      const found = state.threads.find(t => t.id === id);
+      if (!found) return "";
+      const header = `# ${found.title}\n\n`;
+      const body = found.messages
+        .map(m => `**${m.role === "user" ? "You" : "ULTRON"}:**\n${m.content}`)
+        .join("\n\n---\n\n");
+      return header + (body || "_No messages yet._") + "\n";
     },
     remove(id) {
       const state = readState();

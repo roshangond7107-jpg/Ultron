@@ -4099,3 +4099,55 @@ html[data-ui-theme="jarvis"] .chat-history-item-meta {
 [data-home-option="compact"] {
   display: none !important;
 }
+
+/* Monochrome ChatGPT-style thread row actions (pin, rename, export, delete) */
+.chat-history-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 6px;
+  opacity: 0.45;
+  transition: opacity 160ms ease;
+}
+
+.chat-history-row:hover .chat-history-row-actions,
+.chat-history-row.is-active .chat-history-row-actions,
+.chat-history-row.is-pinned .chat-history-row-actions,
+.chat-history-row:focus-within .chat-history-row-actions {
+  opacity: 1;
+}
+
+.chat-history-item-action,
+.chat-history-item-del {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.chat-history-item-action:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.chat-history-item-action.is-pinned {
+  color: #ffffff;
+}
+
+.chat-history-item-del:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.chat-history-row.is-pinned {
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}

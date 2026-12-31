@@ -150,3 +150,24 @@ test("chat history panel mounts, opens, starts new chats, switches threads, and 
   assert.equal(store.getActiveId(), firstId);
   assert.equal(events[1].type, "select");
 });
+
+test("chat thread store supports pin ordering and Markdown transcript export", () => {
+  const storage = createMemoryStorage();
+  const store = createChatThreadStore({ storage });
+  const older = store.getActiveId();
+  store.appendMessage("user", "Older pinned topic");
+  store.appendMessage("assistant", "Saved answer here.");
+
+  const newer = store.create({ title: "Newer unpinned topic" });
+  store.appendMessage("user", "Fresh message");
+  assert.equal(store.list()[0].id, newer.id);
+
+  assert.equal(store.togglePin(older), true);
+  assert.equal(store.list()[0].id, older, "pinned thread must sort above newer unpinned threads");
+  assert.equal(store.list()[0].pinned, true);
+
+  const md = store.exportMarkdown(older);
+  assert.match(md, /^# Older pinned topic/m);
+  assert.match(md, /\*\*You:\*\*\nOlder pinned topic/);
+  assert.match(md, /\*\*ULTRON:\*\*\nSaved answer here\./);
+});
