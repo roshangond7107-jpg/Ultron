@@ -1,7 +1,7 @@
 # Last known-good main commit
 
-- Commit: `d2a3e82` (PR #302 squash-merge: A-006 per-install API token manager & opt-in constant-time `/api/*` auth; CI 5/5 green, 680/680 local tests pass). Next candidate: `agent/backlog-reconcile-verified` (reconciles 24 verified already-implemented B-tasks in `docs/BACKLOG.md` v1.6 with exact file + test evidence).
-- Previous: `1c3c416` (PR #301 W-039 `planReleaseUpdate` runtime wiring & docs refresh).
+- Commit: `75f26cd` (PR #303 backlog reconciliation + PR #304 `4a550e5` B-079/B-080 routine builder & Morning Study / Exam Week templates; CI 5/5 & 6/6 green). Next candidate: `agent/b064-semantic-eval-and-sync` (B-064 local semantic-search evaluation benchmark/report, A-013 zero-vulnerability prod audit snapshot, BACKLOG v1.7 sync).
+- Previous: `d2a3e82` (PR #302 A-006 per-install API token manager & opt-in constant-time `/api/*` auth).
 - Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`

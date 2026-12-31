@@ -1,6 +1,6 @@
 # ORACLE / ULTRON — Prioritized Backlog
 
-**Backlog version:** 1.6  
+**Backlog version:** 1.7  
 **Source of truth:** [ORACLE Master Roadmap](ORACLE-MASTER-ROADMAP.md), with implementation facts governed by [STATUS](STATUS.md) and [HANDOVER](HANDOVER.md).  
 **Ownership:** ChatGPT in the current project conversation is the primary developer for all lanes, by the owner's instruction on 2026-12-04. A/B labels below remain historical task/dependency labels only; they no longer assign separate owners.  
 **Dependency rule:** Items marked `needs A-xxx` wait for the corresponding backend task to be integrated and verified. Build UI against a clearly labeled mock only when the task list permits it.
@@ -112,7 +112,7 @@ This priority block is the current product direction and takes precedence over o
 - [x] **B-016** Settings import / export.
 - [x] **B-017** Permission center with revoke. *(Verified on `main`: `src/ui/approval-center.js`, `src/security/permissions.js`, `src/security/autonomy-policy.js`; `tests/approval-center.test.mjs`, `tests/autonomy-policy.test.mjs`, `tests/security-core.test.mjs`.)*
 - [x] **B-018** Emergency lock button (**needs A-011**). *(PR #131, stacked on PR #36; runtime API publication is now resilient to optional UI mount failures and a confirmation-gated lock control is wired. Browser verification pending; GitHub Actions run #47242593725 passed.)*
-- [ ] **B-019** Task approval inbox (**needs A-045**).
+- [x] **B-019** Task approval inbox (**needs A-045**). *(Verified on `main`: `src/ui/shell/task-dashboard.js` `AWAITING APPROVAL` KPI + `APPROVE STEP`/`DENY STEP` controls; `tests/task-dashboard.test.mjs`.)*
 - [x] **B-020** Notification preferences.
 
 ### Voice and language
@@ -165,7 +165,7 @@ This priority block is the current product direction and takes precedence over o
 - [x] **B-061** Compare documents by section. *(Verified on `main`: `src/study/document-compare.js`; `tests/document-compare.test.mjs`.)*
 - [x] **B-062** Search approved folders through the File System Access API. *(PR #240)*
 - [x] **B-063** Folder approval UI with revoke. *(PR #240)*
-- [ ] **B-064** Evaluate local semantic-search size and speed; report before adoption.
+- [x] **B-064** Evaluate local semantic-search size and speed; report before adoption. *(Measured in `scripts/benchmark-semantic-search.mjs`, reported in `docs/SEMANTIC-SEARCH-EVAL.md`, verified by `tests/semantic-search-eval.test.mjs`.)*
 - [x] **B-065** Export notes/reports to PDF / DOCX / XLSX without modifying originals.
 
 ### Personal knowledge brain
@@ -186,8 +186,8 @@ This priority block is the current product direction and takes precedence over o
 
 ### App control and automation UX
 - [x] **B-078** Command palette.
-- [ ] **B-079** Multi-step routine builder UI (**needs A-047**).
-- [ ] **B-080** Routine templates for morning study and exam week.
+- [x] **B-079** Multi-step routine builder UI (**needs A-047**). *(Merged in PR #304: `src/agents/routine-builder.js`, `src/ui/routine-builder-panel.js`, mounted in `src/ui/shell/task-dashboard.js`; `tests/routine-builder.test.mjs`.)*
+- [x] **B-080** Routine templates for morning study and exam week. *(Merged in PR #304: `ROUTINE_TEMPLATES` `morning-study` & `exam-week` in `src/agents/routine-builder.js` + template buttons in `src/ui/routine-builder-panel.js`; `tests/routine-builder.test.mjs`.)*
 - [x] **B-081** Routine history and dry-run preview (**needs A-018**). *(PR #134, stacked on B-018 PR #131; routine runs are logged locally and registered-tool effects are previewed through the A-018 dry-run API without execution. CI run #47244461696 passed; browser verification pending.)*
 - [x] **B-082** Preview-only form-fill helper.
 - [x] **B-083** Opt-in screen-understanding flow (UI only).
