@@ -3845,3 +3845,86 @@ html[data-assistant-mode="ultron"] .voice-orb-core {
   border-color: rgba(255, 255, 255, 0.2) !important;
   color: #ffffff !important;
 }
+
+/* Final OLED monochrome micro-polish (scrollbars, selection, heights, press feel) */
+html[data-ui-theme="jarvis"] ::selection {
+  background: #ffffff;
+  color: #000000;
+}
+
+html[data-ui-theme="jarvis"] ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html[data-ui-theme="jarvis"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html[data-ui-theme="jarvis"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+html[data-ui-theme="jarvis"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+html[data-ui-theme="jarvis"] header button,
+html[data-ui-theme="jarvis"] #panelToggle,
+html[data-ui-theme="jarvis"] .panel-toggle,
+html[data-ui-theme="jarvis"] #modeToggle,
+html[data-ui-theme="jarvis"] .chat-history-toggle-btn,
+html[data-ui-theme="jarvis"] .chat-history-new-btn {
+  height: 32px !important;
+  min-height: 32px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+}
+
+html[data-ui-theme="jarvis"] :focus-visible {
+  outline: 1.5px solid rgba(255, 255, 255, 0.72) !important;
+  outline-offset: 2px !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #f input::placeholder,
+html[data-ui-theme="jarvis"] .chat-history-search::placeholder,
+html[data-ui-theme="jarvis"] .ui-field::placeholder {
+  color: rgba(255, 255, 255, 0.38) !important;
+}
+
+html[data-ui-theme="jarvis"] .ui-field {
+  background: #0d0d0d !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f5f5f5 !important;
+}
+
+html[data-ui-theme="jarvis"] .home-hero h2,
+html[data-ui-theme="jarvis"] .home-greeting {
+  color: #ffffff !important;
+  letter-spacing: -0.02em;
+}
+
+html[data-ui-theme="jarvis"] .home-subtitle {
+  color: rgba(255, 255, 255, 0.56) !important;
+}
+
+html[data-ui-theme="jarvis"] .drawer-tab.active,
+html[data-ui-theme="jarvis"] .drawer-tab[aria-selected="true"] {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+html[data-ui-theme="jarvis"] button:active {
+  transform: scale(0.98);
+}
+
+html[data-ui-theme="jarvis"] .msg-inline-code {
+  background: #161616 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #f5f5f5 !important;
+}
