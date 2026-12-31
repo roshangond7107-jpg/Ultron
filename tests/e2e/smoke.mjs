@@ -166,7 +166,7 @@ try {
   assert.equal(await page.locator("#dashboardDrawer").getAttribute("aria-hidden"), "true");
 
   await page.locator("#t").fill("help");
-  await page.locator("#f button").click();
+  await page.locator("#f button.btn").click();
   await page.waitForFunction(() => Array.from(document.querySelectorAll("#log .m.me")).some(node => node.textContent.trim() === "help"));
   await page.waitForFunction(() => Array.from(document.querySelectorAll("#log .m:not(.me)")).length > 0);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -199,7 +199,7 @@ try {
   await page.waitForFunction(() => typeof window.ULTRON?.isOnline === "function", null, { timeout: 10000 });
   assert.equal(await page.evaluate(() => window.ULTRON.isOnline()), false, "fresh profile must start offline");
   await page.locator("#t").fill("go online");
-  await page.locator("#f button").click();
+  await page.locator("#f button.btn").click();
   try {
     await page.waitForFunction(() => Array.from(document.querySelectorAll("#log .m:not(.me)")).some(node => /Online access/.test(node.textContent)), null, { timeout: 10000 });
   } catch (error) {
@@ -220,7 +220,7 @@ try {
   assert.equal(allowedProbe.status, 200, "the explicit online command should temporarily permit cross-origin requests");
   assert.equal(probeRequests, 1);
   await page.locator("#t").fill("go offline");
-  await page.locator("#f button").click();
+  await page.locator("#f button.btn").click();
   await page.waitForFunction(() => !window.ULTRON.isOnline());
   await page.waitForTimeout(100);
   const blockedProbe = await page.evaluate(async url => {
