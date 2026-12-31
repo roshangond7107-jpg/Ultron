@@ -1,4 +1,4 @@
-const C = 'oracle-aaf1a2a44efa';
+const C = 'oracle-216a148dc524';
 const PDFJS_CACHE = 'oracle-pdfjs-4.10.38';
 const OCR_CACHE = 'oracle-tesseract-6.0.1';
 let networkModeUpdates = Promise.resolve();
@@ -57,6 +57,9 @@ self.addEventListener('fetch', e => {
     if (!online) {
       if (url.origin === 'http://127.0.0.1:4317') {
         try { return await fetch(e.request); } catch { return new Response('Local Windows helper is unavailable.', { status: 503 }); }
+      }
+      if (url.origin === location.origin && ['127.0.0.1', 'localhost'].includes(location.hostname) && ['/api/health', '/api/providers', '/api/chat'].includes(url.pathname)) {
+        try { return await fetch(e.request); } catch { return new Response('Local ORACLE AI gateway is unavailable.', { status: 503 }); }
       }
       if (url.origin !== location.origin || e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return new Response('Offline mode: network requests are blocked.', { status: 503 });
       // Same-origin app-shell files are safe to fetch: the privacy gate is for
