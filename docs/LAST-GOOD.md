@@ -1,7 +1,7 @@
 # Last known-good main commit
 
-- Commit: `06d21ea` (PR #321 chat thread pin, rename & Markdown export; PR #320 `adcb80f` Compact/Expand HUD toggle removed; PR #319 `3f0f7fb` ULTRON × Astra spatial gaps & fluid motion). Next candidate: `agent/streaming-reply-and-sync`.
-- Previous: `886a267` (PR #318 monochrome ULTRON micro-polish; PR #317 `18fd48d` pure B&W OLED ULTRON theme & default identity).
+- Commit: `1fbb6d4` (PR #324 Regenerate button, scroll-to-bottom pill & ChatGPT shortcuts; PR #323 `bb09560` true ChatGPT monochrome layout overhaul; PR #322 `d0fc1c8` streaming reply helper). Next candidate: `agent/prompt-history-recall`.
+- Previous: `06d21ea` (PR #321 chat thread pin, rename & Markdown export).
 - Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`
