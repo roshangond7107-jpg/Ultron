@@ -1,10 +1,9 @@
 # Developer handover — ORACLE / ULTRON
 
-**Snapshot date:** 2026-12-19
+**Snapshot date:** 2026-12-31
 **Repository:** `roshangond7107-jpg/Ultron`
 **Branch:** `main`
-**Verified commit:** `35292f79...` ("feat(ui): Jarvis holographic HUD as default skin with classic fallback", PR #280 squash-merge)
-**Baseline app checkpoint:** `244fe68f...` ("Deliver ORACLE 3.0 conversation workspace", PR #216)
+**Verified commit:** `55681f5` (PR #300 loopback-only local Ollama adapter, on top of PR #299 B-009 error guidance + changelog fix, PR #298 W-037 opt-in encrypted backup, PR #297 flagship UI v2, PR #296 UI workspace polish, PR #295 W-003..W-006 & W-018 wiring)
 **App version:** `0.8.0`
 
 This is the short, current handover. The dated sections in [`HANDOFF.md`](HANDOFF.md) are a historical log; when they disagree with this file, this file and the top of [`STATUS.md`](STATUS.md) win.

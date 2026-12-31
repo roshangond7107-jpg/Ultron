@@ -1,3 +1,10 @@
+# RESUME HERE — 2026-12-31 (PR #300 merged; W-039 runtime wiring & docs refresh)
+
+- **Merged on `main` (`55681f5`):** PR #296 (UI polish), PR #297 (flagship UI v2), PR #298 (`W-037` opt-in encrypted backup), PR #299 (`B-009` error guidance + changelog orphan-branch fix), and PR #300 (loopback-only local **Ollama** provider adapter in `server/ai-provider-registry.js`, ready for owner's installed `llama3.2:3b`).
+- **Active branch `agent/w039-runtime-and-docs-refresh`:** Wires `W-039` `planReleaseUpdate` into `agents/windows/src/actions/dispatcher.js`, `adapter.js`, `capability-broker.js` (`system` scope), and `approval-levels.example.json`, adds end-to-end tests in `tests/agent-windows-installer-rollback.test.mjs`, and refreshes `docs/HANDOVER.md` & `DEVELOPMENT-WORKFLOW.md` to match `main`.
+
+---
+
 # RESUME HERE — 2026-12-31 (PR #298 merged; B-009 error guidance & changelog branch-cleanup fix)
 
 - **Merged on `main` (`9de5163`):** PR #296 (UI polish), PR #297 (flagship UI v2), and PR #298 (`W-037` opt-in encrypted backup & verify, 674/674 tests, CI 6/6 green). Windows V1.0 stands at **39/40** tasks merged (`W-001`–`W-039`); only owner physical laptop checklist (`W-040`) remains for V1.0.

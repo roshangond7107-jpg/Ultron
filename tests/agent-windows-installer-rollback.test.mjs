@@ -8,6 +8,8 @@ import {
   verifyReleaseManifest,
   verifyRollbackSnapshot
 } from "../agents/windows/src/installer-rollback.js";
+import { createActionDispatcher } from "../agents/windows/src/actions/dispatcher.js";
+import { createWindowsCommandHandlers } from "../agents/windows/src/adapter.js";
 
 const sha = text => computeFileSha256(text);
 
@@ -78,4 +80,19 @@ test("W-039 rollback snapshot verifies intact backup and flags tampering", async
   const bad = await verifyRollbackSnapshot({ snapshot, readBackupFile: async p => backups.get(p) });
   assert.equal(bad.ok, false);
   assert.deepEqual(bad.mismatches, ["src/app/main.js"]);
+});
+
+test("W-039 planReleaseUpdate is wired through dispatcher, adapter, and capability broker system scope", async () => {
+  const dispatcher = createActionDispatcher({ apps: [], approvedFolders: [] });
+  const handlers = createWindowsCommandHandlers(dispatcher);
+  const res = await handlers["windows.planReleaseUpdate"]({
+    currentManifest: { version: "0.8.0", minNodeMajor: 22, files: [{ path: "src/app/main.js", sha256: sha("v1") }] },
+    targetManifest: { version: "0.9.0", minNodeMajor: 22, files: [{ path: "src/app/main.js", sha256: sha("v2") }, { path: ".env", sha256: sha("secret") }] }
+  });
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.changes.toUpdate, ["src/app/main.js"]);
+  assert.ok(res.protectedSkipped.includes(".env"));
+
+  dispatcher.broker.revokeScope("system");
+  await assert.rejects(() => dispatcher.dispatch("planReleaseUpdate", { manifest: { version: "0.9.0", minNodeMajor: 22, files: [] } }), err => err.code === "BLOCKED");
 });

@@ -28,5 +28,6 @@
   "openBrowserUrl": "ask",
   "planBrowserWorkflow": "ask",
   "localVoiceStatus": "ask",
-  "localVoiceControl": "ask"
+  "localVoiceControl": "ask",
+  "planReleaseUpdate": "ask"
 }

@@ -8,6 +8,7 @@ import { createUiAutomationActions } from "./ui-automation.js";
 import { createSystemControlActions } from "./system-controls.js";
 import { createFileOpsActions } from "./file-ops.js";
 import { createBrowserSessionActions } from "./browser-session.js";
+import { planUpdate, verifyReleaseManifest } from "../installer-rollback.js";
 import {
   LOCAL_STT_PROFILES,
   createLocalSttAdapter,
@@ -304,6 +305,18 @@ export function createActionDispatcher({
     return Object.freeze({ ok: true, command, status: await localVoiceStatus() });
   }
 
+  async function planReleaseUpdate(args = {}) {
+    await ensureNotStopped();
+    if (args.currentManifest && args.targetManifest) {
+      return planUpdate({
+        currentManifest: args.currentManifest,
+        targetManifest: args.targetManifest,
+        userDataPaths: Array.isArray(args.userDataPaths) ? args.userDataPaths : []
+      });
+    }
+    return verifyReleaseManifest(args.manifest ?? args.targetManifest ?? null);
+  }
+
   const handlers = {
     openApp, openFolder, openFile, listFolder, fileInfo,
     takeScreenshot, screenContext, clipboardRead, clipboardWrite, clipboardClear,
@@ -311,7 +324,8 @@ export function createActionDispatcher({
     inspectUi, uiClickControl, sendKeys, mouseAction,
     sendNotification, audioControl, getUserSettings,
     searchFiles, searchPhotos, copyFile, moveFile, renameFile, undoLastFileOp,
-    openBrowserUrl, planBrowserWorkflow, localVoiceStatus, localVoiceControl
+    openBrowserUrl, planBrowserWorkflow, localVoiceStatus, localVoiceControl,
+    planReleaseUpdate
   };
 
   return Object.freeze({
@@ -436,6 +450,13 @@ export function createActionDispatcher({
             approved: args.approved === true,
             dryRun: args.dryRun === true
           });
+        } else if (action === "planReleaseUpdate") {
+          invocation = () => handler({
+            manifest: args.manifest,
+            currentManifest: args.currentManifest,
+            targetManifest: args.targetManifest,
+            userDataPaths: args.userDataPaths
+          });
         } else {
           invocation = () => handler(args.id ?? args.path, { dryRun: args.dryRun === true });
         }
@@ -474,6 +495,7 @@ export function createActionDispatcher({
     planBrowserWorkflow,
     localVoiceStatus,
     localVoiceControl,
+    planReleaseUpdate,
     clipboardMetadata: clipboard.metadata,
     windowControlMetadata: windowControl.metadata,
     uiAutomationMetadata: uiAutomation.metadata,

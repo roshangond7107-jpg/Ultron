@@ -33,7 +33,8 @@ export const WINDOWS_CAPABILITY_CATALOG = Object.freeze({
   openBrowserUrl: Object.freeze({ scope: "browser", riskClass: "medium", reversible: true, readOnly: false }),
   planBrowserWorkflow: Object.freeze({ scope: "browser", riskClass: "low", reversible: true, readOnly: true }),
   localVoiceStatus: Object.freeze({ scope: "voice", riskClass: "low", reversible: true, readOnly: true }),
-  localVoiceControl: Object.freeze({ scope: "voice", riskClass: "medium", reversible: true, readOnly: false })
+  localVoiceControl: Object.freeze({ scope: "voice", riskClass: "medium", reversible: true, readOnly: false }),
+  planReleaseUpdate: Object.freeze({ scope: "system", riskClass: "low", reversible: true, readOnly: true })
 });
 
 const SCOPE_SET = new Set(CAPABILITY_SCOPES);

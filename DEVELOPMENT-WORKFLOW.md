@@ -7,9 +7,8 @@ Make development as automated, fast, accurate and repeatable as practical while 
 ## Current project baseline (verified)
 
 - The active repository is `roshangond7107-jpg/Ultron`.
-- Active development branch: `phase-4-9/mega-build`.
-- Keep `main` unchanged until Phase 10 browser/device validation and review are complete.
-- The current app is a browser-based PWA with a Node.js server and JavaScript ES modules.
+- Default branch: `main` (short task branches named `agent/<task-id>-name`, squash-merged only after all required CI checks pass, then deleted).
+- The current app is a browser-based PWA with a Node.js server, optional loopback Windows helper (`agents/windows/`), and JavaScript ES modules.
 - Current package scripts: `npm test` (Node's built-in test runner) and `npm start`.
 - The current implementation is not a Python/FastAPI or TypeScript application. Do not migrate languages or frameworks merely for novelty.
 - GitHub Actions already runs the Node test suite; retain and extend the existing CI rather than creating duplicate pipelines.
