@@ -421,7 +421,7 @@ export function mountHomeExperience({
       { group: "View", label: "Go to Home", hint: "Home", run: () => setView("home") },
       { group: "View", label: "Open Chat View", hint: "Chat", run: () => setView("chat") },
       { group: "View", label: "Toggle Overview dock", hint: "Panel", run: () => overviewToggle?.click?.() },
-      { group: "View", label: "Toggle Compact HUD", hint: "HUD", run: () => clickControl("compactStageToggle") },
+      { group: "View", label: "Open Systems Drawer", hint: "Panels", run: () => clickControl("panelToggle") },
       { group: "Mode", label: "Switch ORACLE / ULTRON", hint: "Identity", run: () => clickControl("modeToggle") },
       { group: "Mode", label: "Toggle Online / Offline", hint: "Network", run: () => clickControl("quickNetworkToggle") },
       { group: "Workspace", label: "Study Hub", hint: "Open", run: () => clickRail("study") },
@@ -669,8 +669,7 @@ export function mountHomeExperience({
     optionsGrid.append(
       makeOptionBtn(isUltron ? "Mode: ULTRON" : "Mode: ORACLE", "modeToggle", "mode"),
       makeOptionBtn(data.online ? "Go offline" : "Go online", "quickNetworkToggle", "network"),
-      makeOptionBtn("Quick Palette", "paletteTrigger", "palette"),
-      makeOptionBtn(isCompact ? "Expand HUD" : "Compact HUD", "compactStageToggle", "compact")
+      makeOptionBtn("Quick Palette", "paletteTrigger", "palette")
     );
     optionsCard.append(optionsHead, optionsGrid);
 

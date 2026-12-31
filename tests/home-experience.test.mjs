@@ -404,9 +404,9 @@ test("home experience sets mockup placeholder and wires side-by-side quick optio
 
   assert.equal(input.placeholder, "Ask me anything...");
   const optionBtns = dom.frame.children[0].collect().filter(n => n.dataset?.homeOption);
-  assert.equal(optionBtns.length, 4);
+  assert.equal(optionBtns.length, 3);
   for (const btn of optionBtns) btn.click();
-  assert.deepEqual(clicks, ["modeToggle", "quickNetworkToggle", "paletteTrigger", "compactStageToggle"]);
+  assert.deepEqual(clicks, ["modeToggle", "quickNetworkToggle", "paletteTrigger"]);
 
   dom.documentElement.dataset.assistantMode = "ultron";
   home.refresh();

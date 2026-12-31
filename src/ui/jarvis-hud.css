@@ -4093,3 +4093,9 @@ html[data-ui-theme="jarvis"] .chat-history-item-meta {
     animation: none !important;
   }
 }
+
+/* Remove Compact / Expand HUD toggle everywhere while keeping all features intact */
+#compactStageToggle,
+[data-home-option="compact"] {
+  display: none !important;
+}
