@@ -4771,6 +4771,7 @@ html[data-ui-theme="jarvis"] .composer-voice-dock #voiceModeLaunchBtn {
 /* Lock composer (#f) and input (#t) height/width so typing never causes layout jitter */
 html[data-ui-theme="jarvis"] .chat-pane #f,
 html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f {
+  flex: 0 0 54px !important;
   height: 54px !important;
   min-height: 54px !important;
   max-height: 54px !important;
@@ -4778,6 +4779,94 @@ html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f {
   align-items: center !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
+  background: #171717 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Prevent #log or #chatSuggestions from pushing #f up/down when sending a message */
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #log {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-anchor: auto;
+}
+
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #chatSuggestions {
+  flex: 0 0 auto !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  scrollbar-width: none;
+}
+
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #chatSuggestions::-webkit-scrollbar {
+  display: none;
+}
+
+/* Move #status ("Tap the core to speak") cleanly beside the top-left JARVIS orb */
+.header-status-text,
+html[data-ui-theme="jarvis"] header .brand-cluster #status {
+  margin: 0 0 0 10px !important;
+  padding: 2px 10px !important;
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+  color: rgba(255, 255, 255, 0.58) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 999px !important;
+  max-width: 240px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  text-align: left !important;
+}
+
+/* Lock voice quick-controls bar (Conversation mode, Voice commands, Voice options) right under #f */
+html[data-ui-theme="jarvis"] .chat-pane .stage > .stage-quick-row,
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane .stage > .stage-quick-row,
+html[data-ui-theme="jarvis"][data-home-view="home"] .chat-pane .stage > .stage-quick-row {
+  order: 5 !important;
+  flex: 0 0 34px !important;
+  height: 34px !important;
+  max-width: 760px !important;
+  width: 100% !important;
+  margin: 8px auto 0 !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+}
+
+html[data-ui-theme="jarvis"] .stage-quick-row::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-ui-theme="jarvis"] .stage-quick-row .hands-label,
+html[data-ui-theme="jarvis"] .stage-quick-row .hud-mini-btn,
+html[data-ui-theme="jarvis"] .stage-quick-row .btn-stop {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  height: 28px !important;
+  padding: 0 11px !important;
+  font-size: 11px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+/* Keep Home view calm and uncluttered (hide empty #log space until chat starts) */
+html[data-ui-theme="jarvis"][data-home-view="home"] .chat-pane #log:empty {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  html[data-ui-theme="jarvis"] header .brand-cluster #status {
+    display: none !important;
+  }
 }
 
 html[data-ui-theme="jarvis"] .chat-pane #f input[type="text"],

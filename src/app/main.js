@@ -1439,6 +1439,12 @@ window.addEventListener("ultron:ready", () => {
     }
   }
   const headerOrb = mountHeaderStatusOrb();
+  const brandClusterEl = document.querySelector?.("header .brand-cluster");
+  const statusBadgeEl = $("status");
+  if (brandClusterEl && statusBadgeEl && !brandClusterEl.contains(statusBadgeEl)) {
+    statusBadgeEl.classList.add("header-status-text");
+    brandClusterEl.append(statusBadgeEl);
+  }
   let orbPulseTimer = null;
   const pulseHeaderOrb = (tempState, durationMs = 1300) => {
     if (!headerOrb) return;
