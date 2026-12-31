@@ -27,6 +27,7 @@ function makeFakeDoc() {
         attrs: {},
         children: [],
         setAttribute(k, v) { this.attrs[k] = v; },
+        append(...nodes) { this.children.push(...nodes); },
         appendChild(node) { this.children.push(node); return node; },
         addEventListener(type, fn) { listeners.set(type, fn); },
         click() { listeners.get("click")?.(); }

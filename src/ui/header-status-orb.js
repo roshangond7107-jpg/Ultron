@@ -35,37 +35,48 @@ export function mountHeaderStatusOrb({
     null;
   if (!brandCluster) return null;
 
-  const orbBtn = documentRef.createElement("button");
-  orbBtn.id = "ultronHeaderOrb";
-  orbBtn.type = "button";
-  orbBtn.className = "header-status-orb";
-  orbBtn.dataset.state = "idle";
-  orbBtn.title = "ULTRON · idle (click for Live voice)";
-  orbBtn.setAttribute("aria-label", "ULTRON status: idle. Open Live voice mode");
+  const orbEl = documentRef.createElement("div");
+  orbEl.id = "ultronHeaderOrb";
+  orbEl.className = "header-status-orb";
+  orbEl.dataset.state = "idle";
+  orbEl.setAttribute("role", "status");
+  orbEl.setAttribute("aria-live", "polite");
+  orbEl.setAttribute("aria-label", "ULTRON status: idle");
+  orbEl.title = "ULTRON · idle";
+
+  const ringOuter = documentRef.createElement("span");
+  ringOuter.className = "header-status-orb-ring header-status-orb-ring-outer";
+  ringOuter.setAttribute("aria-hidden", "true");
+
+  const ringInner = documentRef.createElement("span");
+  ringInner.className = "header-status-orb-ring header-status-orb-ring-inner";
+  ringInner.setAttribute("aria-hidden", "true");
 
   const coreDot = documentRef.createElement("span");
   coreDot.className = "header-status-orb-core";
   coreDot.setAttribute("aria-hidden", "true");
-  orbBtn.appendChild(coreDot);
+  orbEl.append(ringOuter, ringInner, coreDot);
 
-  orbBtn.addEventListener("click", () => {
-    onClick?.();
-  });
+  if (typeof onClick === "function") {
+    orbEl.addEventListener("click", () => {
+      onClick();
+    });
+  }
 
-  if (typeof brandCluster.prepend === "function") brandCluster.prepend(orbBtn);
+  if (typeof brandCluster.prepend === "function") brandCluster.prepend(orbEl);
   else if (brandCluster.firstChild && typeof brandCluster.insertBefore === "function") {
-    brandCluster.insertBefore(orbBtn, brandCluster.firstChild);
+    brandCluster.insertBefore(orbEl, brandCluster.firstChild);
   } else {
-    brandCluster.appendChild?.(orbBtn);
+    brandCluster.appendChild?.(orbEl);
   }
 
   return {
-    element: orbBtn,
+    element: orbEl,
     setState(next) {
       const state = normalizeOrbState(next);
-      orbBtn.dataset.state = state;
-      orbBtn.title = `ULTRON · ${state} (click for Live voice)`;
-      orbBtn.setAttribute("aria-label", `ULTRON status: ${state}. Open Live voice mode`);
+      orbEl.dataset.state = state;
+      orbEl.title = `ULTRON · ${state}`;
+      orbEl.setAttribute("aria-label", `ULTRON status: ${state}`);
     }
   };
 }
