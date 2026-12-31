@@ -4151,3 +4151,171 @@ html[data-ui-theme="jarvis"] .chat-history-item-meta {
 .chat-history-row.is-pinned {
   border-color: rgba(255, 255, 255, 0.24) !important;
 }
+
+/* =========================================================================
+   TRUE CHATGPT MONOCHROME LAYOUT OVERHAUL (Desktop & Mobile)
+   Clean top bar, zero competing rings, centered reading column, calm pills.
+   ========================================================================= */
+
+/* Hide decorative sci-fi rings completely so Home looks unmistakably ChatGPT-clean */
+html[data-ui-theme="jarvis"] .oracle-core-backdrop,
+html[data-ui-theme="jarvis"] #oracleCoreBackdrop {
+  display: none !important;
+}
+
+/* Minimal ChatGPT-style top header bar */
+html[data-ui-theme="jarvis"] header,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] header {
+  margin-top: 0 !important;
+  border-radius: 0 !important;
+  border-top: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #000000 !important;
+  box-shadow: none !important;
+  padding: 0 20px !important;
+  min-height: 52px !important;
+  height: 52px !important;
+}
+
+html[data-ui-theme="jarvis"] .mode-beacon {
+  display: none !important;
+}
+
+html[data-ui-theme="jarvis"] h1,
+html[data-ui-theme="jarvis"] #identity {
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  color: #ffffff !important;
+}
+
+/* Calm subtle posture bar integrated seamlessly under top bar */
+html[data-ui-theme="jarvis"] #hudStatusBar {
+  background: #000000 !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 6px 20px !important;
+  gap: 8px !important;
+}
+
+html[data-ui-theme="jarvis"] #clock {
+  display: none !important;
+}
+
+/* Centered ChatGPT-style Home stage */
+html[data-ui-theme="jarvis"] .home-hero {
+  max-width: 760px !important;
+  margin-inline: auto !important;
+  padding: 36px 16px 20px !important;
+  gap: 14px !important;
+  text-align: center !important;
+}
+
+html[data-ui-theme="jarvis"] .home-hero .home-eyebrow,
+html[data-ui-theme="jarvis"] .home-hero .home-brand-mark {
+  opacity: 0.55;
+  letter-spacing: 0.16em;
+  font-size: 11px;
+}
+
+html[data-ui-theme="jarvis"] .home-pulse-bar {
+  justify-content: center !important;
+  gap: 8px !important;
+  margin-top: 6px !important;
+}
+
+html[data-ui-theme="jarvis"] .home-pulse-pill {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: rgba(255, 255, 255, 0.62) !important;
+  border-radius: 999px !important;
+  font-size: 11.5px !important;
+}
+
+/* Clean pill quick-action cards instead of heavy dashboard boxes */
+html[data-ui-theme="jarvis"] .home-grid,
+html[data-ui-theme="jarvis"] .bento-grid {
+  max-width: 760px !important;
+  margin-inline: auto !important;
+  gap: 10px !important;
+}
+
+html[data-ui-theme="jarvis"] .home-tile,
+html[data-ui-theme="jarvis"] .bento-tile,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-tile,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .bento-tile {
+  background: #0d0d0d !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 16px !important;
+  padding: 14px 18px !important;
+  box-shadow: none !important;
+}
+
+/* Signature ChatGPT rounded floating composer */
+html[data-ui-theme="jarvis"] .chat-pane #f,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #f {
+  max-width: 760px !important;
+  width: calc(100% - 24px) !important;
+  margin-inline: auto !important;
+  background: #171717 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 28px !important;
+  padding: 8px 10px 8px 20px !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55) !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #f input[type="text"] {
+  background: transparent !important;
+  border: 0 !important;
+  color: #f5f5f5 !important;
+  font-size: 15px !important;
+}
+
+/* Signature ChatGPT centered conversation reading column */
+html[data-ui-theme="jarvis"] .chat-pane #log .msg-row {
+  max-width: 760px !important;
+  width: 100% !important;
+  margin: 18px auto !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #log .msg-row:not(.msg-me) .m {
+  max-width: 100% !important;
+  padding: 2px 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  color: #ececec !important;
+  font-size: 15px !important;
+  line-height: 1.72 !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #log .msg-row.msg-me .m,
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .chat-pane #log .msg-row.msg-me .m {
+  background: #212121 !important;
+  border: 0 !important;
+  border-radius: 22px !important;
+  padding: 12px 18px !important;
+  color: #f5f5f5 !important;
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+}
+
+/* Quiet bottom voice helper bar */
+html[data-ui-theme="jarvis"] .stage-quick-row {
+  max-width: 760px !important;
+  margin: 12px auto 0 !important;
+  gap: 8px !important;
+}
+
+html[data-ui-theme="jarvis"] .stage-quick-row .hud-mini-btn,
+html[data-ui-theme="jarvis"] .stage-quick-row .hands-label {
+  border-radius: 999px !important;
+  font-size: 11.5px !important;
+  color: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  background: #0d0d0d !important;
+}
