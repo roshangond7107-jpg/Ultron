@@ -1,7 +1,7 @@
 # Last known-good main commit
 
-- Commit: `55681f5` (PR #300 squash-merge: loopback-only local Ollama provider adapter; CI 5/5 green). Next candidate: `agent/w039-runtime-and-docs-refresh` (W-039 `planReleaseUpdate` runtime wiring + `HANDOVER.md`/`DEVELOPMENT-WORKFLOW.md` refresh).
-- Previous: `02bac0d` (PR #299 B-009 error guidance & changelog fix; CI 6/6 green).
+- Commit: `1c3c416` (PR #301 squash-merge: W-039 `planReleaseUpdate` runtime wiring & docs refresh; CI 7/7 green). Next candidate: `agent/a006-per-install-api-token` (A-006 per-install API token manager & opt-in constant-time `/api/*` auth).
+- Previous: `55681f5` (PR #300 loopback-only local Ollama adapter; verified live with `llama3.2:3b`).
 - Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`
