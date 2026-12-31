@@ -57,14 +57,7 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "jarvis", "legacy classic preference must heal back to jarvis on reload");
   assert.equal(await page.evaluate(() => localStorage.getItem("oracle-ui-theme")), null, "legacy classic storage key must be cleared");
 
-  await page.locator("#compactStageToggle").click();
-  const compactMetrics = await page.evaluate(() => ({
-    micWidth: document.querySelector("#mic").getBoundingClientRect().width,
-    statusHeight: document.querySelector("#status").getBoundingClientRect().height
-  }));
-  assert.ok(compactMetrics.micWidth <= 50, "Compact HUD should shrink the reactor orb");
-  assert.ok(compactMetrics.statusHeight <= 42, "Compact HUD should keep status pill single-line without crushing it");
-  await page.locator("#compactStageToggle").click();
+  assert.equal(await page.locator("#compactStageToggle").isVisible(), false, "removed Compact/Expand HUD toggle must stay hidden");
 
   assert.equal(await page.evaluate(() => document.querySelector("#dashboardDrawer")?.inert), true, "closed workspace drawer must be inert to prevent background focus");
   assert.ok((await page.locator('meta[name="description"]').getAttribute("content") || "").length > 10, "page should declare meta description");
