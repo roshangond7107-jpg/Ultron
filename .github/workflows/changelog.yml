@@ -38,5 +38,6 @@ jobs:
           git commit -m "docs(changelog): record PR #${{ github.event.pull_request.number }}"
           git push origin "$branch"
           if ! gh pr create --base main --head "$branch" --title "docs(changelog): record PR #${{ github.event.pull_request.number }}" --body "Automated changelog update for merged PR #${{ github.event.pull_request.number }}."; then
-            echo "Note: Enable 'Allow GitHub Actions to create and approve pull requests' to open changelog PRs automatically; branch $branch is pushed."
+            echo "Note: Could not open changelog PR automatically; deleting orphan branch $branch to keep repository clean."
+            git push origin --delete "$branch" || true
           fi

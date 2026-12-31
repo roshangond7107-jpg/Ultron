@@ -1,3 +1,10 @@
+# RESUME HERE — 2026-12-31 (PR #298 merged; B-009 error guidance & changelog branch-cleanup fix)
+
+- **Merged on `main` (`9de5163`):** PR #296 (UI polish), PR #297 (flagship UI v2), and PR #298 (`W-037` opt-in encrypted backup & verify, 674/674 tests, CI 6/6 green). Windows V1.0 stands at **39/40** tasks merged (`W-001`–`W-039`); only owner physical laptop checklist (`W-040`) remains for V1.0.
+- **Active branch `agent/w039-rollback-wiring-and-b021`:** Adds `B-009` actionable error guidance (`src/ui/error-guidance.js`, `tests/error-guidance.test.mjs`) mapped to every `A-027` code, fixes `.github/workflows/changelog.yml` so failed auto-PR attempts delete their orphan `chore/changelog-*` branch immediately, and marks `B-009`/`B-021` verified in `docs/BACKLOG.md`.
+
+---
+
 # RESUME HERE — 2026-12-31 (PR #297 merged; W-037 opt-in encrypted backup on `agent/w037-encrypted-backup`)
 
 - **Merged on `main` (`36813cf`):** PR #296 (UI workspace polish) and PR #297 (flagship v2: Home pulse bar, interactive help chips, rich Memory/Diagnostics/Tasks panels). CI 6/6 green on both.

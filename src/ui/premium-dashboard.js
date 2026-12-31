@@ -8,6 +8,7 @@ import { mountNeuralUniverse } from "./shell/neural-universe.js";
 import { mountTaskDashboard } from "./shell/task-dashboard.js";
 import { mountHomeExperience } from "./shell/home-experience.js";
 import { mountEncryptedBackupPanel } from "./encrypted-backup-panel.js";
+import { renderErrorGuidanceCard } from "./error-guidance.js";
 
 const $ = id => document.getElementById(id);
 document.documentElement.classList.add("dashboard-ready");
@@ -589,7 +590,20 @@ window.addEventListener("oracle:emergency-lock", () => {
 const showMountNotice = event => {
   const banner = $("mountErrorBanner");
   if (!banner) return;
-  banner.textContent = String(event?.detail?.message || "Optional workspace panels could not mount.").slice(0, 240);
+  const code = event?.detail?.code || "UNKNOWN";
+  const card = renderErrorGuidanceCard({ code, message: event?.detail?.message }, {
+    documentRef: document,
+    onAction: info => {
+      if (info.actionCommand) command(info.actionCommand);
+      else if (info.actionTab) {
+        const target = tabs.find(item => item.dataset.tab === info.actionTab);
+        if (target) { selectTab(target); if (!drawer.classList.contains("open") && !isDocked()) setOpen(true); }
+      }
+    },
+    onDismiss: () => { banner.hidden = true; }
+  });
+  if (card) banner.replaceChildren(card);
+  else banner.textContent = String(event?.detail?.message || "Optional workspace panels could not mount.").slice(0, 240);
   banner.hidden = false;
 };
 window.addEventListener("ultron:mount-error", showMountNotice);
