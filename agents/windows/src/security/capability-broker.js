@@ -1,6 +1,6 @@
 import { ActionError } from "../actions/action-error.js";
 
-export const CAPABILITY_SCOPES = Object.freeze(["apps", "filesystem", "windows", "ui", "screen", "clipboard", "system"]);
+export const CAPABILITY_SCOPES = Object.freeze(["apps", "filesystem", "windows", "ui", "screen", "clipboard", "system", "browser", "voice"]);
 export const RISK_CLASSES = Object.freeze(["low", "medium", "sensitive"]);
 
 export const WINDOWS_CAPABILITY_CATALOG = Object.freeze({
@@ -29,7 +29,11 @@ export const WINDOWS_CAPABILITY_CATALOG = Object.freeze({
   clipboardClear: Object.freeze({ scope: "clipboard", riskClass: "sensitive", reversible: false, readOnly: false }),
   sendNotification: Object.freeze({ scope: "system", riskClass: "medium", reversible: false, readOnly: false }),
   audioControl: Object.freeze({ scope: "system", riskClass: "medium", reversible: true, readOnly: false }),
-  getUserSettings: Object.freeze({ scope: "system", riskClass: "low", reversible: true, readOnly: true })
+  getUserSettings: Object.freeze({ scope: "system", riskClass: "low", reversible: true, readOnly: true }),
+  openBrowserUrl: Object.freeze({ scope: "browser", riskClass: "medium", reversible: true, readOnly: false }),
+  planBrowserWorkflow: Object.freeze({ scope: "browser", riskClass: "low", reversible: true, readOnly: true }),
+  localVoiceStatus: Object.freeze({ scope: "voice", riskClass: "low", reversible: true, readOnly: true }),
+  localVoiceControl: Object.freeze({ scope: "voice", riskClass: "medium", reversible: true, readOnly: false })
 });
 
 const SCOPE_SET = new Set(CAPABILITY_SCOPES);

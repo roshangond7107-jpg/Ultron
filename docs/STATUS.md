@@ -1,4 +1,14 @@
-# Current verified baseline — 2026-12-31 (after PR #293; classic theme removed & Compact HUD Menu fixed)
+# Current verified baseline — 2026-12-31 (after PR #294; W-003..W-006 & W-018 end-to-end integration)
+
+This checkpoint supersedes the earlier 2026-12-31 notes below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
+
+- Verified `main`: `7abd81227f64b07ca7e567caac5369381b5c05d0` (PR #294 squash-merge, `feat(ui): remove classic theme, fix Compact HUD menu toggle, and send no-cache headers`; PR head `520a892`), on top of `aee787e` (PR #293), `f35f41d` (PR #292), and `99f2948` (PR #291). PR #294 passed all 6 CI checks.
+- Current branch `agent/w-voice-browser-integration`: Wires `W-003`–`W-006` (offline local voice pipeline) and `W-018` (safe existing-profile browser-session automation) end-to-end through `capability-broker.js` (`browser` + `voice` scopes), `dispatcher.js`, `adapter.js`, `approval-manager.js`, `approval-levels.json`, `windows-agent-client.js`, and the `Live Systems` UI panel (`windows-agent-panel.js`).
+- Open PRs after this merge: 3 own docs PRs (#272, #269, #254) plus 3 Dependabot PRs (#282, #246, #245). Closed-unmerged branches await owner inventory approval. No `LICENSE` file. Rotate the local Windows helper pairing token.
+
+---
+
+# Historical baseline — 2026-12-31 (after PR #293; classic theme removed & Compact HUD Menu fixed)
 
 This checkpoint supersedes the earlier 2026-12-31 notes below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
 

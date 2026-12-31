@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import {
   LOCAL_STT_PROFILES,
   computeFrameRms,
@@ -8,6 +9,9 @@ import {
   createLocalWakeWordDetector,
   createMicPrivacyController
 } from "../agents/windows/src/voice/local-voice-pipeline.js";
+import { createActionDispatcher } from "../agents/windows/src/actions/dispatcher.js";
+import { createWindowsCommandHandlers } from "../agents/windows/src/adapter.js";
+import { createApprovalManager, loadActionLevels } from "../agents/windows/src/security/approval-manager.js";
 
 test("W-003 local wake-word detector matches phrases, strips prefix, enforces cooldown, and disables cleanly", () => {
   let now = 1000;
@@ -164,4 +168,87 @@ test("W-006 local TTS turn controller queues utterances and interrupts cleanly o
   assert.equal(p3.ok, true);
   assert.equal(p3.outcome, "done");
   void p1;
+});
+
+test("W-003..W-006 dispatcher, capability broker, adapter, and approval manager enforce policy for local voice", async () => {
+  let stopped = false;
+  const spoken = [];
+  let interruptCalls = 0;
+  const dispatcher = createActionDispatcher({
+    isEmergencyStopped: async () => stopped,
+    voicePipelineOptions: {
+      mic: { granted: true },
+      tts: {
+        speakFn: async text => { spoken.push(text); },
+        stopFn: () => { interruptCalls++; }
+      }
+    }
+  });
+  const handlers = createWindowsCommandHandlers(dispatcher);
+  assert.equal(typeof handlers["windows.localVoiceStatus"], "function");
+  assert.equal(typeof handlers["windows.localVoiceControl"], "function");
+
+  const levels = await loadActionLevels({
+    path: fileURLToPath(new URL("../agents/windows/approval-levels.example.json", import.meta.url))
+  });
+  assert.equal(levels.localVoiceStatus, "ask");
+  assert.equal(levels.localVoiceControl, "ask");
+
+  const approvalManager = createApprovalManager({
+    levels,
+    cancelWindowMs: 0,
+    dispatch: (action, args) => dispatcher.dispatch(action, args)
+  });
+
+  const statusBefore = await dispatcher.dispatch("localVoiceStatus", {});
+  assert.equal(statusBefore.wake.enabled, true);
+  assert.equal(statusBefore.mic.muted, false);
+
+  await assert.rejects(
+    dispatcher.dispatch("localVoiceControl", { command: "muteMic", approved: false }),
+    { code: "NOT_ALLOWED" }
+  );
+
+  const pendingMute = await approvalManager.submit("localVoiceControl", { command: "muteMic" });
+  assert.equal(pendingMute.approvalRequired, true);
+  assert.match(pendingMute.readBack, /muteMic/);
+  const muted = await approvalManager.approve(pendingMute.id);
+  assert.equal(muted.result.status.mic.muted, true);
+
+  const unmuted = await dispatcher.dispatch("localVoiceControl", { command: "unmuteMic", approved: true });
+  assert.equal(unmuted.status.mic.muted, false);
+
+  const wake = await dispatcher.dispatch("localVoiceControl", {
+    command: "evaluateWake",
+    transcript: "Hey Oracle, my tasks",
+    approved: true
+  });
+  assert.equal(wake.evaluation.detected, true);
+  assert.equal(wake.evaluation.command, "my tasks");
+
+  const speak = await dispatcher.dispatch("localVoiceControl", {
+    command: "speakLocal",
+    text: "Local test reply",
+    approved: true
+  });
+  assert.equal(speak.spoken.outcome, "done");
+  assert.deepEqual(spoken, ["Local test reply"]);
+
+  await dispatcher.dispatch("localVoiceControl", { command: "bargeIn", approved: true });
+  assert.equal(interruptCalls, 1);
+
+  await assert.rejects(
+    dispatcher.dispatch("localVoiceControl", { command: "unknownCmd", approved: true }),
+    { code: "NOT_ALLOWED" }
+  );
+
+  dispatcher.broker.revokeScope("voice");
+  await assert.rejects(dispatcher.dispatch("localVoiceStatus", {}), { code: "BLOCKED" });
+  dispatcher.broker.restoreScope("voice");
+
+  stopped = true;
+  await assert.rejects(
+    dispatcher.dispatch("localVoiceControl", { command: "muteMic", approved: true }),
+    { code: "BLOCKED" }
+  );
 });

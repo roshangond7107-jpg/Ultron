@@ -1,9 +1,9 @@
-# RESUME HERE — 2026-12-31 (PR #293 merged; classic theme removal & Compact Menu fix)
+# RESUME HERE — 2026-12-31 (PR #294 merged; W-003..W-006 & W-018 end-to-end integration)
 
-- **Merged on `main` (`aee787e`):** **PR #291** (`99f2948`), **PR #292** (`f35f41d`), and **PR #293** (`aee787e`, full-bleed single-bar ChatGPT-class workspace). Verified `docs/LAST-GOOD.md` updated to `aee787e2ef11f111901ae368b77f6dd61c4ec991`.
-- **Active branch `agent/ui-remove-classic-fix-compact-menu`:** Completely removes the legacy `classic` theme and `#themeToggle` button (auto-healing stored `classic` values to `jarvis`), keeps the `☰` Menu toggle visible and smoothly expandable inside `Compact HUD` (edge-triggered rail sync + `:not(.is-expanded)` CSS), and adds `cache-control: no-cache` for local static assets in `server/index.js`.
+- **Merged on `main` (`7abd812`):** **PR #291** (`99f2948`), **PR #292** (`f35f41d`), **PR #293** (`aee787e`), and **PR #294** (`7abd812`, classic theme removed + Compact HUD `☰` Menu fix + `Cache-Control: no-cache`). Verified `docs/LAST-GOOD.md` updated to `7abd81227f64b07ca7e567caac5369381b5c05d0`.
+- **Active branch `agent/w-voice-browser-integration`:** Wires `W-003`–`W-006` (local wake word, mic privacy/VAD, offline STT catalog/fallback, TTS barge-in) and `W-018` (safe existing-profile browser URL launcher + workflow planner) end-to-end through the capability broker (`browser` + `voice` scopes), action dispatcher, adapter, approval manager, default `ask` policy, ORACLE client, and Live Systems UI panel.
 - **Untouched (owner decision required per `AGENTS.md`):** `W-037` / `A-009` encryption at rest, `A-006` per-install gateway token, branch-deletion inventory, older open docs PRs (#272, #269, #254) and Dependabot PRs (#282, #246, #245), local Windows helper token rotation, license choice, physical laptop acceptance checklist (`W-040`).
-- **Next action:** Test, verify live in browser (with restarted server), push PR, wait for all 6 CI checks green, squash-merge into `main`, and open the fresh tab.
+- **Next action:** Verify tests + live Systems panel in browser, push PR, wait for all 7 CI checks green, squash-merge into `main`.
 
 ---
 

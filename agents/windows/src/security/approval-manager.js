@@ -10,7 +10,8 @@ const APPROVAL_REQUIRED_ACTIONS = new Set([
   "takeScreenshot", "screenContext", "clipboardRead", "clipboardWrite", "clipboardClear",
   "closeWindow", "uiClickControl", "sendKeys", "mouseAction",
   "sendNotification", "audioControl",
-  "copyFile", "moveFile", "renameFile", "undoLastFileOp"
+  "copyFile", "moveFile", "renameFile", "undoLastFileOp",
+  "openBrowserUrl", "localVoiceControl"
 ]);
 const DEFAULT_LEVELS_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../approval-levels.json");
 
@@ -98,6 +99,10 @@ export function buildReadBack(action, args = {}) {
     case "moveFile": return `Move file ${win32.basename(String(args.sourcePath || "source"))} to ${win32.basename(String(args.destinationPath || "destination"))}`;
     case "renameFile": return `Rename file ${win32.basename(String(args.sourcePath || "file"))} to ${String(args.newName || "new name").slice(0, 64)}`;
     case "undoLastFileOp": return "Undo the last reversible file operation";
+    case "openBrowserUrl": return `Open ${String(args.url || "URL").slice(0, 80)} in your existing ${String(args.browser || "edge").slice(0, 16)} browser profile`;
+    case "planBrowserWorkflow": return `Preview a ${Array.isArray(args.steps) ? args.steps.length : 0}-step ${String(args.browser || "edge").slice(0, 16)} browser workflow`;
+    case "localVoiceStatus": return "Read local offline voice pipeline status";
+    case "localVoiceControl": return `Run local voice control "${String(args.command || "action").slice(0, 32)}"`;
     default: return `Run action ${String(action).slice(0, 64)}`;
   }
 }

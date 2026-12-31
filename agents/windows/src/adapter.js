@@ -27,7 +27,11 @@ export const WINDOWS_COMMAND_NAMES = Object.freeze([
   "windows.copyFile",
   "windows.moveFile",
   "windows.renameFile",
-  "windows.undoLastFileOp"
+  "windows.undoLastFileOp",
+  "windows.openBrowserUrl",
+  "windows.planBrowserWorkflow",
+  "windows.localVoiceStatus",
+  "windows.localVoiceControl"
 ]);
 
 export function createWindowsCommandHandlers(dispatcher) {
@@ -61,6 +65,10 @@ export function createWindowsCommandHandlers(dispatcher) {
     "windows.copyFile": args => dispatcher.dispatch("copyFile", args),
     "windows.moveFile": args => dispatcher.dispatch("moveFile", args),
     "windows.renameFile": args => dispatcher.dispatch("renameFile", args),
-    "windows.undoLastFileOp": args => dispatcher.dispatch("undoLastFileOp", args)
+    "windows.undoLastFileOp": args => dispatcher.dispatch("undoLastFileOp", args),
+    "windows.openBrowserUrl": args => dispatcher.dispatch("openBrowserUrl", args),
+    "windows.planBrowserWorkflow": args => dispatcher.dispatch("planBrowserWorkflow", args),
+    "windows.localVoiceStatus": args => dispatcher.dispatch("localVoiceStatus", args),
+    "windows.localVoiceControl": args => dispatcher.dispatch("localVoiceControl", args)
   });
 }

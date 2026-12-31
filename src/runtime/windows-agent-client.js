@@ -5,7 +5,8 @@ const ACTIONS = new Set([
   "listWindows", "focusWindow", "closeWindow",
   "inspectUi", "uiClickControl", "sendKeys", "mouseAction",
   "sendNotification", "audioControl", "getUserSettings",
-  "searchFiles", "searchPhotos", "copyFile", "moveFile", "renameFile", "undoLastFileOp"
+  "searchFiles", "searchPhotos", "copyFile", "moveFile", "renameFile", "undoLastFileOp",
+  "openBrowserUrl", "planBrowserWorkflow", "localVoiceStatus", "localVoiceControl"
 ]);
 
 function validToken(value) {
