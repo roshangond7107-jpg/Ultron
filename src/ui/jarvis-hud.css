@@ -1944,8 +1944,7 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
 
   html[data-ui-theme="jarvis"] #dashboardToggle,
   html[data-ui-theme="jarvis"] #modeToggle,
-  html[data-ui-theme="jarvis"] #hudStatusBar .hud-mini-btn,
-  html[data-ui-theme="jarvis"] #themeToggle {
+  html[data-ui-theme="jarvis"] #hudStatusBar .hud-mini-btn {
     padding: 5px 11px;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 999px;
@@ -1958,8 +1957,7 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
 
   html[data-ui-theme="jarvis"] #dashboardToggle:hover,
   html[data-ui-theme="jarvis"] #modeToggle:hover,
-  html[data-ui-theme="jarvis"] #hudStatusBar .hud-mini-btn:hover,
-  html[data-ui-theme="jarvis"] #themeToggle:hover {
+  html[data-ui-theme="jarvis"] #hudStatusBar .hud-mini-btn:hover {
     border-color: rgba(103, 232, 255, 0.45);
     background: rgba(103, 232, 255, 0.1);
     color: #ffffff;
@@ -1967,8 +1965,7 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
 
   html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #dashboardToggle,
   html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #modeToggle,
-  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #hudStatusBar .hud-mini-btn,
-  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #themeToggle {
+  html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] #hudStatusBar .hud-mini-btn {
     border-radius: 4px;
     border-color: rgba(255, 59, 92, 0.34);
     background: rgba(255, 59, 92, 0.1);
@@ -2260,9 +2257,26 @@ html[data-ui-theme="jarvis"] .stage-quick-row #voiceOptionsToggle {
     display: none;
   }
 
-  html.hud-compact[data-ui-theme="jarvis"] .oracle-nav-rail {
+  html.hud-compact[data-ui-theme="jarvis"] .oracle-nav-rail:not(.is-expanded) {
     width: 52px;
     padding: 8px 5px;
+  }
+
+  html.hud-compact[data-ui-theme="jarvis"] .oracle-nav-rail.is-expanded {
+    width: 232px;
+    padding: 12px 10px;
+  }
+
+  html[data-ui-theme="jarvis"] .oracle-rail-toggle {
+    border: 1px solid rgba(148, 210, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(232, 244, 255, 0.92);
+  }
+
+  html[data-ui-theme="jarvis"] .oracle-rail-toggle:hover {
+    border-color: var(--j-accent);
+    background: rgba(103, 232, 255, 0.12);
+    color: #ffffff;
   }
 
   html.hud-compact[data-ui-theme="jarvis"] .chat-pane {

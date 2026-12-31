@@ -1,4 +1,14 @@
-# Current verified baseline — 2026-12-31 (after PR #292; full-bleed UI PR ready)
+# Current verified baseline — 2026-12-31 (after PR #293; classic theme removed & Compact HUD Menu fixed)
+
+This checkpoint supersedes the earlier 2026-12-31 notes below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
+
+- Verified `main`: `aee787e2ef11f111901ae368b77f6dd61c4ec991` (PR #293 squash-merge, `feat(ui): full-bleed ChatGPT-class ORACLE workspace with single top bar and unclipped Home`; PR head `d8a7f49`), on top of `f35f41d` (PR #292) and `99f2948` (PR #291). PR #293 passed all 6 CI checks.
+- Current branch `agent/ui-remove-classic-fix-compact-menu`: Removes the legacy `classic` skin and `#themeToggle` completely (auto-clearing any old `oracle-ui-theme=classic` preference), fixes the `Compact HUD` sidebar so the `☰` Menu button remains visible and smoothly opens/closes the `232px` labeled menu inside Compact HUD, and adds `cache-control: no-cache` on static file responses in `server/index.js`.
+- Open PRs after this merge: 3 own docs PRs (#272, #269, #254) plus 3 Dependabot PRs (#282, #246, #245). Closed-unmerged branches await owner inventory approval. No `LICENSE` file. Rotate the local Windows helper pairing token.
+
+---
+
+# Historical baseline — 2026-12-31 (after PR #292; full-bleed UI PR ready)
 
 This checkpoint supersedes the earlier 2026-12-31 and older notes below. For the short developer handover, see [HANDOVER.md](HANDOVER.md).
 

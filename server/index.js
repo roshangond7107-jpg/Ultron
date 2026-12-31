@@ -349,6 +349,7 @@ export function createAppServer({
       if (!stat.isFile()) throw new Error("Not a file");
       res.writeHead(200, {
         "content-type": MIME[path.extname(realTarget)] || "application/octet-stream",
+        "cache-control": "no-cache",
         "x-content-type-options": "nosniff",
         "referrer-policy": "no-referrer",
         "x-frame-options": "DENY"

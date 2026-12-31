@@ -109,6 +109,7 @@ export function mountHomeExperience({
   let destroyed = false;
   let userPinnedHome = false;
   let userToggledRail = false;
+  let lastCompactState = null;
 
   function scrollLogToBottom() {
     if (!logEl) return;
@@ -233,7 +234,9 @@ export function mountHomeExperience({
   };
   bind(resumeBtn, "click", () => setView("chat"));
   bind(backHomeBtn, "click", () => setView("home", { userAction: true }));
-  bind(railToggleBtn, "click", () => { userToggledRail = true; });
+  bind(railToggleBtn, "click", () => {
+    if (!root.classList?.contains?.("hud-compact")) userToggledRail = true;
+  });
   // Capture phase reveals #log before main.js appends and scrolls on submit.
   bind(documentRef.getElementById?.("f"), "submit", () => setView("chat"), true);
   bind(documentRef.getElementById?.("chips"), "click", event => {
@@ -364,7 +367,6 @@ export function mountHomeExperience({
       { group: "View", label: "Toggle Compact HUD", hint: "HUD", run: () => clickControl("compactStageToggle") },
       { group: "Mode", label: "Switch ORACLE / ULTRON", hint: "Identity", run: () => clickControl("modeToggle") },
       { group: "Mode", label: "Toggle Online / Offline", hint: "Network", run: () => clickControl("quickNetworkToggle") },
-      { group: "Mode", label: "Toggle Jarvis / Classic skin", hint: "Theme", run: () => clickControl("themeToggle") },
       { group: "Workspace", label: "Study Hub", hint: "Open", run: () => clickRail("study") },
       { group: "Workspace", label: "Local Memory", hint: "Open", run: () => clickRail("memory") },
       { group: "Workspace", label: "Neural Universe", hint: "Open", run: () => clickRail("universe") },
@@ -479,18 +481,22 @@ export function mountHomeExperience({
   function syncLayoutForHud() {
     if (!navRail) return;
     const isCompact = Boolean(root.classList?.contains?.("hud-compact"));
+    const compactChanged = lastCompactState !== null && isCompact !== lastCompactState;
     if (isCompact) {
-      navRail.classList?.toggle?.("is-expanded", false);
-      railToggleBtn?.setAttribute?.("aria-expanded", "false");
-      root.classList?.toggle?.("show-overview-dock", false);
-      if (overviewToggle) {
-        overviewToggle.setAttribute("aria-expanded", "false");
-        overviewToggle.textContent = "Overview";
+      if (compactChanged || lastCompactState === null) {
+        navRail.classList?.toggle?.("is-expanded", false);
+        railToggleBtn?.setAttribute?.("aria-expanded", "false");
+        root.classList?.toggle?.("show-overview-dock", false);
+        if (overviewToggle) {
+          overviewToggle.setAttribute("aria-expanded", "false");
+          overviewToggle.textContent = "Overview";
+        }
       }
-    } else if (!userToggledRail && Number(windowRef?.innerWidth) >= 1100) {
+    } else if ((compactChanged || lastCompactState === null || !userToggledRail) && !userToggledRail && Number(windowRef?.innerWidth) >= 1100) {
       navRail.classList?.toggle?.("is-expanded", true);
       railToggleBtn?.setAttribute?.("aria-expanded", "true");
     }
+    lastCompactState = isCompact;
   }
 
   function decorateTiles() {
@@ -563,7 +569,7 @@ export function mountHomeExperience({
     optionsGrid.append(
       makeOptionBtn(isUltron ? "Mode: ULTRON" : "Mode: ORACLE", "modeToggle", "mode"),
       makeOptionBtn(data.online ? "Go offline" : "Go online", "quickNetworkToggle", "network"),
-      makeOptionBtn(uiTheme === "classic" ? "Skin: Classic" : "Skin: Jarvis", "themeToggle", "theme"),
+      makeOptionBtn("Quick Palette", "paletteTrigger", "palette"),
       makeOptionBtn(isCompact ? "Expand HUD" : "Compact HUD", "compactStageToggle", "compact")
     );
     optionsCard.append(optionsHead, optionsGrid);
