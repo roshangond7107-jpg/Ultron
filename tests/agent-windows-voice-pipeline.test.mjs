@@ -97,6 +97,35 @@ test("W-004 mic privacy controller gates listening, runs local RMS VAD, stops on
   assert.ok(states.includes("locked"));
 });
 
+test("W-003/W-004 default wake word includes 'wake' and adaptive noise floor suppresses steady background hum", () => {
+  const detector = createLocalWakeWordDetector({ cooldownMs: 500 });
+  const hit = detector.evaluateTranscript("Wake, open study hub");
+  assert.equal(hit.detected, true);
+  assert.equal(hit.phrase, "wake");
+  assert.equal(hit.command, "open study hub");
+
+  const mic = createMicPrivacyController({
+    granted: true,
+    vadThreshold: 0.02,
+    adaptiveNoiseFloor: true,
+    noiseFloorAlpha: 0.5,
+    noiseMultiplier: 2.5
+  });
+  mic.startListening({ wakeTriggered: false });
+  // Low steady fan hum raises the adaptive threshold above static vadThreshold.
+  const hum1 = mic.processAudioFrame([0.018, -0.018]);
+  assert.equal(hum1.speech, false);
+  assert.ok(hum1.noiseFloor > 0);
+  // A modest bump still below noiseFloor * 2.5 does not falsely trigger recording.
+  const bump = mic.processAudioFrame([0.03, -0.03]);
+  assert.equal(bump.speech, false);
+  assert.ok(bump.effectiveThreshold > 0.02);
+  // Clear speech well above the noise floor starts recording cleanly.
+  const voice = mic.processAudioFrame([0.18, -0.18]);
+  assert.equal(voice.speech, true);
+  assert.equal(voice.action, "started-recording");
+});
+
 test("W-005 local STT adapter exposes offline catalog and falls back cleanly to typed input", async () => {
   assert.ok(LOCAL_STT_PROFILES.every(p => p.offline === true));
   assert.ok(LOCAL_STT_PROFILES.some(p => p.id === "whisper.cpp-tiny" && p.languages.includes("hinglish")));
