@@ -1,7 +1,7 @@
 # Last known-good main commit
 
-- Commit: `75f26cd` (PR #303 backlog reconciliation + PR #304 `4a550e5` B-079/B-080 routine builder & Morning Study / Exam Week templates; CI 5/5 & 6/6 green). Next candidate: `agent/b064-semantic-eval-and-sync` (B-064 local semantic-search evaluation benchmark/report, A-013 zero-vulnerability prod audit snapshot, BACKLOG v1.7 sync).
-- Previous: `d2a3e82` (PR #302 A-006 per-install API token manager & opt-in constant-time `/api/*` auth).
+- Commit: `df03118` (PR #310 wake-word aliases, adaptive VAD noise floor & optional Ollama; PR #309 `ee6c5dd` 60s/65s AI timeout & narrow sidebar offset; PR #308 `95bb3ac` ChatGPT/Gemini-style multi-thread chat history; PR #307 `2036752` loopback offline gateway allowance; PR #306 `35d4cce` CLI `.env` auto-loader; PR #305 `ec1daa8` B-064 semantic-search eval & BACKLOG v1.7). Next candidate: `agent/voice-commands-and-docs-sync`.
+- Previous: `75f26cd` (PR #303 backlog reconciliation + PR #304 `4a550e5` B-079/B-080 routine builder & study templates).
 - Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`
