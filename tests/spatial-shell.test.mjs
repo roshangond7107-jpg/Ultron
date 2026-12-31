@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { computeCoreVisualParams, mountLivingIntelligenceCore } from "../src/ui/shell/intelligence-core.js";
-import { createNavigationRail } from "../src/ui/shell/nav-rail.js";
+import { NAV_RAIL_ITEMS, createNavigationRail } from "../src/ui/shell/nav-rail.js";
 import { countLocalStudyRecords, mountRealStatusLayer } from "../src/ui/shell/status-layer.js";
 
 function createFakeDom({ hidden = false, reducedMotion = false, hasCanvasCtx = true } = {}) {
@@ -203,6 +203,7 @@ test("navigation rail expands/collapses, switches active workspace, and toggles 
   const footer = rail.element.children.at(-1);
   footer.children[0].click();
   assert.deepEqual(ecoStates, [true]);
+  assert.equal(NAV_RAIL_ITEMS.some(item => item.glyph === "⚡"), false, "rail glyphs stay monochrome geometric symbols");
 });
 
 test("real status layer shows only actual runtime/study state and never fake system metrics", () => {

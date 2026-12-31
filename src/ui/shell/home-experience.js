@@ -21,6 +21,51 @@ const TILE_SUBTITLES = Object.freeze({
   "help": "All commands"
 });
 
+const FOLLOW_UP_DEFAULT = Object.freeze([
+  ["Plan my day", "plan my day"],
+  ["My tasks", "my tasks"],
+  ["Start quiz", "start quiz"],
+  ["Study notes", "read notes"]
+]);
+
+export function selectFollowUpSuggestions(lastText = "", mode = "oracle") {
+  const sample = String(lastText || "").toLowerCase();
+  const isUltron = String(mode || "").toLowerCase() === "ultron";
+  if (/modes[\s\S]*time[\s\S]*study/i.test(sample) || /\btype "help"\b/i.test(sample)) {
+    return Object.freeze([
+      ["Plan my day", "plan my day"],
+      ["My tasks", "my tasks"],
+      ["Timetable today", "timetable today"],
+      [isUltron ? "Oracle mode" : "Ultron mode", isUltron ? "switch to Oracle mode" : "switch to Ultron mode"]
+    ]);
+  }
+  if (/\b(task|pending reminder|good morning|good afternoon|good evening|directive)\b/.test(sample)) {
+    return Object.freeze([
+      ["My tasks", "my tasks"],
+      ["Timetable today", "timetable today"],
+      ["25m focus timer", "set a timer for 25 minutes"],
+      ["My reminders", "my reminders"]
+    ]);
+  }
+  if (/\b(quiz|question|lesson|flashcard|biology|study)\b/.test(sample)) {
+    return Object.freeze([
+      ["Start quiz", "start quiz"],
+      ["Weak topics", "weak topics"],
+      ["My lessons", "my lessons"],
+      ["Study summary", "study summary"]
+    ]);
+  }
+  if (/\b(note|backup|saved)\b/.test(sample)) {
+    return Object.freeze([
+      ["Read notes", "read notes"],
+      ["My tasks", "my tasks"],
+      ["Back up data", "back up my data"],
+      ["Plan my day", "plan my day"]
+    ]);
+  }
+  return FOLLOW_UP_DEFAULT;
+}
+
 export function buildGreeting(hour, { name = "", mode = "oracle" } = {}) {
   const h = Number.isFinite(Number(hour)) ? Math.floor(Number(hour)) : 12;
   const cleanName = String(name || "").trim().slice(0, 40);
@@ -173,6 +218,9 @@ export function mountHomeExperience({
     else if (view === "chat") userPinnedHome = false;
     if (root?.dataset) root.dataset.homeView = view;
     syncResumeButton();
+    if (typeof windowRef?.CustomEvent === "function" && typeof windowRef?.dispatchEvent === "function") {
+      windowRef.dispatchEvent(new windowRef.CustomEvent("oracle:home-view", { detail: { view } }));
+    }
     if (view === "chat") {
       scrollLogToBottom();
       const later = () => { if (!destroyed && getView() === "chat") scrollLogToBottom(); };
@@ -265,7 +313,7 @@ export function mountHomeExperience({
   let telemetryToggle = null;
   let overviewToggle = null;
   if (statusBar) {
-    paletteTrigger = el(documentRef, "button", "hud-mini-btn home-option-toggle palette-trigger", "⌘K");
+    paletteTrigger = el(documentRef, "button", "hud-mini-btn home-option-toggle palette-trigger", "⌘ K");
     paletteTrigger.id = "paletteTrigger";
     paletteTrigger.type = "button";
     paletteTrigger.setAttribute("aria-label", "Open quick command palette");
@@ -299,25 +347,29 @@ export function mountHomeExperience({
   }
 
   // Contextual follow-up pills above the composer in Chat View.
-  const FOLLOW_UPS = [
-    ["Plan my day", "plan my day"],
-    ["My tasks", "my tasks"],
-    ["Start quiz", "start quiz"],
-    ["Study notes", "read notes"]
-  ];
   const suggestionBar = el(documentRef, "div", "chat-suggestions");
   suggestionBar.id = "chatSuggestions";
   suggestionBar.setAttribute("aria-label", "Suggested follow-ups");
-  for (const [label, cmd] of FOLLOW_UPS) {
-    const chip = el(documentRef, "button", "chat-suggestion-pill", label);
-    chip.type = "button";
-    chip.dataset.suggestionCmd = cmd;
-    chip.addEventListener("click", () => {
-      setView("chat");
-      onRunCommand(cmd);
+  let lastSuggestionKey = "";
+  function renderFollowUps(lastMsgText = "") {
+    const mode = root?.dataset?.assistantMode || "oracle";
+    const list = selectFollowUpSuggestions(lastMsgText, mode);
+    const key = JSON.stringify(list);
+    if (key === lastSuggestionKey && suggestionBar.children?.length) return;
+    lastSuggestionKey = key;
+    const pills = list.map(([label, cmd]) => {
+      const chip = el(documentRef, "button", "chat-suggestion-pill", label);
+      chip.type = "button";
+      chip.dataset.suggestionCmd = cmd;
+      chip.addEventListener("click", () => {
+        setView("chat");
+        onRunCommand(cmd);
+      });
+      return chip;
     });
-    suggestionBar.append(chip);
+    suggestionBar.replaceChildren(...pills);
   }
+  renderFollowUps("");
   chatPane.append(suggestionBar);
 
   // Quick Command Palette (Ctrl/Cmd + K) — Raycast-style local command & workspace launcher.
@@ -527,6 +579,11 @@ export function mountHomeExperience({
     title.textContent = greet.title;
     subtitle.textContent = greet.subtitle;
     decorateTiles();
+    const latestRow = logEl?.children?.length ? logEl.children[logEl.children.length - 1] : null;
+    const latestText = typeof latestRow?.textContent === "string" && latestRow.textContent
+      ? latestRow.textContent
+      : typeof latestRow?.text === "function" ? latestRow.text() : "";
+    renderFollowUps(latestText);
     if (countMessages() > 0 && !userPinnedHome && getView() === "home") {
       setView("chat", { userAction: false });
     } else {

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildGreeting, readHomeData, mountHomeExperience } from "../src/ui/shell/home-experience.js";
+import { buildGreeting, readHomeData, mountHomeExperience, selectFollowUpSuggestions } from "../src/ui/shell/home-experience.js";
 
 function makeStorage(value) {
   return { getItem: key => (key === "oracle" ? value : null) };
@@ -461,5 +461,46 @@ test("Ctrl+K command palette filters actions/stored items and follow-up chips ru
   for (const fn of winListeners.keydown || []) fn({ key: "Escape", preventDefault() {} });
   assert.equal(palette.hidden, true);
 
+  home.destroy();
+});
+
+test("selectFollowUpSuggestions adapts follow-up pills to latest chat context and dispatches oracle:home-view on view switch", () => {
+  assert.equal(selectFollowUpSuggestions("", "oracle")[0][1], "plan my day");
+  assert.equal(selectFollowUpSuggestions("Quiz over. You scored 2 out of 2.", "oracle")[0][1], "start quiz");
+  assert.equal(selectFollowUpSuggestions("You have 2 tasks and 1 pending reminder.", "oracle")[0][1], "my tasks");
+  assert.equal(selectFollowUpSuggestions("Saved note.", "oracle")[0][1], "read notes");
+  assert.equal(selectFollowUpSuggestions("MODES\nTIME\nSTUDY", "ultron")[3][1], "switch to Oracle mode");
+
+  const dom = makeDom();
+  const events = [];
+  dom.windowRef = {
+    CustomEvent: class FakeCustomEvent {
+      constructor(type, init) { this.type = type; this.detail = init?.detail; }
+    },
+    dispatchEvent(evt) { events.push(evt); },
+    addEventListener() {}
+  };
+  const log = new FakeNode("div");
+  const origGet = dom.documentRef.getElementById;
+  dom.documentRef.getElementById = id => (id === "log" ? log : origGet(id));
+  const home = mountHomeExperience({
+    documentRef: dom.documentRef,
+    windowRef: dom.windowRef,
+    frame: dom.frame,
+    chatPane: dom.chatPane,
+    storage: { getItem: () => "{}" }
+  });
+
+  home.setView("chat");
+  home.setView("home");
+  assert.deepEqual(events.map(e => `${e.type}:${e.detail?.view}`), ["oracle:home-view:chat", "oracle:home-view:home"]);
+
+  const row = new FakeNode("div");
+  row.className = "msg-row";
+  row.textContent = "Quiz over. Let's review Biology flashcards.";
+  log.children.push(row);
+  home.refresh();
+  const suggestions = dom.chatPane.children.find(n => n.id === "chatSuggestions");
+  assert.equal(suggestions.children[0].dataset.suggestionCmd, "start quiz");
   home.destroy();
 });
