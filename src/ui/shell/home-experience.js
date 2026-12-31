@@ -12,6 +12,14 @@ const TILE_GLYPHS = Object.freeze({
   "read notes": "✎",
   "help": "i"
 });
+const TILE_SUBTITLES = Object.freeze({
+  "good morning": "Daily briefing",
+  "my tasks": "Check pending",
+  "timetable today": "Today's slots",
+  "start quiz": "Test yourself",
+  "read notes": "Saved notes",
+  "help": "All commands"
+});
 
 export function buildGreeting(hour, { name = "", mode = "oracle" } = {}) {
   const h = Number.isFinite(Number(hour)) ? Math.floor(Number(hour)) : 12;
@@ -97,7 +105,27 @@ export function mountHomeExperience({
 } = {}) {
   if (!documentRef || !frame || !chatPane) return null;
   const root = documentRef.documentElement;
-  if (root?.dataset) root.dataset.homeView = "home";
+  const logEl = documentRef.getElementById?.("log");
+  let destroyed = false;
+  let userPinnedHome = false;
+  let userToggledRail = false;
+
+  function scrollLogToBottom() {
+    if (!logEl) return;
+    if (typeof logEl.scrollHeight === "number") {
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+  }
+
+  function countMessages() {
+    if (!logEl) return 0;
+    if (typeof logEl.querySelectorAll === "function") {
+      return logEl.querySelectorAll(".msg-row").length;
+    }
+    return (logEl.children || []).filter(n => /\bmsg-row\b/.test(String(n?.className || ""))).length;
+  }
+
+  if (root?.dataset) root.dataset.homeView = countMessages() > 0 ? "chat" : "home";
 
   const hero = el(documentRef, "section", "home-hero");
   hero.id = "homeHero";
@@ -132,30 +160,16 @@ export function mountHomeExperience({
   if (quickRow?.append) quickRow.append(backHomeBtn);
   else chatPane.append(backHomeBtn);
 
-  const logEl = documentRef.getElementById?.("log");
-  function scrollLogToBottom() {
-    if (!logEl) return;
-    if (typeof logEl.scrollHeight === "number") {
-      logEl.scrollTop = logEl.scrollHeight;
-    }
-  }
-
-  function countMessages() {
-    if (!logEl) return 0;
-    if (typeof logEl.querySelectorAll === "function") {
-      return logEl.querySelectorAll(".msg-row").length;
-    }
-    return (logEl.children || []).filter(n => /\bmsg-row\b/.test(String(n?.className || ""))).length;
-  }
-
   function syncResumeButton() {
     const count = countMessages();
     resumeBtn.hidden = count === 0;
     resumeBtn.textContent = count > 0 ? `Resume conversation (${count}) →` : "Resume conversation →";
   }
 
-  function setView(next) {
+  function setView(next, { userAction = true } = {}) {
     const view = next === "chat" ? "chat" : "home";
+    if (view === "home" && userAction) userPinnedHome = true;
+    else if (view === "chat") userPinnedHome = false;
     if (root?.dataset) root.dataset.homeView = view;
     syncResumeButton();
     if (view === "chat") {
@@ -191,6 +205,7 @@ export function mountHomeExperience({
   }
 
   const navRail = documentRef.getElementById?.("oracleNavRail");
+  const railToggleBtn = navRail?.querySelector?.(".oracle-rail-toggle") || null;
   let railProfile = null;
   let railNameEl = null;
   let railStatusEl = null;
@@ -217,7 +232,8 @@ export function mountHomeExperience({
     cleanups.push(() => target.removeEventListener?.(type, fn, options));
   };
   bind(resumeBtn, "click", () => setView("chat"));
-  bind(backHomeBtn, "click", () => setView("home"));
+  bind(backHomeBtn, "click", () => setView("home", { userAction: true }));
+  bind(railToggleBtn, "click", () => { userToggledRail = true; });
   // Capture phase reveals #log before main.js appends and scrolls on submit.
   bind(documentRef.getElementById?.("f"), "submit", () => setView("chat"), true);
   bind(documentRef.getElementById?.("chips"), "click", event => {
@@ -228,7 +244,7 @@ export function mountHomeExperience({
     setView("chat");
   });
   bind(documentRef.getElementById?.("mic"), "click", () => setView("chat"));
-  bind(documentRef.querySelector?.('[data-rail-section="home"]'), "click", () => setView("home"));
+  bind(documentRef.querySelector?.('[data-rail-section="home"]'), "click", () => setView("home", { userAction: true }));
 
   const inputEl = documentRef.getElementById?.("t");
   const syncPlaceholder = mode => {
@@ -240,8 +256,6 @@ export function mountHomeExperience({
     inputEl.placeholder = text;
   };
   syncPlaceholder(root.dataset?.assistantMode || "oracle");
-
-  let destroyed = false;
 
   const statusBar = documentRef.getElementById?.("hudStatusBar");
   let paletteTrigger = null;
@@ -462,19 +476,37 @@ export function mountHomeExperience({
 
   let lastSignature = "";
 
+  function syncLayoutForHud() {
+    if (!navRail) return;
+    const isCompact = Boolean(root.classList?.contains?.("hud-compact"));
+    if (isCompact) {
+      navRail.classList?.toggle?.("is-expanded", false);
+      railToggleBtn?.setAttribute?.("aria-expanded", "false");
+      root.classList?.toggle?.("show-overview-dock", false);
+      if (overviewToggle) {
+        overviewToggle.setAttribute("aria-expanded", "false");
+        overviewToggle.textContent = "Overview";
+      }
+    } else if (!userToggledRail && Number(windowRef?.innerWidth) >= 1100) {
+      navRail.classList?.toggle?.("is-expanded", true);
+      railToggleBtn?.setAttribute?.("aria-expanded", "true");
+    }
+  }
+
   function decorateTiles() {
     const chips = documentRef.getElementById?.("chips");
     if (!chips) return;
     for (const btn of chips.children || []) {
-      if (btn.dataset?.glyph) continue;
       const label = String(btn.textContent || "").trim().toLowerCase();
       const key = Object.keys(TILE_GLYPHS).find(k => label === k || (k === "timetable today" && label === "timetable"));
-      if (btn.dataset) btn.dataset.glyph = key ? TILE_GLYPHS[key] : "•";
+      if (btn.dataset && !btn.dataset.glyph) btn.dataset.glyph = key ? TILE_GLYPHS[key] : "•";
+      if (btn.dataset && !btn.dataset.sub) btn.dataset.sub = key ? TILE_SUBTITLES[key] : "";
     }
   }
 
   function refresh() {
     if (destroyed) return;
+    syncLayoutForHud();
     const data = readHomeData(storage, runtimeProvider());
     const mode = root.dataset?.assistantMode || "oracle";
     const isUltron = String(mode).toLowerCase() === "ultron";
@@ -489,7 +521,11 @@ export function mountHomeExperience({
     title.textContent = greet.title;
     subtitle.textContent = greet.subtitle;
     decorateTiles();
-    syncResumeButton();
+    if (countMessages() > 0 && !userPinnedHome && getView() === "home") {
+      setView("chat", { userAction: false });
+    } else {
+      syncResumeButton();
+    }
     if (railNameEl && railStatusEl) {
       railNameEl.textContent = data.name || "Local Workspace";
       railStatusEl.textContent = data.helperConnected
@@ -582,7 +618,13 @@ export function mountHomeExperience({
   if (log && typeof windowRef?.MutationObserver === "function") {
     const logObserver = new windowRef.MutationObserver(() => {
       scheduleRefresh();
-      if (!destroyed && getView() === "chat") scrollLogToBottom();
+      if (!destroyed) {
+        if (countMessages() > 0 && !userPinnedHome && getView() === "home") {
+          setView("chat", { userAction: false });
+        } else if (getView() === "chat") {
+          scrollLogToBottom();
+        }
+      }
     });
     logObserver.observe(log, { childList: true });
     observers.push(logObserver);
@@ -592,11 +634,12 @@ export function mountHomeExperience({
     modeObserver.observe(root, { attributes: true, attributeFilter: ["data-assistant-mode", "data-ui-theme", "class"] });
     observers.push(modeObserver);
   }
-  for (const type of ["oracle:task-update", "oracle:network-mode", "oracle:windows-agent-update", "oracle:theme-change", "storage", "ultron:ready"]) {
+  for (const type of ["oracle:task-update", "oracle:network-mode", "oracle:windows-agent-update", "oracle:theme-change", "storage", "ultron:ready", "resize"]) {
     bind(windowRef, type, scheduleRefresh);
   }
 
   refresh();
+  if (getView() === "chat") scrollLogToBottom();
   // Re-sync after sibling dashboard initialization sets the default placeholder.
   Promise.resolve().then(() => { if (!destroyed) refresh(); });
 
