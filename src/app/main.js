@@ -20,6 +20,8 @@ import { createChatThreadStore } from "../memory/chat-threads.js";
 import { mountChatHistoryPanel } from "../ui/chat-history-panel.js";
 import { mountVoiceModeOverlay } from "../ui/voice-mode-overlay.js";
 import { createPromptHistory } from "../ui/prompt-history.js";
+import { splitFencedCodeBlocks, createCodeBlockElement } from "../ui/code-blocks.js";
+import { mountShortcutsModal } from "../ui/shortcuts-modal.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -197,75 +199,90 @@ function add(text, mine, url){
         form.requestSubmit();
       }
     };
-    const lines = rawText.split("\n");
-    lines.forEach((line, lineIdx) => {
-      if (lineIdx > 0) container.appendChild(document.createElement("br"));
-      const trimmed = line.trim();
-      if (!trimmed) return;
-      let host = container;
-      const isSectionHead = !mine && /^[A-Z][A-Z0-9 &/-]{2,28}$/.test(trimmed);
-      if (isSectionHead) {
-        const badge = document.createElement("span");
-        badge.className = "msg-section-head";
-        container.appendChild(badge);
-        host = badge;
-      } else if (isHelpCatalog && !/^say just:/i.test(trimmed)) {
-        const rowWrap = document.createElement("span");
-        rowWrap.className = "msg-cmd-row";
-        const parts = line.split(" / ");
-        parts.forEach((part, idx) => {
-          if (idx > 0) {
-            const sep = document.createElement("span");
-            sep.className = "msg-cmd-sep";
-            sep.textContent = " / ";
-            rowWrap.appendChild(sep);
-          }
-          const chip = document.createElement("span");
-          chip.className = "msg-cmd-chip";
-          chip.setAttribute("role", "button");
-          chip.tabIndex = 0;
-          chip.title = "Click to run or edit in command bar";
-          chip.textContent = part;
-          chip.addEventListener("click", () => triggerChipCommand(part));
-          chip.addEventListener("keydown", e => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              triggerChipCommand(part);
+    const segments = splitFencedCodeBlocks(rawText);
+    const hasCodeBlocks = segments.some(seg => seg.type === "code");
+    const renderLines = (target, chunkText) => {
+      const lines = chunkText.split("\n");
+      lines.forEach((line, lineIdx) => {
+        if (lineIdx > 0) target.appendChild(document.createElement("br"));
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        let host = target;
+        const isSectionHead = !mine && /^[A-Z][A-Z0-9 &/-]{2,28}$/.test(trimmed);
+        if (isSectionHead) {
+          const badge = document.createElement("span");
+          badge.className = "msg-section-head";
+          target.appendChild(badge);
+          host = badge;
+        } else if (isHelpCatalog && !/^say just:/i.test(trimmed)) {
+          const rowWrap = document.createElement("span");
+          rowWrap.className = "msg-cmd-row";
+          const parts = line.split(" / ");
+          parts.forEach((part, idx) => {
+            if (idx > 0) {
+              const sep = document.createElement("span");
+              sep.className = "msg-cmd-sep";
+              sep.textContent = " / ";
+              rowWrap.appendChild(sep);
             }
+            const chip = document.createElement("span");
+            chip.className = "msg-cmd-chip";
+            chip.setAttribute("role", "button");
+            chip.tabIndex = 0;
+            chip.title = "Click to run or edit in command bar";
+            chip.textContent = part;
+            chip.addEventListener("click", () => triggerChipCommand(part));
+            chip.addEventListener("keydown", e => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                triggerChipCommand(part);
+              }
+            });
+            rowWrap.appendChild(chip);
           });
-          rowWrap.appendChild(chip);
-        });
-        container.appendChild(rowWrap);
-        return;
-      } else if (!mine && /^(?:[-•]|\d+\.)\s+/.test(trimmed)) {
-        const item = document.createElement("span");
-        item.className = "msg-list-line";
-        container.appendChild(item);
-        host = item;
-      }
-      const pattern = /\*\*([^*]+)\*\*|`([^`]+)`/g;
-      let last = 0;
-      let match;
-      while ((match = pattern.exec(line)) !== null) {
-        if (match.index > last) {
-          host.appendChild(document.createTextNode(line.slice(last, match.index)));
+          target.appendChild(rowWrap);
+          return;
+        } else if (!mine && /^(?:[-•]|\d+\.)\s+/.test(trimmed)) {
+          const item = document.createElement("span");
+          item.className = "msg-list-line";
+          target.appendChild(item);
+          host = item;
         }
-        if (match[1] !== undefined) {
-          const strong = document.createElement("strong");
-          strong.textContent = match[1];
-          host.appendChild(strong);
-        } else {
-          const code = document.createElement("code");
-          code.className = "msg-inline-code";
-          code.textContent = match[2];
-          host.appendChild(code);
+        const pattern = /\*\*([^*]+)\*\*|`([^`]+)`/g;
+        let last = 0;
+        let match;
+        while ((match = pattern.exec(line)) !== null) {
+          if (match.index > last) {
+            host.appendChild(document.createTextNode(line.slice(last, match.index)));
+          }
+          if (match[1] !== undefined) {
+            const strong = document.createElement("strong");
+            strong.textContent = match[1];
+            host.appendChild(strong);
+          } else {
+            const code = document.createElement("code");
+            code.className = "msg-inline-code";
+            code.textContent = match[2];
+            host.appendChild(code);
+          }
+          last = pattern.lastIndex;
         }
-        last = pattern.lastIndex;
+        if (last < line.length) {
+          host.appendChild(document.createTextNode(line.slice(last)));
+        }
+      });
+    };
+    if (!hasCodeBlocks) {
+      renderLines(container, rawText);
+      return;
+    }
+    for (const seg of segments) {
+      if (seg.type === "code") {
+        container.appendChild(createCodeBlockElement({ lang: seg.lang, code: seg.code }));
+      } else if (seg.value.trim()) {
+        renderLines(container, seg.value.replace(/^\n+|\n+$/g, ""));
       }
-      if (last < line.length) {
-        host.appendChild(document.createTextNode(line.slice(last)));
-      }
-    });
+    }
   }
 
   const d = document.createElement('div');
@@ -1456,8 +1473,10 @@ window.addEventListener("ultron:ready", () => {
     });
   }
 
+  const shortcutsModal = mountShortcutsModal();
+
   // ChatGPT-style global keyboard shortcuts:
-  // Ctrl+Shift+O -> New chat, Esc -> close Chats / Live voice, / -> focus composer
+  // Ctrl+Shift+O -> New chat, Esc -> close Chats / Live voice / Shortcuts, / -> focus composer, ? -> Shortcuts
   document.addEventListener("keydown", event => {
     const tag = String(event.target?.tagName || "").toUpperCase();
     const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable;
@@ -1468,8 +1487,14 @@ window.addEventListener("ultron:ready", () => {
       return;
     }
     if (event.key === "Escape") {
+      if (shortcutsModal?.isOpen?.()) shortcutsModal.setOpen(false);
       chatPanel?.setOpen?.(false);
       if (voiceModeUI?.isOpen?.()) voiceModeUI.setOpen(false);
+      return;
+    }
+    if (event.key === "?" && !isTyping && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      shortcutsModal?.toggle?.();
       return;
     }
     if (event.key === "/" && !isTyping && !event.ctrlKey && !event.metaKey && !event.altKey) {

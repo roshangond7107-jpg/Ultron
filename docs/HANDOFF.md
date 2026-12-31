@@ -1,3 +1,10 @@
+# RESUME HERE — 2027-01-01 (PR #325 merged; code block copy & shortcuts modal)
+
+- **Merged on `main` (`28aee5b`):** PR #325 (Up/Down arrow prompt history recall inside `#t` composer preserving drafts).
+- **Active branch `agent/code-copy-and-shortcuts`:** Adds safe fenced code block rendering with language header and one-click `Copy code` button (`src/ui/code-blocks.js`, `tests/code-blocks.test.mjs`), plus `?` Keyboard Shortcuts cheat-sheet modal (`src/ui/shortcuts-modal.js`, `tests/shortcuts-modal.test.mjs`), styled in pure OLED B&W in `src/ui/jarvis-hud.css`, precached in `sw.js`, and syncs `docs/LAST-GOOD.md` & `docs/HANDOFF.md`.
+
+---
+
 # RESUME HERE — 2027-01-01 (PR #322–#324 merged; prompt history recall & docs sync)
 
 - **Merged on `main` (`1fbb6d4`):** PR #322 (lightweight streaming reply helper), PR #323 (true ChatGPT monochrome layout overhaul: flat `52px` top bar, zero sci-fi rings, centered `760px` column, `#171717` composer, `#212121` user bubbles), and PR #324 (Regenerate `↻` button, floating `↓` scroll-to-bottom pill, `Ctrl+Shift+O`/`Esc`/`/` shortcuts).
