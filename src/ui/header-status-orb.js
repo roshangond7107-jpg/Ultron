@@ -1,0 +1,71 @@
+/**
+ * Subtle top-left functional status orb for ULTRON × ChatGPT Astra.
+ * Lightweight CSS sphere (zero canvas CPU overhead) reflecting live assistant
+ * voice state and toggling Live Voice Mode on click.
+ */
+
+const VALID_STATES = new Set(["idle", "listening", "speaking", "restarting", "thinking", "locked"]);
+
+export function normalizeOrbState(raw) {
+  const value = String(raw || "").trim().toLowerCase();
+  return VALID_STATES.has(value) ? value : "idle";
+}
+
+export function mountHeaderStatusOrb({
+  documentRef = globalThis.document,
+  onClick = null
+} = {}) {
+  if (!documentRef?.createElement) return null;
+  const existing = documentRef.getElementById?.("ultronHeaderOrb");
+  if (existing) {
+    return {
+      element: existing,
+      setState(next) {
+        const state = normalizeOrbState(next);
+        existing.dataset.state = state;
+        existing.title = `ULTRON · ${state} (click for Live voice)`;
+        existing.setAttribute("aria-label", `ULTRON status: ${state}. Open Live voice mode`);
+      }
+    };
+  }
+
+  const brandCluster =
+    documentRef.querySelector?.("header .brand-cluster") ||
+    documentRef.querySelector?.("header") ||
+    null;
+  if (!brandCluster) return null;
+
+  const orbBtn = documentRef.createElement("button");
+  orbBtn.id = "ultronHeaderOrb";
+  orbBtn.type = "button";
+  orbBtn.className = "header-status-orb";
+  orbBtn.dataset.state = "idle";
+  orbBtn.title = "ULTRON · idle (click for Live voice)";
+  orbBtn.setAttribute("aria-label", "ULTRON status: idle. Open Live voice mode");
+
+  const coreDot = documentRef.createElement("span");
+  coreDot.className = "header-status-orb-core";
+  coreDot.setAttribute("aria-hidden", "true");
+  orbBtn.appendChild(coreDot);
+
+  orbBtn.addEventListener("click", () => {
+    onClick?.();
+  });
+
+  if (typeof brandCluster.prepend === "function") brandCluster.prepend(orbBtn);
+  else if (brandCluster.firstChild && typeof brandCluster.insertBefore === "function") {
+    brandCluster.insertBefore(orbBtn, brandCluster.firstChild);
+  } else {
+    brandCluster.appendChild?.(orbBtn);
+  }
+
+  return {
+    element: orbBtn,
+    setState(next) {
+      const state = normalizeOrbState(next);
+      orbBtn.dataset.state = state;
+      orbBtn.title = `ULTRON · ${state} (click for Live voice)`;
+      orbBtn.setAttribute("aria-label", `ULTRON status: ${state}. Open Live voice mode`);
+    }
+  };
+}

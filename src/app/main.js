@@ -22,6 +22,7 @@ import { mountVoiceModeOverlay } from "../ui/voice-mode-overlay.js";
 import { createPromptHistory } from "../ui/prompt-history.js";
 import { splitFencedCodeBlocks, createCodeBlockElement } from "../ui/code-blocks.js";
 import { mountShortcutsModal } from "../ui/shortcuts-modal.js";
+import { mountHeaderStatusOrb } from "../ui/header-status-orb.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -1437,13 +1438,20 @@ window.addEventListener("ultron:ready", () => {
       oldStageActions.classList.add("is-docked-empty");
     }
   }
-  if (voiceModeUI && typeof MutationObserver === "function") {
+  const headerOrb = mountHeaderStatusOrb({
+    onClick: () => {
+      if (voiceModeUI) voiceModeUI.setOpen(!voiceModeUI.isOpen());
+      else $("mic")?.click?.();
+    }
+  });
+  if (typeof MutationObserver === "function" && (voiceModeUI || headerOrb)) {
     const micEl = $("mic");
     const statusEl = $("status");
     const syncVoiceOverlay = () => {
       const state = micEl?.dataset?.state || "idle";
       const mapped = state === "listening" || state === "speaking" || state === "restarting" ? state : "idle";
-      voiceModeUI.setState(mapped, statusEl?.textContent || "");
+      voiceModeUI?.setState?.(mapped, statusEl?.textContent || "");
+      headerOrb?.setState?.(state);
     };
     if (micEl) new MutationObserver(syncVoiceOverlay).observe(micEl, { attributes: true, attributeFilter: ["data-state"] });
     if (statusEl) new MutationObserver(syncVoiceOverlay).observe(statusEl, { childList: true, characterData: true, subtree: true });
