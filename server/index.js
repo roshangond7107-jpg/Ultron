@@ -11,6 +11,7 @@ import { createAuditLog } from "./audit-log.js";
 import { createTaskEventHub, isValidTaskEventId, isValidTaskProgressEvent } from "./task-events.js";
 import { createServerProviderRegistry } from "./ai-provider-registry.js";
 import { createSlidingWindowRateLimiter } from "./rate-limit.js";
+import { extractRequestToken, verifyApiToken } from "./api-token.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_AUDIT_LOG_PATH = path.join(ROOT, ".oracle-local", "audit.jsonl");
@@ -140,8 +141,14 @@ export function createAppServer({
   taskEventHub = createTaskEventHub(),
   getClientAddress = request => request.socket.remoteAddress,
   now = () => Date.now(),
-  rateLimits = {}
+  rateLimits = {},
+  apiToken = null
 } = {}) {
+  const configuredApiToken = typeof apiToken === "string" && apiToken.trim()
+    ? apiToken.trim()
+    : typeof env?.ORACLE_API_TOKEN === "string" && env.ORACLE_API_TOKEN.trim()
+      ? env.ORACLE_API_TOKEN.trim()
+      : "";
   const auditLog = suppliedAuditLog || createAuditLog({ path: auditLogPath });
   const providerRegistry = createServerProviderRegistry({ env, fetchImpl });
   if (typeof auditLog.append !== "function") throw new TypeError("Audit log writer is required.");
@@ -180,7 +187,16 @@ export function createAppServer({
     try { url = new URL(req.url || "/", "http://localhost"); }
     catch { return send(res, 400, { error: "Invalid request path." }); }
     if (url.pathname === "/api/health" && req.method === "GET") {
-      return send(res, 200, { ok: true, aiConfigured: providerRegistry.hasAny() });
+      const payload = configuredApiToken
+        ? { ok: true, aiConfigured: providerRegistry.hasAny(), tokenRequired: true }
+        : { ok: true, aiConfigured: providerRegistry.hasAny() };
+      return send(res, 200, payload);
+    }
+    if (configuredApiToken && url.pathname.startsWith("/api/")) {
+      const provided = extractRequestToken(req.headers);
+      if (!verifyApiToken(provided, configuredApiToken)) {
+        return send(res, 401, { error: "Valid API token is required." });
+      }
     }
     const taskEventsMatch = url.pathname.match(/^\/api\/tasks\/(task-[a-z0-9-]{1,48})\/events$/i);
     if (taskEventsMatch) {

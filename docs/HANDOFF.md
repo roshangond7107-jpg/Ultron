@@ -1,3 +1,12 @@
+# RESUME HERE — 2026-12-31 (PR #301 merged; 109 stale remote branches pruned; A-006 API token PR)
+
+- **Merged on `main` (`1c3c416`):** PR #296–#301 (UI polish, flagship UI v2, W-037 opt-in encrypted backup, B-009 error guidance + changelog fix, loopback-only local Ollama adapter, W-039 `planReleaseUpdate` wiring + docs refresh).
+- **Live Laptop Verification:** Confirmed live local Ollama (`v0.40.26`, `llama3.2:3b`) inference through `server/ai-provider-registry.js` on `http://127.0.0.1:11434/v1/chat/completions` with zero cloud calls.
+- **Branch Cleanup (Owner Approved):** Deleted 109 verified MERGED + orphan `chore/changelog-*` remote branches in 6 batches of ≤20; all 6 open PR heads and `main` preserved.
+- **Active branch `agent/a006-per-install-api-token`:** Adds `A-006` (`server/api-token.js`, `tests/server-api-token.test.mjs`) with per-install cryptographic token persistence, rotation, and opt-in constant-time `ORACLE_API_TOKEN` enforcement on `/api/*` routes.
+
+---
+
 # RESUME HERE — 2026-12-31 (PR #300 merged; W-039 runtime wiring & docs refresh)
 
 - **Merged on `main` (`55681f5`):** PR #296 (UI polish), PR #297 (flagship UI v2), PR #298 (`W-037` opt-in encrypted backup), PR #299 (`B-009` error guidance + changelog orphan-branch fix), and PR #300 (loopback-only local **Ollama** provider adapter in `server/ai-provider-registry.js`, ready for owner's installed `llama3.2:3b`).
