@@ -1,7 +1,7 @@
 # Last known-good main commit
 
-- Commit: `1fbb6d4` (PR #324 Regenerate button, scroll-to-bottom pill & ChatGPT shortcuts; PR #323 `bb09560` true ChatGPT monochrome layout overhaul; PR #322 `d0fc1c8` streaming reply helper). Next candidate: `agent/prompt-history-recall`.
-- Previous: `06d21ea` (PR #321 chat thread pin, rename & Markdown export).
+- Commit: `28aee5b` (PR #325 Up/Down arrow prompt history recall; PR #324 `1fbb6d4` Regenerate button, scroll-to-bottom pill & ChatGPT shortcuts; PR #323 `bb09560` true ChatGPT monochrome layout overhaul; PR #322 `d0fc1c8` streaming reply helper). Next candidate: `agent/code-copy-and-shortcuts`.
+- Previous: `1fbb6d4` (PR #324 Regenerate button, scroll-to-bottom pill & ChatGPT shortcuts).
 - Earlier: `117e4c3fe4833697da946624ff4b408a7cbb930d` (PR #295 squash-merge into `main`)
 - Date: 2026-12-31
 - Branch: `main`
