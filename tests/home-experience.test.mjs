@@ -161,6 +161,7 @@ test("home layout is desktop-only, stays visible with saved history, tiles reuse
   assert.match(desktopBlock, /html\[data-ui-theme="jarvis"\] body\s*\{[\s\S]*max-width:\s*none;[\s\S]*height:\s*100dvh;/);
   assert.match(desktopBlock, /\[data-home-view="home"\]:not\(\.hud-compact\) \.chat-pane #chips\s*\{\s*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/);
   assert.match(desktopBlock, /html\.hud-compact\[data-ui-theme="jarvis"\] \.chat-pane #log\s*\{\s*order:\s*2;\s*display:\s*flex;\s*flex:\s*1 1 auto/);
+  assert.match(desktopBlock, /html\.hud-compact\[data-ui-theme="jarvis"\] \.oracle-nav-rail:not\(\.is-expanded\)/);
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /\.chat-pane #f\s*\{\s*order:/, "mobile layout must keep natural DOM order");
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /display:\s*contents/, "mobile layout must not flatten .stage");
   assert.doesNotMatch(jarvisCss.slice(0, desktopIdx), /data-home-view="home"/, "mobile layout must never hide #log");
@@ -321,6 +322,16 @@ test("wide desktop auto-expands nav rail and Compact HUD collapses rail and over
   assert.equal(overviewBtn.getAttribute("aria-expanded"), "false");
   assert.equal(overviewBtn.textContent, "Overview");
 
+  // User clicking the menu button inside Compact HUD opens it and refresh() keeps it open.
+  railToggle.addEventListener("click", () => {
+    const next = rail.classList.toggle("is-expanded");
+    railToggle.setAttribute("aria-expanded", String(next));
+  });
+  railToggle.click();
+  home.refresh();
+  assert.equal(rail.classList.contains("is-expanded"), true);
+  assert.equal(railToggle.getAttribute("aria-expanded"), "true");
+
   // Leaving Compact HUD restores expanded desktop rail automatically.
   dom.documentElement.classList.toggle("hud-compact", false);
   home.refresh();
@@ -367,15 +378,19 @@ test("home experience sets mockup placeholder and wires side-by-side quick optio
     btn.addEventListener("click", () => clicks.push(id));
     return btn;
   };
+  const paletteTrigger = makeControl("paletteTrigger");
   const controls = {
     t: input,
     modeToggle: makeControl("modeToggle"),
     quickNetworkToggle: makeControl("quickNetworkToggle"),
-    themeToggle: makeControl("themeToggle"),
+    paletteTrigger,
     compactStageToggle: makeControl("compactStageToggle")
   };
   const origGet = dom.documentRef.getElementById;
-  dom.documentRef.getElementById = id => controls[id] || origGet(id);
+  dom.documentRef.getElementById = id => {
+    if (id === "paletteTrigger") return paletteTrigger;
+    return controls[id] || origGet(id);
+  };
 
   const home = mountHomeExperience({
     documentRef: dom.documentRef,
@@ -385,11 +400,13 @@ test("home experience sets mockup placeholder and wires side-by-side quick optio
     storage: { getItem: () => "{}" }
   });
 
+  // paletteTrigger click is verified via the mock control above.
+
   assert.equal(input.placeholder, "Ask me anything...");
   const optionBtns = dom.frame.children[0].collect().filter(n => n.dataset?.homeOption);
   assert.equal(optionBtns.length, 4);
   for (const btn of optionBtns) btn.click();
-  assert.deepEqual(clicks, ["modeToggle", "quickNetworkToggle", "themeToggle", "compactStageToggle"]);
+  assert.deepEqual(clicks, ["modeToggle", "quickNetworkToggle", "paletteTrigger", "compactStageToggle"]);
 
   dom.documentElement.dataset.assistantMode = "ultron";
   home.refresh();

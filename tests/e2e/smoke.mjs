@@ -60,15 +60,12 @@ try {
   assert.notEqual(ultronStyle.identityColor, oracleStyle.identityColor, "ULTRON identity color must differ from ORACLE");
   assert.notEqual(ultronStyle.msgBtnRadius, oracleStyle.msgBtnRadius, "ULTRON button geometry must differ from ORACLE");
 
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "jarvis", "Jarvis HUD must be the default skin");
-  assert.match(await page.locator("#themeToggle").textContent(), /JARVIS/);
-  await page.locator("#themeToggle").click();
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "classic", "theme button must switch to the classic skin");
-  assert.match(await page.locator("#themeToggle").textContent(), /CLASSIC/);
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "jarvis", "unified Jarvis workspace must always be active");
+  assert.equal(await page.locator("#themeToggle").count(), 0, "removed classic theme toggle must not appear in the UI");
+  await page.evaluate(() => localStorage.setItem("oracle-ui-theme", "classic"));
   await page.reload({ waitUntil: "networkidle" });
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "classic", "chosen skin must survive a reload");
-  await page.locator("#themeToggle").click();
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "jarvis", "theme button must restore the Jarvis HUD");
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.uiTheme), "jarvis", "legacy classic preference must heal back to jarvis on reload");
+  assert.equal(await page.evaluate(() => localStorage.getItem("oracle-ui-theme")), null, "legacy classic storage key must be cleared");
 
   await page.locator("#compactStageToggle").click();
   const compactMetrics = await page.evaluate(() => ({

@@ -1,9 +1,9 @@
-# RESUME HERE — 2026-12-31 (PR #291 & #292 merged; full-bleed UI PR ready)
+# RESUME HERE — 2026-12-31 (PR #293 merged; classic theme removal & Compact Menu fix)
 
-- **Merged on `main` (`f35f41d`):** **PR #291** (`99f2948`, flagship Home/Chat UI + `src/ai/local-assistant-reply.js`) and **PR #292** (`f35f41d`, `W-003`–`W-006` local voice pipeline, `W-018` browser session, `W-039` rollback planner, `W-040` checklist). Verified `docs/LAST-GOOD.md` updated to `f35f41db0decc0d4d06d2215942b349be0efe061`.
-- **Active branch `agent/ui-fullscreen-chatgpt`:** Full-bleed ChatGPT-class desktop workspace redesign (single unified `50px` top bar, flush `232px` labeled sidebar, borderless open canvas, unboxed editorial assistant replies, quiet bottom voice bar with custom sliding `#hands` toggle switch, unclipped 3×2 Bento Home View, purposeful `Compact HUD` / `Expand HUD` focus toggle, ChatGPT-first history hydration, safe inline code rendering, and full smart greeting routing for `hi`/`hello`/`hey`). Local verification: `npm.cmd test` **661/661**, `pwa:check` **17/17**, live Chromium verification at `1280x800` & `360x640` with 0 console/network errors.
+- **Merged on `main` (`aee787e`):** **PR #291** (`99f2948`), **PR #292** (`f35f41d`), and **PR #293** (`aee787e`, full-bleed single-bar ChatGPT-class workspace). Verified `docs/LAST-GOOD.md` updated to `aee787e2ef11f111901ae368b77f6dd61c4ec991`.
+- **Active branch `agent/ui-remove-classic-fix-compact-menu`:** Completely removes the legacy `classic` theme and `#themeToggle` button (auto-healing stored `classic` values to `jarvis`), keeps the `☰` Menu toggle visible and smoothly expandable inside `Compact HUD` (edge-triggered rail sync + `:not(.is-expanded)` CSS), and adds `cache-control: no-cache` for local static assets in `server/index.js`.
 - **Untouched (owner decision required per `AGENTS.md`):** `W-037` / `A-009` encryption at rest, `A-006` per-install gateway token, branch-deletion inventory, older open docs PRs (#272, #269, #254) and Dependabot PRs (#282, #246, #245), local Windows helper token rotation, license choice, physical laptop acceptance checklist (`W-040`).
-- **Next action:** Push `agent/ui-fullscreen-chatgpt`, open PR, wait for all 6 CI checks (`chromium-smoke`, `secret-scan`, `test`, `test-runtime (22/24)`, `windows-startup`) to pass green, squash-merge into `main`, verify on `main`, and open the fresh live tab.
+- **Next action:** Test, verify live in browser (with restarted server), push PR, wait for all 6 CI checks green, squash-merge into `main`, and open the fresh tab.
 
 ---
 

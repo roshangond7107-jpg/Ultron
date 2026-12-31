@@ -1,35 +1,43 @@
-// Local-only interface theme control. ORACLE/ULTRON identity and every feature
-// stay intact; this only switches the holographic HUD skin against the classic one.
+// ORACLE unified interface theme controller.
+// The legacy classic skin has been removed; this module keeps the unified
+// modern workspace active and automatically clears any old 'classic' setting.
 export const THEME_STORAGE_KEY = "oracle-ui-theme";
 export const DEFAULT_THEME = "jarvis";
-export const THEME_LABELS = {
-  jarvis: "THEME · JARVIS HUD",
-  classic: "THEME · CLASSIC"
-};
+export const THEME_LABELS = Object.freeze({
+  jarvis: "ORACLE"
+});
 
-export function normalizeTheme(value) {
-  return value === "classic" ? "classic" : DEFAULT_THEME;
+export function normalizeTheme() {
+  return DEFAULT_THEME;
 }
 
 function defaultStorage() {
   try { return globalThis.localStorage || null; } catch { return null; }
 }
 
+function clearLegacyClassic(storage) {
+  try {
+    if (storage?.getItem?.(THEME_STORAGE_KEY) === "classic") {
+      if (typeof storage.removeItem === "function") storage.removeItem(THEME_STORAGE_KEY);
+      else storage.setItem?.(THEME_STORAGE_KEY, DEFAULT_THEME);
+    }
+  } catch { /* private mode or blocked storage */ }
+}
+
 export function readStoredTheme(storage) {
-  try { return normalizeTheme(storage?.getItem?.(THEME_STORAGE_KEY)); }
-  catch { return DEFAULT_THEME; }
+  clearLegacyClassic(storage);
+  return DEFAULT_THEME;
 }
 
 export function createThemeController({
   documentRef = globalThis.document,
   storage = defaultStorage(),
-  button = null,
   eventTarget = null
 } = {}) {
   if (!documentRef?.documentElement) throw new TypeError("Theme controller needs a document element.");
   const target = eventTarget || documentRef.defaultView || globalThis;
   const listeners = new Set();
-  let theme = readStoredTheme(storage);
+  let theme = DEFAULT_THEME;
 
   function notify() {
     const detail = { theme };
@@ -39,51 +47,32 @@ export function createThemeController({
     for (const listener of [...listeners]) listener(detail);
   }
 
-  function apply(next, persist = true) {
-    theme = normalizeTheme(next);
-    documentRef.documentElement.dataset.uiTheme = theme;
-    if (button) {
-      button.textContent = THEME_LABELS[theme];
-      button.setAttribute("aria-label", `Switch interface theme (current: ${theme})`);
-      button.setAttribute("aria-pressed", String(theme === DEFAULT_THEME));
-      if (button.dataset) button.dataset.theme = theme;
-    }
-    if (persist) {
-      try { storage?.setItem?.(THEME_STORAGE_KEY, theme); } catch { /* private mode: session-only theme */ }
-    }
+  function apply() {
+    theme = DEFAULT_THEME;
+    documentRef.documentElement.dataset.uiTheme = DEFAULT_THEME;
+    clearLegacyClassic(storage);
     notify();
     return theme;
   }
 
-  apply(theme, false);
+  apply();
 
   return {
     getTheme: () => theme,
-    setTheme: next => apply(next),
-    toggle: () => apply(theme === DEFAULT_THEME ? "classic" : DEFAULT_THEME),
+    setTheme: () => apply(),
+    toggle: () => apply(),
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    button
+    button: null
   };
 }
 
 export function mountThemeControl(options = {}) {
   const documentRef = options.documentRef || globalThis.document;
   if (!documentRef?.documentElement) return null;
-  const header = options.mount || documentRef.querySelector?.("header") || null;
-  let button = options.button || null;
-  if (!button && header && typeof documentRef.createElement === "function") {
-    button = documentRef.createElement("button");
-    button.type = "button";
-    button.id = "themeToggle";
-    button.className = "hud-mini-btn theme-toggle";
-    header.appendChild(button);
-  }
-  const controller = createThemeController({ ...options, documentRef, button });
-  button?.addEventListener?.("click", () => controller.toggle());
-  return controller;
+  return createThemeController({ ...options, documentRef });
 }
 
 if (typeof document !== "undefined" && typeof document.querySelector === "function") {

@@ -40,8 +40,9 @@ input[type=text]{flex:1;min-width:0;padding:11px;font-size:16px;background:var(-
 :focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 </style>
 <script>
-try { document.documentElement.dataset.uiTheme = localStorage.getItem('oracle-ui-theme') === 'classic' ? 'classic' : 'jarvis'; }
-catch { document.documentElement.dataset.uiTheme = 'jarvis'; }
+document.documentElement.dataset.uiTheme = 'jarvis';
+try { if (localStorage.getItem('oracle-ui-theme') === 'classic') localStorage.removeItem('oracle-ui-theme'); }
+catch {}
 </script>
 <link rel="stylesheet" href="src/ui/futuristic.css">
 <link rel="stylesheet" href="src/ui/premium-dashboard.css">
