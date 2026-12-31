@@ -102,7 +102,7 @@ test("dispatcher wires local whisper status and approval-gated transcribeFile co
   const safeRoot = "C:\\Safe";
   const safeAudio = "C:\\Safe\\sample.wav";
   const fakeWhisperFs = {
-    existsSync: p => p === "C:\\Safe\\whisper-cli.exe" || p === "C:\\Safe\\ggml-tiny.bin",
+    existsSync: p => p.endsWith("whisper-cli.exe") || p.endsWith("ggml-tiny.bin"),
     lstatSync: p => {
       if (p === safeAudio || p.endsWith("sample.wav")) {
         return { isFile: () => true, isSymbolicLink: () => false, size: 128 };
