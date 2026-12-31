@@ -112,3 +112,28 @@ test("rejects insecure provider endpoints and unknown provider selection", async
   const legacy = createServerProviderRegistry({ env: {} });
   assert.deepEqual(await legacy.complete({ ...baseInput, provider: "not-configured" }), { ok: false, code: "provider-not-configured" });
 });
+
+test("supports loopback-only local Ollama without API keys and rejects remote Ollama hosts", async () => {
+  let call = null;
+  const local = createServerProviderRegistry({
+    env: { AI_OLLAMA_MODEL: "llama3.2:3b" },
+    fetchImpl: async (url, options) => {
+      call = { url, options, body: JSON.parse(options.body) };
+      return new Response(JSON.stringify({ choices: [{ message: { content: "local ollama ok" } }] }), { status: 200 });
+    }
+  });
+  assert.equal(local.hasAny(), true);
+  assert.deepEqual(local.configured().map(p => [p.id, p.model]), [["ollama", "llama3.2:3b"]]);
+  const res = await local.complete({ ...baseInput, provider: "ollama" });
+  assert.equal(res.ok, true);
+  assert.equal(res.text, "local ollama ok");
+  assert.equal(call.url, "http://127.0.0.1:11434/v1/chat/completions");
+  assert.equal(call.options.headers.authorization, undefined);
+
+  const remote = createServerProviderRegistry({
+    env: { AI_OLLAMA_MODEL: "llama3.2:3b", AI_OLLAMA_BASE_URL: "http://192.168.1.50:11434/v1/" },
+    fetchImpl: async () => { throw new Error("remote ollama must never be called"); }
+  });
+  assert.equal(remote.hasAny(), false);
+  assert.deepEqual(await remote.complete({ ...baseInput, provider: "ollama" }), { ok: false, code: "provider-not-configured" });
+});
