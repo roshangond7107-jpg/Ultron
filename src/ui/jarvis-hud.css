@@ -4939,7 +4939,7 @@ html.low-power-ui body::before {
   }
 }
 
-/* Ultra-minimal right-corner ghost voice controls (takes minimal space, zero bulky card) */
+/* Ultra-minimal right-corner ghost voice controls (tucked beneath drawers/modals) */
 @media (min-width: 900px) {
   html[data-ui-theme="jarvis"] .chat-pane .stage > .stage-quick-row,
   html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane .stage > .stage-quick-row,
@@ -4948,9 +4948,9 @@ html.low-power-ui body::before {
     right: 14px !important;
     top: 64px !important;
     transform: none !important;
-    z-index: 35 !important;
+    z-index: 12 !important;
     width: auto !important;
-    max-width: 148px !important;
+    max-width: 156px !important;
     height: auto !important;
     flex: none !important;
     margin: 0 !important;
@@ -4959,14 +4959,25 @@ html.low-power-ui body::before {
     flex-direction: column !important;
     align-items: flex-end !important;
     justify-content: flex-start !important;
-    gap: 4px !important;
+    gap: 5px !important;
     background: transparent !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    opacity: 0.72 !important;
-    transition: opacity 160ms ease !important;
+    opacity: 0.78 !important;
+    transition: opacity 160ms ease, visibility 160ms ease !important;
     overflow: visible !important;
+  }
+
+  /* Hide and disable pointer events whenever Overview/Panels drawer, Chats, or Voice overlay is open */
+  html[data-ui-theme="jarvis"] body:has(.drawer.open) .chat-pane .stage > .stage-quick-row,
+  html[data-ui-theme="jarvis"] body:has(.drawer-backdrop.open) .chat-pane .stage > .stage-quick-row,
+  html[data-ui-theme="jarvis"] body:has(.chat-history-sidebar.is-open) .chat-pane .stage > .stage-quick-row,
+  html[data-ui-theme="jarvis"] body:has(#oracleVoiceModeOverlay:not([hidden])) .chat-pane .stage > .stage-quick-row,
+  html[data-ui-theme="jarvis"] body:has(#ultronShortcutsModal:not([hidden])) .chat-pane .stage > .stage-quick-row {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
   }
 
   html[data-ui-theme="jarvis"] .chat-pane .stage > .stage-quick-row:hover {
@@ -4977,22 +4988,26 @@ html.low-power-ui body::before {
   html[data-ui-theme="jarvis"] .stage-quick-row .hud-mini-btn,
   html[data-ui-theme="jarvis"] .stage-quick-row .btn-stop {
     width: auto !important;
-    max-width: 148px !important;
+    max-width: 156px !important;
     height: auto !important;
-    min-height: 24px !important;
-    padding: 3px 8px !important;
-    border-radius: 8px !important;
+    min-height: 26px !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     text-align: right !important;
     justify-content: flex-end !important;
-    background: rgba(18, 18, 18, 0.78) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    color: rgba(255, 255, 255, 0.78) !important;
-    font-size: 10.5px !important;
+    background: rgba(14, 14, 18, 0.86) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: rgba(255, 255, 255, 0.88) !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
     line-height: 1.25 !important;
     box-sizing: border-box !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease !important;
   }
 
   html[data-ui-theme="jarvis"] .stage-quick-row .hands-label input[type="checkbox"] {

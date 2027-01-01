@@ -24,6 +24,7 @@ import { splitFencedCodeBlocks, createCodeBlockElement } from "../ui/code-blocks
 import { mountShortcutsModal } from "../ui/shortcuts-modal.js";
 import { mountHeaderStatusOrb } from "../ui/header-status-orb.js";
 import { initOracleV2System } from "../ui/shell/v2-system.js";
+import { streamTextIntoElement } from "../ui/streaming-reply.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -289,7 +290,28 @@ function add(text, mine, url){
 
   const d = document.createElement('div');
   d.className = 'm' + (mine ? ' me' : '');
-  renderSafeMessageText(d, text);
+  const rawStr = String(text ?? "");
+  const canStreamPlainReply =
+    !mine &&
+    !url &&
+    rawStr.length >= 180 &&
+    !rawStr.includes("```") &&
+    !rawStr.includes("**") &&
+    !rawStr.includes("`") &&
+    !(/^MODES\n/m.test(rawStr) && /\nSTUDY\n/m.test(rawStr));
+  if (canStreamPlainReply) {
+    streamTextIntoElement(d, rawStr, {
+      wordsPerTick: 4,
+      intervalMs: 22,
+      minLengthToStream: 180,
+      onProgress: () => {
+        const log = $('log');
+        if (log) log.scrollTop = log.scrollHeight;
+      }
+    });
+  } else {
+    renderSafeMessageText(d, text);
+  }
   if (url){ try { const target = new URL(url, location.href); if (['https:','http:','tel:','sms:','mailto:'].includes(target.protocol) && (!['https:','http:'].includes(target.protocol) || window.ULTRON?.isOnline?.())){ const a = document.createElement('a'); a.href=target.href; a.target='_blank'; a.rel='noopener'; a.textContent='Tap to open'; a.addEventListener('click', event => { if (!window.ULTRON?.isOnline?.() && ['https:','http:'].includes(target.protocol)){ event.preventDefault(); say("Network access is off. Say ‘go online’ to allow it temporarily, or keep working offline."); } }); d.appendChild(a); } } catch {} }
   row.append(meta, d);
   $('log').appendChild(row);
