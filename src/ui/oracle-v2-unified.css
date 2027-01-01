@@ -225,10 +225,96 @@ html.low-power-ui .header-status-orb-img {
   display: none !important;
 }
 
-body:has(.drawer.open) .voice-mini-bar,
+body:has(#dashboardDrawer.open) .voice-mini-bar,
+body:has(#dashboardDrawer[aria-hidden="false"]) .voice-mini-bar,
+body:has(#drawerBackdrop.open) .voice-mini-bar,
+html.show-overview-dock .voice-mini-bar,
 body:has(#oracleVoiceModeOverlay:not([hidden])) .voice-mini-bar,
 body:has(#ultronShortcutsModal:not([hidden])) .voice-mini-bar {
   display: none !important;
+  pointer-events: none !important;
+}
+
+/* Uniform, refined right-side voice controls menu — strictly hidden & non-clickable when Overview/Panels/Overlays are open */
+@media (min-width: 900px) {
+  html[data-ui-theme="jarvis"] .chat-pane .stage > .stage-quick-row,
+  html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane .stage > .stage-quick-row,
+  html[data-ui-theme="jarvis"][data-home-view="home"] .chat-pane .stage > .stage-quick-row {
+    position: fixed !important;
+    right: 16px !important;
+    top: 66px !important;
+    z-index: 12 !important;
+    width: 168px !important;
+    max-width: 168px !important;
+    padding: 6px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+    background: rgba(12, 12, 16, 0.78) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important;
+    opacity: 0.88 !important;
+    transition: opacity 160ms ease, visibility 160ms ease !important;
+  }
+
+  html[data-ui-theme="jarvis"] .chat-pane .stage > .stage-quick-row:hover {
+    opacity: 1 !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+  }
+
+  html[data-ui-theme="jarvis"] .stage-quick-row .hands-label,
+  html[data-ui-theme="jarvis"] .stage-quick-row .hud-mini-btn,
+  html[data-ui-theme="jarvis"] .stage-quick-row .btn-stop {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 30px !important;
+    height: auto !important;
+    padding: 6px 10px !important;
+    margin: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: rgba(245, 245, 247, 0.84) !important;
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    line-height: 1.3 !important;
+    text-align: left !important;
+    justify-content: flex-start !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html[data-ui-theme="jarvis"] .stage-quick-row .hands-label:hover,
+  html[data-ui-theme="jarvis"] .stage-quick-row .hud-mini-btn:hover,
+  html[data-ui-theme="jarvis"] .stage-quick-row .btn-stop:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+  }
+
+  html[data-ui-theme="jarvis"] .stage-quick-row .btn-stop[hidden] {
+    display: none !important;
+  }
+}
+
+/* Guarantee voice options are completely hidden and non-clickable whenever any drawer/overview/modal is open */
+html.show-overview-dock .chat-pane .stage > .stage-quick-row,
+html[data-ui-theme="jarvis"] body:has(#dashboardDrawer.open) .chat-pane .stage > .stage-quick-row,
+html[data-ui-theme="jarvis"] body:has(#dashboardDrawer[aria-hidden="false"]) .chat-pane .stage > .stage-quick-row,
+html[data-ui-theme="jarvis"] body:has(#drawerBackdrop.open) .chat-pane .stage > .stage-quick-row,
+html[data-ui-theme="jarvis"] body:has(.chat-history-sidebar.is-open) .chat-pane .stage > .stage-quick-row,
+html[data-ui-theme="jarvis"] body:has(#oracleVoiceModeOverlay:not([hidden])) .chat-pane .stage > .stage-quick-row,
+html[data-ui-theme="jarvis"] body:has(#ultronShortcutsModal:not([hidden])) .chat-pane .stage > .stage-quick-row {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 .voice-mini-header {
