@@ -16,6 +16,7 @@ export function mountVoiceModeOverlay({
   documentRef = globalThis.document,
   onToggleMic = null,
   onStopSpeaking = null,
+  onTranscribeWhisper = null,
   onClose = null
 } = {}) {
   if (!documentRef?.body) return null;
@@ -107,7 +108,17 @@ export function mountVoiceModeOverlay({
     "aria-label": "End live voice mode"
   });
 
-  const controls = el("div", { className: "voice-mode-controls" }, [micCtrl, stopCtrl, endCtrl]);
+  const whisperCtrl = typeof onTranscribeWhisper === "function"
+    ? el("button", {
+      id: "voiceModeWhisperBtn",
+      type: "button",
+      className: "voice-mode-pill-btn voice-mode-whisper-btn",
+      textContent: "Whisper",
+      title: "Transcribe an approved local audio file offline with whisper.cpp",
+      "aria-label": "Transcribe audio file with local Whisper"
+    })
+    : null;
+  const controls = el("div", { className: "voice-mode-controls" }, [micCtrl, whisperCtrl, stopCtrl, endCtrl]);
   overlay.append(header, el("div", { className: "voice-mode-stage" }, [orbButton, stateLabel, caption]), controls);
 
   function setState(nextState, nextCaption) {
@@ -165,6 +176,26 @@ export function mountVoiceModeOverlay({
     else triggerMic();
   });
   micCtrl.addEventListener("click", triggerMic);
+  if (whisperCtrl) {
+    whisperCtrl.addEventListener("click", async () => {
+      whisperCtrl.disabled = true;
+      setState("processing", "Running local whisper.cpp…");
+      try {
+        const result = await onTranscribeWhisper();
+        if (result?.ok && result?.text) {
+          setState("idle", `Heard: ${result.text}`);
+        } else if (result?.cancelled) {
+          setState("idle", "Whisper cancelled.");
+        } else {
+          setState("idle", result?.message || "Local Whisper helper is offline (start START-TRAY.bat).");
+        }
+      } catch {
+        setState("idle", "Local Whisper transcription failed.");
+      } finally {
+        whisperCtrl.disabled = false;
+      }
+    });
+  }
   stopCtrl.addEventListener("click", triggerStop);
   closeBtn.addEventListener("click", () => setOpen(false));
   endCtrl.addEventListener("click", () => {

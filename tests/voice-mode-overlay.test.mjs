@@ -92,3 +92,38 @@ test("voice mode overlay opens from launch button, transitions states, interrupt
   assert.equal(stops, 2);
   assert.equal(closes, 1);
 });
+
+test("voice mode overlay Whisper button calls onTranscribeWhisper and updates caption", async () => {
+  const dom = createFakeDom();
+  let calls = 0;
+  let nextResult = { ok: true, text: "Open Study Hub" };
+
+  mountVoiceModeOverlay({
+    documentRef: dom,
+    onTranscribeWhisper: async () => {
+      calls += 1;
+      return nextResult;
+    }
+  });
+
+  const overlay = dom.getElementById("oracleVoiceModeOverlay");
+  const whisperBtn = dom.getElementById("voiceModeWhisperBtn");
+  assert.ok(whisperBtn);
+
+  whisperBtn.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 1);
+  assert.equal(
+    dom.findAll(overlay, n => n.className === "voice-mode-caption")[0].textContent,
+    "Heard: Open Study Hub"
+  );
+
+  nextResult = { ok: false, message: "Local Windows helper is not running (start START-TRAY.bat)." };
+  whisperBtn.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 2);
+  assert.equal(
+    dom.findAll(overlay, n => n.className === "voice-mode-caption")[0].textContent,
+    "Local Windows helper is not running (start START-TRAY.bat)."
+  );
+});

@@ -25,6 +25,7 @@ import { mountShortcutsModal } from "../ui/shortcuts-modal.js";
 import { mountHeaderStatusOrb } from "../ui/header-status-orb.js";
 import { initOracleV2System } from "../ui/shell/v2-system.js";
 import { streamTextIntoElement } from "../ui/streaming-reply.js";
+import { transcribeFileViaLocalHelper } from "./local-whisper-bridge.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -1428,7 +1429,20 @@ window.addEventListener("ultron:ready", () => {
 
   const voiceModeUI = mountVoiceModeOverlay({
     onToggleMic: () => $("mic")?.click?.(),
-    onStopSpeaking: () => speechOutput?.cancel?.()
+    onStopSpeaking: () => speechOutput?.cancel?.(),
+    onTranscribeWhisper: async () => {
+      const filePath = window.prompt?.("Path to audio file inside an approved folder (WAV/MP3):");
+      if (!filePath || !String(filePath).trim()) return { cancelled: true };
+      const res = await transcribeFileViaLocalHelper({ filePath: String(filePath).trim() });
+      if (res?.ok && res?.text) {
+        const input = $("t");
+        if (input) {
+          input.value = String(res.text).trim();
+          input.focus?.();
+        }
+      }
+      return res;
+    }
   });
   // Dock #mic and #voiceModeLaunchBtn side-by-side inside the right corner of #f (ChatGPT style)
   const composerEl = $("f");
