@@ -4892,6 +4892,53 @@ html[data-ui-theme="jarvis"] .chat-pane #chatSuggestions:empty {
   padding: 0 !important;
 }
 
+/* Prevent #mic from flashing as a big center orb before main.js docks it into #f */
+html[data-ui-theme="jarvis"] .chat-pane .stage > .voice-actions #mic {
+  width: 36px !important;
+  height: 36px !important;
+  opacity: 0 !important;
+}
+
+/* Subtle ambient neural-mesh orb behind chat (never hinders text or clicks) */
+body::before {
+  content: "";
+  position: fixed;
+  left: 50%;
+  top: 46%;
+  width: min(440px, 72vw);
+  height: min(440px, 72vw);
+  transform: translate(-50%, -50%);
+  background: url("assets/ultron-orb.png") center / contain no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 0;
+  filter: drop-shadow(0 0 28px rgba(103, 232, 255, 0.22));
+  animation: chatBgOrbDrift 38s linear infinite;
+}
+
+main.chat-pane,
+header,
+#hudStatusBar {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes chatBgOrbDrift {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+html.low-power-ui body::before {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none !important;
+  }
+}
+
 /* Ultra-minimal right-corner ghost voice controls (takes minimal space, zero bulky card) */
 @media (min-width: 900px) {
   html[data-ui-theme="jarvis"] .chat-pane .stage > .stage-quick-row,
