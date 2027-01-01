@@ -1524,7 +1524,9 @@ window.addEventListener("ultron:ready", () => {
             const voiceActive = micState === "listening" || micState === "speaking" || Boolean($("hands")?.checked);
             if (voiceActive && voiceMiniBar) {
               const txt = node.querySelector?.(".m")?.textContent?.trim();
-              if (txt) voiceMiniBar.recordTurn(isUser ? "user" : "assistant", txt);
+              if (txt && !/Microphone (access )?is blocked/i.test(txt)) {
+                voiceMiniBar.recordTurn(isUser ? "user" : "assistant", txt);
+              }
             }
             if (!isUser) {
               pulseHeaderOrb("speaking", 1500);
