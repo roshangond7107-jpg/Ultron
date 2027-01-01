@@ -23,6 +23,7 @@ import { createPromptHistory } from "../ui/prompt-history.js";
 import { splitFencedCodeBlocks, createCodeBlockElement } from "../ui/code-blocks.js";
 import { mountShortcutsModal } from "../ui/shortcuts-modal.js";
 import { mountHeaderStatusOrb } from "../ui/header-status-orb.js";
+import { initOracleV2System } from "../ui/shell/v2-system.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -1443,6 +1444,7 @@ window.addEventListener("ultron:ready", () => {
       $("mic")?.click?.();
     }
   });
+  const ov2System = initOracleV2System();
   const brandClusterEl = document.querySelector?.("header .brand-cluster");
   const statusBadgeEl = $("status");
   if (brandClusterEl && statusBadgeEl && !brandClusterEl.contains(statusBadgeEl)) {
@@ -1451,13 +1453,15 @@ window.addEventListener("ultron:ready", () => {
   }
   let orbPulseTimer = null;
   const pulseHeaderOrb = (tempState, durationMs = 1300) => {
-    if (!headerOrb) return;
+    if (!headerOrb && !ov2System) return;
     if (orbPulseTimer) clearTimeout(orbPulseTimer);
-    headerOrb.setState(tempState);
+    headerOrb?.setState?.(tempState);
+    ov2System?.setState?.(tempState);
     orbPulseTimer = setTimeout(() => {
       orbPulseTimer = null;
       const micState = $("mic")?.dataset?.state || "idle";
-      headerOrb.setState(micState);
+      headerOrb?.setState?.(micState);
+      ov2System?.setState?.(micState);
     }, durationMs);
   };
   if (typeof MutationObserver === "function" && (voiceModeUI || headerOrb)) {
