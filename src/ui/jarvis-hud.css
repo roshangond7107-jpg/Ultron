@@ -4822,16 +4822,16 @@ html[data-ui-theme="jarvis"] header .brand-cluster #status {
   text-align: left !important;
 }
 
-/* Lock voice quick-controls bar (Conversation mode, Voice commands, Voice options) right under #f */
+/* Keep nothing underneath #f — move .stage-quick-row cleanly to a slim top bar above #log */
 html[data-ui-theme="jarvis"] .chat-pane .stage > .stage-quick-row,
 html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane .stage > .stage-quick-row,
 html[data-ui-theme="jarvis"][data-home-view="home"] .chat-pane .stage > .stage-quick-row {
-  order: 5 !important;
-  flex: 0 0 34px !important;
-  height: 34px !important;
+  order: 0 !important;
+  flex: 0 0 32px !important;
+  height: 32px !important;
   max-width: 760px !important;
   width: 100% !important;
-  margin: 8px auto 0 !important;
+  margin: 4px auto 6px !important;
   display: flex !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
@@ -4839,6 +4839,33 @@ html[data-ui-theme="jarvis"][data-home-view="home"] .chat-pane .stage > .stage-q
   gap: 8px !important;
   overflow-x: auto !important;
   scrollbar-width: none;
+  opacity: 0.78;
+}
+
+/* Anchor #f firmly at the very bottom edge in Chat view with nothing below it (ChatGPT style) */
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane {
+  padding-bottom: 0 !important;
+}
+
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #f,
+html[data-ui-theme="jarvis"][data-home-view="chat"][data-assistant-mode="ultron"] .chat-pane #f {
+  order: 99 !important;
+  flex: 0 0 54px !important;
+  margin: 8px auto max(14px, env(safe-area-inset-bottom)) !important;
+}
+
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #chatSuggestions {
+  order: 98 !important;
+  margin: 4px auto 0 !important;
+}
+
+html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane #log {
+  order: 2 !important;
+}
+
+/* Raise floating scroll-to-bottom pill to sit cleanly above the bottom-anchored composer */
+.scroll-to-bottom-btn {
+  bottom: 84px !important;
 }
 
 html[data-ui-theme="jarvis"] .stage-quick-row::-webkit-scrollbar {
