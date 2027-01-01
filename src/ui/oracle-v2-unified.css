@@ -188,25 +188,37 @@ html.low-power-ui .header-status-orb-img {
   }
 }
 
-/* Antigravity-style floating live voice mini-transcript tab */
+/* Antigravity-style floating live voice mini-transcript docked cleanly in bottom-right corner (never over chat text) */
 .voice-mini-bar {
   position: fixed;
-  top: 62px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(440px, calc(100vw - 32px));
-  max-height: 196px;
-  background: rgba(10, 10, 14, 0.88);
+  right: 18px;
+  bottom: 86px;
+  left: auto;
+  top: auto;
+  transform: none;
+  width: min(320px, calc(100vw - 28px));
+  max-height: 210px;
+  background: rgba(10, 10, 14, 0.9);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 16px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.68);
-  padding: 8px 12px 10px;
+  padding: 9px 12px 10px;
   z-index: 42;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+@media (max-width: 899px) {
+  .voice-mini-bar {
+    left: 12px;
+    right: 12px;
+    bottom: 80px;
+    width: auto;
+    max-height: 156px;
+  }
 }
 
 .voice-mini-bar[hidden] {
