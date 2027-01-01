@@ -44,18 +44,13 @@ export function mountHeaderStatusOrb({
   orbEl.setAttribute("aria-label", "ULTRON status: idle");
   orbEl.title = "ULTRON · idle";
 
-  const ringOuter = documentRef.createElement("span");
-  ringOuter.className = "header-status-orb-ring header-status-orb-ring-outer";
-  ringOuter.setAttribute("aria-hidden", "true");
-
-  const ringInner = documentRef.createElement("span");
-  ringInner.className = "header-status-orb-ring header-status-orb-ring-inner";
-  ringInner.setAttribute("aria-hidden", "true");
-
-  const coreDot = documentRef.createElement("span");
-  coreDot.className = "header-status-orb-core";
-  coreDot.setAttribute("aria-hidden", "true");
-  orbEl.append(ringOuter, ringInner, coreDot);
+  const orbImg = documentRef.createElement("img");
+  orbImg.className = "header-status-orb-img";
+  orbImg.src = "src/ui/assets/ultron-orb.png";
+  orbImg.alt = "";
+  orbImg.setAttribute("aria-hidden", "true");
+  orbImg.draggable = false;
+  orbEl.append(orbImg);
 
   if (typeof onClick === "function") {
     orbEl.addEventListener("click", () => {

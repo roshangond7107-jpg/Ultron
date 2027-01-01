@@ -4763,6 +4763,57 @@ html[data-ui-theme="jarvis"] .composer-voice-dock #voiceModeLaunchBtn {
   to { transform: scale(1.32); opacity: 1; }
 }
 
+/* Custom neural-mesh glowing orb image inside header .brand-cluster */
+.header-status-orb-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
+  mix-blend-mode: screen;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(103, 232, 255, 0.35));
+  animation: headerOrbSpinCW 22s linear infinite;
+  transition: filter 200ms ease, transform 200ms ease;
+}
+
+.header-status-orb[data-state="listening"] .header-status-orb-img {
+  filter: brightness(1.22) drop-shadow(0 0 12px rgba(103, 232, 255, 0.78));
+  animation: headerOrbSpinCW 6s linear infinite, headerOrbPulse 1.1s ease-in-out infinite;
+}
+
+.header-status-orb[data-state="speaking"] .header-status-orb-img {
+  filter: brightness(1.38) drop-shadow(0 0 16px rgba(103, 232, 255, 0.95));
+  animation: headerOrbSpinCW 4s linear infinite, headerOrbSpeakGlow 0.65s ease-in-out infinite alternate;
+}
+
+.header-status-orb[data-state="restarting"] .header-status-orb-img,
+.header-status-orb[data-state="thinking"] .header-status-orb-img {
+  filter: brightness(1.1) drop-shadow(0 0 8px rgba(103, 232, 255, 0.5));
+  animation: headerOrbSpinCW 3s linear infinite;
+}
+
+.header-status-orb[data-state="locked"] .header-status-orb-img {
+  filter: grayscale(100%) opacity(0.35);
+  animation: none !important;
+}
+
+html.low-power-ui .header-status-orb-img {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-status-orb-img {
+    animation: none !important;
+  }
+}
+
+.header-status-orb-ring,
+.header-status-orb-core {
+  display: none !important;
+}
+
 /* Reactive orb triggers direct #mic speech recognition (stays decoupled from Live voice overlay) */
 .header-status-orb {
   cursor: pointer;
