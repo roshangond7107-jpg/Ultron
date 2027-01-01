@@ -22,10 +22,10 @@ html[data-ui-theme="jarvis"] {
 }
 
 html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] {
-  --j-accent: var(--j-red);
-  --j-line: rgba(255, 59, 92, 0.3);
-  --j-line-soft: rgba(255, 59, 92, 0.15);
-  --j-glow: rgba(255, 59, 92, 0.24);
+  --j-accent: #ffffff;
+  --j-line: rgba(255, 255, 255, 0.16);
+  --j-line-soft: rgba(255, 255, 255, 0.08);
+  --j-glow: rgba(255, 255, 255, 0.14);
 }
 
 html[data-ui-theme="jarvis"],
@@ -4822,24 +4822,109 @@ html[data-ui-theme="jarvis"] header .brand-cluster #status {
   text-align: left !important;
 }
 
-/* Keep nothing underneath #f — move .stage-quick-row cleanly to a slim top bar above #log */
-html[data-ui-theme="jarvis"] .chat-pane .stage > .stage-quick-row,
-html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane .stage > .stage-quick-row,
-html[data-ui-theme="jarvis"][data-home-view="home"] .chat-pane .stage > .stage-quick-row {
-  order: 0 !important;
-  flex: 0 0 32px !important;
-  height: 32px !important;
-  max-width: 760px !important;
-  width: 100% !important;
-  margin: 4px auto 6px !important;
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
-  overflow-x: auto !important;
-  scrollbar-width: none;
-  opacity: 0.78;
+/* Zero red divider lines anywhere on Home/Chat */
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-hero-kicker::before {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28)) !important;
+}
+
+html[data-ui-theme="jarvis"][data-assistant-mode="ultron"] .home-hero-kicker::after {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.28), transparent) !important;
+}
+
+/* Collapse empty suggestion strip so no empty line sits above #f */
+html[data-ui-theme="jarvis"] .chat-pane #chatSuggestions:empty {
+  display: none !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  border: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Fix all voice options in a clean vertical line on the right side (desktop) */
+@media (min-width: 900px) {
+  html[data-ui-theme="jarvis"] .chat-pane .stage > .stage-quick-row,
+  html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane .stage > .stage-quick-row,
+  html[data-ui-theme="jarvis"][data-home-view="home"] .chat-pane .stage > .stage-quick-row {
+    position: fixed !important;
+    right: 16px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    z-index: 35 !important;
+    width: 176px !important;
+    max-width: 176px !important;
+    height: auto !important;
+    flex: none !important;
+    margin: 0 !important;
+    padding: 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    background: rgba(12, 12, 12, 0.92) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65) !important;
+    opacity: 1 !important;
+    overflow: visible !important;
+  }
+
+  html[data-ui-theme="jarvis"] .stage-quick-row .hands-label,
+  html[data-ui-theme="jarvis"] .stage-quick-row .hud-mini-btn,
+  html[data-ui-theme="jarvis"] .stage-quick-row .btn-stop {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 32px !important;
+    padding: 7px 10px !important;
+    border-radius: 10px !important;
+    white-space: normal !important;
+    text-align: left !important;
+    justify-content: flex-start !important;
+    background: #171717 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #f2f2f2 !important;
+    font-size: 11.5px !important;
+    line-height: 1.3 !important;
+    box-sizing: border-box !important;
+  }
+
+  html[data-ui-theme="jarvis"] .stage-quick-row .hands-label:hover,
+  html[data-ui-theme="jarvis"] .stage-quick-row .hud-mini-btn:hover {
+    background: #242424 !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+  }
+
+  /* Hide empty/collapsed lines around the right-side rail */
+  html[data-ui-theme="jarvis"] .chat-pane .stage > .stage-quick-row .btn-stop[hidden] {
+    display: none !important;
+  }
+}
+
+/* Mobile keeps them neatly stacked in a clean single scrollable strip above #log */
+@media (max-width: 899px) {
+  html[data-ui-theme="jarvis"] .chat-pane .stage > .stage-quick-row,
+  html[data-ui-theme="jarvis"][data-home-view="chat"] .chat-pane .stage > .stage-quick-row,
+  html[data-ui-theme="jarvis"][data-home-view="home"] .chat-pane .stage > .stage-quick-row {
+    order: 0 !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 36px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 4px auto 6px !important;
+    padding: 4px 8px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    background: transparent !important;
+    border: 0 !important;
+    opacity: 1 !important;
+  }
 }
 
 /* Anchor #f firmly at the very bottom edge in Chat view with nothing below it (ChatGPT style) */
