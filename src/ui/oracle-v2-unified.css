@@ -1,0 +1,189 @@
+/* =========================================================================
+   ORACLE V2 — UNIFIED DESIGN SYSTEM
+   Integrates 7 pillars into one coherent, lightweight, OLED operating UI:
+   1. Living Intelligence   (reactive neural-mesh orb & voice state sync)
+   2. Command Deck          (flat header, anchored composer, quick pills)
+   3. Dimensional Interface (layered glass depth, clean z-index hierarchy)
+   4. Black Intelligence    (true OLED #000 canvas, crisp hairline borders)
+   5. Neural Universe       (harmonized Study Hub & knowledge graph cards)
+   6. Adaptive Interface    (context/view/mode-driven surface cohesion)
+   7. Cinematic Reactor     (ambient behind-chat sphere driven by state)
+   ========================================================================= */
+
+:root {
+  /* Black Intelligence tokens */
+  --ov2-void: #000000;
+  --ov2-canvas: #040406;
+  --ov2-surface: #0c0c10;
+  --ov2-surface-elevated: #141418;
+  --ov2-glass: rgba(12, 12, 16, 0.78);
+  --ov2-line: rgba(255, 255, 255, 0.1);
+  --ov2-line-strong: rgba(255, 255, 255, 0.24);
+  --ov2-ink: #f5f5f7;
+  --ov2-ink-muted: rgba(245, 245, 247, 0.62);
+  --ov2-ink-subtle: rgba(245, 245, 247, 0.42);
+
+  /* Cinematic Reactor tokens (neural-mesh cyan core accent, whisper-subtle) */
+  --ov2-reactor: 103, 232, 255;
+  --ov2-reactor-glow: rgba(var(--ov2-reactor), 0.22);
+
+  /* Dimensional Interface tokens */
+  --ov2-radius-sm: 10px;
+  --ov2-radius-md: 16px;
+  --ov2-radius-lg: 24px;
+  --ov2-radius-pill: 999px;
+  --ov2-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ov2-shadow-deck: 0 12px 36px rgba(0, 0, 0, 0.62);
+}
+
+/* Base Black Intelligence canvas */
+html[data-ui-theme="jarvis"],
+html[data-ui-theme="jarvis"] body {
+  background: var(--ov2-void) !important;
+  color: var(--ov2-ink) !important;
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+/* Ensure chat shell backgrounds stay transparent so the behind-chat orb shines clearly through */
+html[data-ui-theme="jarvis"] main.chat-pane,
+html[data-ui-theme="jarvis"] .chat-pane .stage,
+html[data-ui-theme="jarvis"] .chat-pane #log,
+html[data-ui-theme="jarvis"] #oracleWorkspaceFrame {
+  background: transparent !important;
+}
+
+/* Cinematic Reactor — clear, vivid, translucent neural-mesh orb directly behind chat */
+html[data-ui-theme="jarvis"] body::before {
+  content: "";
+  position: fixed;
+  left: 50%;
+  top: 47%;
+  width: min(460px, 76vw);
+  height: min(460px, 76vw);
+  transform: translate(-50%, -50%);
+  background: url("assets/ultron-orb.png") center / contain no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 0;
+  filter: brightness(1.16) drop-shadow(0 0 40px rgba(var(--ov2-reactor), 0.44));
+}
+
+html[data-ov2-state="idle"] body::before {
+  opacity: 0.72;
+  filter: brightness(1.16) drop-shadow(0 0 38px rgba(var(--ov2-reactor), 0.4));
+}
+
+html[data-ov2-state="listening"] body::before {
+  opacity: 0.88;
+  filter: brightness(1.3) drop-shadow(0 0 52px rgba(var(--ov2-reactor), 0.65));
+  animation-duration: 14s;
+}
+
+html[data-ov2-state="speaking"] body::before {
+  opacity: 0.96;
+  filter: brightness(1.42) drop-shadow(0 0 64px rgba(var(--ov2-reactor), 0.82));
+  animation-duration: 9s;
+}
+
+html[data-ov2-state="thinking"] body::before,
+html[data-ov2-state="restarting"] body::before {
+  opacity: 0.8;
+  filter: brightness(1.24) drop-shadow(0 0 44px rgba(var(--ov2-reactor), 0.52));
+  animation-duration: 7s;
+}
+
+html[data-ov2-state="locked"] body::before {
+  opacity: 0.2;
+  filter: grayscale(100%);
+  animation: none !important;
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #log .msg-row.msg-me .m {
+  background: rgba(24, 24, 28, 0.72) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #log .msg-row:not(.msg-me) .m {
+  background: transparent !important;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.92);
+}
+
+/* Command Deck — unified hairline top bar with subtle reactor pulse line */
+html[data-ui-theme="jarvis"] header {
+  background: rgba(0, 0, 0, 0.84) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--ov2-line) !important;
+  transition: border-color 220ms var(--ov2-ease);
+}
+
+html[data-ov2-state="listening"] header,
+html[data-ov2-state="speaking"] header {
+  border-bottom-color: rgba(var(--ov2-reactor), 0.38) !important;
+}
+
+/* Dimensional Interface — cohesive glass elevation on overlays & drawers */
+html[data-ui-theme="jarvis"] .drawer,
+html[data-ui-theme="jarvis"] .chat-history-sidebar,
+html[data-ui-theme="jarvis"] .shortcuts-modal-card {
+  background: var(--ov2-glass) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: var(--ov2-line) !important;
+  box-shadow: var(--ov2-shadow-deck) !important;
+}
+
+/* Command Deck — composer surface unified with Adaptive reactor focus glow */
+html[data-ui-theme="jarvis"] .chat-pane #f {
+  background: rgba(20, 20, 24, 0.92) !important;
+  border: 1px solid var(--ov2-line) !important;
+  border-radius: 28px !important;
+  box-shadow: var(--ov2-shadow-deck) !important;
+  transition: border-color 180ms var(--ov2-ease), box-shadow 180ms var(--ov2-ease);
+}
+
+html[data-ui-theme="jarvis"] .chat-pane #f:focus-within {
+  border-color: var(--ov2-line-strong) !important;
+  box-shadow: var(--ov2-shadow-deck), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-ov2-state="listening"] .chat-pane #f,
+html[data-ov2-state="speaking"] .chat-pane #f {
+  border-color: rgba(var(--ov2-reactor), 0.42) !important;
+  box-shadow: var(--ov2-shadow-deck), 0 0 24px rgba(var(--ov2-reactor), 0.14) !important;
+}
+
+/* Neural Universe & Study Hub cards — cohesive Black Intelligence surfaces */
+html[data-ui-theme="jarvis"] .home-tile,
+html[data-ui-theme="jarvis"] .bento-tile,
+html[data-ui-theme="jarvis"] .drawer-card,
+html[data-ui-theme="jarvis"] .msg-code-block {
+  background: var(--ov2-surface) !important;
+  border: 1px solid var(--ov2-line) !important;
+  border-radius: var(--ov2-radius-md) !important;
+  transition: border-color 160ms var(--ov2-ease), background 160ms var(--ov2-ease);
+}
+
+html[data-ui-theme="jarvis"] .home-tile:hover,
+html[data-ui-theme="jarvis"] .bento-tile:hover {
+  background: var(--ov2-surface-elevated) !important;
+  border-color: var(--ov2-line-strong) !important;
+}
+
+/* Adaptive Interface — smooth reduced-motion & low-power compliance */
+html.low-power-ui body::before,
+html.low-power-ui .header-status-orb-img {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  .header-status-orb-img,
+  html[data-ui-theme="jarvis"] header,
+  html[data-ui-theme="jarvis"] .chat-pane #f {
+    animation: none !important;
+    transition: none !important;
+  }
+}
