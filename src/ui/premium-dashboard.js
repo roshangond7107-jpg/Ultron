@@ -78,7 +78,6 @@ if (chatPane && !document.getElementById("oracleWorkspaceFrame")) {
   chatPane.parentNode.insertBefore(frame, chatPane);
   workspaceRail = createNavigationRail({
     documentRef: document,
-    onLowPowerToggle: enabled => livingCore?.setLowPower(enabled),
     onSelect: id => {
       if (id === "home") {
         setOpen(false);

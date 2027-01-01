@@ -1438,7 +1438,11 @@ window.addEventListener("ultron:ready", () => {
       oldStageActions.classList.add("is-docked-empty");
     }
   }
-  const headerOrb = mountHeaderStatusOrb();
+  const headerOrb = mountHeaderStatusOrb({
+    onClick: () => {
+      $("mic")?.click?.();
+    }
+  });
   const brandClusterEl = document.querySelector?.("header .brand-cluster");
   const statusBadgeEl = $("status");
   if (brandClusterEl && statusBadgeEl && !brandClusterEl.contains(statusBadgeEl)) {
