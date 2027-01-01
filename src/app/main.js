@@ -26,6 +26,7 @@ import { mountHeaderStatusOrb } from "../ui/header-status-orb.js";
 import { initOracleV2System } from "../ui/shell/v2-system.js";
 import { streamTextIntoElement } from "../ui/streaming-reply.js";
 import { transcribeFileViaLocalHelper } from "./local-whisper-bridge.js";
+import { mountVoiceMiniTranscript } from "../ui/voice-mini-transcript.js";
 
 const $ = id => document.getElementById(id);
 const store = createLegacyStore();
@@ -1480,6 +1481,7 @@ window.addEventListener("ultron:ready", () => {
       $("mic")?.click?.();
     }
   });
+  const voiceMiniBar = mountVoiceMiniTranscript();
   const ov2System = initOracleV2System();
   const brandClusterEl = document.querySelector?.("header .brand-cluster");
   const statusBadgeEl = $("status");
@@ -1512,11 +1514,21 @@ window.addEventListener("ultron:ready", () => {
     };
     if (micEl) new MutationObserver(syncVoiceOverlay).observe(micEl, { attributes: true, attributeFilter: ["data-state"] });
     if (statusEl) new MutationObserver(syncVoiceOverlay).observe(statusEl, { childList: true, characterData: true, subtree: true });
-    if (chatLogEl && headerOrb) {
+    if (chatLogEl && (headerOrb || voiceMiniBar)) {
       new MutationObserver(mutations => {
         for (const m of mutations) {
           for (const node of m.addedNodes || []) {
-            if (node?.classList?.contains?.("msg-row") && !node.classList.contains("msg-me")) {
+            if (!node?.classList?.contains?.("msg-row")) continue;
+            const isUser = node.classList.contains("msg-me");
+            const micState = $("mic")?.dataset?.state || "idle";
+            const voiceActive = micState === "listening" || micState === "speaking" || Boolean($("hands")?.checked);
+            if (voiceActive && voiceMiniBar) {
+              const txt = node.querySelector?.(".m")?.textContent?.trim();
+              if (txt && !/Microphone (access )?is blocked/i.test(txt)) {
+                voiceMiniBar.recordTurn(isUser ? "user" : "assistant", txt);
+              }
+            }
+            if (!isUser) {
               pulseHeaderOrb("speaking", 1500);
               return;
             }
@@ -1596,6 +1608,7 @@ window.addEventListener("ultron:ready", () => {
     }
     if (event.key === "Escape") {
       if (shortcutsModal?.isOpen?.()) shortcutsModal.setOpen(false);
+      voiceMiniBar?.setOpen?.(false);
       chatPanel?.setOpen?.(false);
       if (voiceModeUI?.isOpen?.()) voiceModeUI.setOpen(false);
       return;
