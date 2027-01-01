@@ -4763,9 +4763,9 @@ html[data-ui-theme="jarvis"] .composer-voice-dock #voiceModeLaunchBtn {
   to { transform: scale(1.32); opacity: 1; }
 }
 
-/* Pure reactive orb (not tied to Live voice overlay click) */
+/* Reactive orb triggers direct #mic speech recognition (stays decoupled from Live voice overlay) */
 .header-status-orb {
-  cursor: default;
+  cursor: pointer;
 }
 
 /* Lock composer (#f) and input (#t) height/width so typing never causes layout jitter */
