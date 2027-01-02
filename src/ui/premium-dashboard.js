@@ -32,7 +32,7 @@ drawer.setAttribute("aria-hidden", "true");
 drawer.inert = true;
 drawer.innerHTML =
   '<div class="drawer-head">' +
-    '<span class="drawer-title">ORACLE WORKSPACE</span>' +
+    '<span class="drawer-title">ULTRON PANELS</span>' +
     '<div class="drawer-head-actions">' +
       '<button class="drawer-dock-btn" id="dockWorkspaceBtn" type="button" aria-pressed="false">DOCK</button>' +
       '<button class="drawer-close" type="button" aria-label="Close panel">✕</button>' +
@@ -127,8 +127,28 @@ if (chatPane && !document.getElementById("oracleWorkspaceFrame")) {
   }
 }
 
+const DOCK_MIN_WIDTH = 900;
+const DOCK_STORAGE_KEY = "oracle_panel_docked";
+
+function canDockHere() {
+  return window.innerWidth >= DOCK_MIN_WIDTH;
+}
+
 function isDocked() {
-  return document.body.classList.contains("workspace-docked") && window.innerWidth >= 1080;
+  return document.body.classList.contains("workspace-docked") && canDockHere();
+}
+
+function syncDockButton() {
+  const dockBtn = $("dockWorkspaceBtn");
+  if (!dockBtn) return;
+  const supported = canDockHere();
+  const docked = isDocked();
+  dockBtn.disabled = !supported;
+  dockBtn.setAttribute("aria-pressed", String(docked));
+  dockBtn.textContent = docked ? "UNDOCK" : "DOCK";
+  dockBtn.title = supported
+    ? (docked ? "Switch panel to floating drawer" : "Pin panel side-by-side with chat")
+    : "Widen window (≥900px) to dock panel";
 }
 
 function syncDrawerState(focusMode = null) {
@@ -139,6 +159,7 @@ function syncDrawerState(focusMode = null) {
   drawer.setAttribute("aria-hidden", String(!visible));
   drawer.inert = !visible;
   toggle.setAttribute("aria-expanded", String(visible));
+  syncDockButton();
   if (focusMode === "open" && !docked) drawer.querySelector(".drawer-close")?.focus();
   else if (focusMode === "close" && !visible) toggle.focus();
 }
@@ -147,13 +168,20 @@ function setOpen(open) {
   const wasVisible = drawer.classList.contains("open") || isDocked();
   if (!open && isDocked()) {
     document.body.classList.remove("workspace-docked");
-    const dockBtn = $("dockWorkspaceBtn");
-    if (dockBtn) { dockBtn.setAttribute("aria-pressed", "false"); dockBtn.textContent = "DOCK"; }
+    try { localStorage.setItem(DOCK_STORAGE_KEY, "0"); } catch {}
   }
   drawer.classList.toggle("open", open);
   if (!open && !isDocked()) workspaceRail?.setActive?.("home");
   syncDrawerState(open ? "open" : wasVisible ? "close" : null);
 }
+
+try {
+  if (localStorage.getItem(DOCK_STORAGE_KEY) === "1" && canDockHere()) {
+    document.body.classList.add("workspace-docked");
+  }
+} catch {}
+
+window.addEventListener("resize", () => syncDrawerState());
 
 window.addEventListener("oracle:home-view", () => {
   if (!drawer.classList.contains("open") && !isDocked()) {
@@ -162,11 +190,13 @@ window.addEventListener("oracle:home-view", () => {
 });
 
 $("dockWorkspaceBtn")?.addEventListener("click", () => {
+  if (!canDockHere()) return;
   const next = !document.body.classList.contains("workspace-docked");
   document.body.classList.toggle("workspace-docked", next);
-  const btn = $("dockWorkspaceBtn");
-  btn.setAttribute("aria-pressed", String(next));
-  btn.textContent = next ? "UNDOCK" : "DOCK";
+  try { localStorage.setItem(DOCK_STORAGE_KEY, next ? "1" : "0"); } catch {}
+  // Keep panel visible as a floating drawer when undocking instead of slamming it shut.
+  if (!next) drawer.classList.add("open");
+  else drawer.classList.remove("open");
   syncDrawerState();
 });
 
